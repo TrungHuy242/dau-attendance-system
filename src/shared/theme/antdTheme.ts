@@ -1,0 +1,114 @@
+import type { ThemeConfig } from 'antd';
+import { FONT, FONT_SIZE, LINE_HEIGHT, PALETTE, RADIUS, SHADOW, SPACE } from './tokens';
+
+/**
+ * Nạp token vào Ant Design v5. Nguồn chân lý là `design.md` cùng thư mục.
+ * Component không được viết mã màu hay px rời — mọi giá trị đi qua đây.
+ */
+export const antdTheme: ThemeConfig = {
+  token: {
+    colorPrimary: PALETTE.accent,
+    colorSuccess: PALETTE.success,
+    colorWarning: PALETTE.warning,
+    colorError: PALETTE.error,
+    colorInfo: PALETTE.accent,
+
+    colorText: PALETTE.textPrimary,
+    colorTextSecondary: PALETTE.textSecondary,
+    colorTextTertiary: PALETTE.textTertiary,
+    colorTextDescription: PALETTE.textTertiary,
+
+    colorBgLayout: PALETTE.bgLayout,
+    colorBgContainer: PALETTE.bgContainer,
+    colorBgElevated: PALETTE.bgContainer,
+    colorBorder: PALETTE.borderStrong,
+    colorBorderSecondary: PALETTE.border,
+
+    fontFamily: FONT.sans,
+    fontFamilyCode: FONT.mono,
+    fontSize: FONT_SIZE.base,
+    fontSizeSM: FONT_SIZE.sm,
+    fontSizeLG: FONT_SIZE.lg,
+    fontSizeXL: FONT_SIZE.xl,
+    fontSizeHeading1: FONT_SIZE.xxl,
+    fontSizeHeading2: FONT_SIZE.xxl,
+    fontSizeHeading3: FONT_SIZE.xl,
+    fontSizeHeading4: FONT_SIZE.lg,
+    fontSizeHeading5: FONT_SIZE.base,
+    lineHeight: LINE_HEIGHT.body,
+    lineHeightHeading3: LINE_HEIGHT.heading,
+    lineHeightHeading4: LINE_HEIGHT.heading,
+
+    borderRadius: RADIUS.base,
+    borderRadiusSM: RADIUS.sm,
+    borderRadiusLG: RADIUS.lg,
+
+    // Cobalt cấm bóng tạo chiều sâu. Chiều sâu đến từ hairline 1px.
+    boxShadow: SHADOW.subtle,
+    boxShadowSecondary: SHADOW.overlay,
+    boxShadowTertiary: SHADOW.subtle,
+
+    padding: SPACE.base,
+    paddingLG: SPACE.lg,
+    paddingSM: SPACE.md,
+    paddingXS: SPACE.sm,
+    margin: SPACE.base,
+    marginLG: SPACE.lg,
+    marginSM: SPACE.md,
+    marginXS: SPACE.sm,
+
+    controlHeight: 34,
+    wireframe: false,
+  },
+
+  components: {
+    Layout: {
+      bodyBg: PALETTE.bgLayout,
+      headerBg: PALETTE.bgContainer,
+      siderBg: PALETTE.bgContainer,
+      headerHeight: 56,
+      headerPadding: `0 ${SPACE.base}px`,
+    },
+    Menu: {
+      itemBg: PALETTE.bgContainer,
+      itemSelectedBg: PALETTE.accentBg,
+      itemSelectedColor: PALETTE.accent,
+      itemHoverBg: PALETTE.bgHover,
+      itemColor: PALETTE.textSecondary,
+      itemBorderRadius: RADIUS.base,
+      itemMarginInline: SPACE.sm,
+    },
+    Table: {
+      headerBg: PALETTE.bgMuted,
+      headerColor: PALETTE.textSecondary,
+      headerSplitColor: PALETTE.border,
+      borderColor: PALETTE.border,
+      rowHoverBg: PALETTE.bgHover,
+      cellPaddingBlock: SPACE.md,
+      cellPaddingInline: SPACE.base,
+    },
+    Card: {
+      colorBorderSecondary: PALETTE.border,
+      headerBg: 'transparent',
+      paddingLG: SPACE.lg,
+    },
+    Button: {
+      primaryShadow: SHADOW.none,
+      defaultShadow: SHADOW.none,
+      dangerShadow: SHADOW.none,
+      colorPrimaryHover: PALETTE.accentHover,
+      colorPrimaryActive: PALETTE.accentActive,
+      fontWeight: 500,
+    },
+    Input: {
+      activeBorderColor: PALETTE.accent,
+      hoverBorderColor: PALETTE.accentBorder,
+      activeShadow: SHADOW.none,
+    },
+    Select: { optionSelectedBg: PALETTE.accentBg },
+    Tag: { defaultBg: PALETTE.slateBg, defaultColor: PALETTE.textSecondary },
+    Modal: { contentBg: PALETTE.bgContainer, headerBg: PALETTE.bgContainer },
+    Tooltip: { colorBgSpotlight: PALETTE.textPrimary },
+    Statistic: { contentFontSize: FONT_SIZE.xxl },
+  },
+};

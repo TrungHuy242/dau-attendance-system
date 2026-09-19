@@ -1,0 +1,152 @@
+/**
+ * Token nền — nguồn chân lý là `design.md` cùng thư mục.
+ * Không viết mã màu hex hay px rời trong component; lấy từ đây hoặc từ `antdTheme.ts`.
+ */
+
+/** Bảng màu gốc. Sinh từ OKLCH (xem design.md mục 2), quy đổi sang hex vì
+ *  @ctrl/tinycolor của Ant Design không đọc được cú pháp oklch(). */
+export const PALETTE = {
+  bgContainer: '#fbfdfe',
+  bgLayout: '#f3f5f8',
+  bgHover: '#f0f3f6',
+  bgMuted: '#ebeff3',
+
+  border: '#dadee3',
+  borderStrong: '#c3c8ce',
+
+  textPrimary: '#192029',
+  textSecondary: '#424852',
+  textTertiary: '#6c727a',
+
+  accent: '#006ddd',
+  accentHover: '#2984f2',
+  accentActive: '#0056b9',
+  accentBg: '#e3f0ff',
+  accentBorder: '#b7d5fe',
+
+  success: '#007e46',
+  successBg: '#e2f6e8',
+  successBorder: '#b7e0c4',
+
+  warning: '#a96100',
+  warningBg: '#ffedd9',
+  warningBorder: '#f7cfa4',
+
+  error: '#c51e21',
+  errorBg: '#ffe9e5',
+  errorBorder: '#ffc3bc',
+
+  violet: '#65389f',
+  violetBg: '#f1eaff',
+  violetBorder: '#d8cbf4',
+
+  slate: '#656970',
+  slateBg: '#eef0f3',
+  slateBorder: '#d6d9de',
+} as const;
+
+/** Chữ. Inter cho giao diện, JetBrains Mono cho MSSV / mã lớp / số liệu / mốc thời gian. */
+export const FONT = {
+  sans: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  mono: "'JetBrains Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace",
+} as const;
+
+/** Thang cỡ chữ — 6 bậc, không thêm bậc mới. */
+export const FONT_SIZE = {
+  xs: 12,
+  sm: 13,
+  base: 14,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+} as const;
+
+export const LINE_HEIGHT = {
+  /** Chữ chạy */
+  body: 1.5,
+  /** Tiêu đề */
+  heading: 1.35,
+} as const;
+
+/** Bo góc — vẽ bằng thước, không bo tròn kiểu viên thuốc. */
+export const RADIUS = {
+  sm: 4,
+  base: 6,
+  lg: 8,
+} as const;
+
+/** Khoảng cách — thang 4px. Không dùng giá trị ngoài thang. */
+export const SPACE = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  base: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+} as const;
+
+/**
+ * Đổ bóng. Cobalt cấm dùng bóng tạo chiều sâu — chiều sâu đến từ hairline 1px.
+ * Chỉ 3 giá trị, dùng đúng chỗ đã nêu trong design.md mục 4.
+ */
+export const SHADOW = {
+  /** Mặc định cho mọi bề mặt phẳng: Card, Table, Panel */
+  none: 'none',
+  /** Chỉ cho phần tử nổi lên trên: Dropdown, Popover, Tooltip */
+  subtle: '0 1px 2px rgba(25, 32, 41, 0.05)',
+  /** Chỉ Modal và Drawer */
+  overlay: '0 6px 16px rgba(25, 32, 41, 0.08)',
+} as const;
+
+/**
+ * Bộ ba màu của một nhãn trạng thái: chữ/icon, nền, viền.
+ * Màu không bao giờ là kênh phân biệt duy nhất — xem design.md mục 6.
+ */
+export interface StatusTone {
+  color: string;
+  bg: string;
+  border: string;
+}
+
+const TONE = {
+  accent: { color: PALETTE.accent, bg: PALETTE.accentBg, border: PALETTE.accentBorder },
+  success: { color: PALETTE.success, bg: PALETTE.successBg, border: PALETTE.successBorder },
+  warning: { color: PALETTE.warning, bg: PALETTE.warningBg, border: PALETTE.warningBorder },
+  error: { color: PALETTE.error, bg: PALETTE.errorBg, border: PALETTE.errorBorder },
+  violet: { color: PALETTE.violet, bg: PALETTE.violetBg, border: PALETTE.violetBorder },
+  slate: { color: PALETTE.slate, bg: PALETTE.slateBg, border: PALETTE.slateBorder },
+} as const satisfies Record<string, StatusTone>;
+
+/**
+ * Nguồn điểm danh. Hai nguồn khác nhau trên 4 kênh: sắc độ, độ sáng,
+ * kiểu viền liền/đứt, và icon. Kiểu viền là kênh sống sót khi in đen trắng.
+ */
+export const SOURCE_TONE = {
+  FACE: { ...TONE.accent, borderStyle: 'solid' },
+  MANUAL: { ...TONE.violet, bg: PALETTE.bgContainer, borderStyle: 'dashed' },
+} as const satisfies Record<string, StatusTone & { borderStyle: 'solid' | 'dashed' }>;
+
+/** Trạng thái hồ sơ khuôn mặt. */
+export const FACE_PROFILE_TONE = {
+  NOT_ENROLLED: TONE.slate,
+  PENDING: TONE.warning,
+  ACTIVE: TONE.success,
+  DISABLED: TONE.error,
+  REPLACED: TONE.violet,
+} as const satisfies Record<string, StatusTone>;
+
+/** Mức cảnh báo ngưỡng vắng. Hệ thống chỉ cảnh báo, không tự quy đổi ra số tiết vắng. */
+export const ABSENCE_LEVEL = {
+  SAFE: 'SAFE',
+  NEAR: 'NEAR',
+  OVER: 'OVER',
+} as const;
+
+export type AbsenceLevel = (typeof ABSENCE_LEVEL)[keyof typeof ABSENCE_LEVEL];
+
+export const ABSENCE_TONE = {
+  SAFE: TONE.success,
+  NEAR: TONE.warning,
+  OVER: TONE.error,
+} as const satisfies Record<AbsenceLevel, StatusTone>;

@@ -8,8 +8,15 @@ import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
 import { Placeholder } from '@/shared/components/Placeholder';
+import { StyleguidePage } from '@/features/dev/pages/StyleguidePage';
+
+// Chi ton tai o moi truong dev. Vite loai bo nhanh nay khoi ban build production.
+const devRoutes = import.meta.env.DEV
+  ? [{ path: '/dev/styleguide', element: <StyleguidePage /> }]
+  : [];
 
 export const router = createBrowserRouter([
+  ...devRoutes,
   { path: '/login', element: <LoginPage /> },
   { path: '/403', element: <ForbiddenPage /> },
   {

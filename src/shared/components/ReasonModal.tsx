@@ -1,0 +1,151 @@
+import { useMemo } from 'react';
+import { Alert, Form, Input, Modal, Select } from 'antd';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { SPACE } from '@/shared/theme/tokens';
+
+/** Tối thiểu 5 ký tự để chặn lý do kiểu "ok", "x" — phải là câu người khác đọc hiểu được. */
+const MIN_REASON_LENGTH = 5;
+
+const reasonSchema = z.object({
+  category: z.string().optional(),
+  reason: z
+    .string()
+    .trim()
+    .min(MIN_REASON_LENGTH, `Nhập lý do, tối thiểu ${MIN_REASON_LENGTH} ký tự`),
+});
+
+export type ReasonFormValues = z.infer<typeof reasonSchema>;
+
+interface CategoryOption {
+  value: string;
+  label: string;
+}
+
+interface ReasonModalProps {
+  open: boolean;
+  title: string;
+  /** Câu giải thích vì sao bắt buộc nhập lý do */
+  hint?: string;
+  /** Có danh sách nguyên nhân thì bắt buộc chọn một mục */
+  categoryOptions?: CategoryOption[];
+  categoryLabel?: string;
+  okText?: string;
+  danger?: boolean;
+  confirmLoading?: boolean;
+  onSubmit: (values: ReasonFormValues) => void;
+  onCancel: () => void;
+}
+
+/**
+ * Modal bắt buộc nhập lý do. Dùng lại ở: điểm danh thủ công, sửa kết quả sau khi
+ * buổi đã xác nhận, vô hiệu hóa hồ sơ khuôn mặt — CLAUDE.md mục 8.
+ *
+ * Nút xác nhận bị khóa cho tới khi form hợp lệ. Có `categoryOptions` thì bắt buộc
+ * chọn nguyên nhân, không chỉ nhập chữ.
+ */
+export function ReasonModal({
+  open,
+  title,
+  hint,
+  categoryOptions,
+  categoryLabel = 'Nguyên nhân',
+  okText = 'Xác nhận',
+  danger = false,
+  confirmLoading = false,
+  onSubmit,
+  onCancel,
+}: ReasonModalProps) {
+  const requireCategory = Boolean(categoryOptions?.length);
+
+  const schema = useMemo(
+    () =>
+      reasonSchema.superRefine((values, ctx) => {
+        if (requireCategory && !values.category) {
+          ctx.addIssue({ code: 'custom', message: 'Chọn một nguyên nhân', path: ['category'] });
+        }
+      }),
+    [requireCategory],
+  );
+
+  const { control, handleSubmit, reset, formState } = useForm<ReasonFormValues>({
+    resolver: zodResolver(schema),
+    mode: 'onChange',
+    defaultValues: { category: undefined, reason: '' },
+  });
+
+  const close = () => {
+    reset();
+    onCancel();
+  };
+
+  const submit = handleSubmit((values) => {
+    onSubmit({ ...values, reason: values.reason.trim() });
+    reset();
+  });
+
+  return (
+    <Modal
+      open={open}
+      title={title}
+      okText={okText}
+      cancelText="Hủy"
+      // Chặn xác nhận khi chưa nhập đủ — đây là ràng buộc nghiệp vụ, không phải trang trí.
+      okButtonProps={{ danger, disabled: !formState.isValid }}
+      confirmLoading={confirmLoading}
+      onOk={submit}
+      onCancel={close}
+      destroyOnHidden
+    >
+      {hint ? (
+        <Alert type="info" showIcon message={hint} style={{ marginBottom: SPACE.base }} />
+      ) : null}
+
+      <Form layout="vertical" onFinish={submit}>
+        {requireCategory ? (
+          <Controller
+            name="category"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Form.Item
+                label={categoryLabel}
+                required
+                validateStatus={fieldState.error ? 'error' : undefined}
+                help={fieldState.error?.message}
+              >
+                <Select
+                  {...field}
+                  placeholder={`Chọn ${categoryLabel.toLowerCase()}`}
+                  options={categoryOptions}
+                  allowClear
+                />
+              </Form.Item>
+            )}
+          />
+        ) : null}
+
+        <Controller
+          name="reason"
+          control={control}
+          render={({ field, fieldState }) => (
+            <Form.Item
+              label="Lý do"
+              required
+              validateStatus={fieldState.error ? 'error' : undefined}
+              help={fieldState.error?.message}
+            >
+              <Input.TextArea
+                {...field}
+                rows={3}
+                maxLength={300}
+                showCount
+                placeholder="Ghi rõ lý do để người khác đọc lại hiểu được"
+              />
+            </Form.Item>
+          )}
+        />
+      </Form>
+    </Modal>
+  );
+}

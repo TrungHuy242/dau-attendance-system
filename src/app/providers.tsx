@@ -4,6 +4,7 @@ import viVN from 'antd/locale/vi_VN';
 import dayjs from 'dayjs';
 import 'dayjs/locale/vi';
 import type { PropsWithChildren } from 'react';
+import { antdTheme } from '@/shared/theme/antdTheme';
 
 dayjs.locale('vi');
 
@@ -16,10 +17,7 @@ const queryClient = new QueryClient({
 export function Providers({ children }: PropsWithChildren) {
   return (
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider
-        locale={viVN}
-        theme={{ token: { colorPrimary: '#1d4ed8', borderRadius: 6 } }}
-      >
+      <ConfigProvider locale={viVN} theme={antdTheme}>
         <AntdApp>{children}</AntdApp>
       </ConfigProvider>
     </QueryClientProvider>
