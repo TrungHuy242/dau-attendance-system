@@ -1,0 +1,75 @@
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { RequireAuth, RequireRole } from './guards';
+import { ROLE } from '@/shared/constants/roles';
+import { AdminLayout } from '@/layouts/AdminLayout';
+import { LecturerLayout } from '@/layouts/LecturerLayout';
+import { StudentLayout } from '@/layouts/StudentLayout';
+import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
+import { NotFoundPage } from '@/shared/components/NotFoundPage';
+import { Placeholder } from '@/shared/components/Placeholder';
+
+export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  { path: '/403', element: <ForbiddenPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      { path: '/', element: <Navigate to="/login" replace /> },
+      { path: '/change-password', element: <Placeholder title="Đổi mật khẩu (S-02)" /> },
+      {
+        element: <RequireRole allow={[ROLE.ADMIN]} />,
+        children: [
+          {
+            path: '/admin',
+            element: <AdminLayout />,
+            children: [
+              { index: true, element: <Placeholder title="Tổng quan (S-10)" /> },
+              { path: 'accounts', element: <Placeholder title="Quản lý tài khoản (S-11)" /> },
+              { path: 'classes', element: <Placeholder title="Lớp học phần (S-12)" /> },
+              { path: 'import', element: <Placeholder title="Import sinh viên (S-13)" /> },
+              { path: 'assignment', element: <Placeholder title="Phân công giảng viên (S-14)" /> },
+              { path: 'face-profiles', element: <Placeholder title="Hồ sơ khuôn mặt (S-15)" /> },
+              { path: 'audit-log', element: <Placeholder title="Audit Log (S-16)" /> },
+            ],
+          },
+        ],
+      },
+      {
+        element: <RequireRole allow={[ROLE.LECTURER]} />,
+        children: [
+          {
+            path: '/lecturer',
+            element: <LecturerLayout />,
+            children: [
+              { index: true, element: <Placeholder title="Lớp phụ trách (S-20)" /> },
+              { path: 'classes/:classId', element: <Placeholder title="Chi tiết lớp (S-21)" /> },
+              { path: 'session', element: <Placeholder title="Mở buổi điểm danh (S-22)" /> },
+              { path: 'session/:sessionId/recognition', element: <Placeholder title="Phiên nhận diện (S-23)" /> },
+              { path: 'session/:sessionId/review', element: <Placeholder title="Đóng & xác nhận buổi (S-25)" /> },
+              { path: 'presence', element: <Placeholder title="Timeline ra/vào (S-27)" /> },
+              { path: 'enrollment', element: <Placeholder title="Đăng ký khuôn mặt (S-29)" /> },
+              { path: 'camera-config', element: <Placeholder title="Cấu hình camera (S-30)" /> },
+              { path: 'reports', element: <Placeholder title="Thống kê & báo cáo (S-31)" /> },
+            ],
+          },
+        ],
+      },
+      {
+        element: <RequireRole allow={[ROLE.STUDENT]} />,
+        children: [
+          {
+            path: '/student',
+            element: <StudentLayout />,
+            children: [
+              { index: true, element: <Placeholder title="Trang chính (S-40)" /> },
+              { path: 'history', element: <Placeholder title="Lịch sử điểm danh (S-41)" /> },
+              { path: 'sessions/:sessionId', element: <Placeholder title="Chi tiết buổi (S-42)" /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  { path: '*', element: <NotFoundPage /> },
+]);
