@@ -56,6 +56,11 @@ Chạy lại bằng `npm test` để lấy kết quả đưa vào báo cáo.
 - [ ] **Bước 10:** `StyleguidePage` đang vào bundle production dù route bị chặn — chuyển sang `React.lazy` cùng lúc tách chunk theo route
 - [ ] **Khi menu có divider/submenu:** lọc item không có `key` trước khi `map` trong `AppShell`
 - [ ] **Bước 6:** đưa `/change-password` vào trong layout theo role
+- [ ] **Tuần 8:** nhúng Inter + JetBrains Mono vào `public/` thay vì tải từ Google Fonts.
+      Lý do: hôm demo mạng trường chập chờn thì font không tải được, giao diện nhảy
+      sang font dự phòng. Làm cùng lúc với đóng gói Docker.
+      Kèm theo: gỡ 2 thẻ `<link>` Google Fonts trong `index.html`, và khi đó mục 1
+      của checklist STEP5 mục 9 ("không request nào ra mạng thật") mới tick được.
 
 ---
 
