@@ -2,7 +2,8 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RECOGNIZE_OUTCOME, type RecognizeOutcome } from '@/shared/constants/recognition';
 import { MANUAL_REASON } from '@/shared/constants/attendance';
-import { recognizeResponseSchema } from '@/shared/schemas';
+import { classSectionSchema, recognizeResponseSchema } from '@/shared/schemas';
+import { z } from 'zod';
 import { handlers } from '../handlers';
 import { resetDb } from '../db';
 import { MOCK_DELAY_MAX_MS, MOCK_DELAY_MIN_MS } from '../utils';
@@ -12,7 +13,10 @@ import {
   CLASS_88_ID,
   SESSION_OPEN_ID,
   SESSION_MANUAL_HIGH_ID,
+  studentIdOfUser,
+  studentUsers,
 } from '../data';
+import { db } from '../db';
 
 const server = setupServer(...handlers);
 const BASE = 'http://localhost';
@@ -33,7 +37,7 @@ async function login(email: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password: '123456' }),
   });
-  const body = (await res.json()) as { accessToken: string; user: { role: string } };
+  const body = (await res.json()) as { accessToken: string; user: { id: string; role: string } };
   return body;
 }
 
@@ -366,6 +370,45 @@ describe('Sinh vien chi xem duoc du lieu cua chinh minh', () => {
     expect((await api('/lecturer/class-sections', withToken(accessToken))).status).toBe(403);
   });
 
+  /**
+   * Chan hoi quy cho mot loi ghep long da duoc sua o buoc 6.
+   *
+   * Truoc day `studentIdOf` tra studentId bang VI TRI trong mang:
+   *   db.users.filter(role === STUDENT).findIndex(u => u.id === user.id)
+   * Cach do chi dung nho `studentUsers` tinh co duoc sinh 1:1 theo index tu
+   * `students`. Test nay pha chinh gia dinh do bang cach chen mot tai khoan
+   * sinh vien len DAU mang, lam moi index dich mot bac.
+   *
+   * Ban cu: tra ve sinh vien lien ke -> SV A doc duoc diem danh cua SV B, 200 OK,
+   *         khong mot thong bao loi nao.
+   * Ban moi: tra bang anh xa tuong minh `studentIdOfUser`, index khong lien quan.
+   */
+  it('RBAC 4.3: /me/attendance bam theo DANH TINH tai khoan, khong theo vi tri trong mang', async () => {
+    // Chon mot SV nam giua danh sach va thuc su co ban ghi diem danh.
+    const viTri = studentUsers.findIndex((u, i) => {
+      if (i === 0) return false;
+      const sid = studentIdOfUser.get(u.id);
+      return Boolean(sid) && db.attendance.some((r) => r.studentId === sid);
+    });
+    expect(viTri).toBeGreaterThan(0);
+
+    const sv = studentUsers[viTri]!;
+    const studentIdDung = studentIdOfUser.get(sv.id)!;
+
+    // Chen them mot tai khoan SV o dau mang -> lech index cua tat ca SV phia sau.
+    db.users.unshift({ ...sv, id: 'u-sv-chen-them', email: 'chen.them@dau.edu.vn' });
+
+    const { accessToken } = await login(sv.email);
+    const res = await api('/me/attendance', withToken(accessToken));
+    expect(res.status).toBe(200);
+
+    const rows = (await res.json()) as { record: { studentId: string } }[];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.record.studentId).toBe(studentIdDung);
+    }
+  });
+
   it('SV xem buoi khong phai cua minh -> 404, khong he lo buoi do ton tai', async () => {
     const { accessToken } = await login(SV);
     const res = await api(`/me/sessions/${SESSION_MANUAL_HIGH_ID}-khong-ton-tai`, withToken(accessToken));
@@ -427,5 +470,55 @@ describe('Bao cao — dung chung cho Admin va Giang vien (Phu luc A.6.3)', () =>
     expect(Object.keys(body.summary.manualByReason).sort()).toEqual(
       Object.values(MANUAL_REASON).sort(),
     );
+  });
+});
+
+/**
+ * Hop dong ma man hinh S-20 (Lop phu trach) dua vao. Test o day kiem DUNG thu
+ * man hinh do goi va DUNG cach no doc ket qua — parse qua `classSectionSchema`,
+ * khong ep kieu — nen mot thay doi hinh du lieu se do o day truoc khi do o UI.
+ */
+describe('S-20 — GET /lecturer/class-sections', () => {
+  const danhSach = z.array(classSectionSchema);
+
+  it('S-20: tra dung cac lop duoc phan cong, khop schema hop dong', async () => {
+    const { accessToken, user } = await login(GV_MAIN);
+    const res = await api('/lecturer/class-sections', withToken(accessToken));
+    expect(res.status).toBe(200);
+
+    // Parse bang chinh schema man hinh dung. Sai hinh la hong ngay tai day.
+    const rows = danhSach.parse(await res.json());
+
+    expect(rows).toHaveLength(2);
+    expect(rows.map((c) => c.code).sort()).toEqual(['NLCB2026.01', 'TTNT2026.01']);
+    // Khong lop nao cua nguoi khac lot vao (file 01 muc 4.1).
+    for (const c of rows) expect(c.lecturerId).toBe(user.id);
+  });
+
+  it('S-20: hai giang vien nhin thay hai tap lop khac nhau, khong giao nhau', async () => {
+    const a = await login(GV_MAIN);
+    const b = await login(GV_OTHER);
+
+    const lopA = danhSach.parse(
+      await (await api('/lecturer/class-sections', withToken(a.accessToken))).json(),
+    );
+    const lopB = danhSach.parse(
+      await (await api('/lecturer/class-sections', withToken(b.accessToken))).json(),
+    );
+
+    const idA = new Set(lopA.map((c) => c.id));
+    expect(lopB.some((c) => idA.has(c.id))).toBe(false);
+  });
+
+  it('S-20: lop chua phan cong giang vien khong hien o danh sach cua ai', async () => {
+    const a = await login(GV_MAIN);
+    const b = await login(GV_OTHER);
+
+    const tatCa = [
+      ...danhSach.parse(await (await api('/lecturer/class-sections', withToken(a.accessToken))).json()),
+      ...danhSach.parse(await (await api('/lecturer/class-sections', withToken(b.accessToken))).json()),
+    ];
+
+    expect(tatCa.some((c) => c.lecturerId === null)).toBe(false);
   });
 });

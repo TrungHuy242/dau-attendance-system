@@ -1,6 +1,7 @@
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { ROLE, type Role } from '@/shared/constants/roles';
 import type { User } from '@/shared/schemas';
+import { studentIdOfUser } from './data';
 import { db, findClassSection, findUser } from './db';
 import { errorResponse, forbidden, notFound } from './utils';
 
@@ -120,9 +121,17 @@ export function guardSessionScope(user: User, sessionId: string): Response | nul
   return guardClassScope(user, session.classSectionId);
 }
 
-/** studentId cua tai khoan sinh vien dang dang nhap. */
+/**
+ * studentId cua tai khoan sinh vien dang dang nhap.
+ *
+ * Tra bang `studentIdOfUser` — anh xa TUONG MINH userId -> studentId khai trong
+ * `data/users.ts`. TUYET DOI khong tra bang vi tri trong mang: truoc day ham nay
+ * lam the, va no chi dung nho `studentUsers` tinh co duoc sinh 1:1 theo index tu
+ * `students`. Mot thao tac them hay xoa tai khoan lam lech index la sinh vien A
+ * nhin thay ket qua diem danh cua sinh vien B — hong am, khong bao loi.
+ * Xem test "RBAC 4.3" trong `__tests__/handlers.test.ts`.
+ */
 export function studentIdOf(user: User): string | null {
   if (user.role !== ROLE.STUDENT) return null;
-  const index = db.users.filter((u) => u.role === ROLE.STUDENT).findIndex((u) => u.id === user.id);
-  return index >= 0 ? (db.students[index]?.id ?? null) : null;
+  return studentIdOfUser.get(user.id) ?? null;
 }
