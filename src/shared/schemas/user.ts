@@ -1,0 +1,87 @@
+import { z } from 'zod';
+import { ROLE } from '@/shared/constants/roles';
+import { idSchema, isoDateTimeSchema } from './common';
+
+export const userSchema = z.object({
+  id: idSchema,
+  fullName: z.string().min(1),
+  email: z.email(),
+  role: z.enum(ROLE),
+  isActive: z.boolean(),
+  createdAt: isoDateTimeSchema,
+});
+
+export type User = z.infer<typeof userSchema>;
+
+export const studentSchema = z.object({
+  id: idSchema,
+  studentCode: z.string().min(1),
+  fullName: z.string().min(1),
+  email: z.email(),
+});
+
+export type Student = z.infer<typeof studentSchema>;
+
+export const lecturerSchema = z.object({
+  id: idSchema,
+  fullName: z.string().min(1),
+  email: z.email(),
+});
+
+export type Lecturer = z.infer<typeof lecturerSchema>;
+
+// --- Xac thuc ---
+
+export const loginRequestSchema = z.object({
+  email: z.email('Email không hợp lệ'),
+  password: z.string().min(6, 'Mật khẩu tối thiểu 6 ký tự'),
+});
+
+export type LoginRequest = z.infer<typeof loginRequestSchema>;
+
+/** Dung chung cho /auth/login va /auth/refresh. Refresh token nam o cookie httpOnly. */
+export const authResponseSchema = z.object({
+  accessToken: z.string().min(1),
+  user: userSchema,
+});
+
+export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+export const changePasswordRequestSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Nhập mật khẩu hiện tại'),
+    newPassword: z.string().min(6, 'Mật khẩu mới tối thiểu 6 ký tự'),
+    confirmPassword: z.string().min(1, 'Nhập lại mật khẩu mới'),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    message: 'Mật khẩu nhập lại không khớp',
+    path: ['confirmPassword'],
+  })
+  .refine((v) => v.newPassword !== v.currentPassword, {
+    message: 'Mật khẩu mới phải khác mật khẩu hiện tại',
+    path: ['newPassword'],
+  });
+
+export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
+
+// --- Quan ly tai khoan (Admin, UC-02) ---
+
+export const createUserRequestSchema = z.object({
+  fullName: z.string().trim().min(1, 'Nhập họ tên'),
+  email: z.email('Email không hợp lệ'),
+  role: z.enum(ROLE),
+});
+
+export type CreateUserRequest = z.infer<typeof createUserRequestSchema>;
+
+export const updateUserRequestSchema = createUserRequestSchema.partial();
+
+export type UpdateUserRequest = z.infer<typeof updateUserRequestSchema>;
+
+/** Khoa tai khoan — RBAC danh 📝 nen bat buoc ly do. */
+export const lockUserRequestSchema = z.object({
+  isActive: z.boolean(),
+  reason: z.string().trim().min(5, 'Nhập lý do, tối thiểu 5 ký tự'),
+});
+
+export type LockUserRequest = z.infer<typeof lockUserRequestSchema>;

@@ -1,0 +1,76 @@
+import { ROLE } from '@/shared/constants/roles';
+import type { Lecturer, User } from '@/shared/schemas';
+import { students } from './students';
+
+/** Mat khau chung cho moi tai khoan mock. Chi dung khi phat trien. */
+export const MOCK_PASSWORD = '123456';
+
+export const ADMIN_ID = 'u-admin-01';
+/** Giang vien "dang dang nhap" trong kich ban demo. */
+export const LECTURER_MAIN_ID = 'u-gv-01';
+export const LECTURER_OTHER_ID = 'u-gv-02';
+
+export const admin: User = {
+  id: ADMIN_ID,
+  fullName: 'Nguyễn Thị Quản Trị',
+  email: 'admin@dau.edu.vn',
+  role: ROLE.ADMIN,
+  isActive: true,
+  createdAt: '2026-08-01T08:00:00+07:00',
+};
+
+export const lecturerUsers: User[] = [
+  {
+    id: LECTURER_MAIN_ID,
+    fullName: 'Nguyễn Hữu Giảng',
+    email: 'gv.nguyen@dau.edu.vn',
+    role: ROLE.LECTURER,
+    isActive: true,
+    createdAt: '2026-08-01T08:05:00+07:00',
+  },
+  {
+    id: LECTURER_OTHER_ID,
+    fullName: 'Đặng Thị Kiều Trinh',
+    email: 'gv.dang@dau.edu.vn',
+    role: ROLE.LECTURER,
+    isActive: true,
+    createdAt: '2026-08-01T08:06:00+07:00',
+  },
+];
+
+export const lecturers: Lecturer[] = lecturerUsers.map((u) => ({
+  id: u.id,
+  fullName: u.fullName,
+  email: u.email,
+}));
+
+export const lecturerById = new Map(lecturers.map((l) => [l.id, l]));
+
+/** Tai khoan dang nhap cua tung sinh vien. Khoa vai tai khoan de man hinh Admin co du lieu that. */
+const LOCKED_STUDENT_INDEXES = new Set([13, 47, 72]);
+
+export const studentUsers: User[] = students.map((s, i) => ({
+  id: `u-sv-${String(i + 1).padStart(3, '0')}`,
+  fullName: s.fullName,
+  email: s.email,
+  role: ROLE.STUDENT,
+  isActive: !LOCKED_STUDENT_INDEXES.has(i),
+  createdAt: '2026-08-15T09:00:00+07:00',
+}));
+
+export const users: User[] = [admin, ...lecturerUsers, ...studentUsers];
+
+/** Tra ve studentId tuong ung voi mot user role STUDENT. */
+export const studentIdOfUser = new Map(
+  studentUsers.map((u, i) => [u.id, students[i]!.id]),
+);
+
+/**
+ * Ba tai khoan in san duoi form dang nhap o moi truong dev (STEP5 muc 6).
+ * Mat khau chung: MOCK_PASSWORD.
+ */
+export const DEMO_ACCOUNTS = [
+  { email: admin.email, label: 'Quản trị viên' },
+  { email: lecturerUsers[0]!.email, label: 'Giảng viên' },
+  { email: studentUsers[0]!.email, label: 'Sinh viên' },
+] as const;

@@ -31,10 +31,17 @@ export const FACE_PROFILE_STATUS_LABEL: Record<FaceProfileStatus, string> = {
   REPLACED: 'Đã thay thế',
 };
 
+/**
+ * Nguyen nhan diem danh thu cong — 6 gia tri, [CHOT] 19/09/2026 (STEP5 Phu luc A.6.4).
+ * LIVENESS_FAILED tach khoi RECOGNITION_FAILED de biet that bai do liveness hay do model:
+ * hai nguyen nhan can hai huong cai thien khac nhau, la du lieu cho chuong thuc nghiem.
+ */
 export const MANUAL_REASON = {
   RECOGNITION_FAILED: 'RECOGNITION_FAILED',
+  LIVENESS_FAILED: 'LIVENESS_FAILED',
   CAMERA_ERROR: 'CAMERA_ERROR',
   NOT_ENROLLED: 'NOT_ENROLLED',
+  PROFILE_DISABLED: 'PROFILE_DISABLED',
   MANUAL_CHOICE: 'MANUAL_CHOICE',
 } as const;
 
@@ -42,8 +49,10 @@ export type ManualReason = (typeof MANUAL_REASON)[keyof typeof MANUAL_REASON];
 
 export const MANUAL_REASON_LABEL: Record<ManualReason, string> = {
   RECOGNITION_FAILED: 'Nhận diện thất bại',
+  LIVENESS_FAILED: 'Không qua kiểm tra người thật',
   CAMERA_ERROR: 'Lỗi camera',
   NOT_ENROLLED: 'Chưa đăng ký khuôn mặt',
+  PROFILE_DISABLED: 'Hồ sơ khuôn mặt bị vô hiệu hóa',
   MANUAL_CHOICE: 'Giảng viên chủ động chọn',
 };
 
@@ -61,17 +70,24 @@ export const SESSION_STATUS_LABEL: Record<SessionStatus, string> = {
   CONFIRMED: 'Đã xác nhận',
 };
 
-export const PRESENCE_EVENT = {
-  ENTER: 'ENTER',
-  EXIT: 'EXIT',
+/**
+ * Trang thai diem danh cua mot sinh vien trong mot buoi.
+ * Bo sung 19/09/2026 — STEP5 Phu luc A.2.
+ */
+export const ATTENDANCE_STATUS = {
+  PRESENT: 'PRESENT',
+  ABSENT: 'ABSENT',
 } as const;
 
-export type PresenceEvent = (typeof PRESENCE_EVENT)[keyof typeof PRESENCE_EVENT];
+export type AttendanceStatus = (typeof ATTENDANCE_STATUS)[keyof typeof ATTENDANCE_STATUS];
 
-export const PRESENCE_EVENT_LABEL: Record<PresenceEvent, string> = {
-  ENTER: 'Vào',
-  EXIT: 'Ra',
+export const ATTENDANCE_STATUS_LABEL: Record<AttendanceStatus, string> = {
+  PRESENT: 'Có mặt',
+  ABSENT: 'Vắng',
 };
+
+// PRESENCE_EVENT da chuyen sang `constants/presence.ts` va doi ten thanh
+// PRESENCE_EVENT_TYPE, de khong va voi kieu doi tuong `PresenceEvent`.
 
 export const ABSENCE_LEVEL_LABEL = {
   SAFE: 'Trong ngưỡng',

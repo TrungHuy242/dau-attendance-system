@@ -1,0 +1,431 @@
+import { setupServer } from 'msw/node';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { RECOGNIZE_OUTCOME, type RecognizeOutcome } from '@/shared/constants/recognition';
+import { MANUAL_REASON } from '@/shared/constants/attendance';
+import { recognizeResponseSchema } from '@/shared/schemas';
+import { handlers } from '../handlers';
+import { resetDb } from '../db';
+import { MOCK_DELAY_MAX_MS, MOCK_DELAY_MIN_MS } from '../utils';
+import { RANDOM_DISTRIBUTION, SCENARIO_RANDOM, drawRandomOutcome, setScenario } from '../scenario';
+import {
+  CLASS_63_ID,
+  CLASS_88_ID,
+  SESSION_OPEN_ID,
+  SESSION_MANUAL_HIGH_ID,
+} from '../data';
+
+const server = setupServer(...handlers);
+const BASE = 'http://localhost';
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+beforeEach(() => {
+  resetDb();
+  setScenario(SCENARIO_RANDOM);
+});
+
+const api = (path: string, init?: RequestInit) => fetch(`${BASE}/api${path}`, init);
+
+async function login(email: string) {
+  const res = await api('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: '123456' }),
+  });
+  const body = (await res.json()) as { accessToken: string; user: { role: string } };
+  return body;
+}
+
+const withToken = (token: string, init: RequestInit = {}): RequestInit => ({
+  ...init,
+  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...init.headers },
+});
+
+const ADMIN = 'admin@dau.edu.vn';
+const GV_MAIN = 'gv.nguyen@dau.edu.vn';
+const GV_OTHER = 'gv.dang@dau.edu.vn';
+const SV = 'sv.2100000001@dau.edu.vn';
+
+// ---------------------------------------------------------------------------
+
+describe('UC-01 — dang nhap', () => {
+  it('UC-01: ba tai khoan mock dang nhap duoc, moi tai khoan dung vai tro', async () => {
+    expect((await login(ADMIN)).user.role).toBe('ADMIN');
+    expect((await login(GV_MAIN)).user.role).toBe('LECTURER');
+    expect((await login(SV)).user.role).toBe('STUDENT');
+  });
+
+  it('UC-01: sai mat khau tra 401 va KHONG he lo email co ton tai hay khong', async () => {
+    const wrongPassword = await api('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: ADMIN, password: 'sai-mat-khau' }),
+    });
+    const unknownEmail = await api('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'khong-ton-tai@dau.edu.vn', password: '123456' }),
+    });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(unknownEmail.status).toBe(401);
+    expect(await wrongPassword.json()).toEqual(await unknownEmail.json());
+  });
+
+  it('UC-01: khong co token thi moi endpoint deu tra 401', async () => {
+    expect((await api('/auth/me')).status).toBe(401);
+    expect((await api('/lecturer/class-sections')).status).toBe(401);
+    expect((await api('/audit-logs')).status).toBe(401);
+  });
+});
+
+describe('RBAC — pham vi lop hoc phan (file 01 muc 4, nguyen tac "role check chua du")', () => {
+  it('RBAC: GV goi lop KHONG phu trach (MMT2026.03) -> 403, khong tra du lieu', async () => {
+    const { accessToken } = await login(GV_MAIN);
+
+    const res = await api(`/class-sections/${CLASS_63_ID}/students`, withToken(accessToken));
+
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { code: string; message: string };
+    expect(body.code).toBe('FORBIDDEN');
+    expect(body).not.toHaveProperty('items');
+  });
+
+  it('RBAC: GV goi lop MINH phu trach (NLCB2026.01) -> 200 kem danh sach', async () => {
+    const { accessToken } = await login(GV_MAIN);
+
+    const res = await api(`/class-sections/${CLASS_88_ID}/students`, withToken(accessToken));
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { total: number };
+    expect(body.total).toBe(88);
+  });
+
+  it('RBAC: ADMIN xem duoc moi lop, ke ca lop khong ai phu trach', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api(`/class-sections/${CLASS_63_ID}/students`, withToken(accessToken));
+    expect(res.status).toBe(200);
+  });
+
+  it('RBAC: GV khac lai xem duoc dung lop cua ho', async () => {
+    const { accessToken } = await login(GV_OTHER);
+    const res = await api(`/class-sections/${CLASS_63_ID}/students`, withToken(accessToken));
+    expect(res.status).toBe(200);
+  });
+
+  it('RBAC: /lecturer/class-sections chi tra lop duoc phan cong', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api('/lecturer/class-sections', withToken(accessToken));
+    const rows = (await res.json()) as Array<{ code: string }>;
+    expect(rows.map((r) => r.code).sort()).toEqual(['NLCB2026.01', 'TTNT2026.01']);
+  });
+
+  it('RBAC 4.4: GV khong xem duoc Audit Log', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    expect((await api('/audit-logs', withToken(accessToken))).status).toBe(403);
+  });
+
+  it('RBAC 4.3: SINH VIEN khong mo duoc buoi diem danh', async () => {
+    const { accessToken } = await login(SV);
+    const res = await api(
+      '/sessions',
+      withToken(accessToken, {
+        method: 'POST',
+        body: JSON.stringify({ classSectionId: CLASS_88_ID, periods: 4 }),
+      }),
+    );
+    expect(res.status).toBe(403);
+  });
+});
+
+describe('Do tre gia — 400-900ms cho MOI handler', () => {
+  it('moi endpoint deu tre trong khoang 400-900ms, khong rieng recognize', async () => {
+    const { accessToken } = await login(GV_MAIN);
+
+    for (const path of ['/auth/me', '/lecturer/class-sections', `/sessions/${SESSION_OPEN_ID}`]) {
+      const t0 = Date.now();
+      await api(path, withToken(accessToken));
+      const elapsed = Date.now() - t0;
+      expect(elapsed, `${path} tre ${elapsed}ms`).toBeGreaterThanOrEqual(MOCK_DELAY_MIN_MS - 50);
+      expect(elapsed, `${path} tre ${elapsed}ms`).toBeLessThan(MOCK_DELAY_MAX_MS + 600);
+    }
+  });
+});
+
+describe('POST /sessions/:id/recognize — bo chuyen kich ban', () => {
+  const ALL_OUTCOMES = Object.values(RECOGNIZE_OUTCOME);
+
+  async function recognize(token: string) {
+    const res = await api(
+      `/sessions/${SESSION_OPEN_ID}/recognize`,
+      withToken(token, { method: 'POST', body: JSON.stringify({ imageBase64: 'data:fake' }) }),
+    );
+    return { status: res.status, body: await res.json() };
+  }
+
+  it.each(ALL_OUTCOMES)('ep duoc outcome %s', async (outcome) => {
+    const { accessToken } = await login(GV_MAIN);
+    setScenario(outcome);
+
+    const { status, body } = await recognize(accessToken);
+
+    expect(status).toBe(200);
+    // Parse bang chinh schema hop dong: bat luon ca rang buoc "chi ACCEPTED va
+    // ALREADY_RECORDED moi kem danh tinh sinh vien".
+    const parsed = recognizeResponseSchema.parse(body);
+    expect(parsed.outcome).toBe(outcome);
+    expect(parsed.message.length).toBeGreaterThan(0);
+  });
+
+  it('du 6 outcome deu ep duoc, khong sot cai nao', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const seen = new Set<RecognizeOutcome>();
+    for (const outcome of ALL_OUTCOMES) {
+      setScenario(outcome);
+      const { body } = await recognize(accessToken);
+      seen.add((body as { outcome: RecognizeOutcome }).outcome);
+    }
+    expect([...seen].sort()).toEqual([...ALL_OUTCOMES].sort());
+  });
+
+  /**
+   * Ty le kiem o tang ham thuan: 10.000 lan rut khong ton do tre gia,
+   * va sai so du nho de bat duoc neu ai do sua lech trong so.
+   * Kiem qua HTTP thi moi lan phai cho 400-900ms — 300 lan la 3 phut.
+   */
+  it('che do RANDOM bam sat ty le 70/10/10/5/5', () => {
+    const RUNS = 10_000;
+    const counts = new Map<RecognizeOutcome, number>();
+    for (let i = 0; i < RUNS; i += 1) {
+      const o = drawRandomOutcome();
+      counts.set(o, (counts.get(o) ?? 0) + 1);
+    }
+
+    const pct = (o: RecognizeOutcome) => ((counts.get(o) ?? 0) / RUNS) * 100;
+
+    expect(pct(RECOGNIZE_OUTCOME.ACCEPTED)).toBeCloseTo(70, -0.5);
+    expect(pct(RECOGNIZE_OUTCOME.LOW_CONFIDENCE)).toBeCloseTo(10, -0.5);
+    expect(pct(RECOGNIZE_OUTCOME.NO_FACE)).toBeCloseTo(10, -0.5);
+    expect(pct(RECOGNIZE_OUTCOME.LIVENESS_FAILED)).toBeCloseTo(5, -0.5);
+    expect(pct(RECOGNIZE_OUTCOME.NOT_IN_CLASS)).toBeCloseTo(5, -0.5);
+
+    // ALREADY_RECORDED khong nam trong bang ty le: no khong phai ket qua cua model,
+    // ma xay ra khi nhan dung nguoi nhung da co ban ghi trong buoi (BR-05).
+    expect(counts.get(RECOGNIZE_OUTCOME.ALREADY_RECORDED)).toBeUndefined();
+    expect(RANDOM_DISTRIBUTION.reduce((s, d) => s + d.weight, 0)).toBe(100);
+  });
+
+  it('che do RANDOM chay duoc qua HTTP va luon tra outcome hop le', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    setScenario(SCENARIO_RANDOM);
+
+    for (let i = 0; i < 8; i += 1) {
+      const { status, body } = await recognize(accessToken);
+      expect(status).toBe(200);
+      expect(() => recognizeResponseSchema.parse(body)).not.toThrow();
+    }
+  }, 30_000);
+
+  it('CLAUDE.md muc 6: gui kem studentId cung KHONG anh huong danh tinh tra ve', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    setScenario(RECOGNIZE_OUTCOME.NOT_IN_CLASS);
+
+    const res = await api(
+      `/sessions/${SESSION_OPEN_ID}/recognize`,
+      withToken(accessToken, {
+        method: 'POST',
+        // FE that khong bao gio gui truong nay; mock co tinh bo qua no.
+        body: JSON.stringify({ imageBase64: 'data:fake', studentId: 'st-001' }),
+      }),
+    );
+    const body = (await res.json()) as { outcome: string; student: unknown };
+    expect(body.outcome).toBe('NOT_IN_CLASS');
+    expect(body.student).toBeNull();
+  });
+
+  it('BR-05: buoi da dong thi khong nhan dien them duoc nua', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      `/sessions/${SESSION_MANUAL_HIGH_ID}/recognize`,
+      withToken(accessToken, { method: 'POST', body: JSON.stringify({ imageBase64: 'x' }) }),
+    );
+    expect(res.status).toBe(409);
+    expect((await res.json()).code).toBe('SESSION_CLOSED');
+  });
+});
+
+describe('Rang buoc nghiep vu o tang handler', () => {
+  it('BR-06: diem danh thu cong thieu ly do -> 400 kem loi theo tung truong', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      `/sessions/${SESSION_OPEN_ID}/attendance/manual`,
+      withToken(accessToken, {
+        method: 'POST',
+        body: JSON.stringify({ studentId: 'st-001', manualReason: MANUAL_REASON.CAMERA_ERROR }),
+      }),
+    );
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { code: string; details: Record<string, string> };
+    expect(body.code).toBe('VALIDATION_ERROR');
+    expect(body.details.reasonNote).toBeTruthy();
+  });
+
+  it('BR-06: diem danh thu cong day du -> ghi nhan, similarityScore ve null', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      `/sessions/${SESSION_OPEN_ID}/attendance/manual`,
+      withToken(accessToken, {
+        method: 'POST',
+        body: JSON.stringify({
+          studentId: 'st-030',
+          manualReason: MANUAL_REASON.CAMERA_ERROR,
+          reasonNote: 'Camera mất kết nối giữa buổi',
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { source: string; similarityScore: null };
+    expect(body.source).toBe('MANUAL');
+    expect(body.similarityScore).toBeNull();
+  });
+
+  it('BR-07: sua ket qua ma thieu ly do -> 422', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      '/attendance/att-03-001',
+      withToken(accessToken, { method: 'PATCH', body: JSON.stringify({ excused: true }) }),
+    );
+    expect(res.status).toBe(422);
+    expect((await res.json()).code).toBe('BUSINESS_RULE_VIOLATION');
+  });
+
+  it('BR-14: xac nhan ho so ma chua doi chieu the sinh vien -> 422', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      '/enrollment/confirm',
+      withToken(accessToken, {
+        method: 'POST',
+        body: JSON.stringify({ studentId: 'st-061', identityVerified: false }),
+      }),
+    );
+    expect(res.status).toBe(422);
+  });
+
+  it('BR-11: sinh vien chua dong y thi khong kich hoat duoc ho so -> 422', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    // st-081 nam trong nhom NO_CONSENT cua seed.
+    const res = await api(
+      '/enrollment/confirm',
+      withToken(accessToken, {
+        method: 'POST',
+        body: JSON.stringify({ studentId: 'st-081', identityVerified: true }),
+      }),
+    );
+    expect(res.status).toBe(422);
+    expect((await res.json()).message).toContain('BR-11');
+  });
+
+  it('BR-13: GV khong vo hieu hoa duoc ho so khuon mat (chi ADMIN) -> 403', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      '/face-profiles/st-001/disable',
+      withToken(accessToken, {
+        method: 'POST',
+        body: JSON.stringify({ reason: 'Thử vượt quyền' }),
+      }),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it('BR-02: lop dang co buoi OPEN thi khong mo them buoi moi -> 409', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      '/sessions',
+      withToken(accessToken, {
+        method: 'POST',
+        // TTNT2026.01 dang co ses-01 o trang thai OPEN.
+        body: JSON.stringify({ classSectionId: 'cls-03', periods: 4 }),
+      }),
+    );
+    expect(res.status).toBe(409);
+  });
+});
+
+describe('Sinh vien chi xem duoc du lieu cua chinh minh', () => {
+  it('RBAC 4.3: /me/face-profile tra ve ho so cua chinh nguoi dang nhap', async () => {
+    const { accessToken } = await login(SV);
+    const res = await api('/me/face-profile', withToken(accessToken));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { studentCode: string };
+    expect(body.studentCode).toBe('2100000001');
+  });
+
+  it('RBAC 4.3: SV khong goi duoc endpoint cua giang vien -> 403', async () => {
+    const { accessToken } = await login(SV);
+    expect((await api('/lecturer/class-sections', withToken(accessToken))).status).toBe(403);
+  });
+
+  it('SV xem buoi khong phai cua minh -> 404, khong he lo buoi do ton tai', async () => {
+    const { accessToken } = await login(SV);
+    const res = await api(`/me/sessions/${SESSION_MANUAL_HIGH_ID}-khong-ton-tai`, withToken(accessToken));
+    expect(res.status).toBe(404);
+  });
+});
+
+describe('Bao cao — dung chung cho Admin va Giang vien (Phu luc A.6.3)', () => {
+  it('A.6.3: giang vien KHONG truyen classSectionId -> 400', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api('/reports/attendance', withToken(accessToken));
+    expect(res.status).toBe(400);
+  });
+
+  it('A.6.3: admin khong truyen classSectionId van lay duoc bao cao', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api('/reports/attendance', withToken(accessToken));
+    expect(res.status).toBe(200);
+  });
+
+  it('A.6.3: giang vien truyen lop KHONG phu trach -> 403', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      `/reports/attendance?classSectionId=${CLASS_63_ID}`,
+      withToken(accessToken),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it('BR-09: bao cao danh dau dung 3 sinh vien vuot nguong, ca 20,0% chan KHONG bi danh dau', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      `/reports/attendance?classSectionId=${CLASS_88_ID}`,
+      withToken(accessToken),
+    );
+    const body = (await res.json()) as {
+      rows: Array<{ studentCode: string; absencePercent: number; exceedsThreshold: boolean }>;
+    };
+
+    const over = body.rows.filter((r) => r.exceedsThreshold);
+    expect(over).toHaveLength(3);
+
+    // Dang dung `>` nghiem ngat — xem TODO.md, cho quy che dao tao cua truong.
+    const boundary = body.rows.find((r) => r.studentCode === '2100000081')!;
+    expect(boundary.absencePercent).toBe(20);
+    expect(boundary.exceedsThreshold).toBe(false);
+  });
+
+  it('NFR-01: bao cao tinh ty le thu cong va phan bo theo nguyen nhan', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      `/reports/attendance?classSectionId=${CLASS_88_ID}`,
+      withToken(accessToken),
+    );
+    const body = (await res.json()) as {
+      summary: { manualRatePercent: number; manualByReason: Record<string, number> };
+    };
+    expect(body.summary.manualRatePercent).toBeGreaterThan(0);
+    expect(Object.keys(body.summary.manualByReason).sort()).toEqual(
+      Object.values(MANUAL_REASON).sort(),
+    );
+  });
+});

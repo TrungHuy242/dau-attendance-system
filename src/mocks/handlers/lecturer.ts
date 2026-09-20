@@ -1,0 +1,713 @@
+import { HttpResponse, http } from 'msw';
+import {
+  ATTENDANCE_SOURCE,
+  ATTENDANCE_STATUS,
+  FACE_PROFILE_STATUS,
+  MANUAL_REASON,
+  SESSION_STATUS,
+  type ManualReason,
+} from '@/shared/constants/attendance';
+import { API_ERROR_CODE } from '@/shared/constants/errors';
+import { ROLE } from '@/shared/constants/roles';
+import {
+  OUTCOMES_WITH_STUDENT,
+  RECOGNIZE_OUTCOME,
+  type RecognizeOutcome,
+} from '@/shared/constants/recognition';
+import type {
+  AttendanceRecord,
+  RecognizeResponse,
+  Session,
+  SessionPresenceResponse,
+} from '@/shared/schemas';
+import { presenceSummary } from '../data';
+import {
+  appendAuditLog,
+  db,
+  findClassSection,
+  findFaceProfile,
+  findSession,
+  findStudent,
+  recomputeSessionStats,
+} from '../db';
+import { getScenario, resolveOutcome } from '../scenario';
+import { guard, guardClassScope, guardSessionScope } from '../session';
+import {
+  businessRuleViolation,
+  errorResponse,
+  mockDelay,
+  notFound,
+  readJson,
+  validationError,
+} from '../utils';
+
+const MIN_REASON = 5;
+
+const audit = (
+  user: { fullName: string; role: 'ADMIN' | 'LECTURER' | 'STUDENT' },
+  action: string,
+  targetType: string,
+  targetId: string,
+  targetLabel: string,
+  reason: string | null,
+) =>
+  appendAuditLog({
+    actorName: user.fullName,
+    actorRole: user.role,
+    action,
+    targetType,
+    targetId,
+    targetLabel,
+    reason,
+  });
+
+export const lecturerHandlers = [
+  /** GET /lecturer/class-sections — chi lop duoc phan cong (RBAC 4.1). */
+  http.get('*/api/lecturer/class-sections', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+    return HttpResponse.json(db.classSections.filter((c) => c.lecturerId === g.user.id));
+  }),
+
+  /** POST /sessions — BR-01 chi GV phu trach, BR-02 toi da 1 buoi OPEN moi lop. */
+  http.post('*/api/sessions', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+
+    const body = await readJson<{
+      classSectionId?: string;
+      periods?: number;
+      presenceTrackingEnabled?: boolean;
+      roomId?: string | null;
+    }>(request);
+
+    if (!body?.classSectionId) return validationError('Chưa chọn lớp học phần.');
+
+    const scope = guardClassScope(g.user, body.classSectionId);
+    if (scope) return scope;
+
+    const periods = body.periods ?? 0;
+    if (!Number.isInteger(periods) || periods < 3 || periods > 5) {
+      return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', {
+        periods: 'Số tiết một buổi từ 3 đến 5',
+      });
+    }
+
+    const alreadyOpen = db.sessions.some(
+      (s) => s.classSectionId === body.classSectionId && s.status === SESSION_STATUS.OPEN,
+    );
+    if (alreadyOpen) {
+      return errorResponse(
+        API_ERROR_CODE.CONFLICT,
+        'Lớp này đang có một buổi điểm danh chưa đóng. Đóng buổi đó trước khi mở buổi mới.',
+      );
+    }
+
+    const cls = findClassSection(body.classSectionId)!;
+    const roster = db.enrollments.get(cls.id) ?? [];
+    const now = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+
+    const session: Session = {
+      id: `ses-${String(db.sessions.length + 1).padStart(2, '0')}`,
+      classSectionId: cls.id,
+      classSectionCode: cls.code,
+      classSectionName: cls.name,
+      periods,
+      status: SESSION_STATUS.OPEN,
+      presenceTrackingEnabled: body.presenceTrackingEnabled ?? false,
+      roomId: body.roomId ?? null,
+      openedAt: now,
+      closedAt: null,
+      confirmedAt: null,
+      stats: { total: roster.length, present: 0, absent: roster.length, byFace: 0, byManual: 0 },
+    };
+    db.sessions.push(session);
+
+    // Moi sinh vien mot ban ghi rong, cho duoc diem danh (BR-05: toi da 1 ban ghi/buoi).
+    roster.forEach((sid, i) => {
+      const s = findStudent(sid)!;
+      db.attendance.push({
+        id: `${session.id}-${String(i + 1).padStart(3, '0')}`,
+        sessionId: session.id,
+        studentId: s.id,
+        studentCode: s.studentCode,
+        fullName: s.fullName,
+        status: ATTENDANCE_STATUS.ABSENT,
+        source: null,
+        manualReason: null,
+        reasonNote: null,
+        absentPeriods: 0,
+        excused: false,
+        similarityScore: null,
+        livenessPassed: null,
+        recordedAt: null,
+        hasCorrections: false,
+        presenceMinutes: null,
+      });
+    });
+
+    audit(g.user, 'SESSION_OPEN', 'Session', session.id, `${cls.code} · ${session.id}`, null);
+    return HttpResponse.json(session, { status: 201 });
+  }),
+
+  http.get('*/api/sessions/:id', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+    const scope = guardSessionScope(g.user, String(params.id));
+    if (scope) return scope;
+    return HttpResponse.json(findSession(String(params.id)));
+  }),
+
+  http.get('*/api/sessions/:id/attendance', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+    const scope = guardSessionScope(g.user, String(params.id));
+    if (scope) return scope;
+    return HttpResponse.json(db.attendance.filter((r) => r.sessionId === String(params.id)));
+  }),
+
+  /**
+   * POST /sessions/:id/recognize — endpoint quan trong nhat.
+   * FE KHONG gui studentId; danh tinh do backend quyet dinh (CLAUDE.md muc 6).
+   * Neu body co studentId thi mock CO TINH BO QUA, khong dung no.
+   */
+  http.post('*/api/sessions/:id/recognize', async ({ request, params }) => {
+    const startedAt = Date.now();
+    await mockDelay();
+
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+
+    const sessionId = String(params.id);
+    const scope = guardSessionScope(g.user, sessionId);
+    if (scope) return scope;
+
+    const session = findSession(sessionId)!;
+    if (session.status !== SESSION_STATUS.OPEN) {
+      return errorResponse(
+        API_ERROR_CODE.SESSION_CLOSED,
+        'Buổi điểm danh đã đóng, không ghi nhận thêm được.',
+      );
+    }
+
+    const body = await readJson<{ imageBase64?: string }>(request);
+    if (!body?.imageBase64) {
+      return validationError('Thiếu khung hình gửi lên.', { imageBase64: 'Bắt buộc' });
+    }
+
+    let outcome: RecognizeOutcome = resolveOutcome(getScenario());
+
+    const rows = db.attendance.filter((r) => r.sessionId === sessionId);
+    const pending = rows.filter((r) => r.source === null);
+    const recorded = rows.filter((r) => r.source !== null);
+
+    // Chon "nguoi truoc ong kinh" trong so con lai; het nguoi thi coi nhu da diem danh.
+    const pick =
+      outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED
+        ? (recorded[0] ?? pending[0])
+        : (pending[Math.floor(Math.random() * pending.length)] ?? recorded[0]);
+
+    if (!pick) {
+      outcome = RECOGNIZE_OUTCOME.NO_FACE;
+    } else if (outcome === RECOGNIZE_OUTCOME.ACCEPTED && pick.source !== null) {
+      // BR-05 — moi SV toi da 1 ban ghi/buoi. Nhan dung nguoi nhung da co ban ghi.
+      outcome = RECOGNIZE_OUTCOME.ALREADY_RECORDED;
+    }
+
+    const carriesStudent = OUTCOMES_WITH_STUDENT.includes(outcome) && pick !== undefined;
+    const latencyMs = Date.now() - startedAt;
+
+    if (outcome === RECOGNIZE_OUTCOME.ACCEPTED && pick) {
+      pick.status = ATTENDANCE_STATUS.PRESENT;
+      pick.source = ATTENDANCE_SOURCE.FACE;
+      pick.similarityScore = Number((0.78 + Math.random() * 0.2).toFixed(3));
+      pick.livenessPassed = true;
+      pick.recordedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+      recomputeSessionStats(sessionId);
+    }
+
+    const MESSAGE: Record<RecognizeOutcome, string> = {
+      ACCEPTED: pick ? `Đã ghi nhận ${pick.fullName} · ${pick.studentCode}` : 'Đã ghi nhận',
+      ALREADY_RECORDED: pick
+        ? `${pick.fullName} · ${pick.studentCode} đã điểm danh trước đó`
+        : 'Sinh viên đã điểm danh trước đó',
+      NO_FACE: 'Không thấy khuôn mặt trong khung hình. Mời sinh viên nhìn thẳng vào camera.',
+      LIVENESS_FAILED: 'Không qua kiểm tra người thật. Vui lòng thử lại, tránh ngược sáng.',
+      LOW_CONFIDENCE: 'Độ tương đồng thấp, chưa đủ tin cậy để ghi nhận. Thử lại hoặc điểm danh thủ công.',
+      NOT_IN_CLASS: 'Người này không thuộc danh sách lớp của buổi học.',
+    };
+
+    const response: RecognizeResponse = {
+      outcome,
+      student: carriesStudent
+        ? { id: pick!.studentId, studentCode: pick!.studentCode, fullName: pick!.fullName }
+        : null,
+      similarityScore:
+        outcome === RECOGNIZE_OUTCOME.ACCEPTED
+          ? (pick?.similarityScore ?? null)
+          : outcome === RECOGNIZE_OUTCOME.LOW_CONFIDENCE
+            ? Number((0.35 + Math.random() * 0.2).toFixed(3))
+            : null,
+      livenessPassed:
+        outcome === RECOGNIZE_OUTCOME.LIVENESS_FAILED
+          ? false
+          : outcome === RECOGNIZE_OUTCOME.NO_FACE
+            ? null
+            : true,
+      latencyMs,
+      message: MESSAGE[outcome],
+    };
+
+    return HttpResponse.json(response);
+  }),
+
+  /** POST /sessions/:id/attendance/manual — BR-06: bat buoc nguyen nhan + ly do. */
+  http.post('*/api/sessions/:id/attendance/manual', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+
+    const sessionId = String(params.id);
+    const scope = guardSessionScope(g.user, sessionId);
+    if (scope) return scope;
+
+    const session = findSession(sessionId)!;
+    if (session.status === SESSION_STATUS.CONFIRMED) {
+      return errorResponse(
+        API_ERROR_CODE.SESSION_CLOSED,
+        'Buổi đã xác nhận. Dùng chức năng sửa kết quả kèm lý do.',
+      );
+    }
+
+    const body = await readJson<{
+      studentId?: string;
+      manualReason?: ManualReason;
+      reasonNote?: string;
+    }>(request);
+
+    const details: Record<string, string> = {};
+    if (!body?.studentId) details.studentId = 'Chưa chọn sinh viên';
+    if (!body?.manualReason || !(body.manualReason in MANUAL_REASON)) {
+      details.manualReason = 'Chọn một nguyên nhân';
+    }
+    if (!body?.reasonNote || body.reasonNote.trim().length < MIN_REASON) {
+      details.reasonNote = `Nhập lý do, tối thiểu ${MIN_REASON} ký tự`;
+    }
+    if (Object.keys(details).length > 0) {
+      return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
+    }
+
+    const record = db.attendance.find(
+      (r) => r.sessionId === sessionId && r.studentId === body!.studentId,
+    );
+    if (!record) return notFound('Sinh viên không thuộc danh sách lớp của buổi này.');
+
+    record.status = ATTENDANCE_STATUS.PRESENT;
+    record.source = ATTENDANCE_SOURCE.MANUAL;
+    record.manualReason = body!.manualReason!;
+    record.reasonNote = body!.reasonNote!.trim();
+    // BR-06: diem tuong dong phai null khi diem danh thu cong.
+    record.similarityScore = null;
+    record.livenessPassed = null;
+    record.recordedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+    recomputeSessionStats(sessionId);
+
+    audit(
+      g.user,
+      'ATTENDANCE_MANUAL',
+      'AttendanceRecord',
+      record.id,
+      `${record.studentCode} · ${record.fullName}`,
+      record.reasonNote,
+    );
+    return HttpResponse.json(record);
+  }),
+
+  http.post('*/api/sessions/:id/close', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+    const scope = guardSessionScope(g.user, String(params.id));
+    if (scope) return scope;
+
+    const session = findSession(String(params.id))!;
+    if (session.status !== SESSION_STATUS.OPEN) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, 'Buổi này không ở trạng thái đang mở.');
+    }
+    session.status = SESSION_STATUS.CLOSED;
+    session.closedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+
+    audit(g.user, 'SESSION_CLOSE', 'Session', session.id, session.classSectionCode, null);
+    return HttpResponse.json(session);
+  }),
+
+  /** POST /sessions/:id/confirm — BR-08: GV nhap so tiet vang, 0..periods. */
+  http.post('*/api/sessions/:id/confirm', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+
+    const sessionId = String(params.id);
+    const scope = guardSessionScope(g.user, sessionId);
+    if (scope) return scope;
+
+    const session = findSession(sessionId)!;
+    if (session.status !== SESSION_STATUS.CLOSED) {
+      return errorResponse(
+        API_ERROR_CODE.CONFLICT,
+        'Chỉ xác nhận được buổi đã đóng và chưa xác nhận.',
+      );
+    }
+
+    const body = await readJson<{
+      records?: Array<{ studentId: string; absentPeriods: number; excused: boolean }>;
+    }>(request);
+
+    if (!body?.records?.length) return validationError('Chưa có dữ liệu để xác nhận.');
+
+    for (const row of body.records) {
+      if (!Number.isInteger(row.absentPeriods)) {
+        return businessRuleViolation('BR-08: số tiết vắng phải là số nguyên, không có nửa tiết.');
+      }
+      if (row.absentPeriods < 0 || row.absentPeriods > session.periods) {
+        return businessRuleViolation(
+          `BR-08: số tiết vắng phải từ 0 đến ${session.periods} (số tiết của buổi).`,
+        );
+      }
+    }
+
+    for (const row of body.records) {
+      const record = db.attendance.find(
+        (r) => r.sessionId === sessionId && r.studentId === row.studentId,
+      );
+      if (!record) continue;
+      record.absentPeriods = row.absentPeriods;
+      record.excused = row.excused;
+    }
+
+    session.status = SESSION_STATUS.CONFIRMED;
+    session.confirmedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+    recomputeSessionStats(sessionId);
+
+    audit(g.user, 'SESSION_CONFIRM', 'Session', session.id, session.classSectionCode, null);
+    return HttpResponse.json(session);
+  }),
+
+  /** PATCH /attendance/:recordId — BR-07: thieu `reason` thi 422. */
+  http.patch('*/api/attendance/:recordId', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+
+    const record = db.attendance.find((r) => r.id === String(params.recordId));
+    if (!record) return notFound('Không tìm thấy bản ghi điểm danh.');
+
+    const scope = guardSessionScope(g.user, record.sessionId);
+    if (scope) return scope;
+
+    const body = await readJson<{
+      status?: AttendanceRecord['status'];
+      absentPeriods?: number;
+      excused?: boolean;
+      reason?: string;
+    }>(request);
+
+    if (!body?.reason || body.reason.trim().length < MIN_REASON) {
+      return businessRuleViolation(
+        'BR-07: mọi lần sửa kết quả điểm danh đều bắt buộc có lý do, tối thiểu 5 ký tự.',
+      );
+    }
+
+    const session = findSession(record.sessionId)!;
+    const changes: Array<{ field: string; oldValue: string; newValue: string }> = [];
+
+    if (body.status !== undefined && body.status !== record.status) {
+      changes.push({ field: 'status', oldValue: record.status, newValue: body.status });
+      record.status = body.status;
+    }
+    if (body.absentPeriods !== undefined && body.absentPeriods !== record.absentPeriods) {
+      if (
+        !Number.isInteger(body.absentPeriods) ||
+        body.absentPeriods < 0 ||
+        body.absentPeriods > session.periods
+      ) {
+        return businessRuleViolation(
+          `BR-08: số tiết vắng phải là số nguyên từ 0 đến ${session.periods}.`,
+        );
+      }
+      changes.push({
+        field: 'absentPeriods',
+        oldValue: String(record.absentPeriods),
+        newValue: String(body.absentPeriods),
+      });
+      record.absentPeriods = body.absentPeriods;
+    }
+    if (body.excused !== undefined && body.excused !== record.excused) {
+      changes.push({
+        field: 'excused',
+        oldValue: String(record.excused),
+        newValue: String(body.excused),
+      });
+      record.excused = body.excused;
+    }
+
+    if (changes.length === 0) return validationError('Chưa thay đổi trường nào.');
+
+    for (const c of changes) {
+      db.attendanceChanges.push({
+        id: `chg-${db.attendanceChanges.length + 1}`,
+        recordId: record.id,
+        field: c.field,
+        oldValue: c.oldValue,
+        newValue: c.newValue,
+        reason: body.reason!.trim(),
+        changedByName: g.user.fullName,
+        changedAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
+      });
+    }
+    record.hasCorrections = true;
+    recomputeSessionStats(record.sessionId);
+
+    audit(
+      g.user,
+      'ATTENDANCE_UPDATE',
+      'AttendanceRecord',
+      record.id,
+      `${record.studentCode} · ${record.fullName}`,
+      body.reason!.trim(),
+    );
+    return HttpResponse.json(record);
+  }),
+
+  http.get('*/api/attendance/:recordId/changes', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+
+    const record = db.attendance.find((r) => r.id === String(params.recordId));
+    if (!record) return notFound('Không tìm thấy bản ghi điểm danh.');
+    const scope = guardSessionScope(g.user, record.sessionId);
+    if (scope) return scope;
+
+    return HttpResponse.json(db.attendanceChanges.filter((c) => c.recordId === record.id));
+  }),
+
+  /** PATCH /sessions/:id/presence-tracking — UC-21 (Phu luc A.3 muc 12). */
+  http.patch('*/api/sessions/:id/presence-tracking', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+    const scope = guardSessionScope(g.user, String(params.id));
+    if (scope) return scope;
+
+    const session = findSession(String(params.id))!;
+    if (session.status !== SESSION_STATUS.OPEN) {
+      return errorResponse(
+        API_ERROR_CODE.CONFLICT,
+        'Chỉ bật/tắt theo dõi ra vào cho buổi đang mở.',
+      );
+    }
+
+    const body = await readJson<{ enabled?: boolean }>(request);
+    if (typeof body?.enabled !== 'boolean') return validationError('Thiếu giá trị bật/tắt.');
+
+    session.presenceTrackingEnabled = body.enabled;
+    audit(
+      g.user,
+      body.enabled ? 'PRESENCE_TRACKING_ENABLE' : 'PRESENCE_TRACKING_DISABLE',
+      'Session',
+      session.id,
+      session.classSectionCode,
+      null,
+    );
+    return HttpResponse.json(session);
+  }),
+
+  http.get('*/api/sessions/:id/presence', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+
+    const sessionId = String(params.id);
+    const scope = guardSessionScope(g.user, sessionId);
+    if (scope) return scope;
+
+    const body: SessionPresenceResponse = {
+      events: db.presenceEvents.filter((e) => e.sessionId === sessionId),
+      intervals: db.presenceIntervals.filter((i) => i.sessionId === sessionId),
+      // Summary chi co y nghia khi buoi that su co su kien theo doi.
+      summary: db.presenceEvents.some((e) => e.sessionId === sessionId) ? presenceSummary : [],
+      unidentifiedTrackCount: db.presenceEvents.some((e) => e.sessionId === sessionId)
+        ? db.unidentifiedTrackCount
+        : 0,
+    };
+    return HttpResponse.json(body);
+  }),
+
+  /** PATCH /presence-events/:id — UC-23, BR-28: bat buoc ly do. */
+  http.patch('*/api/presence-events/:id', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+
+    const event = db.presenceEvents.find((e) => e.id === String(params.id));
+    if (!event) return notFound('Không tìm thấy sự kiện ra/vào.');
+    const scope = guardSessionScope(g.user, event.sessionId);
+    if (scope) return scope;
+
+    const body = await readJson<{
+      eventType?: 'ENTER' | 'EXIT';
+      occurredAt?: string;
+      reason?: string;
+    }>(request);
+
+    if (!body?.reason || body.reason.trim().length < MIN_REASON) {
+      return businessRuleViolation('BR-28: hiệu chỉnh sự kiện ra/vào bắt buộc có lý do.');
+    }
+
+    const oldType = event.eventType;
+    const oldAt = event.occurredAt;
+    if (body.eventType) event.eventType = body.eventType;
+    if (body.occurredAt) event.occurredAt = body.occurredAt;
+    event.corrected = true;
+    event.origin = 'MANUAL';
+
+    db.presenceEventChanges.push({
+      id: `pch-${db.presenceEventChanges.length + 1}`,
+      eventId: event.id,
+      field: body.eventType ? 'eventType' : 'occurredAt',
+      oldValue: body.eventType ? oldType : oldAt,
+      newValue: body.eventType ? event.eventType : event.occurredAt,
+      reason: body.reason.trim(),
+      changedByName: g.user.fullName,
+      changedAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
+    });
+
+    audit(g.user, 'PRESENCE_EVENT_UPDATE', 'PresenceEvent', event.id, event.id, body.reason.trim());
+    return HttpResponse.json(event);
+  }),
+
+  http.get('*/api/presence-events/:id/changes', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+    return HttpResponse.json(
+      db.presenceEventChanges.filter((c) => c.eventId === String(params.id)),
+    );
+  }),
+
+  // --- Dang ky khuon mat (UC-14, UC-18) ---
+
+  /** POST /enrollment/capture — BR-18 anh chi tu webcam; BR-20 canh bao trung ho so. */
+  http.post('*/api/enrollment/capture', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+
+    const body = await readJson<{ studentId?: string; imageBase64?: string }>(request);
+    if (!body?.studentId || !body.imageBase64) {
+      return validationError('Thiếu sinh viên hoặc khung hình.');
+    }
+
+    const profile = findFaceProfile(body.studentId);
+    if (!profile) return notFound('Không tìm thấy hồ sơ sinh viên.');
+
+    const quality = Number((0.55 + Math.random() * 0.42).toFixed(2));
+
+    // BR-20 — thinh thoang bao trung de man hinh co ca de thu.
+    const duplicate = Math.random() < 0.25;
+    const sameClass = Math.random() < 0.5;
+    const other = db.students.find((s) => s.id !== body.studentId)!;
+
+    return HttpResponse.json({
+      quality,
+      message:
+        quality < 0.65
+          ? 'Ảnh chưa đạt: thiếu sáng hoặc mặt nghiêng. Mời sinh viên nhìn thẳng.'
+          : 'Ảnh đạt yêu cầu. Đối chiếu thẻ sinh viên rồi bấm xác nhận.',
+      duplicateWarning: duplicate
+        ? {
+            similarity: Number((0.86 + Math.random() * 0.1).toFixed(3)),
+            sameClass,
+            // RBAC 4.2 — GV khong duoc xem SV lop khac, nen ngoai lop thi an danh tinh.
+            studentCode: sameClass ? other.studentCode : null,
+            fullName: sameClass ? other.fullName : null,
+          }
+        : null,
+    });
+  }),
+
+  /** POST /enrollment/confirm — BR-11 dong y, BR-14 doi chieu the sinh vien. */
+  http.post('*/api/enrollment/confirm', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+
+    const body = await readJson<{ studentId?: string; identityVerified?: boolean }>(request);
+    if (!body?.studentId) return validationError('Chưa chọn sinh viên.');
+
+    if (body.identityVerified !== true) {
+      return businessRuleViolation(
+        'BR-14: phải xác nhận đã đối chiếu thẻ sinh viên trước khi kích hoạt hồ sơ.',
+      );
+    }
+
+    const profile = findFaceProfile(body.studentId);
+    if (!profile) return notFound('Không tìm thấy hồ sơ sinh viên.');
+
+    if (!profile.hasConsent) {
+      return businessRuleViolation(
+        'BR-11: sinh viên chưa có bản ghi đồng ý tham gia, không kích hoạt được hồ sơ.',
+      );
+    }
+
+    profile.status = FACE_PROFILE_STATUS.ACTIVE;
+    profile.version += 1;
+    profile.verifiedByName = g.user.fullName;
+    profile.updatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+
+    audit(
+      g.user,
+      'FACE_PROFILE_CONFIRM',
+      'FaceProfile',
+      profile.studentId,
+      `${profile.studentCode} · ${profile.fullName}`,
+      null,
+    );
+    return HttpResponse.json(profile);
+  }),
+
+  // --- Cau hinh camera phong hoc (UC-20) ---
+
+  http.get('*/api/rooms/:roomId/camera-config', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+
+    const config = db.roomCameraConfigs.find((c) => c.roomId === String(params.roomId));
+    return config ? HttpResponse.json(config) : notFound('Phòng này chưa có cấu hình camera.');
+  }),
+
+  http.put('*/api/rooms/:roomId/camera-config', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER]);
+    if (!g.ok) return g.response;
+
+    const body = await readJson<Record<string, unknown>>(request);
+    if (!body) return validationError('Thiếu dữ liệu cấu hình.');
+
+    const roomId = String(params.roomId);
+    const index = db.roomCameraConfigs.findIndex((c) => c.roomId === roomId);
+    const next = { roomId, createdBy: g.user.fullName, ...body } as (typeof db.roomCameraConfigs)[number];
+
+    if (index >= 0) db.roomCameraConfigs[index] = next;
+    else db.roomCameraConfigs.push(next);
+
+    audit(g.user, 'CAMERA_CONFIG_UPDATE', 'RoomCameraConfig', roomId, roomId, null);
+    return HttpResponse.json(next);
+  }),
+];
