@@ -1,59 +1,148 @@
-import { Alert, Button, Card, Flex, Layout, Space, Typography } from 'antd';
-import { useNavigate } from 'react-router-dom';
-import { HOME_PATH, ROLE, ROLE_LABEL } from '@/shared/constants/roles';
-import type { Role } from '@/shared/constants/roles';
+import { Suspense, lazy } from 'react';
+import { Alert, Button, Card, Flex, Form, Input, Layout, Typography } from 'antd';
+import { LockOutlined, MailOutlined } from '@ant-design/icons';
+import { useMutation } from '@tanstack/react-query';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { apiErrorMessage, axiosClient } from '@/shared/api/axiosClient';
+import { HOME_PATH } from '@/shared/constants/roles';
+import { authResponseSchema, loginRequestSchema, type LoginRequest } from '@/shared/schemas';
 import { useAuthStore } from '@/shared/stores/authStore';
-import type { CurrentUser } from '@/shared/types/user';
+import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 
-/** TODO (bước 6): xóa toàn bộ phần đăng nhập giả lập, thay bằng form email + mật khẩu gọi mock API. */
-const MOCK_USERS: Record<Role, CurrentUser> = {
-  ADMIN: { id: 'u-admin-01', fullName: 'Nguyễn Văn Quản', role: ROLE.ADMIN },
-  LECTURER: { id: 'u-lecturer-01', fullName: 'Trần Thị Giảng', role: ROLE.LECTURER },
-  STUDENT: {
-    id: 'u-student-01',
-    fullName: 'Lê Minh Sinh',
-    role: ROLE.STUDENT,
-    studentCode: '2100000001',
-  },
-};
-
-const ROLES: Role[] = [ROLE.ADMIN, ROLE.LECTURER, ROLE.STUDENT];
+/**
+ * Khoi tai khoan mau CHI ton tai o moi truong dev. `import.meta.env.DEV` la hang so
+ * luc build nen o ban production nhanh nay la code chet, keo theo ca `@/mocks/data`
+ * bi loai bo — giong cach lam voi bo chuyen kich ban trong `providers.tsx`.
+ */
+const DevAccountHint = import.meta.env.DEV
+  ? lazy(() =>
+      import('@/features/auth/components/DevAccountHint').then((m) => ({
+        default: m.DevAccountHint,
+      })),
+    )
+  : null;
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
   const setSession = useAuthStore((s) => s.setSession);
 
-  const handleLogin = (role: Role) => {
-    setSession(MOCK_USERS[role], `mock-access-token-${role.toLowerCase()}`);
-    navigate(HOME_PATH[role], { replace: true });
-  };
+  const { control, handleSubmit, setValue, formState } = useForm<LoginRequest>({
+    resolver: zodResolver(loginRequestSchema),
+    defaultValues: { email: '', password: '' },
+    mode: 'onSubmit',
+  });
+
+  const login = useMutation({
+    mutationFn: async (values: LoginRequest) => {
+      const res = await axiosClient.post('/auth/login', values);
+      // Parse bang chinh schema hop dong: server tra sai hinh thi hong o day,
+      // khong phai hong o mot man hinh nao do sau nay.
+      return authResponseSchema.parse(res.data);
+    },
+    onSuccess: (data) => {
+      setSession(data.user, data.accessToken);
+      navigate(HOME_PATH[data.user.role], { replace: true });
+    },
+  });
+
+  // Da dang nhap ma quay lai /login thi di thang ve khu vuc cua vai tro.
+  if (user) return <Navigate to={HOME_PATH[user.role]} replace />;
+
+  const onSubmit = handleSubmit((values) => login.mutate(values));
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Flex align="center" justify="center" style={{ minHeight: '100vh', padding: 16 }}>
+      <Flex align="center" justify="center" style={{ minHeight: '100vh', padding: SPACE.base }}>
         <Card style={{ width: 420 }}>
-          <Typography.Title level={3} style={{ marginTop: 0 }}>
+          <Typography.Title level={3} style={{ marginTop: 0, marginBottom: SPACE.xs }}>
             Điểm danh DAU
           </Typography.Title>
-          <Typography.Paragraph type="secondary">
+          <Typography.Paragraph type="secondary" style={{ marginBottom: SPACE.lg }}>
             Hệ thống điểm danh bằng nhận diện khuôn mặt
           </Typography.Paragraph>
 
-          <Alert
-            type="warning"
-            showIcon
-            message="Đăng nhập giả lập"
-            description="Phần này chỉ dùng khi phát triển, sẽ thay bằng form đăng nhập thật ở bước 6."
-            style={{ marginBottom: 16 }}
-          />
+          {login.isError && (
+            <Alert
+              type="error"
+              showIcon
+              message={apiErrorMessage(login.error, 'Đăng nhập không thành công.')}
+              style={{ marginBottom: SPACE.base }}
+            />
+          )}
 
-          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-            {ROLES.map((role) => (
-              <Button key={role} type="primary" block size="large" onClick={() => handleLogin(role)}>
-                Vào với vai trò {ROLE_LABEL[role]}
-              </Button>
-            ))}
-          </Space>
+          <Form layout="vertical" onFinish={onSubmit} disabled={login.isPending}>
+            <Controller
+              control={control}
+              name="email"
+              render={({ field, fieldState }) => (
+                <Form.Item
+                  label="Email"
+                  validateStatus={fieldState.error ? 'error' : undefined}
+                  help={fieldState.error?.message}
+                >
+                  <Input
+                    {...field}
+                    size="large"
+                    autoFocus
+                    autoComplete="username"
+                    prefix={<MailOutlined />}
+                    placeholder="ten@dau.edu.vn"
+                  />
+                </Form.Item>
+              )}
+            />
+
+            <Controller
+              control={control}
+              name="password"
+              render={({ field, fieldState }) => (
+                <Form.Item
+                  label="Mật khẩu"
+                  validateStatus={fieldState.error ? 'error' : undefined}
+                  help={fieldState.error?.message}
+                >
+                  <Input.Password
+                    {...field}
+                    size="large"
+                    autoComplete="current-password"
+                    prefix={<LockOutlined />}
+                    placeholder="Nhập mật khẩu"
+                  />
+                </Form.Item>
+              )}
+            />
+
+            <Button
+              type="primary"
+              htmlType="submit"
+              block
+              size="large"
+              loading={login.isPending}
+              disabled={formState.isSubmitting}
+            >
+              Đăng nhập
+            </Button>
+          </Form>
+
+          <Typography.Paragraph
+            type="secondary"
+            style={{ marginTop: SPACE.base, marginBottom: 0, fontSize: FONT_SIZE.xs }}
+          >
+            Quên mật khẩu? Liên hệ quản trị viên của khoa để được cấp lại.
+          </Typography.Paragraph>
+
+          {DevAccountHint ? (
+            <Suspense fallback={null}>
+              <DevAccountHint
+                onPick={(email) => {
+                  setValue('email', email, { shouldValidate: false });
+                }}
+              />
+            </Suspense>
+          ) : null}
         </Card>
       </Flex>
     </Layout>

@@ -31,13 +31,15 @@ không hard-code số 20 vào logic.
 
 ### Seed data và test là nguồn cho chương kiểm thử
 
-56 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
+107 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
 Khi viết chương đó thì **lấy từ đây ra, không viết lại từ đầu**.
 
 | File | Số ca | Nội dung |
 |---|---|---|
 | `src/shared/schemas/__tests__/schemas.test.ts` | 23 | Ràng buộc BR ở tầng schema: BR-06, BR-08, BR-11, BR-14, BR-19, BR-20, BR-21, BR-23 |
 | `src/mocks/data/__tests__/seed.test.ts` | 33 | Dữ liệu mẫu khớp hợp đồng + BR-02, BR-07, BR-09, BR-10, BR-15, BR-25, BR-28, BR-29, NFR-01 |
+| `src/mocks/__tests__/handlers.test.ts` | 37 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
+| `src/shared/api/__tests__/authRefresh.test.ts` | 14 | Refresh token: REFRESH-01..08, BOOT-01..03, E2E-01..03 |
 
 Mỗi ca đã mang sẵn mã BR trong tên, chỉ cần đánh số TC và đối chiếu.
 Chạy lại bằng `npm test` để lấy kết quả đưa vào báo cáo.
@@ -46,7 +48,26 @@ Chạy lại bằng `npm test` để lấy kết quả đưa vào báo cáo.
 
 ## Kỹ thuật, làm sau
 
-- [ ] **Bước 10:** tách chunk bằng `React.lazy` theo route (bundle hiện 892 kB)
+- [ ] **Bước 10:** tách chunk bằng `React.lazy` theo route (bundle hiện **1.058 kB**).
+      Đợt 4 làm bundle tăng 892 → 1.058 kB vì `LoginPage` là màn hình đầu tiên của
+      ứng dụng dùng tới Zod, React Hook Form và `antd/Form` — trước đó Zod chỉ nằm
+      trong lớp mock (dev-only). Đây là chi phí thật của stack đã chốt, không phải
+      rò rỉ: đã kiểm `dist/` không chứa chuỗi nào của `src/mocks/data`.
 - [ ] **Bước 10:** `StyleguidePage` đang vào bundle production dù route bị chặn — chuyển sang `React.lazy` cùng lúc tách chunk theo route
 - [ ] **Khi menu có divider/submenu:** lọc item không có `key` trước khi `map` trong `AppShell`
 - [ ] **Bước 6:** đưa `/change-password` vào trong layout theo role
+
+---
+
+## Ghi chú của đợt 4 (refresh token)
+
+- **Điều hướng khi hết phiên đi qua route guard, không qua `window.location`.**
+  `clearSession()` đặt `user = null`, `RequireAuth` render lại và tự
+  `<Navigate to="/login" state={{ from }} />`. Cách này giữ được đường dẫn cũ để
+  quay lại sau khi đăng nhập, còn `window.location` thì nạp lại cả trang và mất
+  thông tin đó. Nếu sau này có màn hình gọi API **ngoài** cây `RequireAuth` thì
+  phải xem lại điểm này.
+- **Chưa có "đăng nhập lại rồi tiếp tục việc đang làm".** Hiện phiên hết hạn là
+  mất thao tác đang dở (ví dụ form điền một nửa). Chấp nhận được ở phạm vi đồ án.
+- **`testTimeout` đã nâng lên 30s** trong `vitest.config.ts`. Trần 5s mặc định làm
+  một test của đợt 3 đỏ ngẫu nhiên, vì mỗi handler mock ngủ 400–900ms theo thiết kế.

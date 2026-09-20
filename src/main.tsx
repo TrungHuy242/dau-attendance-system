@@ -4,7 +4,8 @@ import { RouterProvider } from 'react-router-dom';
 import { Providers } from '@/app/providers';
 import { router } from '@/app/router';
 import { startMockWorker } from '@/mocks/browser';
-import { useAuthStore } from '@/shared/stores/authStore';
+import { axiosClient } from '@/shared/api/axiosClient';
+import { bootstrapSession } from '@/shared/api/authRefresh';
 import 'antd/dist/reset.css';
 
 async function main() {
@@ -12,9 +13,9 @@ async function main() {
   // truoc luc Service Worker kip kiem soat trang (STEP5 muc 8).
   await startMockWorker();
 
-  // TODO(dot-4): thay bang goi /auth/refresh khi hadSession() === true.
-  // Ve tam: thoat Spin vo dieu kien, F5 se ve /login trong giai doan nay.
-  useAuthStore.getState().setBootstrapped();
+  // KHONG await: `isBootstrapping` da la true san, `RequireAuth` hien Spin trong
+  // luc cho. Await o day se de trang trang suot thoi gian goi /auth/refresh.
+  void bootstrapSession(axiosClient);
 
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
