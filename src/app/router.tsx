@@ -9,6 +9,7 @@ import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
 import { Placeholder } from '@/shared/components/Placeholder';
 import { StyleguidePage } from '@/features/dev/pages/StyleguidePage';
+import { ClassSectionListPage } from '@/features/lecturer/pages/ClassSectionListPage';
 
 // Chi ton tai o moi truong dev. Vite loai bo nhanh nay khoi ban build production.
 const devRoutes = import.meta.env.DEV
@@ -49,7 +50,7 @@ export const router = createBrowserRouter([
             path: '/lecturer',
             element: <LecturerLayout />,
             children: [
-              { index: true, element: <Placeholder title="Lớp phụ trách (S-20)" /> },
+              { index: true, element: <ClassSectionListPage /> },
               { path: 'classes/:classId', element: <Placeholder title="Chi tiết lớp (S-21)" /> },
               { path: 'session', element: <Placeholder title="Mở buổi điểm danh (S-22)" /> },
               { path: 'session/:sessionId/recognition', element: <Placeholder title="Phiên nhận diện (S-23)" /> },
