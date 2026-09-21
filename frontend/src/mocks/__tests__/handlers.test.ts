@@ -647,3 +647,189 @@ describe('S-02 — POST /auth/change-password', () => {
     expect(res.status).toBe(401);
   });
 });
+
+/** S-12 Lop hoc phan. Hai endpoint nay STEP5 muc 4 co quy dinh nhung dot 3 thieu. */
+describe('S-12 — POST/PATCH /class-sections', () => {
+  const lopMoi = {
+    code: 'ATTT2026.09',
+    name: 'An toàn thông tin',
+    credits: 3,
+    totalPeriods: 45,
+    absenceThresholdPercent: 20,
+  };
+
+  const taoLop = (token: string, body: Record<string, unknown>) =>
+    api('/class-sections', withToken(token, { method: 'POST', body: JSON.stringify(body) }));
+
+  it('S-12: Admin tao duoc lop hoc phan moi, si so bat dau tu 0', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await taoLop(accessToken, lopMoi);
+
+    expect(res.status).toBe(201);
+    const cls = classSectionSchema.parse(await res.json());
+    expect(cls.code).toBe(lopMoi.code);
+    expect(cls.studentCount).toBe(0);
+    expect(cls.lecturerId).toBeNull();
+  });
+
+  it('S-12: ma lop trung -> 409 kem details.code', async () => {
+    const { accessToken } = await login(ADMIN);
+    // NLCB2026.01 da co trong seed.
+    const res = await taoLop(accessToken, { ...lopMoi, code: 'NLCB2026.01' });
+
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { code: string; details?: Record<string, string> };
+    expect(body.code).toBe('CONFLICT');
+    expect(body.details?.code).toBeTruthy();
+  });
+
+  it('S-12: du lieu sai -> 400 kem details cho tung truong', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await taoLop(accessToken, {
+      code: '',
+      name: '',
+      credits: 0,
+      totalPeriods: -5,
+      absenceThresholdPercent: 150,
+    });
+
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { details?: Record<string, string> };
+    expect(Object.keys(body.details ?? {}).sort()).toEqual([
+      'absenceThresholdPercent',
+      'code',
+      'credits',
+      'name',
+      'totalPeriods',
+    ]);
+  });
+
+  it('BR-09: Admin sua duoc nguong vang, va viec do de lai dau vet trong Audit Log', async () => {
+    const { accessToken } = await login(ADMIN);
+
+    const res = await api(
+      `/class-sections/${CLASS_88_ID}`,
+      withToken(accessToken, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          code: 'NLCB2026.01',
+          name: 'Nguyên lý cơ bản',
+          credits: 2,
+          totalPeriods: 30,
+          absenceThresholdPercent: 25,
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(classSectionSchema.parse(await res.json()).absenceThresholdPercent).toBe(25);
+
+    // BR-09 quyet dinh ai bi canh bao vuot nguong — doi lang le la sau nay khong
+    // ai truy duoc vi sao con so hom nay khac hom qua.
+    const logs = await (await api('/audit-logs', withToken(accessToken))).json();
+    const { items } = logs as { items: { action: string; targetLabel: string }[] };
+    const dong = items.find((l) => l.action === 'ABSENCE_THRESHOLD_UPDATE');
+    expect(dong).toBeDefined();
+    expect(dong!.targetLabel).toContain('20% -> 25%');
+  });
+
+  it('BR-09 + RBAC: GIANG VIEN khong sua duoc nguong vang -> 403', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      `/class-sections/${CLASS_88_ID}`,
+      withToken(accessToken, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          code: 'NLCB2026.01',
+          name: 'Nguyên lý cơ bản',
+          credits: 2,
+          totalPeriods: 30,
+          absenceThresholdPercent: 5,
+        }),
+      }),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it('S-12: sua lop, giu nguyen ma cua CHINH NO thi khong bi bao trung', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api(
+      `/class-sections/${CLASS_88_ID}`,
+      withToken(accessToken, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          code: 'NLCB2026.01',
+          name: 'Nguyên lý cơ bản (đổi tên)',
+          credits: 2,
+          totalPeriods: 30,
+          absenceThresholdPercent: 20,
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+});
+
+/** S-14 Phan cong giang vien. RBAC danh 📝 — bat buoc ly do. */
+describe('S-14 — PUT /class-sections/:id/lecturer', () => {
+  const phanCong = (token: string, id: string, body: Record<string, unknown>) =>
+    api(`/class-sections/${id}/lecturer`, withToken(token, { method: 'PUT', body: JSON.stringify(body) }));
+
+  it('S-14: gan giang vien kem ly do -> 200, ghi Audit Log', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await phanCong(accessToken, CLASS_63_ID, {
+      lecturerId: 'u-gv-03',
+      reason: 'Giang vien cu chuyen cong tac',
+    });
+
+    expect(res.status).toBe(200);
+    expect(classSectionSchema.parse(await res.json()).lecturerId).toBe('u-gv-03');
+
+    const logs = await (await api('/audit-logs', withToken(accessToken))).json();
+    const { items } = logs as { items: { action: string; reason: string | null }[] };
+    const dong = items.find((l) => l.action === 'LECTURER_ASSIGN');
+    expect(dong?.reason).toBe('Giang vien cu chuyen cong tac');
+  });
+
+  /** Doc mot lop theo ma, de so sanh truoc/sau. */
+  const docLop = async (token: string, ma: string) => {
+    const res = await api(`/class-sections?search=${ma}`, withToken(token));
+    const { items } = (await res.json()) as { items: unknown[] };
+    return classSectionSchema.parse(items[0]);
+  };
+
+  it('S-14: THIEU ly do -> 400, va KHONG doi gi ca', async () => {
+    const { accessToken } = await login(ADMIN);
+    const truoc = await docLop(accessToken, 'MMT2026.03');
+
+    const res = await phanCong(accessToken, CLASS_63_ID, { lecturerId: 'u-gv-03' });
+    expect(res.status).toBe(400);
+
+    // Quan trong hon ma loi: thao tac bi tu choi thi du lieu phai nguyen ven.
+    const sau = await docLop(accessToken, 'MMT2026.03');
+    expect(sau.lecturerId).toBe(truoc.lecturerId);
+    expect(sau.lecturerName).toBe(truoc.lecturerName);
+  });
+
+  it('S-14: go phan cong bang lecturerId null', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await phanCong(accessToken, CLASS_63_ID, {
+      lecturerId: null,
+      reason: 'Lop tam dung trong hoc ky nay',
+    });
+
+    expect(res.status).toBe(200);
+    const cls = classSectionSchema.parse(await res.json());
+    expect(cls.lecturerId).toBeNull();
+    expect(cls.lecturerName).toBeNull();
+  });
+
+  it('S-14: gan mot tai khoan KHONG phai giang vien -> 400', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await phanCong(accessToken, CLASS_63_ID, {
+      lecturerId: 'u-admin-01',
+      reason: 'Thu gan nham vai tro',
+    });
+    expect(res.status).toBe(400);
+  });
+});

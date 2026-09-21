@@ -7,6 +7,8 @@ import { StudentLayout } from '@/layouts/StudentLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ChangePasswordPage } from '@/features/auth/pages/ChangePasswordPage';
 import { ChangePasswordRedirect } from '@/features/auth/pages/ChangePasswordRedirect';
+import { ClassSectionAdminPage } from '@/features/admin/pages/ClassSectionAdminPage';
+import { LecturerAssignmentPage } from '@/features/admin/pages/LecturerAssignmentPage';
 import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
 import { Placeholder } from '@/shared/components/Placeholder';
@@ -42,9 +44,9 @@ export const router = createBrowserRouter([
               { path: 'change-password', element: <ChangePasswordPage /> },
               { index: true, element: <Placeholder title="Tổng quan (S-10)" /> },
               { path: 'accounts', element: <Placeholder title="Quản lý tài khoản (S-11)" /> },
-              { path: 'classes', element: <Placeholder title="Lớp học phần (S-12)" /> },
+              { path: 'classes', element: <ClassSectionAdminPage /> },
               { path: 'import', element: <Placeholder title="Import sinh viên (S-13)" /> },
-              { path: 'assignment', element: <Placeholder title="Phân công giảng viên (S-14)" /> },
+              { path: 'assignment', element: <LecturerAssignmentPage /> },
               { path: 'face-profiles', element: <Placeholder title="Hồ sơ khuôn mặt (S-15)" /> },
               { path: 'audit-log', element: <Placeholder title="Audit Log (S-16)" /> },
             ],

@@ -2,7 +2,7 @@ import { HttpResponse, http } from 'msw';
 import { FACE_PROFILE_STATUS, type FaceProfileStatus } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { ROLE, type Role } from '@/shared/constants/roles';
-import type { User } from '@/shared/schemas';
+import type { ClassSection, User } from '@/shared/schemas';
 import { appendAuditLog, db, findClassSection, findFaceProfile, findUser } from '../db';
 import { guard } from '../session';
 import {
@@ -17,6 +17,47 @@ import {
 } from '../utils';
 
 const MIN_REASON = 5;
+
+/**
+ * Kiem du lieu lop hoc phan cho ca POST va PATCH.
+ * `boQuaId` la lop dang sua — ma lop trung voi CHINH NO thi khong tinh la trung.
+ */
+function kiemLopHocPhan(
+  body: Record<string, unknown> | null,
+  boQuaId: string | null,
+): Response | null {
+  const details: Record<string, string> = {};
+
+  const code = String(body?.code ?? '').trim();
+  const name = String(body?.name ?? '').trim();
+  const credits = Number(body?.credits);
+  const totalPeriods = Number(body?.totalPeriods);
+  const nguong = Number(body?.absenceThresholdPercent);
+
+  if (!code) details.code = 'Nhập mã lớp học phần';
+  if (!name) details.name = 'Nhập tên học phần';
+  if (!Number.isInteger(credits) || credits <= 0) details.credits = 'Số tín chỉ phải là số nguyên dương';
+  if (!Number.isInteger(totalPeriods) || totalPeriods <= 0)
+    details.totalPeriods = 'Tổng số tiết phải là số nguyên dương';
+  if (!Number.isFinite(nguong) || nguong < 0 || nguong > 100)
+    details.absenceThresholdPercent = 'Ngưỡng vắng nằm trong khoảng 0–100';
+
+  if (Object.keys(details).length > 0) {
+    return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
+  }
+
+  // Ma lop la dinh danh nguoi dung nhin thay, khong duoc trung.
+  const trung = db.classSections.find(
+    (c) => c.code.toLowerCase() === code.toLowerCase() && c.id !== boQuaId,
+  );
+  if (trung) {
+    return errorResponse(API_ERROR_CODE.CONFLICT, `Mã lớp "${code}" đã tồn tại.`, {
+      code: 'Mã lớp đã tồn tại',
+    });
+  }
+
+  return null;
+}
 
 const auditAs = (
   user: User,
@@ -167,6 +208,84 @@ export const adminHandlers = [
           f === 'code' ? c.code : f === 'studentCount' ? c.studentCount : c.name,
       }),
     );
+  }),
+
+  /**
+   * POST /class-sections — STEP5 muc 4 co quy dinh nhung dot 3 chi lam GET.
+   * Bo sung o buoc 7 khi S-12 can toi.
+   */
+  http.post('*/api/class-sections', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+
+    const body = await readJson<Record<string, unknown>>(request);
+    const loi = kiemLopHocPhan(body, null);
+    if (loi) return loi;
+
+    const cls: ClassSection = {
+      id: `cls-${String(db.classSections.length + 1).padStart(2, '0')}-${Date.now().toString(36)}`,
+      code: String(body!.code).trim(),
+      name: String(body!.name).trim(),
+      credits: Number(body!.credits),
+      lecturerId: null,
+      lecturerName: null,
+      studentCount: 0,
+      totalPeriods: Number(body!.totalPeriods),
+      absenceThresholdPercent: Number(body!.absenceThresholdPercent),
+    };
+
+    db.classSections.push(cls);
+    db.enrollments.set(cls.id, []);
+    auditAs(g.user, 'CLASS_SECTION_CREATE', 'ClassSection', cls.id, cls.code, null);
+
+    return HttpResponse.json(cls, { status: 201 });
+  }),
+
+  /**
+   * PATCH /class-sections/:id — sua thong tin lop, trong do co
+   * `absenceThresholdPercent` (BR-09). CHI ADMIN, da chan boi `guard` o tren.
+   */
+  http.patch('*/api/class-sections/:id', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+
+    const cls = findClassSection(String(params.id));
+    if (!cls) return notFound('Không tìm thấy lớp học phần.');
+
+    const body = await readJson<Record<string, unknown>>(request);
+    const loi = kiemLopHocPhan(body, cls.id);
+    if (loi) return loi;
+
+    const nguongCu = cls.absenceThresholdPercent;
+
+    cls.code = String(body!.code).trim();
+    cls.name = String(body!.name).trim();
+    cls.credits = Number(body!.credits);
+    cls.totalPeriods = Number(body!.totalPeriods);
+    cls.absenceThresholdPercent = Number(body!.absenceThresholdPercent);
+
+    /**
+     * Ghi Audit Log khi nguong vang doi. BR-09 la tham so quyet dinh ai bi canh
+     * bao vuot nguong, doi no lang le thi sau nay khong ai truy duoc vi sao con
+     * so hom nay khac hom qua. Khong bat nhap ly do (RBAC khong danh 📝 cho
+     * thao tac nay), nhung phai co dau vet.
+     */
+    if (nguongCu !== cls.absenceThresholdPercent) {
+      auditAs(
+        g.user,
+        'ABSENCE_THRESHOLD_UPDATE',
+        'ClassSection',
+        cls.id,
+        `${cls.code}: ${nguongCu}% -> ${cls.absenceThresholdPercent}%`,
+        null,
+      );
+    } else {
+      auditAs(g.user, 'CLASS_SECTION_UPDATE', 'ClassSection', cls.id, cls.code, null);
+    }
+
+    return HttpResponse.json(cls);
   }),
 
   http.get('*/api/class-sections/:id/students', async ({ request, params }) => {

@@ -14,6 +14,18 @@ Duyệt cái nào thì gạch cái đó.
 | [ ] | `S-02_2_loi-validate-client.png` | Lỗi validate phía client |
 | [ ] | `S-02_3_sai-mat-khau-hien-tai.png` | Lỗi 422 từ server, gắn dưới đúng ô |
 | [ ] | `S-02_4_thanh-cong-buoc-dang-nhap-lai.png` | Đổi xong, về trang đăng nhập kèm lời nhắn |
+| [ ] | `S-12_1_co-du-lieu.png` | Lớp học phần, 5 lớp |
+| [ ] | `S-12_2_modal-sua-nguong-vang.png` | Modal sửa, chú thích BR-09 cạnh ô ngưỡng |
+| [ ] | `S-12_3_loi-ma-lop-trung.png` | Lỗi 409 từ server gắn dưới ô Mã lớp |
+| [ ] | `S-12_4_dang-tai.png` | Khung chờ dạng bảng, 8 cột |
+| [ ] | `S-12_5_loi.png` | Lỗi tải trang + nút Thử lại |
+| [ ] | `S-12_6_rong-tim-khong-thay.png` | Rỗng do tìm kiếm không khớp |
+| [ ] | `S-14_1_co-du-lieu.png` | Phân công giảng viên, có lớp chưa phân công |
+| [ ] | `S-14_2_modal-phan-cong.png` | Modal có ô chọn GV, nút khóa khi chưa nhập lý do |
+| [ ] | `S-14_3_sau-khi-phan-cong.png` | KTPM2026.01 đã có giảng viên |
+| [ ] | `S-14_4_dang-tai.png` | Khung chờ |
+| [ ] | `S-14_5_loi.png` | Lỗi tải trang |
+| [ ] | `S-14_6_rong.png` | Chưa có lớp nào để phân công |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.
@@ -51,14 +63,14 @@ không hard-code số 20 vào logic.
 
 ### Seed data và test là nguồn cho chương kiểm thử
 
-128 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
+138 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
 Khi viết chương đó thì **lấy từ đây ra, không viết lại từ đầu**.
 
 | File | Số ca | Nội dung |
 |---|---|---|
 | `src/shared/schemas/__tests__/schemas.test.ts` | 23 | Ràng buộc BR ở tầng schema: BR-06, BR-08, BR-11, BR-14, BR-19, BR-20, BR-21, BR-23 |
 | `src/mocks/data/__tests__/seed.test.ts` | 33 | Dữ liệu mẫu khớp hợp đồng + BR-02, BR-07, BR-09, BR-10, BR-15, BR-25, BR-28, BR-29, NFR-01 |
-| `src/mocks/__tests__/handlers.test.ts` | 49 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
+| `src/mocks/__tests__/handlers.test.ts` | 59 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
 | `src/shared/api/__tests__/authRefresh.test.ts` | 14 | Refresh token: REFRESH-01..08, BOOT-01..03, E2E-01..03 |
 | `src/shared/api/__tests__/queryCache.test.ts` | 8 | Chống rò cache giữa hai phiên: CACHE-01..05 (xem SEC-01) |
 

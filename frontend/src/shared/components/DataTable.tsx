@@ -4,12 +4,18 @@ import type { ColumnsType } from 'antd/es/table';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 
-interface DataTableProps<T> extends Omit<TableProps<T>, 'loading' | 'pagination'> {
+interface DataTableProps<T> extends Omit<TableProps<T>, 'loading'> {
   isLoading?: boolean;
   isError?: boolean;
   onRetry?: () => void;
   emptyDescription?: string;
-  /** Đặt false để tắt phân trang */
+  /**
+   * Cỡ trang khi phân trang Ở PHÍA TRÌNH DUYỆT (đã có đủ dữ liệu trong tay).
+   * Đặt `false` để tắt hẳn phân trang.
+   *
+   * Khi máy chủ phân trang thì truyền thẳng `pagination` của AntD — nó được ưu
+   * tiên hơn `pageSize`, vì chỉ máy chủ mới biết tổng số dòng thật.
+   */
   pageSize?: number | false;
   /** Số dòng giả lúc đang tải. */
   skeletonRows?: number;
@@ -64,6 +70,7 @@ export function DataTable<T extends object>({
   skeletonRows = 5,
   dataSource,
   columns,
+  pagination,
   ...rest
 }: DataTableProps<T>) {
   if (isError) {
@@ -96,13 +103,14 @@ export function DataTable<T extends object>({
       columns={columns}
       dataSource={dataSource}
       pagination={
-        pageSize === false
+        pagination ??
+        (pageSize === false
           ? false
           : {
               pageSize,
               showSizeChanger: true,
               showTotal: (total, range) => `${range[0]}–${range[1]} trên ${total} dòng`,
-            }
+            })
       }
       locale={{ emptyText: <EmptyState description={emptyDescription} /> }}
       scroll={{ x: 'max-content' }}
