@@ -31,18 +31,65 @@ không hard-code số 20 vào logic.
 
 ### Seed data và test là nguồn cho chương kiểm thử
 
-107 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
+118 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
 Khi viết chương đó thì **lấy từ đây ra, không viết lại từ đầu**.
 
 | File | Số ca | Nội dung |
 |---|---|---|
 | `src/shared/schemas/__tests__/schemas.test.ts` | 23 | Ràng buộc BR ở tầng schema: BR-06, BR-08, BR-11, BR-14, BR-19, BR-20, BR-21, BR-23 |
 | `src/mocks/data/__tests__/seed.test.ts` | 33 | Dữ liệu mẫu khớp hợp đồng + BR-02, BR-07, BR-09, BR-10, BR-15, BR-25, BR-28, BR-29, NFR-01 |
-| `src/mocks/__tests__/handlers.test.ts` | 37 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
+| `src/mocks/__tests__/handlers.test.ts` | 41 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
 | `src/shared/api/__tests__/authRefresh.test.ts` | 14 | Refresh token: REFRESH-01..08, BOOT-01..03, E2E-01..03 |
+| `src/shared/api/__tests__/queryCache.test.ts` | 6 | Chống rò cache giữa hai phiên: CACHE-01..05 (xem SEC-01) |
 
 Mỗi ca đã mang sẵn mã BR trong tên, chỉ cần đánh số TC và đối chiếu.
 Chạy lại bằng `npm test` để lấy kết quả đưa vào báo cáo.
+
+---
+
+## Chương kiểm thử — ca bảo mật
+
+### SEC-01 · Rò cache giữa hai phiên đăng nhập
+
+**Phát hiện 21/09/2026 bằng kiểm tra thủ công. 112 test tự động không bắt được.**
+
+Đây là ví dụ thật cho phần *giới hạn của kiểm thử tự động* trong báo cáo — nên
+viết vào chương kiểm thử, không chỉ để trong lịch sử git.
+
+**Triệu chứng.** Đăng xuất giảng viên A rồi đăng nhập giảng viên B trên cùng
+một tab: thanh trên cùng hiện tên B, nhưng nội dung màn hình là dữ liệu của A.
+Tải lại trang thì đúng.
+
+**Nguyên nhân.** `queryClient` của TanStack Query được tạo ở phạm vi module nên
+sống suốt vòng đời trang, lâu hơn phiên đăng nhập. `clearSession()` chỉ dọn
+Zustand. Khóa cache lúc đó là `['lecturer','class-sections']` — không gắn với
+người dùng nào — nên người đăng nhập sau đọc trúng kết quả của người trước.
+`staleTime: 30_000` giữ nó "còn tươi" nên không refetch.
+
+**Mức độ.** Lần phát hiện vô hại vì cache chứa mảng rỗng. Đảo chiều thì rò thật:
+giảng viên mới nhìn thấy danh sách lớp của người trước. Máy tính dùng chung ở
+văn phòng khoa là đúng kịch bản đó. Vi phạm CLAUDE.md mục 6.
+
+**Vì sao test không bắt được.** Không hàm nào sai cả. Mỗi hàm làm đúng việc của
+nó; lỗi nằm ở **vòng đời** của một đối tượng so với vòng đời của phiên đăng nhập.
+CLAUDE.md mục 2 chốt không test UI, nên không có test nào diễn lại được chuỗi
+"đăng nhập A → đăng xuất → đăng nhập B → nhìn màn hình". Nó chỉ lộ ra khi có
+người thực sự làm chuỗi thao tác đó và nhìn kết quả.
+
+**Đã xử lý.** Hai lớp chắn độc lập, mỗi lớp có test riêng canh:
+
+| Lớp | Cơ chế | Test canh |
+|---|---|---|
+| 1 | Dọn cache khi `user.id` đổi (kể cả thành `null`) | CACHE-01, CACHE-02, CACHE-02b |
+| 2 | Gắn `user.id` vào đầu mọi khóa cache | CACHE-03, CACHE-04, CACHE-05 |
+
+Đã kiểm ngược bằng cách phá từng lớp và xác nhận đúng nhóm test chuyển đỏ.
+Ảnh chứng minh: `frontend/screenshots/S-20_5_doi-nguoi-dung-khong-ro-cache.png`.
+
+**Bài học ghi vào báo cáo.** Test tự động kiểm được *hàm làm đúng việc của nó*.
+Nó không kiểm được *hai thứ có vòng đời khác nhau đặt cạnh nhau*. Loại lỗi thứ
+hai cần một người thao tác và quan sát — đó là lý do quy trình từ bước 6 bắt
+buộc chụp ảnh từng trạng thái, không chỉ chạy `npm test`.
 
 ---
 
