@@ -1,3 +1,6 @@
+# Goc repo la D:/TrungHuy/DOANTN. Moi pattern deu KHONG neo '/' o dau nen
+# chung ap dung cho ca frontend/, va cho backend/ + ai/ sau nay.
+
 node_modules/
 dist/
 dist-ssr/
@@ -31,7 +34,15 @@ data/embeddings/
 *.jpeg
 *.png
 *.mp4
-!src/assets/**
+!**/src/assets/**
+
+# Python — cho backend/ (FastAPI) va ai/ sap them vao repo nay
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
 
 # IDE / OS
 .vscode/

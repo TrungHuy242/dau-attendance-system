@@ -1,0 +1,439 @@
+# BƯỚC 5 — Kiểu dữ liệu, hợp đồng API & lớp mock (MSW)
+
+Mục tiêu: frontend chạy đầy đủ mọi luồng **không cần backend**. Khi backend xong, chỉ tắt MSW, không sửa màn hình.
+
+---
+
+## 1. Nguyên tắc
+
+- Hợp đồng API ở file này là **bản cam kết** giữa FE và BE. Backend sau này phải theo, không phải FE chạy theo backend.
+- Mỗi endpoint định nghĩa bằng **Zod schema**, kiểu TS suy ra bằng `z.infer`. Không khai báo hai lần.
+- Mock dùng **MSW**, chỉ bật khi `import.meta.env.DEV` và cờ `VITE_USE_MOCK=true`.
+- Mock phải trả cả **ca thất bại**, không chỉ ca đẹp. Màn hình nào cũng phải xem được trạng thái lỗi và rỗng.
+
+---
+
+## 2. Mô hình dữ liệu
+
+Đặt trong `src/shared/types/` hoặc schema theo feature. Tên trường dùng `camelCase` ở FE; nếu backend trả `snake_case` thì đổi tại lớp API, không để lẫn lộn trong component.
+
+```ts
+// Người dùng
+User { id, fullName, email, role: Role, isActive: boolean, createdAt }
+Student { id, studentCode, fullName, email }
+Lecturer { id, fullName, email }
+
+// Lớp học phần
+ClassSection {
+  id, code,            // VD: "CNTT2024.01"
+  name,                // "Nhập môn Trí tuệ nhân tạo"
+  credits: number,
+  lecturerId | null, lecturerName | null,
+  studentCount: number,
+  totalPeriods: number,        // tổng số tiết học phần
+  absenceThresholdPercent: number  // BR-09, tham số cấu hình, mặc định 20
+}
+
+// Buổi học
+Session {
+  id, classSectionId, classSectionCode, classSectionName,
+  periods: number,             // số tiết buổi này (3-5)
+  status: SessionStatus,       // OPEN | CLOSED | CONFIRMED
+  presenceTrackingEnabled: boolean,  // BR-25, mặc định false
+  openedAt, closedAt | null, confirmedAt | null,
+  stats: { total, present, absent, byFace, byManual }
+}
+
+// Kết quả điểm danh
+AttendanceRecord {
+  id, sessionId, studentId, studentCode, fullName,
+  status: 'PRESENT' | 'ABSENT',
+  source: AttendanceSource | null,     // FACE | MANUAL, null khi chưa điểm danh
+  manualReason: ManualReason | null,   // bắt buộc khi source = MANUAL
+  reasonNote: string | null,
+  absentPeriods: number,               // 0..session.periods, BR-08
+  excused: boolean,                    // BR-10
+  similarityScore: number | null,      // null khi MANUAL
+  livenessPassed: boolean | null,
+  recordedAt | null,
+  hasCorrections: boolean,             // để hiện icon lịch sử sửa
+  presenceMinutes: number | null       // thời lượng có mặt ước tính
+}
+
+AttendanceChange {
+  id, recordId, field, oldValue, newValue, reason, changedByName, changedAt
+}
+
+// Hồ sơ khuôn mặt — KHÔNG có ảnh, KHÔNG có embedding
+FaceProfile {
+  studentId, studentCode, fullName,
+  status: FaceProfileStatus,   // NOT_ENROLLED | PENDING | ACTIVE | DISABLED | REPLACED
+  version: number,
+  updatedAt | null,
+  verifiedByName: string | null,
+  hasConsent: boolean          // BR-11
+}
+
+// Module ra/vào
+PresenceEvent {
+  id, sessionId, studentId, studentCode, fullName,
+  eventType: 'ENTER' | 'EXIT',
+  occurredAt, confidence: number | null,
+  source: 'AUTO' | 'MANUAL', corrected: boolean
+}
+PresenceInterval { studentId, startedAt, endedAt, durationSeconds, closedBy: 'EVENT' | 'SESSION_CLOSE' }
+RoomCameraConfig { roomId, cameraSource, linePoints: [{x,y},{x,y}], insideSide: 'ABOVE'|'BELOW' }
+
+// Nhật ký
+AuditLog {
+  id, actorName, actorRole, action, targetType, targetId, targetLabel,
+  reason: string | null, createdAt
+}
+```
+
+---
+
+## 3. Quy ước chung của API
+
+**Phân trang** — mọi endpoint danh sách:
+```ts
+{ items: T[], total: number, page: number, pageSize: number }
+```
+Tham số: `?page=1&pageSize=20&search=&sort=field:asc`
+
+**Lỗi** — mọi mã 4xx/5xx:
+```ts
+{ code: 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_ERROR' | 'SESSION_CLOSED' | ...,
+  message: string,          // tiếng Việt, hiện thẳng cho người dùng
+  details?: Record<string, string> }  // lỗi theo từng trường của form
+```
+Mã HTTP: 400 sai dữ liệu · 401 hết phiên · 403 sai quyền · 404 không thấy · 409 xung đột trạng thái · 422 vi phạm quy tắc nghiệp vụ.
+
+**Thời gian**: ISO 8601 có múi giờ. FE hiển thị bằng Day.js, không tự cộng trừ giờ.
+
+---
+
+## 4. Hợp đồng endpoint
+
+### Xác thực
+| Method | Path | Ghi chú |
+|---|---|---|
+| POST | `/auth/login` | `{email, password}` → `{accessToken, user}`, refresh token đặt ở cookie |
+| POST | `/auth/refresh` | Không body, đọc cookie → `{accessToken, user}` |
+| POST | `/auth/logout` | Xóa cookie |
+| GET | `/auth/me` | → `User` |
+| POST | `/auth/change-password` | `{currentPassword, newPassword}` |
+
+### Admin
+| Method | Path |
+|---|---|
+| GET/POST/PATCH | `/users`, `/users/:id` |
+| POST | `/users/:id/lock`, `/users/:id/reset-password` |
+| GET/POST/PATCH | `/class-sections`, `/class-sections/:id` |
+| GET | `/class-sections/:id/students` |
+| POST | `/imports/students/preview` → `{rows, errors: [{row, column, message}]}` |
+| POST | `/imports/students/commit` |
+| PUT | `/class-sections/:id/lecturer` |
+| GET | `/face-profiles?classSectionId=&status=` |
+| POST | `/face-profiles/:studentId/disable` — bắt buộc `{reason}` |
+| DELETE | `/face-profiles/:studentId` — bắt buộc `{reason}` |
+| GET | `/audit-logs?actorRole=&action=&from=&to=` |
+
+### Giảng viên
+| Method | Path | Ghi chú |
+|---|---|---|
+| GET | `/lecturer/class-sections` | Chỉ lớp được phân công |
+| POST | `/sessions` | `{classSectionId, periods, presenceTrackingEnabled}` → `Session` |
+| GET | `/sessions/:id` | |
+| GET | `/sessions/:id/attendance` | → `AttendanceRecord[]` |
+| POST | `/sessions/:id/recognize` | `{imageBase64}` → kết quả nhận diện, xem mục 5 |
+| POST | `/sessions/:id/attendance/manual` | `{studentId, manualReason, reasonNote}` |
+| POST | `/sessions/:id/close` | |
+| POST | `/sessions/:id/confirm` | `{records: [{studentId, absentPeriods, excused}]}` |
+| PATCH | `/attendance/:recordId` | `{...thay đổi, reason}` — thiếu `reason` thì 422 |
+| GET | `/attendance/:recordId/changes` | → `AttendanceChange[]` |
+| GET | `/sessions/:id/presence` | → `{events, intervals}` |
+| PATCH/DELETE | `/presence-events/:id` | bắt buộc `{reason}` |
+| GET | `/face-profiles?classSectionId=` | Chỉ trạng thái |
+| POST | `/enrollment/capture` | `{studentId, imageBase64}` → `{quality, message}` |
+| POST | `/enrollment/confirm` | `{studentId}` → kích hoạt hồ sơ |
+| GET/PUT | `/rooms/:roomId/camera-config` |
+| GET | `/reports/attendance?classSectionId=` |
+| GET | `/reports/attendance/export?classSectionId=` → file |
+
+### Sinh viên
+| Method | Path |
+|---|---|
+| GET | `/me/attendance?classSectionId=` |
+| GET | `/me/sessions/:id` |
+| GET | `/me/face-profile` |
+
+---
+
+## 5. Endpoint nhận diện — thiết kế quan trọng nhất
+
+`POST /sessions/:id/recognize` trả về:
+```ts
+{
+  outcome: 'ACCEPTED' | 'ALREADY_RECORDED' | 'NO_FACE' | 'LIVENESS_FAILED'
+         | 'LOW_CONFIDENCE' | 'NOT_IN_CLASS',
+  student: { id, studentCode, fullName } | null,   // chỉ khi ACCEPTED hoặc ALREADY_RECORDED
+  similarityScore: number | null,
+  livenessPassed: boolean | null,
+  latencyMs: number,
+  message: string   // tiếng Việt, hiện lên màn hình cho GV đọc
+}
+```
+
+**FE không bao giờ gửi `studentId` lên endpoint này.** Danh tính chỉ do backend quyết định (CLAUDE.md mục 6).
+
+### Bộ chuyển kịch bản (chỉ có ở môi trường dev)
+Màn hình S-23 cần thử đủ 6 `outcome` mà chưa có model AI nào. Mock đặt một `<Select>` nhỏ ở góc màn hình (chỉ hiện khi `import.meta.env.DEV`) để ép mock trả về đúng outcome mong muốn, cộng thêm chế độ `RANDOM` mô phỏng thực tế: 70% ACCEPTED, 10% LOW_CONFIDENCE, 10% NO_FACE, 5% LIVENESS_FAILED, 5% NOT_IN_CLASS.
+
+Mock trả về sau độ trễ **400–900ms ngẫu nhiên**, để thấy được trạng thái chờ đúng như thật.
+
+---
+
+## 6. Thay phần vá tạm của bước 3
+
+Trong `main.tsx`, thay `setBootstrapped()` vô điều kiện bằng:
+```
+hadSession() === false  → setBootstrapped()
+hadSession() === true   → gọi POST /auth/refresh
+                          thành công → setSession(user, accessToken)
+                          thất bại   → clearSession()
+```
+
+Interceptor 401 trong `axiosClient.ts`:
+- Gọi `/auth/refresh` **một lần duy nhất**, các request 401 khác trong lúc đó xếp hàng chờ kết quả (tránh gọi refresh 5 lần song song).
+- Refresh thành công → phát lại request cũ. Thất bại → `clearSession()` + chuyển về `/login`.
+- Riêng chính `/auth/refresh` bị 401 thì **không** gọi refresh tiếp, tránh lặp vô hạn.
+
+Xóa 3 nút đăng nhập giả lập ở `LoginPage`, thay bằng form email + mật khẩu thật (bước 6). Tài khoản mock in sẵn ngay dưới form, chỉ hiện ở môi trường dev.
+
+---
+
+## 7. Dữ liệu mẫu (`src/mocks/data/`)
+
+Tên giả, MSSV giả. **Không dùng dữ liệu sinh viên thật.**
+- 3 tài khoản: `admin@dau.edu.vn`, `gv.nguyen@dau.edu.vn`, `sv.2100000001@dau.edu.vn`, mật khẩu chung `123456`
+- 2 giảng viên, 4 lớp học phần (2 lớp của GV đang đăng nhập), sĩ số 12, 40, 63, 88 — để kiểm tra bảng với lớp đông
+- 45 sinh viên, trạng thái hồ sơ khuôn mặt trộn đủ 5 loại, trong đó có vài SV `hasConsent: false`
+- 6 buổi: 1 OPEN, 3 CONFIRMED, 1 CLOSED chưa xác nhận, 1 buổi bật theo dõi ra/vào có sẵn sự kiện
+- Kết quả điểm danh trộn nguồn FACE và MANUAL, có ít nhất 2 bản ghi đã bị sửa (để hiện lịch sử thay đổi)
+- 1 lớp có SV vượt ngưỡng vắng 20%, để thử cảnh báo
+- 30 dòng audit log
+- **1 lớp không có sinh viên nào và 1 lớp chưa có buổi nào** — để kiểm tra trạng thái rỗng
+
+---
+
+## 8. Cấu trúc & quy ước TanStack Query
+
+```
+src/mocks/
+  browser.ts          setupWorker
+  handlers/           auth.ts, admin.ts, lecturer.ts, student.ts
+  data/               users.ts, classSections.ts, students.ts, sessions.ts, ...
+  utils.ts            delay(), paginate(), errorResponse()
+```
+
+Khóa cache đặt theo cấp bậc, khai tập trung trong mỗi feature:
+```ts
+export const sessionKeys = {
+  all: ['sessions'] as const,
+  detail: (id: string) => ['sessions', id] as const,
+  attendance: (id: string) => ['sessions', id, 'attendance'] as const,
+};
+```
+Sau mutation, `invalidateQueries` đúng khóa liên quan, không `invalidateQueries()` trống.
+
+Khởi động MSW trong `main.tsx`, **phải `await` trước khi render**, nếu không request đầu tiên lọt ra ngoài.
+
+---
+
+## 9. Checklist nghiệm thu bước 5
+
+- [ ] `VITE_USE_MOCK=true` → app chạy đủ, không có request nào ra mạng thật
+- [ ] Đăng nhập bằng 3 tài khoản mock, vào đúng khu vực của từng role
+- [ ] F5 khi đang đăng nhập → gọi `/auth/refresh`, giữ nguyên phiên, không về `/login`
+- [ ] Ép mock trả 401 → tự refresh một lần, phát lại request, không lặp vô hạn
+- [ ] Tắt handler của một endpoint → màn hình hiện `ErrorState` kèm nút thử lại, không trắng màn
+- [ ] Mở lớp không có sinh viên → hiện `EmptyState`
+- [ ] Bộ chuyển kịch bản ép được cả 6 `outcome` của endpoint nhận diện
+- [ ] Mọi kiểu dữ liệu suy từ Zod, không khai báo tay, `npm run build` sạch
+- [ ] Không file mock nào chứa tên hoặc MSSV thật
+- [ ] Commit + push, báo mã commit
+
+---
+
+# Phụ lục A — Quyết định bổ sung 19/09/2026
+
+Chốt sau khi đối chiếu `01_Actors_UseCase_RBAC_v0.3.md` và `02_Module_RaVao_v0.1.md`.
+Phụ lục này **ghi đè** phần tương ứng ở mục 2, 4, 7 phía trên.
+
+## A.1 Làm rõ 4 quy tắc nghiệp vụ
+
+| BR | Quyết định |
+|---|---|
+| **BR-08** `absentPeriods` | Số **nguyên**, `0 <= absentPeriods <= session.periods`. Không có nửa tiết. |
+| **BR-09** `absenceThresholdPercent` | Tính trên **tổng tiết học phần** (`classSection.totalPeriods`), **không** phải tổng tiết đã diễn ra. Chỉ **ADMIN** sửa được, nằm trong màn hình quản lý lớp học phần. Hệ thống **chỉ cảnh báo**, không tự kết luận cấm thi. |
+| **BR-10** `excused` | Vắng có phép **vẫn tính** vào tổng tiết vắng và **vẫn tính** vào ngưỡng. Không có trường đính kèm minh chứng — duyệt giấy phép làm ngoài hệ thống. Màn hình thống kê hiện **2 số**: tổng tiết vắng, trong đó có phép bao nhiêu. |
+| **BR-11** `hasConsent` | `hasConsent = false` thì **không được** `ACTIVE`. `POST /enrollment/confirm` trả **422 `BUSINESS_RULE_VIOLATION`**. Rút đồng ý → xóa embedding → `status` về `NOT_ENROLLED`. |
+
+> ⚠️ **BR-09 và BR-10 mang nhãn `[XM]`** (chưa đối chiếu văn bản của trường).
+> Bắt buộc để dạng **tham số cấu hình**, không hard-code trong logic.
+
+## A.2 Bốn mâu thuẫn đã xử lý
+
+**1. `PresenceEvent` — STEP5 mục 2 sai, file 02 đúng.**
+`studentId`, `studentCode`, `fullName` đều **nullable**, theo BR-23: track không định danh được thì không lưu định danh.
+
+**2. Số lớp học phần: 4 → 5.** Sĩ số `0, 12, 40, 63, 88`. Lớp sĩ số 0 để thử trạng thái rỗng; **lớp 12 chưa có buổi nào**.
+
+**3. Pool sinh viên: 60 SV riêng biệt**, dùng chéo giữa các lớp cho đủ suất. Đúng thực tế vì một SV học nhiều học phần. **Bỏ con số 45** ở mục 7.
+
+**4. Enum.** Thêm cả 4 vào CLAUDE.md mục 5:
+
+| Enum | Giá trị |
+|---|---|
+| `ATTENDANCE_STATUS` | `PRESENT` \| `ABSENT` |
+| `PRESENCE_EVENT_ORIGIN` | `AUTO` \| `MANUAL` |
+| `INTERVAL_CLOSED_BY` | `EVENT` \| `SESSION_CLOSE` |
+| `RECOGNIZE_OUTCOME` | 6 giá trị ở mục 5 |
+
+Hai lần đổi tên để tránh va chạm:
+- `PRESENCE_EVENT` → **`PRESENCE_EVENT_TYPE`** (không va với kiểu đối tượng `PresenceEvent`)
+- Trường `PresenceEvent.source` → **`PresenceEvent.origin`** (không va với `ATTENDANCE_SOURCE = FACE | MANUAL`)
+
+`02_Module_RaVao_v0.1.md` mục 6 đã sửa cho khớp — xem mục 12 của file đó.
+
+## A.3 Chín bổ sung vào mô hình dữ liệu và endpoint
+
+| # | Bổ sung | Căn cứ |
+|---|---|---|
+| 5 | `PresenceEvent.trackId` (nullable) | File 02 mục 6 |
+| 6 | `PresenceInterval.sessionId` | File 02 mục 6 |
+| 7 | Kiểu mới `PresenceSummary { studentId, presenceMinutes, correctedEventCount, isEstimated }`. `GET /sessions/:id/presence` trả thêm `summary[]` | **BR-29** |
+| 8 | Kiểu mới `PresenceEventChange` + endpoint `GET /presence-events/:id/changes` | **BR-28** |
+| 9 | `RoomCameraConfig.awayAlertMinutes` (nullable) | **UC-25** (Should) — tạo trường trước, màn hình làm sau nếu kịp |
+| 10 | `RoomCameraConfig.createdBy` | File 02 mục 6 |
+| 11 | `Session.roomId` (nullable — buổi không bật theo dõi thì không cần) | Endpoint `/rooms/:roomId/camera-config` |
+| 12 | Endpoint mới `PATCH /sessions/:id/presence-tracking` body `{enabled}` | **UC-21** bật/tắt cho buổi đang mở |
+| 13 | `unidentifiedTrackCount` trong response `GET /sessions/:id/presence`. Timeline hiện dạng ghi chú nhỏ. **Không kèm bất kỳ định danh nào** | **BR-23** bộ đếm ẩn danh |
+
+## A.4 Tập mã lỗi — đóng, không thêm
+
+```ts
+API_ERROR_CODE =
+  'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_ERROR' |
+  'SESSION_CLOSED' | 'CONFLICT' | 'BUSINESS_RULE_VIOLATION' | 'INTERNAL_ERROR'
+```
+
+Thay cho danh sách bỏ ngỏ `| ...` ở mục 3.
+
+## A.5 Kỹ thuật
+
+- `npm i -D msw` — đã chốt sẵn trong CLAUDE.md mục 2, chỉ là STEP3 mục 1 thiếu.
+- `.env.development` (`VITE_USE_MOCK=true`, không commit) + `.env.example` (commit).
+
+---
+
+## A.6 Quyết định đợt 2 — 19/09/2026
+
+Chốt sau khi rà `01_Actors_UseCase_RBAC_v0.3.md`. Ghi đè phần tương ứng ở mục 2 và 4.
+
+### A.6.1 BR-20 — cảnh báo trùng hồ sơ khi đăng ký (mức **Should**)
+
+`POST /enrollment/capture` trả thêm:
+
+```ts
+duplicateWarning: {
+  similarity: number,
+  sameClass: boolean,
+  studentCode: string | null,
+  fullName: string | null,
+} | null
+```
+
+**Quy tắc quyền riêng tư — bắt buộc:**
+
+| Trùng với | `sameClass` | `studentCode` / `fullName` | Thông điệp |
+|---|---|---|---|
+| SV **trong** lớp GV phụ trách | `true` | **Trả về** | Nêu rõ trùng với ai |
+| SV **lớp khác** | `false` | **Phải `null`** | "Trùng với một hồ sơ đã có trong hệ thống, liên hệ quản trị viên" |
+
+GV không có quyền xem sinh viên lớp khác (file 01 mục 4.2). Không được rò danh tính qua đường này.
+Ràng buộc đã mã hóa thành `.refine()` trong `faceProfile.ts`, không phải comment.
+
+Dù có cảnh báo hay không, `/enrollment/confirm` **vẫn phải do GV bấm** — hệ thống không tự kích hoạt.
+
+### A.6.2 `/enrollment/confirm` — bỏ `reason`, thêm `identityVerified`
+
+```ts
+POST /enrollment/confirm  body { studentId: string, identityVerified: boolean }
+```
+
+`identityVerified` = GV khẳng định đã đối chiếu thẻ sinh viên (**BR-14**). `false` → **422**.
+
+**Lý do bỏ `reason`:** ma trận RBAC ban đầu đánh thao tác này là 📝 (bắt buộc lý do). Nhưng một lớp
+40 sinh viên là 40 lần xác nhận; bắt gõ lý do mỗi lần thì GV sẽ gõ bừa và log mất giá trị — đúng
+thứ Audit Log sinh ra để tránh. Audit Log vẫn ghi đầy đủ. File 01 mục 4.2 đã sửa.
+
+### A.6.3 Báo cáo — chuyển ra khối dùng chung
+
+`GET /reports/attendance` và `GET /reports/attendance/export` **không còn** thuộc riêng khối Giảng viên.
+
+| Role | `classSectionId` | Phạm vi |
+|---|---|---|
+| Admin | **Tùy chọn** | Không truyền thì lấy toàn trường |
+| Giảng viên | **Bắt buộc** | Chỉ lớp được phân công; sai → **403** |
+
+`GET /reports/attendance` → `{ summary, rows }`
+
+```ts
+AttendanceReportRow {
+  studentId, studentCode, fullName,
+  sessionsTotal, presentCount, absentCount,
+  absentPeriods, excusedPeriods,      // BR-10: hiện 2 số
+  absencePercent,                      // absentPeriods / classSection.totalPeriods
+  exceedsThreshold: boolean,           // BR-09, chỉ cảnh báo
+  byFaceCount, byManualCount
+}
+
+AttendanceReportSummary {
+  classSectionCode, classSectionName, totalPeriods, absenceThresholdPercent,
+  generatedAt,
+  totalStudentSessions, manualStudentSessions, manualRatePercent,
+  manualByReason: Record<ManualReason, number>
+}
+```
+
+**Công thức NFR-01 (file 01 mục 6.3)** — ghi thành comment trong schema:
+
+```
+manualRatePercent = manualStudentSessions / totalStudentSessions * 100
+```
+
+- Đơn vị là **cặp (sinh viên, buổi)**. Một SV trong một buổi đếm **đúng một lần**, dù thử nhiều lượt.
+- SV **vắng hoàn toàn**, không tham gia điểm danh: **không** vào mẫu số.
+- 20% là **tín hiệu cần phân tích**, không tự kết luận.
+
+### A.6.4 `MANUAL_REASON` — 6 giá trị `[CHỐT]`
+
+```ts
+MANUAL_REASON =
+  'RECOGNITION_FAILED' | 'LIVENESS_FAILED' | 'CAMERA_ERROR' |
+  'NOT_ENROLLED' | 'PROFILE_DISABLED' | 'MANUAL_CHOICE'
+```
+
+Duyệt cả 2 đề xuất `[ĐX]` ở file 01 mục 6.3. Tách `LIVENESS_FAILED` khỏi `RECOGNITION_FAILED` là
+dữ liệu cần cho chương thực nghiệm: thất bại do liveness hay do model là hai hướng cải thiện khác nhau.
+
+### A.6.5 Thống nhất tên `LIVENESS_FAILED`
+
+File 01 mục 6.2 (`recognition_attempts.decision`) đã đổi `LIVENESS_FAIL` → `LIVENESS_FAILED`.
+
+### A.6.6 `PresenceInterval` — mục 2 sai, đã sửa
+
+`endedAt`, `durationSeconds`, `closedBy` đều **nullable**. Buổi đang `OPEN` chắc chắn có khoảng
+chưa đóng; file 02 mục 3.3 nói khoảng còn mở chỉ kết thúc khi GV đóng buổi.
