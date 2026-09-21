@@ -49,6 +49,8 @@ const withToken = (token: string, init: RequestInit = {}): RequestInit => ({
 const ADMIN = 'admin@dau.edu.vn';
 const GV_MAIN = 'gv.nguyen@dau.edu.vn';
 const GV_OTHER = 'gv.dang@dau.edu.vn';
+/** GV moi, chua duoc phan cong lop nao — de thu trang thai rong cua S-20. */
+const GV_UNASSIGNED = 'gv.moi@dau.edu.vn';
 const SV = 'sv.2100000001@dau.edu.vn';
 
 // ---------------------------------------------------------------------------
@@ -508,6 +510,19 @@ describe('S-20 — GET /lecturer/class-sections', () => {
 
     const idA = new Set(lopA.map((c) => c.id));
     expect(lopB.some((c) => idA.has(c.id))).toBe(false);
+  });
+
+  /**
+   * Trang thai RONG cua S-20. Phan biet ro voi 403: giang vien moi CO quyen goi
+   * endpoint nay, chi la chua co lop nao — man hinh phai hien loi giai thich,
+   * khong phai trang tu choi truy cap.
+   */
+  it('S-20: GV chua duoc phan cong lop -> mang rong, 200 chu KHONG phai 403', async () => {
+    const { accessToken } = await login(GV_UNASSIGNED);
+    const res = await api('/lecturer/class-sections', withToken(accessToken));
+
+    expect(res.status).toBe(200);
+    expect(danhSach.parse(await res.json())).toEqual([]);
   });
 
   it('S-20: lop chua phan cong giang vien khong hien o danh sach cua ai', async () => {

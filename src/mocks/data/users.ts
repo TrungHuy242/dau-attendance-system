@@ -9,6 +9,17 @@ export const ADMIN_ID = 'u-admin-01';
 /** Giang vien "dang dang nhap" trong kich ban demo. */
 export const LECTURER_MAIN_ID = 'u-gv-01';
 export const LECTURER_OTHER_ID = 'u-gv-02';
+/**
+ * Giang vien MOI, CHUA DUOC PHAN CONG lop nao.
+ *
+ * Khong phai du lieu ke them cho du: dau hoc ky giang vien nhan tai khoan
+ * truoc, phong dao tao phan cong lop sau — khoang giua do la mot trang thai
+ * co that cua he thong. Dung de xem man hinh S-20 o trang thai RONG.
+ *
+ * KHONG gan lop nao cho tai khoan nay. Can them lop de thu thi tao giang vien
+ * thu tu, dung dong vao cai nay.
+ */
+export const LECTURER_UNASSIGNED_ID = 'u-gv-03';
 
 export const admin: User = {
   id: ADMIN_ID,
@@ -35,6 +46,14 @@ export const lecturerUsers: User[] = [
     role: ROLE.LECTURER,
     isActive: true,
     createdAt: '2026-08-01T08:06:00+07:00',
+  },
+  {
+    id: LECTURER_UNASSIGNED_ID,
+    fullName: 'Võ Thị Mỹ Duyên',
+    email: 'gv.moi@dau.edu.vn',
+    role: ROLE.LECTURER,
+    isActive: true,
+    createdAt: '2026-09-15T08:00:00+07:00',
   },
 ];
 
@@ -72,5 +91,6 @@ export const studentIdOfUser = new Map(
 export const DEMO_ACCOUNTS = [
   { email: admin.email, label: 'Quản trị viên' },
   { email: lecturerUsers[0]!.email, label: 'Giảng viên' },
+  { email: lecturerUsers[2]!.email, label: 'Giảng viên chưa có lớp' },
   { email: studentUsers[0]!.email, label: 'Sinh viên' },
 ] as const;
