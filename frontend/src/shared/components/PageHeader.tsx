@@ -39,7 +39,7 @@ export function PageHeader({ title, description, extra }: PageHeaderProps) {
         {description ? (
           <Typography.Text
             type="secondary"
-            style={{ fontSize: FONT_SIZE.lg, lineHeight: LINE_HEIGHT.body }}
+            style={{ fontSize: FONT_SIZE.base, lineHeight: LINE_HEIGHT.body }}
           >
             {description}
           </Typography.Text>
