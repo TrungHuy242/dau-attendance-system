@@ -44,6 +44,10 @@ venv/
 .pytest_cache/
 .mypy_cache/
 
+# Anh chup man hinh do Playwright sinh ra khi kiem chuc nang.
+# Sinh lai duoc bat cu luc nao, va la anh nhi phan — khong dua vao lich su git.
+screenshots/
+
 # IDE / OS
 .vscode/
 .idea/

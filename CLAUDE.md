@@ -154,16 +154,21 @@ API_ERROR_CODE =
 - Khi báo số lượng test, **ghi rõ phủ cái gì và chưa phủ cái gì**. Con số trần
   ("37 test cho 42 handler") dễ bị hiểu thành đã phủ hết.
 
-### Phân vai kiểm chứng (chốt 20/09/2026, từ bước 6 trở đi)
+### Phân vai kiểm chứng (chốt 20/09/2026, sửa 21/09/2026 khi Playwright chạy lại được)
 
-| Ai | Chịu trách nhiệm |
-| --- | --- |
-| **Claude** | **Logic**: `npm run build` sạch, `npm test` xanh, hợp đồng dữ liệu khớp schema, phân quyền đúng RBAC |
-| **Người làm đồ án** | **Giao diện**: bố cục, dấu tiếng Việt, cảm giác dùng |
+| Ai | Chịu trách nhiệm | Bằng chứng |
+| --- | --- | --- |
+| **Claude** | **Logic**: `npm run build` sạch, `npm test` xanh, hợp đồng khớp schema, phân quyền đúng RBAC | Kết quả lệnh |
+| **Claude** | **Chức năng**: màn hình mở được, bấm được, đủ 4 trạng thái, console không lỗi | Ảnh chụp Playwright |
+| **Người làm đồ án** | **Thẩm mỹ**: bố cục, dấu tiếng Việt, cảm giác dùng | Xem ảnh chụp |
 
-- Claude **không báo "xong"** cho phần giao diện. Câu báo đúng là
-  **"logic xong, chờ anh xem mắt"**.
-- Không dựng lại Playwright MCP. Việc kiểm giao diện do người làm đồ án nhìn trực tiếp.
+- Chụp **mỗi trạng thái một ảnh**, lưu vào `frontend/screenshots/`
+  (thư mục này nằm trong `.gitignore` — ảnh sinh lại được, không vào lịch sử git).
+- Claude **không báo "xong"**. Câu báo đúng là
+  **"logic xong + ảnh đã chụp, chờ anh xem mắt"**.
+- **Bước 7 (màn hình camera):** chạy Playwright với
+  `--use-fake-device-for-media-stream` và `--use-fake-ui-for-media-stream`
+  để giả lập webcam, không cần thiết bị thật.
 - Xong một nhóm màn hình thì chạy `hallmark audit` trên nhóm đó và báo điểm số
   (mục 11), trước khi commit.
 
