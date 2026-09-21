@@ -5,6 +5,8 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { LecturerLayout } from '@/layouts/LecturerLayout';
 import { StudentLayout } from '@/layouts/StudentLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { ChangePasswordPage } from '@/features/auth/pages/ChangePasswordPage';
+import { ChangePasswordRedirect } from '@/features/auth/pages/ChangePasswordRedirect';
 import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
 import { Placeholder } from '@/shared/components/Placeholder';
@@ -24,7 +26,12 @@ export const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [
       { path: '/', element: <Navigate to="/login" replace /> },
-      { path: '/change-password', element: <Placeholder title="Đổi mật khẩu (S-02)" /> },
+      /**
+       * Duong cu tu buoc 3. KHONG xoa: co the da nam trong bookmark hay mot
+       * duong dan cu dau do. Chuyen huong sang route cua dung vai tro de nguoi
+       * dung van o trong khung layout cua minh, khong roi ra ngoai.
+       */
+      { path: '/change-password', element: <ChangePasswordRedirect /> },
       {
         element: <RequireRole allow={[ROLE.ADMIN]} />,
         children: [
@@ -32,6 +39,7 @@ export const router = createBrowserRouter([
             path: '/admin',
             element: <AdminLayout />,
             children: [
+              { path: 'change-password', element: <ChangePasswordPage /> },
               { index: true, element: <Placeholder title="Tổng quan (S-10)" /> },
               { path: 'accounts', element: <Placeholder title="Quản lý tài khoản (S-11)" /> },
               { path: 'classes', element: <Placeholder title="Lớp học phần (S-12)" /> },
@@ -50,6 +58,7 @@ export const router = createBrowserRouter([
             path: '/lecturer',
             element: <LecturerLayout />,
             children: [
+              { path: 'change-password', element: <ChangePasswordPage /> },
               { index: true, element: <ClassSectionListPage /> },
               { path: 'classes/:classId', element: <Placeholder title="Chi tiết lớp (S-21)" /> },
               { path: 'session', element: <Placeholder title="Mở buổi điểm danh (S-22)" /> },
@@ -70,6 +79,7 @@ export const router = createBrowserRouter([
             path: '/student',
             element: <StudentLayout />,
             children: [
+              { path: 'change-password', element: <ChangePasswordPage /> },
               { index: true, element: <Placeholder title="Trang chính (S-40)" /> },
               { path: 'history', element: <Placeholder title="Lịch sử điểm danh (S-41)" /> },
               { path: 'sessions/:sessionId', element: <Placeholder title="Chi tiết buổi (S-42)" /> },

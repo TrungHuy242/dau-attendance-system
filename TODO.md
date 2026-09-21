@@ -1,5 +1,25 @@
 # TODO — việc hoãn lại, chưa làm
 
+## Hàng chờ duyệt mắt
+
+Ảnh do Playwright chụp, đang chờ người làm đồ án xem và duyệt phần thẩm mỹ
+(CLAUDE.md mục 10 — Claude chịu trách nhiệm chức năng, không tự duyệt giao diện).
+Duyệt cái nào thì gạch cái đó.
+
+| | Ảnh trong `frontend/screenshots/` | Nội dung |
+|---|---|---|
+| [ ] | `S-20_1_co-du-lieu.png` | Lớp phụ trách, 2 lớp, dòng phụ cỡ chữ `base` |
+| [ ] | `S-20_5_doi-nguoi-dung-khong-ro-cache.png` | Đổi người dùng không rò cache (SEC-01) |
+| [ ] | `S-02_1_chua-nhap.png` | Đổi mật khẩu, form trống |
+| [ ] | `S-02_2_loi-validate-client.png` | Lỗi validate phía client |
+| [ ] | `S-02_3_sai-mat-khau-hien-tai.png` | Lỗi 422 từ server, gắn dưới đúng ô |
+| [ ] | `S-02_4_thanh-cong-buoc-dang-nhap-lai.png` | Đổi xong, về trang đăng nhập kèm lời nhắn |
+
+Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
+trước và không nhận yêu cầu sửa nào.
+
+---
+
 ## Chờ văn bản của trường
 
 ### BR-09 `[XM]` — ca biên 20.0% chẵn
@@ -31,16 +51,16 @@ không hard-code số 20 vào logic.
 
 ### Seed data và test là nguồn cho chương kiểm thử
 
-118 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
+128 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
 Khi viết chương đó thì **lấy từ đây ra, không viết lại từ đầu**.
 
 | File | Số ca | Nội dung |
 |---|---|---|
 | `src/shared/schemas/__tests__/schemas.test.ts` | 23 | Ràng buộc BR ở tầng schema: BR-06, BR-08, BR-11, BR-14, BR-19, BR-20, BR-21, BR-23 |
 | `src/mocks/data/__tests__/seed.test.ts` | 33 | Dữ liệu mẫu khớp hợp đồng + BR-02, BR-07, BR-09, BR-10, BR-15, BR-25, BR-28, BR-29, NFR-01 |
-| `src/mocks/__tests__/handlers.test.ts` | 41 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
+| `src/mocks/__tests__/handlers.test.ts` | 49 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
 | `src/shared/api/__tests__/authRefresh.test.ts` | 14 | Refresh token: REFRESH-01..08, BOOT-01..03, E2E-01..03 |
-| `src/shared/api/__tests__/queryCache.test.ts` | 6 | Chống rò cache giữa hai phiên: CACHE-01..05 (xem SEC-01) |
+| `src/shared/api/__tests__/queryCache.test.ts` | 8 | Chống rò cache giữa hai phiên: CACHE-01..05 (xem SEC-01) |
 
 Mỗi ca đã mang sẵn mã BR trong tên, chỉ cần đánh số TC và đối chiếu.
 Chạy lại bằng `npm test` để lấy kết quả đưa vào báo cáo.
@@ -113,9 +133,10 @@ lỗi.
       ứng dụng dùng tới Zod, React Hook Form và `antd/Form` — trước đó Zod chỉ nằm
       trong lớp mock (dev-only). Đây là chi phí thật của stack đã chốt, không phải
       rò rỉ: đã kiểm `dist/` không chứa chuỗi nào của `src/mocks/data`.
+- [x] ~~`LoginPage` `width: 420` là px rời~~ — xong 21/09/2026, đổi sang hằng `CARD_WIDTH`
 - [ ] **Bước 10:** `StyleguidePage` đang vào bundle production dù route bị chặn — chuyển sang `React.lazy` cùng lúc tách chunk theo route
 - [ ] **Khi menu có divider/submenu:** lọc item không có `key` trước khi `map` trong `AppShell`
-- [ ] **Bước 6:** đưa `/change-password` vào trong layout theo role
+- [x] ~~**Bước 6:** đưa `/change-password` vào trong layout theo role~~ — xong 21/09/2026 (S-02)
 - [ ] **Tuần 8:** nhúng Inter + JetBrains Mono vào `public/` thay vì tải từ Google Fonts.
       Lý do: hôm demo mạng trường chập chờn thì font không tải được, giao diện nhảy
       sang font dự phòng. Làm cùng lúc với đóng gói Docker.

@@ -537,3 +537,113 @@ describe('S-20 — GET /lecturer/class-sections', () => {
     expect(tatCa.some((c) => c.lecturerId === null)).toBe(false);
   });
 });
+
+/**
+ * S-02 Doi mat khau. Trong tam: doi mat khau phai co TAC DUNG THAT trong phien
+ * dev — dang nhap lai bang mat khau cu phai that bai. Mot mock chi tra 204 ma
+ * khong doi gi lam nguoi thu tuong tinh nang da chay, va loi that chi lo ra khi
+ * ghep backend.
+ */
+describe('S-02 — POST /auth/change-password', () => {
+  const MAT_KHAU_MOI = 'matkhaumoi2026';
+
+  const doiMatKhau = (token: string, currentPassword: string, newPassword: string) =>
+    api(
+      '/auth/change-password',
+      withToken(token, { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }),
+    );
+
+  it('S-02: doi mat khau thanh cong -> 204', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await doiMatKhau(accessToken, '123456', MAT_KHAU_MOI);
+    expect(res.status).toBe(204);
+  });
+
+  it('S-02: doi xong thi mat khau CU that bai, mat khau MOI dang nhap duoc', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    expect((await doiMatKhau(accessToken, '123456', MAT_KHAU_MOI)).status).toBe(204);
+
+    const bangMatKhauCu = await api('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: GV_MAIN, password: '123456' }),
+    });
+    expect(bangMatKhauCu.status).toBe(401);
+
+    const bangMatKhauMoi = await api('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: GV_MAIN, password: MAT_KHAU_MOI }),
+    });
+    expect(bangMatKhauMoi.status).toBe(200);
+  });
+
+  it('S-02: doi mat khau cua MINH khong anh huong tai khoan khac', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    await doiMatKhau(accessToken, '123456', MAT_KHAU_MOI);
+
+    const nguoiKhac = await api('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: GV_OTHER, password: '123456' }),
+    });
+    expect(nguoiKhac.status).toBe(200);
+  });
+
+  it('S-02: sai mat khau hien tai -> 422 kem details.currentPassword', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await doiMatKhau(accessToken, 'sai-bet', MAT_KHAU_MOI);
+
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as {
+      code: string;
+      details?: Record<string, string>;
+    };
+    expect(body.code).toBe('BUSINESS_RULE_VIOLATION');
+    // Man hinh gan loi nay dung duoi o "Mat khau hien tai" (STEP6 muc 3).
+    expect(body.details?.currentPassword).toBeTruthy();
+  });
+
+  it('S-02: mat khau moi duoi 8 ky tu -> 400 kem details.newPassword', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await doiMatKhau(accessToken, '123456', 'ngan12');
+
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { details?: Record<string, string> };
+    expect(body.details?.newPassword).toBeTruthy();
+  });
+
+  it('S-02: mat khau moi trung mat khau hien tai -> 400', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    // Dat mat khau du 8 ky tu truoc, roi thu dat lai chinh no.
+    await doiMatKhau(accessToken, '123456', MAT_KHAU_MOI);
+
+    const phien = await api('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: GV_MAIN, password: MAT_KHAU_MOI }),
+    });
+    const { accessToken: tokenMoi } = (await phien.json()) as { accessToken: string };
+
+    const res = await doiMatKhau(tokenMoi, MAT_KHAU_MOI, MAT_KHAU_MOI);
+    expect(res.status).toBe(400);
+  });
+
+  it('S-02: doi mat khau lam refresh token mat hieu luc (file 01 muc 5)', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    await doiMatKhau(accessToken, '123456', MAT_KHAU_MOI);
+
+    // token_version tang -> khong the tu cuu phien, buoc dang nhap lai.
+    const res = await api('/auth/refresh', { method: 'POST' });
+    expect(res.status).toBe(401);
+  });
+
+  it('S-02: chua dang nhap thi khong goi duoc -> 401', async () => {
+    const res = await api('/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword: '123456', newPassword: MAT_KHAU_MOI }),
+    });
+    expect(res.status).toBe(401);
+  });
+});

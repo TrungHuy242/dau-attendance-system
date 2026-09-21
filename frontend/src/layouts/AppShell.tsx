@@ -3,7 +3,7 @@ import { UserOutlined } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import type { MenuProps } from 'antd';
 import { useAuthStore } from '@/shared/stores/authStore';
-import { ROLE_LABEL } from '@/shared/constants/roles';
+import { HOME_PATH, ROLE_LABEL } from '@/shared/constants/roles';
 import { PALETTE, SPACE } from '@/shared/theme/tokens';
 
 const { Header, Sider, Content } = Layout;
@@ -46,7 +46,13 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
           <Dropdown
             menu={{
               items: [
-                { key: 'password', label: 'Đổi mật khẩu', onClick: () => navigate('/change-password') },
+                {
+                  key: 'password',
+                  label: 'Đổi mật khẩu',
+                  // Route con cua chinh vai tro dang dang nhap, de man hinh doi
+                  // mat khau nam trong layout cua ho chu khong nhay ra ngoai.
+                  onClick: () => user && navigate(`${HOME_PATH[user.role]}/change-password`),
+                },
                 { key: 'logout', label: 'Đăng xuất', danger: true, onClick: () => { clearSession(); navigate('/login'); } },
               ],
             }}

@@ -32,6 +32,15 @@ export type Lecturer = z.infer<typeof lecturerSchema>;
 
 // --- Xac thuc ---
 
+/**
+ * Do dai toi thieu khi DAT mat khau moi.
+ *
+ * Khong ap cho form dang nhap: tai khoan mock dang dung `123456` (6 ky tu) va
+ * van phai dang nhap duoc. Quy tac do dai la rang buoc luc ĐẶT mat khau, khong
+ * phai luc kiem tra mat khau da ton tai.
+ */
+export const MIN_PASSWORD_LENGTH = 8;
+
 export const loginRequestSchema = z.object({
   email: z.email('Email không hợp lệ'),
   password: z.string().min(6, 'Mật khẩu tối thiểu 6 ký tự'),
@@ -50,7 +59,9 @@ export type AuthResponse = z.infer<typeof authResponseSchema>;
 export const changePasswordRequestSchema = z
   .object({
     currentPassword: z.string().min(1, 'Nhập mật khẩu hiện tại'),
-    newPassword: z.string().min(6, 'Mật khẩu mới tối thiểu 6 ký tự'),
+    newPassword: z
+      .string()
+      .min(MIN_PASSWORD_LENGTH, `Mật khẩu mới tối thiểu ${MIN_PASSWORD_LENGTH} ký tự`),
     confirmPassword: z.string().min(1, 'Nhập lại mật khẩu mới'),
   })
   .refine((v) => v.newPassword === v.confirmPassword, {

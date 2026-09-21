@@ -99,6 +99,29 @@ describe('Lop 1 — don cache khi doi nguoi dung', () => {
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   });
 
+  it('CACHE-06: dat loi nhan mot minh KHONG don cache (user.id khong doi)', () => {
+    dangNhap(GV_A);
+    queryClient.setQueryData(lecturerKeys.classSections(), LOP_CUA_A);
+
+    useAuthStore.getState().setNotice('Mật khẩu đã được đổi, vui lòng đăng nhập lại');
+
+    expect(queryClient.getQueryData(lecturerKeys.classSections())).toEqual(LOP_CUA_A);
+  });
+
+  it('CACHE-07: dung chuoi cua S-02 (dat loi nhan -> don phien) van don sach cache', () => {
+    dangNhap(GV_A);
+    queryClient.setQueryData(lecturerKeys.classSections(), LOP_CUA_A);
+
+    // Y het `ChangePasswordPage.onSuccess`.
+    useAuthStore.getState().setNotice('Mật khẩu đã được đổi, vui lòng đăng nhập lại');
+    useAuthStore.getState().clearSession();
+
+    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    // Loi nhan phai SONG SOT qua `clearSession`, neu khong trang dang nhap khong
+    // giai thich duoc vi sao nguoi dung bi day ra day.
+    expect(useAuthStore.getState().notice).toBeTruthy();
+  });
+
   it('CACHE-02b: cung mot nguoi dung, cache KHONG bi don oan', () => {
     dangNhap(GV_A);
     queryClient.setQueryData(lecturerKeys.classSections(), LOP_CUA_A);

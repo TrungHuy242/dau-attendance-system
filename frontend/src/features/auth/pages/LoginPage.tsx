@@ -16,6 +16,9 @@ import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
  * luc build nen o ban production nhanh nay la code chet, keo theo ca `@/mocks/data`
  * bi loai bo — giong cach lam voi bo chuyen kich ban trong `providers.tsx`.
  */
+/** Be ngang khung dang nhap. Nam ngoai thang SPACE vi day la kich thuoc bo cuc. */
+const CARD_WIDTH = 420;
+
 const DevAccountHint = import.meta.env.DEV
   ? lazy(() =>
       import('@/features/auth/components/DevAccountHint').then((m) => ({
@@ -27,6 +30,9 @@ const DevAccountHint = import.meta.env.DEV
 export function LoginPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
+
+  /** Dat tu `ChangePasswordPage` khi doi mat khau xong va bi buoc dang nhap lai. */
+  const notice = useAuthStore((s) => s.notice);
   const setSession = useAuthStore((s) => s.setSession);
 
   const { control, handleSubmit, setValue, formState } = useForm<LoginRequest>({
@@ -56,13 +62,22 @@ export function LoginPage() {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Flex align="center" justify="center" style={{ minHeight: '100vh', padding: SPACE.base }}>
-        <Card style={{ width: 420 }}>
+        <Card style={{ width: CARD_WIDTH }}>
           <Typography.Title level={3} style={{ marginTop: 0, marginBottom: SPACE.xs }}>
             Điểm danh DAU
           </Typography.Title>
           <Typography.Paragraph type="secondary" style={{ marginBottom: SPACE.lg }}>
             Hệ thống điểm danh bằng nhận diện khuôn mặt
           </Typography.Paragraph>
+
+          {notice && !login.isError && (
+            <Alert
+              type="success"
+              showIcon
+              message={notice}
+              style={{ marginBottom: SPACE.base }}
+            />
+          )}
 
           {login.isError && (
             <Alert
