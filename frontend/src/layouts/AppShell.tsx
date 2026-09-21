@@ -4,6 +4,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import type { MenuProps } from 'antd';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { ROLE_LABEL } from '@/shared/constants/roles';
+import { PALETTE, SPACE } from '@/shared/theme/tokens';
 
 const { Header, Sider, Content } = Layout;
 
@@ -20,7 +21,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Sider breakpoint="lg" collapsedWidth="0" theme="light">
-        <div style={{ padding: 16, fontWeight: 600 }}>Điểm danh DAU</div>
+        <div style={{ padding: SPACE.base, fontWeight: 600 }}>Điểm danh DAU</div>
         <Menu
           mode="inline"
           items={items}
@@ -29,7 +30,16 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
         />
       </Sider>
       <Layout>
-        <Header style={{ background: '#fff', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12 }}>
+        <Header
+          style={{
+            // bgContainer, khong phai trang thuan: CLAUDE.md muc 11 cam #fff.
+            background: PALETTE.bgContainer,
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: SPACE.md,
+          }}
+        >
           <Typography.Text type="secondary">
             {user && ROLE_LABEL[user.role]}
           </Typography.Text>
@@ -46,7 +56,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
             </span>
           </Dropdown>
         </Header>
-        <Content style={{ margin: 16 }}>
+        <Content style={{ margin: SPACE.base }}>
           <Outlet />
         </Content>
       </Layout>

@@ -1,4 +1,5 @@
 import { Modal } from 'antd';
+import { SPACE } from '@/shared/theme/tokens';
 import { ExclamationCircleOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 
@@ -31,7 +32,7 @@ export function ConfirmDialog({
       open={open}
       title={
         <span>
-          <ExclamationCircleOutlined style={{ marginInlineEnd: 8 }} />
+          <ExclamationCircleOutlined style={{ marginInlineEnd: SPACE.sm }} />
           {title}
         </span>
       }

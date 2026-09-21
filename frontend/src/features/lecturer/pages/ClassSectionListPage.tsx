@@ -110,7 +110,21 @@ export function ClassSectionListPage() {
     },
   ];
 
-  const header = <PageHeader title={L.pageTitle} description={L.pageDescription} />;
+  /**
+   * Dong phu duoi tieu de. Truoc day so lop nam o vung PHAI cua PageHeader;
+   * o man 1440px no van sang tan mep, cach tieu de gan het chieu ngang va doc
+   * nhu mot mau lac long. Vung phai de danh cho nut thao tac chinh.
+   */
+  const moTa =
+    data && data.length > 0 ? (
+      <>
+        {L.countPrefix} {mono(data.length)} {L.countSuffix}
+      </>
+    ) : (
+      L.pageDescription
+    );
+
+  const header = <PageHeader title={L.pageTitle} description={moTa} />;
 
   // 1/4 — LOI: hien ca trang loi kem nut thu lai, khong hien bang rong cho co le.
   if (isError) {
@@ -150,17 +164,7 @@ export function ClassSectionListPage() {
 
   return (
     <>
-      <PageHeader
-        title={L.pageTitle}
-        description={L.pageDescription}
-        extra={
-          data ? (
-            <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
-              {mono(data.length)} lớp
-            </Typography.Text>
-          ) : undefined
-        }
-      />
+      {header}
 
       {/* 3/4 — DANG TAI: DataTable tu ve Skeleton. 4/4 — CO DU LIEU: bang. */}
       <DataTable<ClassSection>

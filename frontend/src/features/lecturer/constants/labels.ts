@@ -3,6 +3,12 @@
 export const CLASS_SECTION_LABEL = {
   pageTitle: 'Lớp phụ trách',
   pageDescription: 'Các lớp học phần bạn được phân công trong học kỳ này',
+  /**
+   * Dong phu khi da co du lieu. Ham chu khong phai chuoi, vi con so o giua
+   * phai duoc boc bang font mono (CLAUDE.md muc 11).
+   */
+  countPrefix: 'Bạn đang phụ trách',
+  countSuffix: 'lớp học phần trong học kỳ này',
 
   code: 'Mã lớp',
   name: 'Tên học phần',
