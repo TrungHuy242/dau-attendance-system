@@ -47,6 +47,8 @@ venv/
 # Anh chup man hinh do Playwright sinh ra khi kiem chuc nang.
 # Sinh lai duoc bat cu luc nao, va la anh nhi phan — khong dua vao lich su git.
 screenshots/
+# Thu muc lam viec cua Playwright MCP (snapshot, log console)
+.playwright-mcp/
 
 # IDE / OS
 .vscode/
