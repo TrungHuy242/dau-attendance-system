@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { Alert, Button, Card, Flex, Form, Input, Layout, Typography } from 'antd';
 import { LockOutlined, MailOutlined } from '@ant-design/icons';
-import { useMutation } from '@tanstack/react-query';
+import { useScopedMutation } from '@/shared/api/scopedQuery';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Navigate, useNavigate } from 'react-router-dom';
@@ -35,7 +35,7 @@ export function LoginPage() {
     mode: 'onSubmit',
   });
 
-  const login = useMutation({
+  const login = useScopedMutation({
     mutationFn: async (values: LoginRequest) => {
       const res = await axiosClient.post('/auth/login', values);
       // Parse bang chinh schema hop dong: server tra sai hinh thi hong o day,

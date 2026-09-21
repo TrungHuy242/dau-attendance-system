@@ -1,8 +1,46 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc"
+  ],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@tanstack/react-query",
+            "importNames": [
+              "useQuery",
+              "useMutation",
+              "useQueryClient",
+              "useSuspenseQuery",
+              "useInfiniteQuery",
+              "useQueries"
+            ],
+            "message": "Dung useScopedQuery / useScopedMutation / invalidateScoped tu @/shared/api/scopedQuery. Khoa cache phai mang user.id, neu khong nguoi dang nhap sau doc trung du lieu nguoi truoc (SEC-01 trong TODO.md)."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/shared/api/**"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
 }

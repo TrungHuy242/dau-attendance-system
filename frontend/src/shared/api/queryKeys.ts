@@ -6,6 +6,18 @@ import { useAuthStore } from '@/shared/stores/authStore';
  */
 const KHACH = 'khach';
 
+declare const KHOA_CO_PHAM_VI: unique symbol;
+
+/**
+ * Khoa cache DA gan danh tinh nguoi dung.
+ *
+ * Kieu "co dau" (branded): mot mang thuong KHONG gan duoc vao `ScopedKey`, chi
+ * `scopedKey()` tao ra duoc. Nho vay `useScopedQuery` chi nhan khoa da gan pham
+ * vi, va viec quen gan tro thanh LOI BIEN DICH — thay vi mot lo hong nam im cho
+ * toi khi co nguoi dang nhap hai tai khoan tren cung mot may moi lo ra.
+ */
+export type ScopedKey = readonly unknown[] & { readonly [KHOA_CO_PHAM_VI]: true };
+
 /**
  * GAN user.id VAO DAU MOI KHOA CACHE.
  *
@@ -15,13 +27,13 @@ const KHACH = 'khach';
  *   - Don cache hong  -> khoa van khac nhau nen nguoi moi khong doc trung.
  *   - Khoa quen gan   -> cache van bi don nen khong con gi de doc trung.
  *
- * Bat buoc di qua helper nay, khong de tung feature tu nho gan user.id: chi can
- * mot man hinh quen la thung mot lo, va lo do khong ai nhin thay cho toi khi co
- * nguoi dang nhap hai tai khoan tren cung mot may.
+ * Bat buoc di qua helper nay, khong de tung feature tu nho gan user.id. Rang buoc
+ * duoc cuong che o hai tang: kieu `ScopedKey` (tsc) va `no-restricted-imports`
+ * cam import thang `useQuery`/`useMutation` ngoai `shared/api/` (oxlint).
  *
  * Doc `user.id` ngay luc tao khoa. Sau khi doi nguoi dung, component render lai,
  * khoa doi theo, nen TanStack Query coi do la mot query hoan toan khac.
  */
-export function scopedKey(parts: readonly unknown[]): readonly unknown[] {
-  return ['u', useAuthStore.getState().user?.id ?? KHACH, ...parts];
+export function scopedKey(parts: readonly unknown[]): ScopedKey {
+  return ['u', useAuthStore.getState().user?.id ?? KHACH, ...parts] as unknown as ScopedKey;
 }

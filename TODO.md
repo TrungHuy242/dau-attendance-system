@@ -86,10 +86,23 @@ người thực sự làm chuỗi thao tác đó và nhìn kết quả.
 Đã kiểm ngược bằng cách phá từng lớp và xác nhận đúng nhóm test chuyển đỏ.
 Ảnh chứng minh: `frontend/screenshots/S-20_5_doi-nguoi-dung-khong-ro-cache.png`.
 
-**Bài học ghi vào báo cáo.** Test tự động kiểm được *hàm làm đúng việc của nó*.
-Nó không kiểm được *hai thứ có vòng đời khác nhau đặt cạnh nhau*. Loại lỗi thứ
-hai cần một người thao tác và quan sát — đó là lý do quy trình từ bước 6 bắt
-buộc chụp ảnh từng trạng thái, không chỉ chạy `npm test`.
+**Bài học ghi vào báo cáo.** Test tự động chỉ kiểm được những kịch bản mà người
+viết đã nghĩ tới. Lỗi nảy sinh khi hai thành phần có vòng đời khác nhau cùng tồn
+tại — bộ nhớ đệm sống lâu hơn phiên đăng nhập — thường không ai nghĩ tới trước.
+Nó được phát hiện nhờ thao tác thủ công, rồi mới được mã hóa thành test chặn
+hồi quy.
+
+**Đã cưỡng chế ở tầng kiểu, không dựa vào trí nhớ.** Sửa một lỗi là xong một
+lần; chặn cả loại lỗi mới là xong mãi. Từ 21/09/2026:
+
+| Tầng | Cơ chế | Bắt được kiểu sai nào |
+|---|---|---|
+| `tsc` | `scopedKey()` trả kiểu có dấu `ScopedKey`; `useScopedQuery` chỉ nhận kiểu đó | Đi đúng cửa nhưng quên gắn phạm vi cho khóa |
+| `oxlint` | `no-restricted-imports` cấm `useQuery`/`useMutation`/`useQueryClient` ngoài `shared/api/` | Đi vòng qua cửa, gọi thẳng TanStack Query |
+
+Hai tầng bắt hai kiểu sai khác nhau, không thay thế được cho nhau — đã kiểm
+ngược bằng cách viết thử từng dạng vi phạm và xác nhận đúng tầng tương ứng báo
+lỗi.
 
 ---
 
