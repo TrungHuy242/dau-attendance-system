@@ -1,0 +1,99 @@
+# -*- coding: utf-8 -*-
+"""Kiem nguoc mot co che: pha code co y, chay test, roi KHOI PHUC.
+
+Test xanh khong chung minh gi neu no cung xanh khi code sai. Cong cu nay pha
+dung mot cho roi doi lai test phai do.
+
+Hai chot an toan, chot thu hai quan trong hon:
+
+1. Tu choi chay neu working tree con thay doi chua commit. Khong co no thi mot
+   lan khoi phuc that bai se lan vao cong viec dang do ma khong ai phan biet
+   duoc dau la ban va dau la bai.
+
+2. Khoi phuc nam trong `finally`. Timeout, Ctrl+C, hay test tu chet giua chung
+   deu khong the de lai file hong tren dia. Da tung bi dung mot lan: mot lan
+   chay bi cat giua luc ban va dang ap, va file hong nam lai trong ma nguon.
+
+Dung:
+    python tools/kiem_nguoc.py <duong-dan-file> <chuoi-cu> <chuoi-moi> [-t <loc-test>]
+
+Vi du:
+    python tools/kiem_nguoc.py frontend/src/mocks/handlers/admin.ts \\
+        "if (ban.usedAt !== null) {" "if (false) {" -t "xac nhan HAI LAN"
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import subprocess
+import sys
+from pathlib import Path
+
+GOC = Path(__file__).resolve().parents[1]
+FE = GOC / "frontend"
+
+
+def chay(lenh: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(lenh, cwd=cwd, capture_output=True, text=True, shell=False)
+
+
+def git_sach() -> bool:
+    kq = chay(["git", "status", "--porcelain"], GOC)
+    return kq.stdout.strip() == ""
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Pha code co y de kiem test co thuc su bat duoc khong")
+    ap.add_argument("file", help="duong dan file, tinh tu goc kho ma")
+    ap.add_argument("cu", help="chuoi can thay (phai xuat hien dung 1 lan)")
+    ap.add_argument("moi", help="chuoi thay the")
+    ap.add_argument("-t", "--loc", default=None, help="loc ten test (vitest -t)")
+    tham_so = ap.parse_args()
+
+    duong_dan = GOC / tham_so.file
+    if not duong_dan.is_file():
+        print(f"Khong thay file: {duong_dan}")
+        return 2
+
+    # Chot an toan 1 — khong chay tren working tree ban.
+    if not git_sach():
+        print("Working tree con thay doi chua commit. Commit hoac stash truoc khi kiem nguoc.")
+        print("Ly do: neu khoi phuc that bai, ban se khong phan biet duoc dau la bai va dau la ban.")
+        return 2
+
+    goc_noi_dung = io.open(duong_dan, encoding="utf-8").read()
+
+    so_lan = goc_noi_dung.count(tham_so.cu)
+    if so_lan != 1:
+        print(f"Chuoi can thay xuat hien {so_lan} lan, phai dung 1 lan.")
+        return 2
+
+    try:
+        io.open(duong_dan, "w", encoding="utf-8").write(goc_noi_dung.replace(tham_so.cu, tham_so.moi))
+        print(f"Da pha: {tham_so.file}")
+
+        lenh = ["npx", "vitest", "run"]
+        if tham_so.loc:
+            lenh += ["-t", tham_so.loc]
+        kq = chay(lenh, FE)
+
+        dong = [d for d in (kq.stdout + kq.stderr).splitlines() if "Tests " in d or "×" in d]
+        print("\n".join(dong[:12]) or "(khong doc duoc ket qua)")
+
+        if kq.returncode == 0:
+            print("\nTEST VAN XANH — test nay KHONG bat duoc loi vua tao ra.")
+            return 1
+        print("\nTest do dung nhu mong doi.")
+        return 0
+
+    finally:
+        # Chot an toan 2 — luon khoi phuc, ke ca khi bi ngat giua chung.
+        io.open(duong_dan, "w", encoding="utf-8").write(goc_noi_dung)
+        print(f"Da khoi phuc: {tham_so.file}")
+        if not git_sach():
+            print("CANH BAO: working tree van con thay doi sau khi khoi phuc. Kiem lai bang git diff.")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
