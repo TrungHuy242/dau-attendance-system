@@ -352,6 +352,28 @@ khẩu tạm mở DevTools gọi thẳng API vẫn phải bị từ chối (CLAU
 *"ẩn nút trên UI không phải là phân quyền"*). Chỗ chặn thật nằm trong `guard()`
 của lớp mock, chạy trước mọi handler.
 
+### A.7 Endpoint mới — `GET /admin/overview` (22/09/2026)
+
+Số liệu tổng hợp cho màn hình **S-10 Tổng quan**. Máy chủ tính sẵn và trả về **một lần**.
+
+```ts
+AdminOverview {
+  classSectionCount, studentCount,
+  faceProfileActiveCount, faceProfileActivePercent,
+  openSessionCount,              // BR-02 — mỗi lớp tối đa một buổi OPEN
+  overThresholdCount,            // BR-09 — chỉ cảnh báo, không kết luận
+  manualRatePercent,             // NFR-01 — toàn trường
+  totalStudentSessions, manualStudentSessions,
+  generatedAt
+}
+```
+
+**Vì sao không để trình duyệt tự cộng.** Gọi sáu endpoint rồi cộng ở FE có hai vấn đề: sáu lần gọi là sáu cơ hội lệch nhau (một endpoint trả về trước khi endpoint kia ghi xong), và công thức NFR-01 sẽ tồn tại ở **hai nơi** — trong `reports.ts` của máy chủ và trong màn hình tổng quan — rồi một ngày chúng khác nhau mà không ai biết bên nào đúng.
+
+**Phạm vi.** Chỉ `ADMIN`. Giảng viên gọi trả **403**: đây là số liệu toàn trường, không phải của lớp họ phụ trách.
+
+---
+
 ### A.4.2 Hai trường mới trên `User` và `Session` (22/09/2026)
 
 | Trường | Kiểu | Vì sao |
