@@ -41,7 +41,16 @@ def chay(lenh: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
     duong = shutil.which(lenh[0])
     if duong is None:
         raise FileNotFoundError(f"Khong tim thay lenh: {lenh[0]}")
-    return subprocess.run([duong, *lenh[1:]], cwd=cwd, capture_output=True, text=True)
+    # `encoding` tuong minh: dau ra cua vitest co ky tu Unicode (×, ✓, tieng Viet),
+    # de mac dinh thi Windows dung cp1252 va giai ma hong.
+    return subprocess.run(
+        [duong, *lenh[1:]],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
 
 
 def git_sach() -> bool:
@@ -84,7 +93,8 @@ def main() -> int:
             lenh += ["-t", tham_so.loc]
         kq = chay(lenh, FE)
 
-        dong = [d for d in (kq.stdout + kq.stderr).splitlines() if "Tests " in d or "×" in d]
+        dau_ra = (kq.stdout or "") + (kq.stderr or "")
+        dong = [d for d in dau_ra.splitlines() if "Tests " in d or "×" in d]
         print("\n".join(dong[:12]) or "(khong doc duoc ket qua)")
 
         if kq.returncode == 0:
