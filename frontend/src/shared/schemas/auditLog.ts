@@ -25,6 +25,8 @@ export type AuditLog = z.infer<typeof auditLogSchema>;
 export const auditLogQuerySchema = z.object({
   actorRole: z.enum(ROLE).optional(),
   action: z.string().optional(),
+  /** Loai doi tuong bi tac dong: User, ClassSection, FaceProfile, Session... */
+  targetType: z.string().optional(),
   from: isoDateTimeSchema.optional(),
   to: isoDateTimeSchema.optional(),
 });

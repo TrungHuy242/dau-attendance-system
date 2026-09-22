@@ -255,3 +255,103 @@ export const IMPORT_LABEL = {
   previewFailed: 'Không đọc được file.',
   commitFailed: 'Không nhập được danh sách.',
 } as const;
+
+/** Nhan tieng Viet cua tung hanh dong trong Audit Log. */
+export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  USER_CREATE: 'Tạo tài khoản',
+  USER_UPDATE: 'Sửa tài khoản',
+  USER_LOCK: 'Khóa tài khoản',
+  USER_UNLOCK: 'Mở khóa tài khoản',
+  USER_RESET_PASSWORD: 'Cấp lại mật khẩu',
+  CLASS_SECTION_CREATE: 'Tạo lớp học phần',
+  CLASS_SECTION_UPDATE: 'Sửa lớp học phần',
+  ABSENCE_THRESHOLD_UPDATE: 'Đổi ngưỡng vắng',
+  LECTURER_ASSIGN: 'Phân công giảng viên',
+  STUDENT_IMPORT: 'Import sinh viên',
+  FACE_PROFILE_CONFIRM: 'Xác nhận hồ sơ khuôn mặt',
+  FACE_PROFILE_DISABLE: 'Vô hiệu hóa hồ sơ khuôn mặt',
+  FACE_PROFILE_DELETE: 'Xóa dữ liệu khuôn mặt',
+  FACE_PROFILE_REPLACE: 'Đăng ký lại khuôn mặt',
+  SESSION_OPEN: 'Mở buổi điểm danh',
+  SESSION_CLOSE: 'Đóng buổi điểm danh',
+  SESSION_CONFIRM: 'Xác nhận buổi điểm danh',
+  ATTENDANCE_MANUAL: 'Điểm danh thủ công',
+  ATTENDANCE_UPDATE: 'Sửa kết quả điểm danh',
+  PRESENCE_EVENT_UPDATE: 'Sửa sự kiện ra/vào',
+  PRESENCE_TRACKING_ENABLE: 'Bật theo dõi ra/vào',
+};
+
+export const TARGET_TYPE_LABEL: Record<string, string> = {
+  User: 'Tài khoản',
+  ClassSection: 'Lớp học phần',
+  FaceProfile: 'Hồ sơ khuôn mặt',
+  Session: 'Buổi điểm danh',
+  AttendanceRecord: 'Bản ghi điểm danh',
+  PresenceEvent: 'Sự kiện ra/vào',
+};
+
+export const AUDIT_LABEL = {
+  pageTitle: 'Audit Log',
+  pageDescription: 'Nhật ký thao tác của toàn hệ thống',
+
+  time: 'Thời gian',
+  actor: 'Người thao tác',
+  action: 'Hành động',
+  target: 'Đối tượng',
+  reason: 'Lý do',
+
+  allRoles: 'Tất cả vai trò',
+  allActions: 'Tất cả hành động',
+  allTargets: 'Tất cả đối tượng',
+  dateRange: 'Khoảng thời gian',
+  searchPlaceholder: 'Tìm theo người thao tác, đối tượng hoặc lý do',
+
+  noReason: 'Không bắt buộc lý do',
+  detailTitle: 'Chi tiết thao tác',
+  changeTitle: 'Giá trị thay đổi',
+  changeField: 'Trường',
+  changeOld: 'Giá trị cũ',
+  changeNew: 'Giá trị mới',
+  changeEmpty: 'Không tìm thấy lịch sử thay đổi cho bản ghi này.',
+  changeBy: 'Người sửa',
+
+  /**
+   * File 01 muc 4.4 — Audit Log CHI DOC. Cau nay de o cuoi trang de nguoi doc
+   * biet viec khong co nut sua/xoa la rang buoc, khong phai tinh nang con thieu.
+   */
+  readOnlyNote:
+    'Nhật ký chỉ đọc. Hệ thống không cho sửa, xóa hay xuất file nhật ký — kể cả với quản trị viên. Dữ liệu chỉ được ghi thêm, không bao giờ bị thay đổi.',
+
+  errorTitle: 'Không tải được nhật ký',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+  empty: 'Chưa có thao tác nào được ghi nhận.',
+  emptyFilter: 'Không có thao tác nào khớp với bộ lọc.',
+} as const;
+
+export const OVERVIEW_LABEL = {
+  pageTitle: 'Tổng quan',
+  pageDescription: 'Số liệu tổng hợp của toàn trường',
+
+  classSections: 'Lớp học phần',
+  students: 'Sinh viên',
+  faceProfiles: 'Hồ sơ khuôn mặt hợp lệ',
+  openSessions: 'Buổi đang mở',
+  overThreshold: 'Sinh viên vượt ngưỡng vắng',
+  manualRate: 'Tỷ lệ điểm danh thủ công',
+
+  faceProfileSub: (soActive: number, tong: number) => `${soActive} trên ${tong} sinh viên`,
+  openSessionSub: 'Mỗi lớp tối đa một buổi mở cùng lúc',
+  overThresholdSub: 'Hệ thống chỉ cảnh báo, không kết luận điều kiện dự thi',
+  manualRateSub: (thuCong: number, tong: number) =>
+    `${thuCong} trên ${tong} lượt (sinh viên, buổi) đã xác nhận`,
+
+  /** NFR-01 — 20% la tin hieu can phan tich, khong phai nguong that bai. */
+  manualRateNote:
+    'NFR-01: tỷ lệ thủ công trên 20% là tín hiệu cần phân tích nguyên nhân, không phải kết luận hệ thống hỏng.',
+
+  generatedAt: 'Số liệu tính lúc',
+  goDetail: 'Xem chi tiết',
+
+  errorTitle: 'Không tải được số liệu tổng quan',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+} as const;

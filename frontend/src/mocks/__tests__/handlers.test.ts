@@ -3,6 +3,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { RECOGNIZE_OUTCOME, type RecognizeOutcome } from '@/shared/constants/recognition';
 import { MANUAL_REASON } from '@/shared/constants/attendance';
 import {
+  adminOverviewSchema,
+  auditLogSchema,
   classSectionSchema,
   faceProfileSchema,
   importCommitResponseSchema,
@@ -1540,5 +1542,170 @@ describe('S-13 → S-02 — tai khoan tao tu import', () => {
       expect(dong.targetLabel).not.toContain(r.studentCode!);
       expect(dong.targetLabel).not.toContain(r.fullName!);
     }
+  });
+});
+
+/** S-16 Audit Log — chi doc, loc va phan trang o phia may chu. */
+describe('S-16 — Audit Log', () => {
+  it('S-16: loc theo vai tro, hanh dong va doi tuong', async () => {
+    const { accessToken } = await login(ADMIN);
+
+    const theoVaiTro = await api('/audit-logs?actorRole=LECTURER&pageSize=200', withToken(accessToken));
+    const a = (await theoVaiTro.json()) as { items: { actorRole: string }[] };
+    expect(a.items.length).toBeGreaterThan(0);
+    expect(a.items.every((l) => l.actorRole === 'LECTURER')).toBe(true);
+
+    const theoHanhDong = await api('/audit-logs?action=SESSION_CONFIRM&pageSize=200', withToken(accessToken));
+    const b = (await theoHanhDong.json()) as { items: { action: string }[] };
+    expect(b.items.every((l) => l.action === 'SESSION_CONFIRM')).toBe(true);
+
+    const theoDoiTuong = await api('/audit-logs?targetType=FaceProfile&pageSize=200', withToken(accessToken));
+    const c = (await theoDoiTuong.json()) as { items: { targetType: string }[] };
+    expect(c.items.length).toBeGreaterThan(0);
+    expect(c.items.every((l) => l.targetType === 'FaceProfile')).toBe(true);
+  });
+
+  it('S-16: phan trang o PHIA MAY CHU — trang 2 khac trang 1', async () => {
+    const { accessToken } = await login(ADMIN);
+    const t1 = await (await api('/audit-logs?page=1&pageSize=5', withToken(accessToken))).json();
+    const t2 = await (await api('/audit-logs?page=2&pageSize=5', withToken(accessToken))).json();
+    const a = t1 as { items: { id: string }[]; total: number; page: number };
+    const b = t2 as { items: { id: string }[]; page: number };
+
+    expect(a.items).toHaveLength(5);
+    expect(a.page).toBe(1);
+    expect(b.page).toBe(2);
+    // Khong trung dong nao giua hai trang.
+    const idTrang1 = new Set(a.items.map((l) => l.id));
+    expect(b.items.some((l) => idTrang1.has(l.id))).toBe(false);
+    expect(a.total).toBeGreaterThan(5);
+  });
+
+  it('S-16: moi dong khop schema, khong co TRUONG anh hay embedding', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api('/audit-logs?pageSize=200', withToken(accessToken));
+    const { items } = (await res.json()) as { items: Record<string, unknown>[] };
+
+    /**
+     * Kiem TEN TRUONG, khong quet chuoi tho.
+     *
+     * Quet chuoi tho bat nham: mot ly do do nguoi viet — "xoa embedding theo
+     * BR-11" — la van xuoi hop le, khong phai du lieu sinh trac bi ro. Cai
+     * phai chan la mot TRUONG ten `embedding` hay `imageUrl` trong phan hoi.
+     */
+    const CAM = ['imageUrl', 'photoUrl', 'avatar', 'thumbnail', 'embedding', 'vector'];
+    for (const dong of items) {
+      for (const ten of Object.keys(dong)) {
+        expect(CAM.map((c) => c.toLowerCase())).not.toContain(ten.toLowerCase());
+      }
+    }
+
+    expect(() => items.forEach((l) => auditLogSchema.parse(l))).not.toThrow();
+  });
+
+  it('S-16: lich su sua diem danh co gia tri CU -> MOI', async () => {
+    const { accessToken } = await login(ADMIN);
+    const doi = db.attendanceChanges[0]!;
+
+    const res = await api(`/attendance/${doi.recordId}/changes`, withToken(accessToken));
+    expect(res.status).toBe(200);
+
+    const rows = (await res.json()) as { field: string; oldValue: string | null; newValue: string | null }[];
+    expect(rows.length).toBeGreaterThan(0);
+    // Doc log ma khong biet sua TU GI SANG GI thi khong dung lai duoc chuyen da xay ra.
+    expect(rows[0]!.field).toBeTruthy();
+    expect(rows[0]!.oldValue).not.toBe(rows[0]!.newValue);
+  });
+
+  it('RBAC 4.4: GIANG VIEN khong xem duoc Audit Log -> 403', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    expect((await api('/audit-logs', withToken(accessToken))).status).toBe(403);
+  });
+
+  it('S-16: khong co endpoint sua hay xoa nhat ky', async () => {
+    const { accessToken } = await login(ADMIN);
+    const mot = db.auditLogs[0]!;
+
+    // Khong handler nao khop -> MSW tra loi "unhandled", nen day la 500 hoac
+    // loi mang. Quan trong la KHONG phai 200/204.
+    for (const method of ['PATCH', 'DELETE', 'PUT']) {
+      const res = await api(`/audit-logs/${mot.id}`, withToken(accessToken, { method })).catch(
+        () => null,
+      );
+      if (res) expect([200, 201, 204]).not.toContain(res.status);
+    }
+  });
+});
+
+/** S-10 Tong quan — mot lan goi, may chu da cong san (Phu luc A.7). */
+describe('S-10 — GET /admin/overview', () => {
+  it('S-10: tra ve so lieu khop schema va khop du lieu that', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api('/admin/overview', withToken(accessToken));
+    expect(res.status).toBe(200);
+
+    const so = adminOverviewSchema.parse(await res.json());
+
+    // So lieu phai khop du lieu goc, khong phai con so go tay.
+    expect(so.classSectionCount).toBe(db.classSections.length);
+    expect(so.studentCount).toBe(db.students.length);
+    expect(so.faceProfileActiveCount).toBe(
+      db.faceProfiles.filter((p) => p.status === 'ACTIVE').length,
+    );
+    expect(so.openSessionCount).toBe(db.sessions.filter((s) => s.status === 'OPEN').length);
+  });
+
+  it('NFR-01: ty le thu cong toan truong khop cong thuc, SV vang hoan toan khong vao mau so', async () => {
+    const { accessToken } = await login(ADMIN);
+    const so = adminOverviewSchema.parse(
+      await (await api('/admin/overview', withToken(accessToken))).json(),
+    );
+
+    const idDaXacNhan = new Set(
+      db.sessions.filter((s) => s.status === 'CONFIRMED').map((s) => s.id),
+    );
+    const thamGia = db.attendance.filter(
+      (r) => idDaXacNhan.has(r.sessionId) && r.status === 'PRESENT',
+    );
+    const thuCong = thamGia.filter((r) => r.source === 'MANUAL');
+
+    expect(so.totalStudentSessions).toBe(thamGia.length);
+    expect(so.manualStudentSessions).toBe(thuCong.length);
+    expect(so.manualRatePercent).toBeCloseTo((thuCong.length / thamGia.length) * 100, 1);
+
+    // SV vang hoan toan KHONG vao mau so — mau so nho hon tong so ban ghi.
+    const tatCaBanGhi = db.attendance.filter((r) => idDaXacNhan.has(r.sessionId)).length;
+    expect(so.totalStudentSessions).toBeLessThan(tatCaBanGhi);
+  });
+
+  it('BR-09: dem sinh vien vuot nguong, dung phep so sanh nghiem ngat', async () => {
+    const { accessToken } = await login(ADMIN);
+    const so = adminOverviewSchema.parse(
+      await (await api('/admin/overview', withToken(accessToken))).json(),
+    );
+
+    // Seed co SV 2100000081 vang DUNG 20,0% — voi `>` thi KHONG duoc dem.
+    // Doi sang `>=` la con so nay tang len (xem TODO.md, BR-09 nhan [XM]).
+    expect(so.overThresholdCount).toBeGreaterThan(0);
+
+    const idDaXacNhan = new Set(
+      db.sessions.filter((s) => s.status === 'CONFIRMED').map((s) => s.id),
+    );
+    let demNghiemNgat = 0;
+    for (const cls of db.classSections) {
+      if (!cls.totalPeriods) continue;
+      for (const studentId of db.enrollments.get(cls.id) ?? []) {
+        const tietVang = db.attendance
+          .filter((r) => r.studentId === studentId && idDaXacNhan.has(r.sessionId))
+          .reduce((t, r) => t + r.absentPeriods, 0);
+        if ((tietVang / cls.totalPeriods) * 100 > cls.absenceThresholdPercent) demNghiemNgat += 1;
+      }
+    }
+    expect(so.overThresholdCount).toBe(demNghiemNgat);
+  });
+
+  it('RBAC: GIANG VIEN khong xem duoc tong quan toan truong -> 403', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    expect((await api('/admin/overview', withToken(accessToken))).status).toBe(403);
   });
 });

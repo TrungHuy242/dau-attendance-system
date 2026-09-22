@@ -12,6 +12,8 @@ import { LecturerAssignmentPage } from '@/features/admin/pages/LecturerAssignmen
 import { UserAdminPage } from '@/features/admin/pages/UserAdminPage';
 import { FaceProfileAdminPage } from '@/features/admin/pages/FaceProfileAdminPage';
 import { StudentImportPage } from '@/features/admin/pages/StudentImportPage';
+import { AuditLogPage } from '@/features/admin/pages/AuditLogPage';
+import { OverviewPage } from '@/features/admin/pages/OverviewPage';
 import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
 import { Placeholder } from '@/shared/components/Placeholder';
@@ -49,13 +51,13 @@ export const router = createBrowserRouter([
             element: <AdminLayout />,
             children: [
               { path: 'change-password', element: <ChangePasswordPage /> },
-              { index: true, element: <Placeholder title="Tổng quan (S-10)" /> },
+              { index: true, element: <OverviewPage /> },
               { path: 'accounts', element: <UserAdminPage /> },
               { path: 'classes', element: <ClassSectionAdminPage /> },
               { path: 'import', element: <StudentImportPage /> },
               { path: 'assignment', element: <LecturerAssignmentPage /> },
               { path: 'face-profiles', element: <FaceProfileAdminPage /> },
-              { path: 'audit-log', element: <Placeholder title="Audit Log (S-16)" /> },
+              { path: 'audit-log', element: <AuditLogPage /> },
             ],
           },
         ],

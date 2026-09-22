@@ -1,5 +1,10 @@
 import { HttpResponse, http } from 'msw';
-import { FACE_PROFILE_STATUS, type FaceProfileStatus } from '@/shared/constants/attendance';
+import {
+  ATTENDANCE_SOURCE,
+  ATTENDANCE_STATUS,
+  FACE_PROFILE_STATUS,
+  type FaceProfileStatus,
+} from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { ROLE, type Role } from '@/shared/constants/roles';
@@ -650,6 +655,8 @@ export const adminHandlers = [
     let rows = db.auditLogs;
     if (actorRole) rows = rows.filter((l) => l.actorRole === actorRole);
     if (action) rows = rows.filter((l) => l.action === action);
+    const targetType = queryParam(request, 'targetType');
+    if (targetType) rows = rows.filter((l) => l.targetType === targetType);
     if (from) rows = rows.filter((l) => l.createdAt >= from);
     if (to) rows = rows.filter((l) => l.createdAt <= to);
 
@@ -671,6 +678,66 @@ export const adminHandlers = [
    * truoc DUNG SAN, co du ca ba loai dong va ca ca ho ten lech, de man hinh
    * S-13 co du thu ma hien.
    */
+  /**
+   * GET /admin/overview — THEM VAO HOP DONG 22/09/2026 (Phu luc A.7).
+   *
+   * May chu tinh san. Khong de trinh duyet goi sau endpoint roi tu cong: sau
+   * lan goi la sau co hoi lech nhau, va cong o FE nghia la cong thuc NFR-01
+   * ton tai o hai noi roi mot ngay chung khac nhau.
+   */
+  http.get('*/api/admin/overview', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+
+    const soHoSoActive = db.faceProfiles.filter(
+      (p) => p.status === FACE_PROFILE_STATUS.ACTIVE,
+    ).length;
+
+    const buoiDaXacNhan = db.sessions.filter((s) => s.status === SESSION_STATUS.CONFIRMED);
+    const idDaXacNhan = new Set(buoiDaXacNhan.map((s) => s.id));
+
+    /**
+     * BR-09 — dem sinh vien vuot nguong, tinh tren TONG tiet cua hoc phan.
+     * Phep so sanh dung `>` (nghiem ngat), thong nhat voi reports.ts. Xem TODO.md.
+     */
+    let overThresholdCount = 0;
+    for (const cls of db.classSections) {
+      if (!cls.totalPeriods) continue;
+      for (const studentId of db.enrollments.get(cls.id) ?? []) {
+        const tietVang = db.attendance
+          .filter((r) => r.studentId === studentId && idDaXacNhan.has(r.sessionId))
+          .reduce((tong, r) => tong + r.absentPeriods, 0);
+        if ((tietVang / cls.totalPeriods) * 100 > cls.absenceThresholdPercent) {
+          overThresholdCount += 1;
+        }
+      }
+    }
+
+    /** NFR-01 — cung cong thuc voi reports.ts, don vi la cap (sinh vien, buoi). */
+    const thamGia = db.attendance.filter(
+      (r) => idDaXacNhan.has(r.sessionId) && r.status === ATTENDANCE_STATUS.PRESENT,
+    );
+    const thuCong = thamGia.filter((r) => r.source === ATTENDANCE_SOURCE.MANUAL);
+
+    return HttpResponse.json({
+      classSectionCount: db.classSections.length,
+      studentCount: db.students.length,
+      faceProfileActiveCount: soHoSoActive,
+      faceProfileActivePercent: db.students.length
+        ? Number(((soHoSoActive / db.students.length) * 100).toFixed(1))
+        : 0,
+      openSessionCount: db.sessions.filter((s) => s.status === SESSION_STATUS.OPEN).length,
+      overThresholdCount,
+      manualRatePercent: thamGia.length
+        ? Number(((thuCong.length / thamGia.length) * 100).toFixed(2))
+        : 0,
+      totalStudentSessions: thamGia.length,
+      manualStudentSessions: thuCong.length,
+      generatedAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
+    });
+  }),
+
   http.post('*/api/imports/students/preview', async ({ request }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN]);

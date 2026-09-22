@@ -11,5 +11,6 @@ export * from './faceProfile';
 export * from './presence';
 export * from './recognition';
 export * from './auditLog';
+export * from './overview';
 export * from './imports';
 export * from './reports';
