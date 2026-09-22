@@ -2,13 +2,20 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RECOGNIZE_OUTCOME, type RecognizeOutcome } from '@/shared/constants/recognition';
 import { MANUAL_REASON } from '@/shared/constants/attendance';
-import { classSectionSchema, faceProfileSchema, recognizeResponseSchema } from '@/shared/schemas';
+import {
+  classSectionSchema,
+  faceProfileSchema,
+  importCommitResponseSchema,
+  importPreviewResponseSchema,
+  recognizeResponseSchema,
+} from '@/shared/schemas';
 import { z } from 'zod';
 import { handlers } from '../handlers';
 import { resetDb } from '../db';
 import { MOCK_DELAY_MAX_MS, MOCK_DELAY_MIN_MS } from '../utils';
 import { RANDOM_DISTRIBUTION, SCENARIO_RANDOM, drawRandomOutcome, setScenario } from '../scenario';
 import {
+  CLASS_40_ID,
   CLASS_63_ID,
   CLASS_88_ID,
   SESSION_OPEN_ID,
@@ -1236,5 +1243,171 @@ describe('S-15 — ho so khuon mat', () => {
     }));
     expect(res.status).toBe(403);
     expect(db.faceProfiles.find((p) => p.studentId === hoSo.studentId)!.status).toBe('ACTIVE');
+  });
+});
+
+/** S-13 Import sinh vien. Trong tam: khong nhap mot phan, khong nhan doi du lieu. */
+describe('S-13 — import sinh vien', () => {
+  /** File .xlsx gia: lop mock khong doc noi dung, chi kiem duoi file va dung luong. */
+  const fileGia = (ten = 'danh-sach.xlsx', bytes = 1024) =>
+    new File([new Uint8Array(bytes)], ten, {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+
+  const xemTruoc = async (token: string, classSectionId: string, file: File) => {
+    const form = new FormData();
+    form.append('classSectionId', classSectionId);
+    form.append('file', file);
+    return api('/imports/students/preview', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+  };
+
+  const nhap = (token: string, previewToken: string) =>
+    api('/imports/students/commit', withToken(token, {
+      method: 'POST',
+      body: JSON.stringify({ previewToken }),
+    }));
+
+  it('S-13: xem truoc tra du ba loai dong va ca ca ho ten lech', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await xemTruoc(accessToken, CLASS_40_ID, fileGia());
+
+    expect(res.status).toBe(200);
+    const ban = importPreviewResponseSchema.parse(await res.json());
+
+    expect(ban.newCount).toBeGreaterThan(0);
+    expect(ban.existingCount).toBeGreaterThan(0);
+    expect(ban.errorCount).toBeGreaterThan(0);
+    expect(ban.newCount + ban.existingCount + ban.errorCount).toBe(ban.totalRows);
+
+    // Ca ho ten lech: co `existingFullName` va van la dong DA CO (khong phai LOI).
+    const lech = ban.rows.find((r) => r.existingFullName !== null);
+    expect(lech).toBeDefined();
+    expect(lech!.kind).toBe('EXISTING');
+  });
+
+  it('S-13: chi nhan .xlsx -> file khac bi tu choi 400', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await xemTruoc(accessToken, CLASS_40_ID, fileGia('danh-sach.csv'));
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { details?: Record<string, string> }).details?.file).toBeTruthy();
+  });
+
+  it('S-13: file qua 2 MB bi tu choi 400', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await xemTruoc(accessToken, CLASS_40_ID, fileGia('to.xlsx', 3 * 1024 * 1024));
+    expect(res.status).toBe(400);
+  });
+
+  it('S-13: CON DONG LOI thi khong nhap gi ca -> 422, si so khong doi', async () => {
+    const { accessToken } = await login(ADMIN);
+    const truoc = db.enrollments.get(CLASS_40_ID)!.length;
+
+    const ban = importPreviewResponseSchema.parse(
+      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
+    );
+    expect(ban.errorCount).toBeGreaterThan(0);
+
+    const res = await nhap(accessToken, ban.previewToken);
+    expect(res.status).toBe(422);
+    // Khong nhap mot phan: si so phai y nguyen.
+    expect(db.enrollments.get(CLASS_40_ID)!.length).toBe(truoc);
+  });
+
+  it('S-13: file sach -> nhap duoc, chi THEM, khong xoa ai', async () => {
+    const { accessToken } = await login(ADMIN);
+    const truoc = [...db.enrollments.get(CLASS_40_ID)!];
+
+    const ban = importPreviewResponseSchema.parse(
+      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
+    );
+    // Bo cac dong loi khoi ban xem truoc de mo phong file da duoc sua.
+    const luu = db.importPreviews.get(ban.previewToken)!;
+    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
+
+    const res = await nhap(accessToken, ban.previewToken);
+    expect(res.status).toBe(200);
+    const kq = importCommitResponseSchema.parse(await res.json());
+    expect(kq.insertedCount).toBeGreaterThan(0);
+    expect(kq.linkedCount).toBeGreaterThan(0);
+
+    const sau = db.enrollments.get(CLASS_40_ID)!;
+    // MOI sinh vien co truoc do van con trong lop.
+    for (const id of truoc) expect(sau).toContain(id);
+    expect(sau.length).toBe(kq.classStudentCount);
+  });
+
+  it('S-13: DA CO thi khong sua thong tin cu', async () => {
+    const { accessToken } = await login(ADMIN);
+    const ban = importPreviewResponseSchema.parse(
+      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
+    );
+    const lech = ban.rows.find((r) => r.existingFullName !== null)!;
+    const tenCu = db.students.find((x) => x.studentCode === lech.studentCode)!.fullName;
+
+    const luu = db.importPreviews.get(ban.previewToken)!;
+    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
+    await nhap(accessToken, ban.previewToken);
+
+    // File ghi ten sai, he thong canh bao nhung KHONG ghi de.
+    expect(db.students.find((x) => x.studentCode === lech.studentCode)!.fullName).toBe(tenCu);
+  });
+
+  it('S-13: bam xac nhan HAI LAN khong nhan doi du lieu -> lan hai 409', async () => {
+    const { accessToken } = await login(ADMIN);
+    const ban = importPreviewResponseSchema.parse(
+      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
+    );
+    const luu = db.importPreviews.get(ban.previewToken)!;
+    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
+
+    expect((await nhap(accessToken, ban.previewToken)).status).toBe(200);
+    const siSo = db.enrollments.get(CLASS_40_ID)!.length;
+
+    const lanHai = await nhap(accessToken, ban.previewToken);
+    expect(lanHai.status).toBe(409);
+    expect(db.enrollments.get(CLASS_40_ID)!.length).toBe(siSo);
+  });
+
+  it('S-13: ban xem truoc HET HAN -> 409', async () => {
+    const { accessToken } = await login(ADMIN);
+    const ban = importPreviewResponseSchema.parse(
+      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
+    );
+    const luu = db.importPreviews.get(ban.previewToken)!;
+    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
+    luu.expiresAt = Date.now() - 1000;
+
+    expect((await nhap(accessToken, ban.previewToken)).status).toBe(409);
+  });
+
+  it('S-13: Audit Log ghi SO LUONG, KHONG ghi ten hay MSSV', async () => {
+    const { accessToken } = await login(ADMIN);
+    const ban = importPreviewResponseSchema.parse(
+      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
+    );
+    const luu = db.importPreviews.get(ban.previewToken)!;
+    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
+    const cacMssv = luu.rows.map((r) => r.studentCode!);
+    const cacTen = luu.rows.map((r) => r.fullName!);
+
+    await nhap(accessToken, ban.previewToken);
+
+    const logs = await (await api('/audit-logs', withToken(accessToken))).json();
+    const { items } = logs as { items: { action: string; targetLabel: string }[] };
+    const dong = items.find((l) => l.action === 'STUDENT_IMPORT')!;
+
+    expect(dong.targetLabel).toContain('tổng');
+    // Log la noi nhieu nguoi doc duoc va giu lau — khong nhet danh sach lop vao.
+    for (const x of [...cacMssv, ...cacTen]) expect(dong.targetLabel).not.toContain(x);
+  });
+
+  it('RBAC: GIANG VIEN khong import duoc -> 403', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await xemTruoc(accessToken, CLASS_40_ID, fileGia());
+    expect(res.status).toBe(403);
   });
 });

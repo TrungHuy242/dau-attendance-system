@@ -9,6 +9,7 @@ import type {
   PresenceInterval,
   RoomCameraConfig,
   Session,
+  ImportPreviewRow,
   Student,
   User,
 } from '@/shared/schemas';
@@ -64,6 +65,23 @@ export interface MockDb {
    * `resetDb()` don sach no giua cac ca test.
    */
   tokenVersions: Map<string, number>;
+  /**
+   * Ban xem truoc import dang cho xac nhan, khoa la `previewToken`.
+   *
+   * De o may chu chu khong gui nguoc du lieu len: nguoi dung chi gui lai ma,
+   * nen khong the sua noi dung giua buoc xem truoc va buoc xac nhan.
+   * `usedAt` khac null nghia la da dung — bam xac nhan lan hai khong nhan doi.
+   */
+  importPreviews: Map<string, ImportPreviewState>;
+}
+
+export interface ImportPreviewState {
+  token: string;
+  classSectionId: string;
+  fileName: string;
+  expiresAt: number;
+  usedAt: number | null;
+  rows: ImportPreviewRow[];
 }
 
 const clone = <T>(v: T): T => structuredClone(v);
@@ -86,10 +104,68 @@ export function createDb(): MockDb {
     unidentifiedTrackCount: 3,
     passwords: new Map(users.map((u) => [u.id, MOCK_PASSWORD])),
     tokenVersions: new Map(),
+    importPreviews: new Map(),
   };
 }
 
-export const db: MockDb = createDb();
+/**
+ * LUU DB VAO sessionStorage — chi o moi truong DEV.
+ *
+ * Truoc day F5 la mat sach moi thay doi: doi mat khau xong, tai lai trang la
+ * mat khau tam bien mat; import sinh vien xong, F5 la lop rong tro lai. Gio
+ * du lieu song trong pham vi MOT TAB: F5 giu nguyen, dong tab la sach.
+ *
+ * Chon `sessionStorage` chu khong `localStorage`: mo hai tab de thu hai vai tro
+ * thi moi tab phai co the gioi rieng, va khong ai muon du lieu thu nghiem cua
+ * hom qua con nam do sang hom nay.
+ *
+ * Map khong qua duoc JSON nen phai chuyen thanh mang khi luu va dung lai khi doc.
+ */
+const KHOA_LUU = 'dau.mock.db';
+
+const CAC_MAP = ['enrollments', 'passwords', 'tokenVersions', 'importPreviews'] as const;
+
+/** Chi luu o DEV. O ban production ca lop mock da bi loai bo, nhung van chan cho chac. */
+const duocLuu = () => import.meta.env.DEV;
+
+function docKho(): MockDb | null {
+  if (!duocLuu()) return null;
+  try {
+    const tho = sessionStorage.getItem(KHOA_LUU);
+    if (!tho) return null;
+    const doc = JSON.parse(tho) as Record<string, unknown>;
+    for (const ten of CAC_MAP) {
+      doc[ten] = new Map(doc[ten] as [string, unknown][]);
+    }
+    return doc as unknown as MockDb;
+  } catch {
+    // Du lieu luu hong hoac doi hinh sau khi sua code -> quay ve seed goc.
+    return null;
+  }
+}
+
+export function luuDb(): void {
+  if (!duocLuu()) return;
+  try {
+    const doc: Record<string, unknown> = { ...db };
+    for (const ten of CAC_MAP) doc[ten] = [...db[ten]];
+    sessionStorage.setItem(KHOA_LUU, JSON.stringify(doc));
+  } catch {
+    // Het dung luong hoac che do rieng tu: khong luu duoc thi thoi, app van chay.
+  }
+}
+
+/** Nut "Khoi phuc du lieu mau" trong bo chuyen kich ban goi ham nay. */
+export function khoiPhucSeed(): void {
+  Object.assign(db, createDb());
+  try {
+    sessionStorage.removeItem(KHOA_LUU);
+  } catch {
+    /* bo qua */
+  }
+}
+
+export const db: MockDb = docKho() ?? createDb();
 
 /**
  * Dung trong test de moi ca bat dau tu trang thai sach.

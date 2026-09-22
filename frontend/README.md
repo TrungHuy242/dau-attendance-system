@@ -70,17 +70,45 @@ npm run lint      # soát mã nguồn
 
 ### Đăng nhập khi phát triển
 
-Trang `/login` hiện đang là **đăng nhập giả lập** — ba nút chọn vai trò, chưa gọi máy chủ. Phần này sẽ được thay bằng biểu mẫu đăng nhập thật khi nối API giả lập (MSW).
+Trang `/login` là biểu mẫu thật, gọi `POST /auth/login` của lớp API giả lập (MSW). Danh sách tài khoản thử nghiệm in sẵn ngay dưới biểu mẫu — **chỉ hiện ở chế độ phát triển**, không có trong bản phát hành. Mật khẩu chung: `123456`.
 
-Ở chế độ phát triển còn có trang `/dev/styleguide` để soát nhanh hệ màu, kiểu chữ và các thành phần giao diện dùng chung. Trang này không được đăng ký ở bản phát hành.
+### Công cụ khi phát triển
+
+| Công cụ | Ở đâu | Làm gì |
+|---|---|---|
+| Trang kiểu mẫu | `/dev/styleguide` | Soát hệ màu, kiểu chữ, thành phần dùng chung |
+| Bộ chuyển kịch bản | Góc phải dưới màn hình | Ép kết quả của endpoint nhận diện, và **Khôi phục dữ liệu mẫu** |
+
+Dữ liệu giả lập được lưu trong `sessionStorage` của tab đang mở: tải lại trang (F5) thì giữ nguyên thay đổi, đóng tab là mất. Muốn về trạng thái gốc thì bấm **Khôi phục dữ liệu mẫu**. Cả hai công cụ này đều không có trong bản phát hành.
+
+### Tạo lại file mẫu import sinh viên
+
+Màn hình **Import sinh viên** cho tải về một file Excel mẫu. File đó được sinh sẵn bằng script Python rồi commit vào kho mã — frontend **không** đọc và **không** ghi file Excel, việc đó thuộc về backend.
+
+```bash
+pip install openpyxl
+python tools/tao_file_mau_import.py
+```
+
+Kết quả ghi đè `frontend/public/templates/mau-import-sinh-vien.xlsx`. Chỉ cần chạy lại khi đổi danh sách cột.
 
 ---
 
 ## Trạng thái hiện tại
 
-Đã xong khung ứng dụng: định tuyến, phân quyền theo vai trò, ba bố cục giao diện, hệ thiết kế và các thành phần dùng chung. Các màn hình nghiệp vụ còn ở dạng khung rỗng, sẽ làm lần lượt ở những bước sau.
+Đang chạy hoàn toàn trên lớp API giả lập (MSW) — chưa nối backend thật.
 
-Việc còn nợ được ghi trong [`TODO.md`](TODO.md).
+| Phần | Tình trạng |
+|---|---|
+| Khung ứng dụng, phân quyền, hệ thiết kế | Xong |
+| Xác thực: đăng nhập, đổi mật khẩu, làm mới phiên | Xong |
+| Quản trị: tài khoản, lớp học phần, phân công giảng viên, hồ sơ khuôn mặt, import sinh viên | Xong |
+| Quản trị: nhật ký thao tác, tổng quan | Chưa làm |
+| Giảng viên: danh sách lớp phụ trách | Xong |
+| Giảng viên: buổi điểm danh, nhận diện, ra/vào, báo cáo | Chưa làm |
+| Sinh viên | Chưa làm |
+
+Việc còn nợ được ghi trong [`TODO.md`](../TODO.md) ở thư mục gốc của kho mã.
 
 ---
 

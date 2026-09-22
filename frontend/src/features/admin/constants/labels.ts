@@ -185,3 +185,64 @@ export const FACE_PROFILE_ADMIN_LABEL = {
   empty: 'Chưa có hồ sơ khuôn mặt nào.',
   emptyFilter: 'Không có hồ sơ nào khớp với bộ lọc.',
 } as const;
+
+export const IMPORT_LABEL = {
+  pageTitle: 'Import sinh viên',
+  pageDescription: 'Nhập danh sách sinh viên vào một lớp học phần từ file Excel',
+
+  stepClass: 'Chọn lớp',
+  stepFile: 'Chọn file',
+  stepPreview: 'Xem trước',
+  stepDone: 'Hoàn tất',
+
+  classLabel: 'Lớp học phần đích',
+  classPlaceholder: 'Chọn lớp học phần',
+
+  downloadTemplate: 'Tải file mẫu',
+  templateHint: 'File mẫu có sẵn 4 cột đúng thứ tự. Giữ nguyên dòng tiêu đề.',
+
+  pickFile: 'Chọn file Excel',
+  fileHint: 'Chỉ nhận .xlsx, tối đa 500 dòng và 2 MB.',
+  fileWrongType: 'Chỉ nhận file .xlsx',
+  fileTooBig: 'File vượt quá 2 MB',
+
+  /**
+   * Cau nay phai o NGAY TREN bang xem truoc (STEP6 muc 5). Nguoi dung can biet
+   * import khong dong bo hai chieu truoc khi bam xac nhan, khong phai sau.
+   */
+  addOnlyNote:
+    'Import chỉ THÊM sinh viên vào lớp. Sinh viên đang có trong lớp mà không xuất hiện trong file sẽ được giữ nguyên, không bị xóa.',
+
+  colRow: 'Dòng',
+  colKind: 'Phân loại',
+  colStudentCode: 'MSSV',
+  colFullName: 'Họ và tên',
+  colEmail: 'Email',
+  colNote: 'Ghi chú',
+
+  nameMismatch: 'Họ tên trong file khác dữ liệu đang lưu',
+  nameMismatchDetail: (dangLuu: string) => `Đang lưu: ${dangLuu}. Thông tin cũ sẽ không bị ghi đè.`,
+
+  summaryNew: 'Mới',
+  summaryExisting: 'Đã có',
+  summaryError: 'Lỗi',
+  summaryTotal: 'Tổng dòng',
+
+  /** STEP6 muc 4 — khong nhap mot phan. */
+  blockedByErrors:
+    'File còn dòng lỗi nên chưa nhập được. Hệ thống không nhập một phần: nhập một nửa rồi sửa file nhập lại là cách nhanh nhất sinh dữ liệu trùng. Hãy sửa file rồi tải lại.',
+
+  confirm: 'Xác nhận nhập',
+  back: 'Chọn file khác',
+  startOver: 'Nhập lớp khác',
+
+  expiresIn: (phut: number) => `Bản xem trước còn hiệu lực ${phut} phút`,
+  expired: 'Bản xem trước đã hết hạn. Vui lòng tải lại file.',
+
+  doneTitle: 'Đã nhập xong',
+  doneDetail: (moi: number, daCo: number, siSo: number) =>
+    `Tạo mới ${moi} sinh viên, thêm ${daCo} sinh viên đã có vào lớp. Sĩ số lớp hiện tại: ${siSo}.`,
+
+  previewFailed: 'Không đọc được file.',
+  commitFailed: 'Không nhập được danh sách.',
+} as const;

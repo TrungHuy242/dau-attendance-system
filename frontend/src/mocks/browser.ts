@@ -15,12 +15,24 @@ export async function startMockWorker(): Promise<void> {
   if (!import.meta.env.DEV) return;
   if (!isMockEnabled()) return;
 
-  const [{ setupWorker }, { handlers }] = await Promise.all([
+  const [{ setupWorker }, { handlers }, { luuDb }] = await Promise.all([
     import('msw/browser'),
     import('./handlers'),
+    import('./db'),
   ]);
 
   const worker = setupWorker(...handlers);
+
+  /**
+   * Luu db sau MOI request lam thay doi du lieu, o dung mot cho.
+   *
+   * Goi `luuDb()` trong tung handler thi chi can mot handler moi quen goi la
+   * mot duong mat du lieu, va khong ai phat hien ra cho toi khi F5. Moc vao su
+   * kien cua MSW thi handler viet sau nay tu dong duoc luu.
+   */
+  worker.events.on('response:mocked', ({ request }) => {
+    if (request.method !== 'GET') luuDb();
+  });
 
   await worker.start({
     // Request khong khop handler nao thi di ra mang that, khong bao loi do.

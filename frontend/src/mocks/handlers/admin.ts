@@ -3,7 +3,14 @@ import { FACE_PROFILE_STATUS, type FaceProfileStatus } from '@/shared/constants/
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { ROLE, type Role } from '@/shared/constants/roles';
-import type { ClassSection, User } from '@/shared/schemas';
+import {
+  IMPORT_ACCEPT,
+  IMPORT_MAX_BYTES,
+  IMPORT_PREVIEW_TTL_MINUTES,
+  IMPORT_ROW_KIND,
+  type ImportRowKind,
+} from '@/shared/constants/imports';
+import type { ClassSection, ImportPreviewRow, User } from '@/shared/schemas';
 import { appendAuditLog, db, findClassSection, findFaceProfile, findUser, setPassword } from '../db';
 import { bumpTokenVersion, guard } from '../session';
 import {
@@ -19,6 +26,79 @@ import {
 } from '../utils';
 
 const MIN_REASON = 5;
+
+/**
+ * Ban xem truoc DUNG SAN cho lop mock. Backend that se dung tu file Excel.
+ * Co du ca ba loai dong, va mot dong DA CO co ho ten lech de thu canh bao.
+ */
+function dungBanXemTruoc(): ImportPreviewRow[] {
+  const daCo = db.students.slice(0, 3);
+  const dong = (r: Partial<ImportPreviewRow> & { row: number; kind: ImportRowKind }) => ({
+    studentCode: null,
+    fullName: null,
+    email: null,
+    existingFullName: null,
+    errors: [],
+    ...r,
+  });
+
+  return [
+    dong({
+      row: 1,
+      kind: IMPORT_ROW_KIND.NEW,
+      studentCode: '2100000901',
+      fullName: 'Nguyễn Thị Hạ Vy',
+      email: 'sv.2100000901@dau.edu.vn',
+    }),
+    dong({
+      row: 2,
+      kind: IMPORT_ROW_KIND.NEW,
+      studentCode: '2100000902',
+      fullName: 'Trương Đắc Lộc',
+      email: 'sv.2100000902@dau.edu.vn',
+    }),
+    dong({
+      row: 3,
+      kind: IMPORT_ROW_KIND.EXISTING,
+      studentCode: daCo[0]!.studentCode,
+      fullName: daCo[0]!.fullName,
+      email: daCo[0]!.email,
+    }),
+    // Ho ten trong file KHAC ho ten dang luu — canh bao, van cho nhap.
+    dong({
+      row: 4,
+      kind: IMPORT_ROW_KIND.EXISTING,
+      studentCode: daCo[1]!.studentCode,
+      fullName: `${daCo[1]!.fullName} (viết sai)`,
+      email: daCo[1]!.email,
+      existingFullName: daCo[1]!.fullName,
+    }),
+    dong({
+      row: 5,
+      kind: IMPORT_ROW_KIND.ERROR,
+      studentCode: null,
+      fullName: 'Phạm Quốc Bảo',
+      email: 'sv.2100000903@dau.edu.vn',
+      errors: [{ row: 5, column: 'MSSV', message: 'Thiếu mã số sinh viên' }],
+    }),
+    dong({
+      row: 6,
+      kind: IMPORT_ROW_KIND.ERROR,
+      studentCode: '2100000901',
+      fullName: 'Lê Hoàng Bảo Trân',
+      email: 'sv.2100000904@dau.edu.vn',
+      errors: [{ row: 6, column: 'MSSV', message: 'Mã số sinh viên bị trùng với dòng 1' }],
+    }),
+    dong({
+      row: 7,
+      kind: IMPORT_ROW_KIND.ERROR,
+      studentCode: '2100000905',
+      fullName: 'Đỗ Minh Khuê',
+      email: 'sv.2100000905@dau',
+      errors: [{ row: 7, column: 'Email', message: 'Email không đúng định dạng' }],
+    }),
+  ];
+}
 
 /**
  * Sinh mat khau tam du 12 ky tu. Bo cac ky tu de doc nham khi chep tay:
@@ -574,47 +654,159 @@ export const adminHandlers = [
 
   // --- Import sinh vien (UC-04) ---
 
+  /**
+   * POST /imports/students/preview
+   *
+   * DOC FILE EXCEL LA VIEC CUA BACKEND (STEP6 muc 2). Lop mock khong doc file —
+   * no chi kiem phan kiem duoc (duoi file, dung luong) roi tra ve mot ban xem
+   * truoc DUNG SAN, co du ca ba loai dong va ca ca ho ten lech, de man hinh
+   * S-13 co du thu ma hien.
+   */
   http.post('*/api/imports/students/preview', async ({ request }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
 
-    // Mock tra ve mot ket qua co ca dong hop le lan dong loi, de man hinh co gi ma hien.
+    const form = await request.formData().catch(() => null);
+    const classSectionId = String(form?.get('classSectionId') ?? '');
+    const file = form?.get('file');
+
+    const cls = findClassSection(classSectionId);
+    if (!cls) return validationError('Chưa chọn lớp học phần.', { classSectionId: 'Bắt buộc' });
+
+    if (!(file instanceof File)) {
+      return validationError('Chưa chọn file.', { file: 'Bắt buộc' });
+    }
+    if (!file.name.toLowerCase().endsWith(IMPORT_ACCEPT)) {
+      return validationError('Chỉ nhận file Excel (.xlsx).', {
+        file: `Chỉ nhận file ${IMPORT_ACCEPT}`,
+      });
+    }
+    if (file.size > IMPORT_MAX_BYTES) {
+      return validationError('File vượt quá dung lượng cho phép.', {
+        file: `File tối đa ${Math.round(IMPORT_MAX_BYTES / 1024 / 1024)} MB`,
+      });
+    }
+
+    const rows = dungBanXemTruoc();
+    const token = `preview-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const expiresAt = Date.now() + IMPORT_PREVIEW_TTL_MINUTES * 60_000;
+
+    db.importPreviews.set(token, {
+      token,
+      classSectionId: cls.id,
+      fileName: file.name,
+      expiresAt,
+      usedAt: null,
+      rows,
+    });
+
+    const dem = (k: ImportRowKind) => rows.filter((r) => r.kind === k).length;
+
     return HttpResponse.json({
-      rows: db.students.slice(0, 5).map((s) => ({
-        studentCode: s.studentCode,
-        fullName: s.fullName,
-        email: s.email,
-      })),
-      errors: [
-        { row: 6, column: 'studentCode', message: 'Mã số sinh viên bị trùng trong file' },
-        { row: 9, column: 'email', message: 'Email không đúng định dạng' },
-        { row: 12, column: 'fullName', message: 'Thiếu họ tên' },
-      ],
+      previewToken: token,
+      expiresAt: new Date(expiresAt).toISOString().replace(/\.\d{3}Z$/, '+00:00'),
+      classSectionId: cls.id,
+      classSectionCode: cls.code,
+      fileName: file.name,
+      totalRows: rows.length,
+      newCount: dem(IMPORT_ROW_KIND.NEW),
+      existingCount: dem(IMPORT_ROW_KIND.EXISTING),
+      errorCount: dem(IMPORT_ROW_KIND.ERROR),
+      rows,
     });
   }),
 
+  /**
+   * POST /imports/students/commit — chi nhan `previewToken`.
+   *
+   * Du lieu nam o may chu tu buoc xem truoc, nen khong the sua giua hai buoc.
+   * Ma dung MOT LAN: bam xac nhan lan hai tra 409 chu khong nhan doi du lieu.
+   */
   http.post('*/api/imports/students/commit', async ({ request }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
 
-    const body = await readJson<{ classSectionId?: string; rows?: unknown[] }>(request);
-    if (!body?.classSectionId || !body.rows?.length) {
-      return validationError('Chưa chọn lớp hoặc chưa có dòng nào để nhập.');
+    const body = await readJson<{ previewToken?: string }>(request);
+    const ban = body?.previewToken ? db.importPreviews.get(body.previewToken) : undefined;
+
+    if (!ban) return notFound('Bản xem trước không còn hiệu lực. Vui lòng tải lại file.');
+    if (ban.usedAt !== null) {
+      return errorResponse(
+        API_ERROR_CODE.CONFLICT,
+        'Bản xem trước này đã được nhập rồi. Tải lại file nếu muốn nhập tiếp.',
+      );
+    }
+    if (Date.now() > ban.expiresAt) {
+      db.importPreviews.delete(ban.token);
+      return errorResponse(
+        API_ERROR_CODE.CONFLICT,
+        `Bản xem trước đã quá ${IMPORT_PREVIEW_TTL_MINUTES} phút. Vui lòng tải lại file.`,
+      );
     }
 
-    const cls = findClassSection(body.classSectionId);
+    /**
+     * Con BAT KY dong loi nao thi khong nhap gi ca. Nhap mot nua roi sua file
+     * nhap lai la cach nhanh nhat sinh du lieu trung (STEP6 muc 4).
+     */
+    if (ban.rows.some((r) => r.kind === IMPORT_ROW_KIND.ERROR)) {
+      return businessRuleViolation(
+        'File còn dòng lỗi. Sửa file rồi tải lại; hệ thống không nhập một phần.',
+      );
+    }
+
+    const cls = findClassSection(ban.classSectionId);
     if (!cls) return notFound('Không tìm thấy lớp học phần.');
 
+    const danhSach = db.enrollments.get(cls.id) ?? [];
+    let insertedCount = 0;
+    let linkedCount = 0;
+
+    for (const dong of ban.rows) {
+      if (!dong.studentCode) continue;
+      let sv = db.students.find((x) => x.studentCode === dong.studentCode);
+
+      if (!sv) {
+        sv = {
+          id: `st-import-${dong.studentCode}`,
+          studentCode: dong.studentCode,
+          fullName: dong.fullName ?? dong.studentCode,
+          email: dong.email ?? `${dong.studentCode}@dau.edu.vn`,
+        };
+        db.students.push(sv);
+        insertedCount += 1;
+      } else {
+        // DA CO: chi them vao lop, KHONG sua ho ten hay email dang luu.
+        linkedCount += 1;
+      }
+
+      // IMPORT CHI THEM. Khong bao gio xoa SV dang co trong lop ma vang trong file.
+      if (!danhSach.includes(sv.id)) danhSach.push(sv.id);
+    }
+
+    db.enrollments.set(cls.id, danhSach);
+    cls.studentCount = danhSach.length;
+    ban.usedAt = Date.now();
+
+    /**
+     * Audit Log ghi SO LUONG, khong ghi danh sach ten hay MSSV.
+     * Log la noi nhieu nguoi doc duoc va giu lau; nhet ca danh sach lop vao do
+     * la tao them mot ban sao du lieu sinh vien o cho khong ai nghi toi.
+     */
     auditAs(
       g.user,
       'STUDENT_IMPORT',
       'ClassSection',
       cls.id,
-      `${cls.code} · ${body.rows.length} sinh viên`,
+      `${cls.code} · mới ${insertedCount} · đã có ${linkedCount} · tổng ${ban.rows.length}`,
       null,
     );
-    return HttpResponse.json({ insertedCount: body.rows.length, skippedCount: 0 });
+
+    return HttpResponse.json({
+      insertedCount,
+      linkedCount,
+      classStudentCount: danhSach.length,
+    });
   }),
 ];
