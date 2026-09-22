@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -35,7 +36,12 @@ FE = GOC / "frontend"
 
 
 def chay(lenh: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(lenh, cwd=cwd, capture_output=True, text=True, shell=False)
+    # Tren Windows, `npx` va `git` la file .cmd/.exe — phai tra ve duong dan day
+    # du, neu khong CreateProcess khong tim thay.
+    duong = shutil.which(lenh[0])
+    if duong is None:
+        raise FileNotFoundError(f"Khong tim thay lenh: {lenh[0]}")
+    return subprocess.run([duong, *lenh[1:]], cwd=cwd, capture_output=True, text=True)
 
 
 def git_sach() -> bool:
