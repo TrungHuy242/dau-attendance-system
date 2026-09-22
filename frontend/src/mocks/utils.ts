@@ -26,6 +26,7 @@ const HTTP_STATUS: Record<ApiErrorCode, number> = {
   SESSION_CLOSED: 409,
   BUSINESS_RULE_VIOLATION: 422,
   INTERNAL_ERROR: 500,
+  PASSWORD_CHANGE_REQUIRED: 403,
 };
 
 export function errorResponse(

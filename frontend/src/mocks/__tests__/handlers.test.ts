@@ -2,7 +2,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RECOGNIZE_OUTCOME, type RecognizeOutcome } from '@/shared/constants/recognition';
 import { MANUAL_REASON } from '@/shared/constants/attendance';
-import { classSectionSchema, recognizeResponseSchema } from '@/shared/schemas';
+import { classSectionSchema, faceProfileSchema, recognizeResponseSchema } from '@/shared/schemas';
 import { z } from 'zod';
 import { handlers } from '../handlers';
 import { resetDb } from '../db';
@@ -17,6 +17,9 @@ import {
   studentUsers,
 } from '../data';
 import { db } from '../db';
+
+/** Doc thang tu db de kiem du lieu KHONG doi sau mot thao tac bi tu choi. */
+const findUserTest = (id: string) => db.users.find((u) => u.id === id)!;
 
 const server = setupServer(...handlers);
 const BASE = 'http://localhost';
@@ -935,5 +938,303 @@ describe('BR-09 + BR-02 — rang buoc bo sung cho S-12 va S-14', () => {
       expect(db.sessions.find((s) => s.id === buoi.id)!.lecturerName).toBe(buoi.ten);
     }
     expect(truoc[0]!.ten).not.toBe('Võ Thị Mỹ Duyên');
+  });
+});
+
+/**
+ * Mat khau tam + vo hieu phien cu. Ba rang buoc chot 22/09/2026.
+ * Trong tam: CHAN O SERVER. Guard cua React chi la giao dien — nguoi co mat
+ * khau tam mo DevTools goi thang API van phai bi tu choi (CLAUDE.md muc 6).
+ */
+describe('S-11 — reset mat khau va co mustChangePassword', () => {
+  const GV_ID = 'u-gv-01';
+
+  const reset = (token: string, userId: string, reason: string) =>
+    api(`/users/${userId}/reset-password`, withToken(token, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }));
+
+  const dangNhap = (email: string, password: string) =>
+    api('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+
+  it('S-11: reset tra ve mat khau tam, va mat khau cu that bai', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await reset(accessToken, GV_ID, 'Giang vien bao quen mat khau');
+
+    expect(res.status).toBe(200);
+    const { temporaryPassword } = (await res.json()) as { temporaryPassword: string };
+    expect(temporaryPassword).toHaveLength(12);
+
+    expect((await dangNhap(GV_MAIN, '123456')).status).toBe(401);
+    expect((await dangNhap(GV_MAIN, temporaryPassword)).status).toBe(200);
+  });
+
+  it('S-11: mat khau tam KHONG bao gio xuat hien lai o GET /users', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await reset(accessToken, GV_ID, 'Giang vien bao quen mat khau');
+    const { temporaryPassword } = (await res.json()) as { temporaryPassword: string };
+
+    const ds = await api('/users?pageSize=200', withToken(accessToken));
+    expect(JSON.stringify(await ds.json())).not.toContain(temporaryPassword);
+  });
+
+  it('SERVER chan: dang nhap bang mat khau tam -> /lecturer/class-sections tra 403', async () => {
+    const { accessToken: adminToken } = await login(ADMIN);
+    const res = await reset(adminToken, GV_ID, 'Giang vien bao quen mat khau');
+    const { temporaryPassword } = (await res.json()) as { temporaryPassword: string };
+
+    const phien = await dangNhap(GV_MAIN, temporaryPassword);
+    const { accessToken, user } = (await phien.json()) as {
+      accessToken: string;
+      user: { mustChangePassword: boolean };
+    };
+    expect(user.mustChangePassword).toBe(true);
+
+    // Day la cho chan THAT. Guard cua router khong lien quan.
+    const chan = await api('/lecturer/class-sections', withToken(accessToken));
+    expect(chan.status).toBe(403);
+    expect(((await chan.json()) as { code: string }).code).toBe('PASSWORD_CHANGE_REQUIRED');
+  });
+
+  it('SERVER chan: van di duoc 4 duong toi thieu de doi mat khau', async () => {
+    const { accessToken: adminToken } = await login(ADMIN);
+    const res = await reset(adminToken, GV_ID, 'Giang vien bao quen mat khau');
+    const { temporaryPassword } = (await res.json()) as { temporaryPassword: string };
+    const phien = await dangNhap(GV_MAIN, temporaryPassword);
+    const { accessToken } = (await phien.json()) as { accessToken: string };
+
+    expect((await api('/auth/me', withToken(accessToken))).status).toBe(200);
+    expect((await api('/auth/refresh', { method: 'POST' })).status).toBe(200);
+
+    const doi = await api('/auth/change-password', withToken(accessToken, {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword: temporaryPassword, newPassword: 'matkhaumoi2026' }),
+    }));
+    expect(doi.status).toBe(204);
+  });
+
+  it('S-11: doi mat khau xong thi co duoc go, di lai binh thuong', async () => {
+    const { accessToken: adminToken } = await login(ADMIN);
+    const res = await reset(adminToken, GV_ID, 'Giang vien bao quen mat khau');
+    const { temporaryPassword } = (await res.json()) as { temporaryPassword: string };
+
+    const phien1 = await dangNhap(GV_MAIN, temporaryPassword);
+    const { accessToken: token1 } = (await phien1.json()) as { accessToken: string };
+    await api('/auth/change-password', withToken(token1, {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword: temporaryPassword, newPassword: 'matkhaumoi2026' }),
+    }));
+
+    const phien2 = await dangNhap(GV_MAIN, 'matkhaumoi2026');
+    const { accessToken: token2, user } = (await phien2.json()) as {
+      accessToken: string;
+      user: { mustChangePassword: boolean };
+    };
+    expect(user.mustChangePassword).toBe(false);
+    expect((await api('/lecturer/class-sections', withToken(token2))).status).toBe(200);
+  });
+
+  it('S-11: reset VO HIEU phien dang mo cua nguoi bi reset (token_version)', async () => {
+    // Giang vien dang lam viec o may van phong khoa.
+    const { accessToken: tokenGV } = await login(GV_MAIN);
+    expect((await api('/lecturer/class-sections', withToken(tokenGV))).status).toBe(200);
+
+    /**
+     * Refresh token cua CHINH giang vien do, phien ban 1.
+     * Gui tuong minh qua header Cookie: lop mock chi co mot o nho refresh dung
+     * chung, nen neu de mac dinh thi lan dang nhap cua Admin ngay sau day se ghi
+     * de va test do nham nguoi.
+     */
+    const refreshCuaGV = { Cookie: 'dau_refresh=u-gv-01~1' };
+    expect((await api('/auth/refresh', { method: 'POST', headers: refreshCuaGV })).status).toBe(200);
+
+    // Admin cap lai mat khau cho giang vien do.
+    const { accessToken: adminToken } = await login(ADMIN);
+    await reset(adminToken, GV_ID, 'Nghi ngo tai khoan bi lo');
+
+    // Phien tren may van phong chet ngay o access token...
+    expect((await api('/lecturer/class-sections', withToken(tokenGV))).status).toBe(401);
+    // ...va KHONG tu cuu duoc bang refresh token cu.
+    expect((await api('/auth/refresh', { method: 'POST', headers: refreshCuaGV })).status).toBe(401);
+  });
+
+  it('S-11: reset KHONG dung cho chinh minh -> 422', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await reset(accessToken, 'u-admin-01', 'Thu tu cap lai cho minh');
+
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { code: string }).code).toBe('BUSINESS_RULE_VIOLATION');
+  });
+
+  it('S-11: reset THIEU ly do -> 400, mat khau khong doi', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api(`/users/${GV_ID}/reset-password`, withToken(accessToken, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }));
+    expect(res.status).toBe(400);
+    expect((await dangNhap(GV_MAIN, '123456')).status).toBe(200);
+  });
+});
+
+/** RBAC 4.1 danh 📝 cho ca ba thao tac tai khoan, va ba ranh gioi "chinh minh". */
+describe('S-11 — tao / khoa / doi vai tro', () => {
+  it('S-11: tao tai khoan THIEU ly do -> 400, khong tao gi ca', async () => {
+    const { accessToken } = await login(ADMIN);
+    const truoc = db.users.length;
+
+    const res = await api('/users', withToken(accessToken, {
+      method: 'POST',
+      body: JSON.stringify({ fullName: 'Le Van Moi', email: 'moi@dau.edu.vn', role: 'LECTURER' }),
+    }));
+
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { details?: Record<string, string> }).details?.reason).toBeTruthy();
+    expect(db.users.length).toBe(truoc);
+  });
+
+  it('S-11: tao tai khoan kem ly do -> 201, ly do vao Audit Log', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api('/users', withToken(accessToken, {
+      method: 'POST',
+      body: JSON.stringify({
+        fullName: 'Lê Văn Mới',
+        email: 'moi@dau.edu.vn',
+        role: 'LECTURER',
+        reason: 'Giang vien moi nhan cong tac tu thang 10',
+      }),
+    }));
+    expect(res.status).toBe(201);
+
+    const logs = await (await api('/audit-logs', withToken(accessToken))).json();
+    const { items } = logs as { items: { action: string; reason: string | null }[] };
+    expect(items.find((l) => l.action === 'USER_CREATE')?.reason).toBe(
+      'Giang vien moi nhan cong tac tu thang 10',
+    );
+  });
+
+  it('S-11: Admin KHONG tu khoa tai khoan cua chinh minh -> 422', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api('/users/u-admin-01/lock', withToken(accessToken, {
+      method: 'POST',
+      body: JSON.stringify({ isActive: false, reason: 'Thu tu khoa chinh minh' }),
+    }));
+
+    expect(res.status).toBe(422);
+    expect(findUserTest('u-admin-01').isActive).toBe(true);
+  });
+
+  it('S-11: Admin KHONG tu doi vai tro cua chinh minh -> 422', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api('/users/u-admin-01', withToken(accessToken, {
+      method: 'PATCH',
+      body: JSON.stringify({ role: 'STUDENT' }),
+    }));
+
+    expect(res.status).toBe(422);
+    expect(findUserTest('u-admin-01').role).toBe('ADMIN');
+  });
+
+  it('S-11: Admin VAN doi duoc ten cua chinh minh', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api('/users/u-admin-01', withToken(accessToken, {
+      method: 'PATCH',
+      body: JSON.stringify({ fullName: 'Nguyễn Thị Quản Trị (đã đổi)' }),
+    }));
+    expect(res.status).toBe(200);
+  });
+
+  it('S-11: Admin khoa duoc tai khoan NGUOI KHAC', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api('/users/u-gv-02/lock', withToken(accessToken, {
+      method: 'POST',
+      body: JSON.stringify({ isActive: false, reason: 'Giang vien nghi viec tu thang 10' }),
+    }));
+    expect(res.status).toBe(200);
+    expect(findUserTest('u-gv-02').isActive).toBe(false);
+  });
+});
+
+/** S-15 Ho so khuon mat. BR-13: man hinh CHI hien trang thai. */
+describe('S-15 — ho so khuon mat', () => {
+  it('BR-13: phan hoi KHONG chua anh, duong dan anh hay embedding', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api('/face-profiles?pageSize=200', withToken(accessToken));
+    expect(res.status).toBe(200);
+
+    const tho = await res.text();
+    for (const cam of ['imageUrl', 'photoUrl', 'avatar', 'thumbnail', 'embedding', 'vector']) {
+      expect(tho).not.toContain(cam);
+    }
+
+    // Va parse qua chinh schema man hinh dung: truong la se bi loai o day.
+    const { items } = JSON.parse(tho) as { items: unknown[] };
+    expect(() => items.forEach((p) => faceProfileSchema.parse(p))).not.toThrow();
+  });
+
+  it('S-15: loc theo lop va theo trang thai', async () => {
+    const { accessToken } = await login(ADMIN);
+
+    const theoLop = await api(`/face-profiles?classSectionId=${CLASS_88_ID}&pageSize=200`, withToken(accessToken));
+    const a = (await theoLop.json()) as { items: { studentId: string }[]; total: number };
+    expect(a.total).toBeGreaterThan(0);
+
+    const theoTrangThai = await api('/face-profiles?status=ACTIVE&pageSize=200', withToken(accessToken));
+    const b = (await theoTrangThai.json()) as { items: { status: string }[] };
+    expect(b.items.every((p) => p.status === 'ACTIVE')).toBe(true);
+  });
+
+  it('S-15: vo hieu hoa BAT BUOC ly do; thieu -> 400 va trang thai giu nguyen', async () => {
+    const { accessToken } = await login(ADMIN);
+    const hoSo = db.faceProfiles.find((p) => p.status === 'ACTIVE')!;
+
+    const thieu = await api(`/face-profiles/${hoSo.studentId}/disable`, withToken(accessToken, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }));
+    expect(thieu.status).toBe(400);
+    expect(db.faceProfiles.find((p) => p.studentId === hoSo.studentId)!.status).toBe('ACTIVE');
+
+    const du = await api(`/face-profiles/${hoSo.studentId}/disable`, withToken(accessToken, {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Anh dang ky khong dat chat luong' }),
+    }));
+    expect(du.status).toBe(200);
+    expect(faceProfileSchema.parse(await du.json()).status).toBe('DISABLED');
+  });
+
+  it('S-15: xoa du lieu -> trang thai ve NOT_ENROLLED, mat luon dong y', async () => {
+    const { accessToken } = await login(ADMIN);
+    const hoSo = db.faceProfiles.find((p) => p.status === 'ACTIVE')!;
+
+    const res = await api(`/face-profiles/${hoSo.studentId}`, withToken(accessToken, {
+      method: 'DELETE',
+      body: JSON.stringify({ reason: 'Sinh vien rut lai dong y theo yeu cau' }),
+    }));
+
+    expect(res.status).toBe(200);
+    const sau = faceProfileSchema.parse(await res.json());
+    expect(sau.status).toBe('NOT_ENROLLED');
+    // BR-11: rut dong y -> xoa embedding -> khong the ACTIVE lai ma khong dang ky moi.
+    expect(sau.hasConsent).toBe(false);
+    expect(sau.version).toBe(0);
+    expect(sau.verifiedByName).toBeNull();
+  });
+
+  it('RBAC 4.2: GIANG VIEN khong xoa duoc du lieu khuon mat -> 403', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const hoSo = db.faceProfiles.find((p) => p.status === 'ACTIVE')!;
+
+    const res = await api(`/face-profiles/${hoSo.studentId}`, withToken(accessToken, {
+      method: 'DELETE',
+      body: JSON.stringify({ reason: 'Giang vien thu xoa du lieu' }),
+    }));
+    expect(res.status).toBe(403);
+    expect(db.faceProfiles.find((p) => p.studentId === hoSo.studentId)!.status).toBe('ACTIVE');
   });
 });

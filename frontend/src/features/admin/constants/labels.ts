@@ -78,3 +78,110 @@ export const ASSIGNMENT_LABEL = {
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
   empty: 'Chưa có lớp học phần nào để phân công.',
 } as const;
+
+export const USER_ADMIN_LABEL = {
+  pageTitle: 'Quản lý tài khoản',
+  pageDescription: 'Tài khoản quản trị viên, giảng viên và sinh viên',
+
+  fullName: 'Họ tên',
+  email: 'Email',
+  role: 'Vai trò',
+  status: 'Trạng thái',
+  createdAt: 'Ngày tạo',
+
+  active: 'Đang hoạt động',
+  locked: 'Đã khóa',
+  tempPassword: 'Mật khẩu tạm',
+
+  create: 'Thêm tài khoản',
+  lock: 'Khóa',
+  unlock: 'Mở khóa',
+  reset: 'Cấp lại mật khẩu',
+  searchPlaceholder: 'Tìm theo họ tên hoặc email',
+  allRoles: 'Tất cả vai trò',
+
+  modalCreateTitle: 'Thêm tài khoản',
+  modalLockTitle: 'Khóa tài khoản',
+  modalUnlockTitle: 'Mở khóa tài khoản',
+  modalResetTitle: 'Cấp lại mật khẩu',
+
+  /** RBAC 4.1 danh 📝 cho ca ba thao tac — ly do la bat buoc. */
+  createHint: 'Tài khoản mới được ghi vào Audit Log. Ghi rõ vì sao cần tạo tài khoản này.',
+  lockHint:
+    'Tài khoản bị khóa không đăng nhập được nữa. Giảng viên đang phụ trách lớp sẽ không mở được buổi điểm danh. Thao tác được ghi vào Audit Log.',
+  unlockHint: 'Mở khóa cho phép tài khoản đăng nhập trở lại. Thao tác được ghi vào Audit Log.',
+  resetHint:
+    'Cấp lại mật khẩu sẽ đăng xuất người dùng khỏi mọi thiết bị đang đăng nhập, và bắt họ đổi mật khẩu ở lần đăng nhập kế tiếp. Thao tác được ghi vào Audit Log.',
+
+  tempPasswordTitle: 'Mật khẩu tạm',
+  tempPasswordWarn:
+    'Mật khẩu này chỉ hiện một lần. Đóng cửa sổ là không xem lại được — hãy sao chép và chuyển cho người dùng ngay bây giờ.',
+  tempPasswordFor: 'Cấp cho tài khoản',
+  tempPasswordNote:
+    'Người dùng sẽ bị bắt đổi mật khẩu ngay khi đăng nhập, và chưa vào được màn hình nào khác cho tới khi đổi xong.',
+  tempPasswordDone: 'Tôi đã sao chép',
+  copy: 'Sao chép',
+  copied: 'Đã sao chép',
+
+  cannotSelfLock: 'Không tự khóa tài khoản của chính mình.',
+  cannotSelfReset: 'Không cấp lại mật khẩu cho chính mình — hãy dùng màn hình Đổi mật khẩu.',
+  selfBadge: 'Bạn',
+
+  createSuccess: 'Đã tạo tài khoản',
+  lockSuccess: 'Đã cập nhật trạng thái tài khoản',
+
+  errorTitle: 'Không tải được danh sách tài khoản',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+  empty: 'Chưa có tài khoản nào trong hệ thống.',
+  emptySearch: 'Không tìm thấy tài khoản nào khớp với bộ lọc.',
+} as const;
+
+export const FACE_PROFILE_ADMIN_LABEL = {
+  pageTitle: 'Hồ sơ khuôn mặt',
+  pageDescription: 'Trạng thái hồ sơ khuôn mặt của sinh viên',
+
+  studentCode: 'MSSV',
+  fullName: 'Họ tên',
+  status: 'Trạng thái',
+  consent: 'Đã đồng ý',
+  version: 'Phiên bản',
+  verifiedBy: 'Người xác nhận',
+  updatedAt: 'Cập nhật',
+
+  hasConsent: 'Đã đồng ý',
+  noConsent: 'Chưa đồng ý',
+  notVerified: 'Chưa xác nhận',
+
+  disable: 'Vô hiệu hóa',
+  remove: 'Xóa dữ liệu',
+
+  allClasses: 'Tất cả lớp học phần',
+  allStatuses: 'Tất cả trạng thái',
+  searchPlaceholder: 'Tìm theo MSSV hoặc họ tên',
+
+  modalDisableTitle: 'Vô hiệu hóa hồ sơ khuôn mặt',
+  modalDeleteTitle: 'Xóa dữ liệu khuôn mặt',
+
+  disableHint:
+    'Hồ sơ bị vô hiệu hóa sẽ không dùng để nhận diện nữa; sinh viên phải điểm danh thủ công cho tới khi đăng ký lại. Thao tác được ghi vào Audit Log.',
+  /** Xoa la khong dao nguoc duoc — cau chu phai noi that ro dieu do. */
+  deleteHint:
+    'Thao tác này xóa vĩnh viễn dữ liệu khuôn mặt của sinh viên và KHÔNG khôi phục được. Trạng thái hồ sơ sẽ về "Chưa đăng ký" và sinh viên phải đăng ký lại từ đầu. Thao tác được ghi vào Audit Log.',
+  deleteConfirmLabel: 'Gõ lại MSSV để xác nhận',
+  deleteConfirmWrong: 'MSSV chưa khớp',
+
+  disableSuccess: 'Đã vô hiệu hóa hồ sơ',
+  deleteSuccess: 'Đã xóa dữ liệu khuôn mặt',
+
+  /**
+   * BR-13 / file 01 muc 4.2 — man hinh nay CHI hien trang thai. Cau nay de o
+   * cuoi trang de nguoi doc biet day la thiet ke co chu dich, khong phai thieu sot.
+   */
+  noImageNote:
+    'Màn hình này chỉ hiển thị trạng thái. Hệ thống không cho xem, tải hay xuất ảnh khuôn mặt và vector đặc trưng — kể cả với quản trị viên.',
+
+  errorTitle: 'Không tải được danh sách hồ sơ',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+  empty: 'Chưa có hồ sơ khuôn mặt nào.',
+  emptyFilter: 'Không có hồ sơ nào khớp với bộ lọc.',
+} as const;

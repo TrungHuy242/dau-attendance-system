@@ -331,6 +331,44 @@ API_ERROR_CODE =
 
 Thay cho danh sách bỏ ngỏ `| ...` ở mục 3.
 
+### A.4.1 Mở rộng 22/09/2026 — mã thứ 9
+
+```ts
+| 'PASSWORD_CHANGE_REQUIRED'   // HTTP 403
+```
+
+Tài khoản đang dùng **mật khẩu tạm** do Admin cấp lại (`User.mustChangePassword = true`).
+Mọi endpoint trả mã này, **trừ** bốn đường tối thiểu cần để thoát khỏi trạng thái đó:
+
+| Được phép | Vì sao |
+|---|---|
+| `GET /auth/me` | Màn hình cần biết mình là ai để hiển thị |
+| `POST /auth/change-password` | Chính là lối thoát |
+| `POST /auth/logout` | Luôn phải cho phép đi ra |
+| `POST /auth/refresh` | Không có nó thì access token hết hạn giữa chừng là kẹt |
+
+**Chặn ở server, không chỉ ở router.** Guard React chỉ là giao diện — người có mật
+khẩu tạm mở DevTools gọi thẳng API vẫn phải bị từ chối (CLAUDE.md mục 6:
+*"ẩn nút trên UI không phải là phân quyền"*). Chỗ chặn thật nằm trong `guard()`
+của lớp mock, chạy trước mọi handler.
+
+### A.4.2 Hai trường mới trên `User` và `Session` (22/09/2026)
+
+| Trường | Kiểu | Vì sao |
+|---|---|---|
+| `User.mustChangePassword` | `boolean` | Cờ ép đổi mật khẩu sau khi Admin cấp lại |
+| `Session.lecturerId` / `Session.lecturerName` | nullable | Chụp giảng viên **tại lúc mở buổi**. Trước đây `Session` không lưu giảng viên nào, nên đổi phân công là đổi ngược cả lịch sử — buổi tháng trước bỗng mang tên người chưa từng dạy |
+
+### A.4.3 `token_version` — vô hiệu mọi phiên cũ
+
+Đổi mật khẩu **và** Admin cấp lại mật khẩu đều tăng `token_version` của tài khoản
+(file 01 mục 5). Access token và refresh token đều mang phiên bản; lệch phiên bản
+là hỏng ngay.
+
+Kịch bản bắt buộc chặn: giảng viên đang đăng nhập ở máy văn phòng khoa, Admin cấp
+lại mật khẩu vì nghi tài khoản bị lộ. Không có `token_version` thì phiên trên máy
+đó vẫn chạy bình thường — đúng thứ thao tác cấp lại sinh ra để ngăn.
+
 ## A.5 Kỹ thuật
 
 - `npm i -D msw` — đã chốt sẵn trong CLAUDE.md mục 2, chỉ là STEP3 mục 1 thiếu.

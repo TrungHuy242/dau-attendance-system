@@ -3,6 +3,7 @@ import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { MIN_PASSWORD_LENGTH, type AuthResponse } from '@/shared/schemas';
 import { db, findUser, passwordOf, setPassword } from '../db';
 import {
+  bumpTokenVersion,
   clearRefreshCookieHeader,
   forgetRefresh,
   guard,
@@ -124,6 +125,9 @@ export const authHandlers = [
     }
 
     setPassword(g.user.id, newPassword);
+    // Doi mat khau xong thi het bi ep: co go, nguoi dung di lai binh thuong.
+    g.user.mustChangePassword = false;
+    bumpTokenVersion(g.user.id);
 
     /**
      * Doi mat khau lam moi token cu mat hieu luc (file 01 muc 5: tang

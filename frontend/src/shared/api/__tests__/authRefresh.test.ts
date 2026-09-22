@@ -30,6 +30,7 @@ const USER: User = {
   email: 'gv.nguyen@dau.edu.vn',
   role: ROLE.LECTURER,
   isActive: true,
+  mustChangePassword: false,
   createdAt: '2026-09-01T08:00:00+07:00',
 };
 

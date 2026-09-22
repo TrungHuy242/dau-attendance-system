@@ -26,6 +26,7 @@ const GV_A: User = {
   email: 'gv.nguyen@dau.edu.vn',
   role: ROLE.LECTURER,
   isActive: true,
+  mustChangePassword: false,
   createdAt: '2026-08-01T08:05:00+07:00',
 };
 
@@ -35,6 +36,7 @@ const GV_B: User = {
   email: 'gv.moi@dau.edu.vn',
   role: ROLE.LECTURER,
   isActive: true,
+  mustChangePassword: false,
   createdAt: '2026-09-15T08:00:00+07:00',
 };
 

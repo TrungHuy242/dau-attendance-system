@@ -4,9 +4,10 @@ import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { ROLE, type Role } from '@/shared/constants/roles';
 import type { ClassSection, User } from '@/shared/schemas';
-import { appendAuditLog, db, findClassSection, findFaceProfile, findUser } from '../db';
-import { guard } from '../session';
+import { appendAuditLog, db, findClassSection, findFaceProfile, findUser, setPassword } from '../db';
+import { bumpTokenVersion, guard } from '../session';
 import {
+  businessRuleViolation,
   errorResponse,
   mockDelay,
   notFound,
@@ -18,6 +19,17 @@ import {
 } from '../utils';
 
 const MIN_REASON = 5;
+
+/**
+ * Sinh mat khau tam du 12 ky tu. Bo cac ky tu de doc nham khi chep tay:
+ * 0/O, 1/l/I. Mat khau nay hien dung mot lan roi bien mat.
+ */
+function sinhMatKhauTam(): string {
+  const bang = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let ra = '';
+  for (let i = 0; i < 12; i += 1) ra += bang[Math.floor(Math.random() * bang.length)];
+  return ra;
+}
 
 /**
  * Kiem du lieu lop hoc phan cho ca POST va PATCH.
@@ -102,7 +114,18 @@ export const adminHandlers = [
     const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
 
-    const body = await readJson<{ fullName?: string; email?: string; role?: Role }>(request);
+    const body = await readJson<{
+      fullName?: string;
+      email?: string;
+      role?: Role;
+      reason?: string;
+    }>(request);
+    // RBAC 4.1 danh 📝 cho "Tao / khoa / reset mat khau tai khoan".
+    if (!body?.reason || body.reason.trim().length < MIN_REASON) {
+      return validationError('Thao tác này bắt buộc nhập lý do.', {
+        reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự`,
+      });
+    }
     const details: Record<string, string> = {};
     if (!body?.fullName?.trim()) details.fullName = 'Nhập họ tên';
     if (!body?.email?.includes('@')) details.email = 'Email không hợp lệ';
@@ -123,11 +146,12 @@ export const adminHandlers = [
       email: body!.email!.trim(),
       role: body!.role!,
       isActive: true,
+      mustChangePassword: false,
       createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
     };
     db.users.push(user);
 
-    auditAs(g.user, 'USER_CREATE', 'User', user.id, user.email, null);
+    auditAs(g.user, 'USER_CREATE', 'User', user.id, user.email, body!.reason!.trim());
     return HttpResponse.json(user, { status: 201 });
   }),
 
@@ -140,6 +164,15 @@ export const adminHandlers = [
     if (!user) return notFound('Không tìm thấy tài khoản.');
 
     const body = await readJson<Partial<Pick<User, 'fullName' | 'email' | 'role'>>>(request);
+
+    /**
+     * Tu ha vai tro cua chinh minh la tu khoa minh ra khoi khu quan tri, va
+     * khong the tu sua lai duoc nua. Doi ten hay email cua minh thi khong sao.
+     */
+    if (user.id === g.user.id && body?.role && body.role !== user.role) {
+      return businessRuleViolation('Không tự đổi vai trò của chính mình.');
+    }
+
     if (body?.fullName) user.fullName = body.fullName.trim();
     if (body?.email) user.email = body.email.trim();
     if (body?.role) user.role = body.role;
@@ -156,6 +189,14 @@ export const adminHandlers = [
 
     const user = findUser(String(params.id));
     if (!user) return notFound('Không tìm thấy tài khoản.');
+
+    /**
+     * Admin tu khoa chinh minh la tu dang xuat vinh vien: khong con ai co quyen
+     * mo khoa lai tru khi con Admin khac. Chan o server, khong chi lam mo nut.
+     */
+    if (user.id === g.user.id) {
+      return businessRuleViolation('Không khóa tài khoản của chính mình.');
+    }
 
     const body = await readJson<{ isActive?: boolean; reason?: string }>(request);
     if (!body?.reason || body.reason.trim().length < MIN_REASON) {
@@ -184,6 +225,17 @@ export const adminHandlers = [
     const user = findUser(String(params.id));
     if (!user) return notFound('Không tìm thấy tài khoản.');
 
+    /**
+     * Admin KHONG dung chuc nang nay cho chinh minh. Tu doi thi qua S-02, o do
+     * co buoc xac minh mat khau hien tai. Cho phep tu reset la mo mot duong
+     * doi mat khau ma khong can biet mat khau cu.
+     */
+    if (user.id === g.user.id) {
+      return businessRuleViolation(
+        'Không dùng chức năng cấp lại mật khẩu cho chính mình. Hãy đổi mật khẩu ở màn hình Đổi mật khẩu.',
+      );
+    }
+
     const body = await readJson<{ reason?: string }>(request);
     if (!body?.reason || body.reason.trim().length < MIN_REASON) {
       return validationError('Thao tác này bắt buộc nhập lý do.', {
@@ -191,8 +243,25 @@ export const adminHandlers = [
       });
     }
 
+    const matKhauTam = sinhMatKhauTam();
+    setPassword(user.id, matKhauTam);
+    user.mustChangePassword = true;
+
+    /**
+     * Vo hieu MOI phien cu cua nguoi bi reset (file 01 muc 5 — token_version).
+     * Kich ban that: giang vien dang dang nhap o may van phong khoa, Admin cap
+     * lai mat khau. Neu khong tang phien ban, phien tren may do van chay binh
+     * thuong — dung thu ma thao tac reset sinh ra de ngan.
+     */
+    bumpTokenVersion(user.id);
+
     auditAs(g.user, 'USER_RESET_PASSWORD', 'User', user.id, user.email, body.reason.trim());
-    return new HttpResponse(null, { status: 204 });
+
+    /**
+     * Mat khau tam tra ve DUNG MOT LAN trong phan hoi nay. Khong luu lai o dau
+     * de xem lai, va khong bao gio xuat hien trong GET /users.
+     */
+    return HttpResponse.json({ temporaryPassword: matKhauTam });
   }),
 
   // --- Lop hoc phan (UC-03, UC-05) ---

@@ -39,6 +39,11 @@ interface ReasonModalProps {
    */
   extra?: ReactNode;
   okText?: string;
+  /**
+   * Dieu kien khoa nut RIENG cua tung thao tac, cong them voi dieu kien "ly do
+   * hop le" ma modal nay tu lo. VD: xoa ho so khuon mat con doi go dung MSSV.
+   */
+  okDisabled?: boolean;
   danger?: boolean;
   confirmLoading?: boolean;
   onSubmit: (values: ReasonFormValues) => void;
@@ -60,6 +65,7 @@ export function ReasonModal({
   categoryLabel = 'Nguyên nhân',
   extra,
   okText = 'Xác nhận',
+  okDisabled = false,
   danger = false,
   confirmLoading = false,
   onSubmit,
@@ -100,7 +106,7 @@ export function ReasonModal({
       okText={okText}
       cancelText="Hủy"
       // Chặn xác nhận khi chưa nhập đủ — đây là ràng buộc nghiệp vụ, không phải trang trí.
-      okButtonProps={{ danger, disabled: !formState.isValid }}
+      okButtonProps={{ danger, disabled: !formState.isValid || okDisabled }}
       confirmLoading={confirmLoading}
       onOk={submit}
       onCancel={close}

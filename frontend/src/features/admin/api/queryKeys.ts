@@ -8,4 +8,6 @@ export const adminKeys = {
   all: () => scopedKey(['admin']),
   classSections: (params: unknown) => scopedKey(['admin', 'class-sections', params]),
   lecturers: () => scopedKey(['admin', 'users', 'lecturers']),
+  users: (params: unknown) => scopedKey(['admin', 'users', params]),
+  faceProfiles: (params: unknown) => scopedKey(['admin', 'face-profiles', params]),
 } as const;

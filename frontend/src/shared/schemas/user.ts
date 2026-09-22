@@ -8,6 +8,13 @@ export const userSchema = z.object({
   email: z.email(),
   role: z.enum(ROLE),
   isActive: z.boolean(),
+  /**
+   * `true` khi Admin vua cap lai mat khau tam. Nguoi dung bi ep doi mat khau
+   * truoc khi lam bat cu viec gi khac — chan o CA server lan router, vi an nut
+   * tren giao dien khong phai la phan quyen (CLAUDE.md muc 6).
+   * Them 22/09/2026, ngoai STEP5 muc 2.
+   */
+  mustChangePassword: z.boolean(),
   createdAt: isoDateTimeSchema,
 });
 

@@ -29,6 +29,14 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 | [ ] | `S-14_6_rong.png` | Chưa có lớp nào để phân công |
 | [ ] | `S-12_7_modal-doi-nguong-bat-buoc-ly-do.png` | Đổi ngưỡng — thao tác riêng, bắt buộc lý do |
 | [ ] | `S-14_7_chan-khi-co-buoi-mo.png` | 409 — lớp đang có buổi điểm danh mở |
+| [ ] | `S-11_1_co-du-lieu.png` | Quản lý tài khoản, 99 tài khoản |
+| [ ] | `S-11_2_dong-cua-chinh-minh.png` | Nhãn "Bạn", hai nút bị khóa |
+| [ ] | `S-11_3_mat-khau-tam-hien-mot-lan.png` | Mật khẩu tạm, không có nút X |
+| [ ] | `S-11_4_ep-doi-mat-khau-tam.png` | Đăng nhập bằng mật khẩu tạm → ép đổi |
+| [ ] | `S-11_5_dang-tai.png` · `S-11_6_loi.png` · `S-11_7_rong.png` | Ba trạng thái còn lại |
+| [ ] | `S-15_1_co-du-lieu.png` | Hồ sơ khuôn mặt — không cột ảnh (BR-13) |
+| [ ] | `S-15_2_modal-xoa-go-lai-mssv.png` | Xóa: lý do + gõ lại MSSV |
+| [ ] | `S-15_3_dang-tai.png` · `S-15_4_loi.png` · `S-15_5_rong.png` | Ba trạng thái còn lại |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.
@@ -66,14 +74,14 @@ không hard-code số 20 vào logic.
 
 ### Seed data và test là nguồn cho chương kiểm thử
 
-143 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
+162 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
 Khi viết chương đó thì **lấy từ đây ra, không viết lại từ đầu**.
 
 | File | Số ca | Nội dung |
 |---|---|---|
 | `src/shared/schemas/__tests__/schemas.test.ts` | 23 | Ràng buộc BR ở tầng schema: BR-06, BR-08, BR-11, BR-14, BR-19, BR-20, BR-21, BR-23 |
 | `src/mocks/data/__tests__/seed.test.ts` | 33 | Dữ liệu mẫu khớp hợp đồng + BR-02, BR-07, BR-09, BR-10, BR-15, BR-25, BR-28, BR-29, NFR-01 |
-| `src/mocks/__tests__/handlers.test.ts` | 65 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
+| `src/mocks/__tests__/handlers.test.ts` | 84 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
 | `src/shared/api/__tests__/authRefresh.test.ts` | 14 | Refresh token: REFRESH-01..08, BOOT-01..03, E2E-01..03 |
 | `src/shared/api/__tests__/queryCache.test.ts` | 8 | Chống rò cache giữa hai phiên: CACHE-01..05 (xem SEC-01) |
 

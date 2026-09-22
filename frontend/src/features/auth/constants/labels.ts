@@ -37,4 +37,12 @@ export const CHANGE_PASSWORD_LABEL = {
   warnRelogin: 'Sau khi đổi mật khẩu, bạn sẽ được đăng xuất và cần đăng nhập lại bằng mật khẩu mới.',
 
   failed: 'Không đổi được mật khẩu.',
+
+  /**
+   * Hien khi tai khoan dang dung mat khau tam. Khong co cau nay thi nguoi dung
+   * bam menu ma khong di duoc dau, roi tuong he thong hong.
+   */
+  forcedTitle: 'Bạn đang dùng mật khẩu tạm',
+  forcedHint:
+    'Quản trị viên vừa cấp lại mật khẩu cho tài khoản này. Bạn cần đặt mật khẩu mới trước khi vào được các màn hình khác.',
 } as const;

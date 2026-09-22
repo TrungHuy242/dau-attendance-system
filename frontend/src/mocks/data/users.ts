@@ -27,6 +27,7 @@ export const admin: User = {
   email: 'admin@dau.edu.vn',
   role: ROLE.ADMIN,
   isActive: true,
+  mustChangePassword: false,
   createdAt: '2026-08-01T08:00:00+07:00',
 };
 
@@ -37,6 +38,7 @@ export const lecturerUsers: User[] = [
     email: 'gv.nguyen@dau.edu.vn',
     role: ROLE.LECTURER,
     isActive: true,
+    mustChangePassword: false,
     createdAt: '2026-08-01T08:05:00+07:00',
   },
   {
@@ -45,6 +47,7 @@ export const lecturerUsers: User[] = [
     email: 'gv.dang@dau.edu.vn',
     role: ROLE.LECTURER,
     isActive: true,
+    mustChangePassword: false,
     createdAt: '2026-08-01T08:06:00+07:00',
   },
   {
@@ -53,6 +56,7 @@ export const lecturerUsers: User[] = [
     email: 'gv.moi@dau.edu.vn',
     role: ROLE.LECTURER,
     isActive: true,
+    mustChangePassword: false,
     createdAt: '2026-09-15T08:00:00+07:00',
   },
 ];
@@ -74,6 +78,7 @@ export const studentUsers: User[] = students.map((s, i) => ({
   email: s.email,
   role: ROLE.STUDENT,
   isActive: !LOCKED_STUDENT_INDEXES.has(i),
+  mustChangePassword: false,
   createdAt: '2026-08-15T09:00:00+07:00',
 }));
 

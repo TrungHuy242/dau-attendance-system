@@ -57,6 +57,13 @@ export interface MockDb {
    * tuong tinh nang chay roi. Doi xong dang nhap bang mat khau cu phai that bai.
    */
   passwords: Map<string, string>;
+  /**
+   * PHIEN BAN TOKEN cua tung tai khoan — mo phong `token_version` o file 01 muc 5.
+   * Tang so nay la moi token DA phat cho tai khoan do mat hieu luc ngay, ke ca
+   * refresh token. Nam trong `db` vi day la trang thai thay doi duoc, va de
+   * `resetDb()` don sach no giua cac ca test.
+   */
+  tokenVersions: Map<string, number>;
 }
 
 const clone = <T>(v: T): T => structuredClone(v);
@@ -78,12 +85,17 @@ export function createDb(): MockDb {
     auditLogs: clone(auditLogs),
     unidentifiedTrackCount: 3,
     passwords: new Map(users.map((u) => [u.id, MOCK_PASSWORD])),
+    tokenVersions: new Map(),
   };
 }
 
 export const db: MockDb = createDb();
 
-/** Dung trong test de moi ca bat dau tu trang thai sach. */
+/**
+ * Dung trong test de moi ca bat dau tu trang thai sach.
+ * Xoa ca phien ban token: mot ca reset mat khau lam tang phien ban, khong dat
+ * lai thi ca tiep theo dang nhap xong van bi coi la token cu.
+ */
 export function resetDb(): void {
   Object.assign(db, createDb());
 }

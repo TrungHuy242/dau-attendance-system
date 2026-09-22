@@ -84,6 +84,21 @@ export function ChangePasswordPage() {
       <PageHeader title={L.pageTitle} description={L.pageDescription} />
 
       <Card style={{ maxWidth: 480 }}>
+        {/*
+          Tai khoan dung mat khau tam thi bi chan moi man hinh khac. Phai noi ro
+          vi sao, neu khong nguoi dung bam menu ma khong di duoc dau va tuong
+          he thong hong.
+        */}
+        {user?.mustChangePassword ? (
+          <Alert
+            type="info"
+            showIcon
+            message={L.forcedTitle}
+            description={L.forcedHint}
+            style={{ marginBottom: SPACE.base }}
+          />
+        ) : null}
+
         <Alert
           type="warning"
           showIcon
@@ -129,12 +144,15 @@ export function ChangePasswordPage() {
             <Button type="primary" htmlType="submit" size="large" loading={doiMatKhau.isPending}>
               {L.submit}
             </Button>
-            <Button
-              size="large"
-              onClick={() => navigate(user ? HOME_PATH[user.role] : '/login')}
-            >
-              {L.cancel}
-            </Button>
+            {/* Dang bi ep doi thi khong co duong "Huy" — bam cung bi day ve day. */}
+            {user?.mustChangePassword ? null : (
+              <Button
+                size="large"
+                onClick={() => navigate(user ? HOME_PATH[user.role] : '/login')}
+              >
+                {L.cancel}
+              </Button>
+            )}
           </Flex>
         </Form>
 
