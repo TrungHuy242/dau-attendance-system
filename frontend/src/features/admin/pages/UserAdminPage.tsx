@@ -3,7 +3,7 @@
  * genre: modern-minimal · surface: hairline, khong do bong
  */
 import { useState } from 'react';
-import { App, Button, Flex, Input, Select, Tag, Tooltip } from 'antd';
+import { App, Button, Checkbox, Flex, Input, Select, Tag, Tooltip } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
@@ -40,11 +40,12 @@ export function UserAdminPage() {
   const [page, setPage] = useState(TRANG_DAU);
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<string | undefined>();
+  const [chuaDoiMatKhau, setChuaDoiMatKhau] = useState(false);
   const [thaoTac, setThaoTac] = useState<ThaoTac | null>(null);
   const [matKhauTam, setMatKhauTam] = useState<{ password: string; email: string } | null>(null);
   const [moTao, setMoTao] = useState(false);
 
-  const truyVan = { page, pageSize: CO_TRANG, search, role };
+  const truyVan = { page, pageSize: CO_TRANG, search, role, mustChangePassword: chuaDoiMatKhau };
   const { data, isPending, isError, refetch } = useUsers(truyVan);
 
   const chay = useScopedMutation<User | string, unknown, ReasonFormValues>({
@@ -261,10 +262,25 @@ export function UserAdminPage() {
           }}
           options={Object.values(ROLE).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
         />
+        {/*
+          Sau moi dot import, moi tai khoan chua doi mat khau la mot cua so rui
+          ro con mo — mat khau ban dau bang MSSV (SEC-02). Bo loc nay de Admin
+          nhin thay danh sach do trong mot lan bam.
+        */}
+        <Checkbox
+          checked={chuaDoiMatKhau}
+          onChange={(e) => {
+            setChuaDoiMatKhau(e.target.checked);
+            setPage(TRANG_DAU);
+          }}
+          style={{ alignSelf: 'center' }}
+        >
+          {L.onlyMustChange}
+        </Checkbox>
       </Flex>
 
       {rong ? (
-        <EmptyState description={search || role ? L.emptySearch : L.empty} />
+        <EmptyState description={search || role || chuaDoiMatKhau ? L.emptySearch : L.empty} />
       ) : (
         <DataTable<User>
           rowKey="id"

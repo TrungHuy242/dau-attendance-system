@@ -68,6 +68,11 @@ export const importCommitResponseSchema = z.object({
   insertedCount: z.number().int().nonnegative(),
   /** So sinh vien da co, chi duoc them vao lop. */
   linkedCount: z.number().int().nonnegative(),
+  /**
+   * So tai khoan dang nhap duoc tao. Mat khau ban dau = MSSV, kem co bat buoc
+   * doi o lan dang nhap dau. Xem SEC-02 trong TODO.md.
+   */
+  accountCount: z.number().int().nonnegative(),
   /** Si so cua lop sau khi nhap. */
   classStudentCount: z.number().int().nonnegative(),
 });

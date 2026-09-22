@@ -28,6 +28,7 @@ import {
   students,
   users,
   MOCK_PASSWORD,
+  studentIdOfUser,
 } from './data';
 
 /**
@@ -73,6 +74,13 @@ export interface MockDb {
    * `usedAt` khac null nghia la da dung — bam xac nhan lan hai khong nhan doi.
    */
   importPreviews: Map<string, ImportPreviewState>;
+  /**
+   * userId -> studentId. Import tao tai khoan moi nen anh xa nay PHAI thay doi
+   * duoc va PHAI duoc `resetDb()` don sach. De o `data/users.ts` thi no la Map
+   * cap module: ghi vao do la lam ban chinh seed, va "Khoi phuc du lieu mau"
+   * khong don duoc. Dung loai loi da sua o buoc 6 (tra studentId theo vi tri).
+   */
+  studentIdOfUser: Map<string, string>;
 }
 
 export interface ImportPreviewState {
@@ -105,6 +113,7 @@ export function createDb(): MockDb {
     passwords: new Map(users.map((u) => [u.id, MOCK_PASSWORD])),
     tokenVersions: new Map(),
     importPreviews: new Map(),
+    studentIdOfUser: new Map(studentIdOfUser),
   };
 }
 
@@ -123,7 +132,13 @@ export function createDb(): MockDb {
  */
 const KHOA_LUU = 'dau.mock.db';
 
-const CAC_MAP = ['enrollments', 'passwords', 'tokenVersions', 'importPreviews'] as const;
+const CAC_MAP = [
+  'enrollments',
+  'passwords',
+  'tokenVersions',
+  'importPreviews',
+  'studentIdOfUser',
+] as const;
 
 /** Chi luu o DEV. O ban production ca lop mock da bi loai bo, nhung van chan cho chac. */
 const duocLuu = () => import.meta.env.DEV;

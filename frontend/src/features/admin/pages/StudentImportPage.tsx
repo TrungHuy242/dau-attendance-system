@@ -97,6 +97,7 @@ export function StudentImportPage() {
           subTitle={L.doneDetail(
             ketQua.insertedCount,
             ketQua.linkedCount,
+            ketQua.accountCount,
             ketQua.classStudentCount,
           )}
           extra={

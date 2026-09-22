@@ -113,6 +113,16 @@ export function ImportPreviewTable({ data }: { data: ImportPreviewResponse }) {
         style={{ marginBottom: SPACE.base }}
       />
 
+      {/* Nguoi bam nhap la nguoi phat mat khau — phai biet truoc, khong doan sau. */}
+      {data.newCount > 0 ? (
+        <Alert
+          type="warning"
+          showIcon
+          message={L.initialPasswordNote}
+          style={{ marginBottom: SPACE.base }}
+        />
+      ) : null}
+
       {coLoi ? (
         <Alert type="error" showIcon message={L.blockedByErrors} style={{ marginBottom: SPACE.base }} />
       ) : null}

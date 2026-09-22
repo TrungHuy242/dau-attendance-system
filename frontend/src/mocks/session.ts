@@ -1,7 +1,6 @@
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { ROLE, type Role } from '@/shared/constants/roles';
 import type { User } from '@/shared/schemas';
-import { studentIdOfUser } from './data';
 import { db, findClassSection, findUser } from './db';
 import { errorResponse, forbidden, notFound } from './utils';
 
@@ -206,5 +205,5 @@ export function guardSessionScope(user: User, sessionId: string): Response | nul
  */
 export function studentIdOf(user: User): string | null {
   if (user.role !== ROLE.STUDENT) return null;
-  return studentIdOfUser.get(user.id) ?? null;
+  return db.studentIdOfUser.get(user.id) ?? null;
 }

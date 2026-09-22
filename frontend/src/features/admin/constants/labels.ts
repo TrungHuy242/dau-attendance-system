@@ -99,6 +99,7 @@ export const USER_ADMIN_LABEL = {
   reset: 'Cấp lại mật khẩu',
   searchPlaceholder: 'Tìm theo họ tên hoặc email',
   allRoles: 'Tất cả vai trò',
+  onlyMustChange: 'Chưa đổi mật khẩu lần đầu',
 
   modalCreateTitle: 'Thêm tài khoản',
   modalLockTitle: 'Khóa tài khoản',
@@ -210,6 +211,14 @@ export const IMPORT_LABEL = {
    * Cau nay phai o NGAY TREN bang xem truoc (STEP6 muc 5). Nguoi dung can biet
    * import khong dong bo hai chieu truoc khi bam xac nhan, khong phai sau.
    */
+  /**
+   * Noi ro mat khau ban dau NGAY TREN man hinh xem truoc. Nguoi bam nhap la
+   * nguoi phai phat mat khau cho sinh vien — ho can biet truoc, khong phai
+   * doan sau.
+   */
+  initialPasswordNote:
+    'Tài khoản mới dùng MSSV làm mật khẩu ban đầu và bắt buộc đổi ở lần đăng nhập đầu tiên.',
+
   addOnlyNote:
     'Import chỉ THÊM sinh viên vào lớp. Sinh viên đang có trong lớp mà không xuất hiện trong file sẽ được giữ nguyên, không bị xóa.',
 
@@ -240,8 +249,8 @@ export const IMPORT_LABEL = {
   expired: 'Bản xem trước đã hết hạn. Vui lòng tải lại file.',
 
   doneTitle: 'Đã nhập xong',
-  doneDetail: (moi: number, daCo: number, siSo: number) =>
-    `Tạo mới ${moi} sinh viên, thêm ${daCo} sinh viên đã có vào lớp. Sĩ số lớp hiện tại: ${siSo}.`,
+  doneDetail: (moi: number, daCo: number, taiKhoan: number, siSo: number) =>
+    `Tạo mới ${moi} sinh viên, thêm ${daCo} sinh viên đã có vào lớp, tạo ${taiKhoan} tài khoản đăng nhập. Sĩ số lớp hiện tại: ${siSo}.`,
 
   previewFailed: 'Không đọc được file.',
   commitFailed: 'Không nhập được danh sách.',

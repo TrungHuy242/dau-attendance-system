@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Button, Popconfirm, Select, Tooltip, Typography } from 'antd';
-import { ExperimentOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Button, Flex, Popconfirm, Select, Tooltip, Typography } from 'antd';
+import { CloseOutlined, ExperimentOutlined, ReloadOutlined } from '@ant-design/icons';
 import { FONT_SIZE, PALETTE, RADIUS, SHADOW, SPACE } from '@/shared/theme/tokens';
 import { khoiPhucSeed } from '../db';
 import { isMockEnabled } from '../env';
@@ -19,8 +19,33 @@ import {
  */
 export function RecognitionScenarioSwitch() {
   const [value, setValue] = useState<RecognitionScenario>(() => getScenario());
+  /**
+   * Mac dinh THU GON. Bang du lieu cua cac man hinh quan tri chay sat mep phai,
+   * va o dang mo rong widget nay che mat cot cuoi — da gap dung viec do khi
+   * chup man hinh S-13.
+   */
+  const [mo, setMo] = useState(false);
 
   if (!isMockEnabled()) return null;
+
+  if (!mo) {
+    return (
+      <Tooltip title="Công cụ dev: kịch bản nhận diện và khôi phục dữ liệu mẫu" placement="left">
+        <Button
+          shape="circle"
+          icon={<ExperimentOutlined />}
+          onClick={() => setMo(true)}
+          style={{
+            position: 'fixed',
+            right: SPACE.base,
+            bottom: SPACE.base,
+            zIndex: 1000,
+            boxShadow: SHADOW.subtle,
+          }}
+        />
+      </Tooltip>
+    );
+  }
 
   return (
     <div
@@ -37,14 +62,20 @@ export function RecognitionScenarioSwitch() {
         maxWidth: 280,
       }}
     >
-      <Tooltip title="Chỉ có ở môi trường dev. Ép kết quả của POST /sessions/:id/recognize.">
-        <Typography.Text
-          type="secondary"
-          style={{ fontSize: FONT_SIZE.xs, display: 'block', marginBottom: SPACE.xs }}
-        >
-          <ExperimentOutlined /> Kịch bản nhận diện (mock)
-        </Typography.Text>
-      </Tooltip>
+      <Flex justify="space-between" align="center" style={{ marginBottom: SPACE.xs }}>
+        <Tooltip title="Chỉ có ở môi trường dev. Ép kết quả của POST /sessions/:id/recognize.">
+          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
+            <ExperimentOutlined /> Kịch bản nhận diện (mock)
+          </Typography.Text>
+        </Tooltip>
+        <Button
+          type="text"
+          size="small"
+          icon={<CloseOutlined />}
+          onClick={() => setMo(false)}
+          aria-label="Thu gọn"
+        />
+      </Flex>
       <Select<RecognitionScenario>
         size="small"
         style={{ width: '100%' }}

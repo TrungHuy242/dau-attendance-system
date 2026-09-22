@@ -179,7 +179,16 @@ export const adminHandlers = [
     if (!g.ok) return g.response;
 
     const role = queryParam(request, 'role') as Role | null;
-    const rows = role ? db.users.filter((u) => u.role === role) : db.users;
+    let rows = role ? db.users.filter((u) => u.role === role) : db.users;
+
+    /**
+     * Loc "chua doi mat khau lan dau" — de Admin thay ai chua kich hoat tai
+     * khoan. Quan trong sau moi dot import: mat khau ban dau bang MSSV nen
+     * moi tai khoan chua doi la mot cua so rui ro con mo (SEC-02).
+     */
+    if (queryParam(request, 'mustChangePassword') === 'true') {
+      rows = rows.filter((u) => u.mustChangePassword);
+    }
 
     return HttpResponse.json(
       paginate(rows, readListParams(request), {
@@ -763,6 +772,8 @@ export const adminHandlers = [
     let insertedCount = 0;
     let linkedCount = 0;
 
+    let accountCount = 0;
+
     for (const dong of ban.rows) {
       if (!dong.studentCode) continue;
       let sv = db.students.find((x) => x.studentCode === dong.studentCode);
@@ -779,6 +790,35 @@ export const adminHandlers = [
       } else {
         // DA CO: chi them vao lop, KHONG sua ho ten hay email dang luu.
         linkedCount += 1;
+      }
+
+      /**
+       * TAO TAI KHOAN DANG NHAP cho sinh vien chua co.
+       *
+       * Ap cho ca dong MOI lan dong DA CO chua co tai khoan: mot sinh vien co
+       * the da nam trong he thong tu lan import truoc ma van chua bao gio dang
+       * nhap duoc. Da co tai khoan roi thi KHONG dung toi.
+       *
+       * Mat khau ban dau = MSSV, kem `mustChangePassword` nen sinh vien bi ep
+       * doi ngay lan dang nhap dau. Mat khau doan duoc, nhung cua so rui ro chi
+       * keo dai tu luc import toi lan dang nhap dau tien — xem SEC-02 trong
+       * TODO.md de biet gioi han va huong phat trien.
+       */
+      const daCoTaiKhoan = db.users.some((u) => u.email.toLowerCase() === sv.email.toLowerCase());
+      if (!daCoTaiKhoan) {
+        const taiKhoan: User = {
+          id: `u-sv-import-${sv.studentCode}`,
+          fullName: sv.fullName,
+          email: sv.email,
+          role: ROLE.STUDENT,
+          isActive: true,
+          mustChangePassword: true,
+          createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
+        };
+        db.users.push(taiKhoan);
+        setPassword(taiKhoan.id, sv.studentCode);
+        db.studentIdOfUser.set(taiKhoan.id, sv.id);
+        accountCount += 1;
       }
 
       // IMPORT CHI THEM. Khong bao gio xoa SV dang co trong lop ma vang trong file.
@@ -799,13 +839,14 @@ export const adminHandlers = [
       'STUDENT_IMPORT',
       'ClassSection',
       cls.id,
-      `${cls.code} · mới ${insertedCount} · đã có ${linkedCount} · tổng ${ban.rows.length}`,
+      `${cls.code} · mới ${insertedCount} · đã có ${linkedCount} · tài khoản ${accountCount} · tổng ${ban.rows.length}`,
       null,
     );
 
     return HttpResponse.json({
       insertedCount,
       linkedCount,
+      accountCount,
       classStudentCount: danhSach.length,
     });
   }),

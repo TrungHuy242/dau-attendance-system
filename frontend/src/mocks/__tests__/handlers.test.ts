@@ -1411,3 +1411,134 @@ describe('S-13 — import sinh vien', () => {
     expect(res.status).toBe(403);
   });
 });
+
+/**
+ * Tai khoan sinh vien tao tu import. Chot huong 2: mat khau ban dau = MSSV,
+ * kem `mustChangePassword`. Cua so rui ro chi keo dai toi lan dang nhap dau —
+ * chuoi test nay canh dung dieu do.
+ */
+describe('S-13 → S-02 — tai khoan tao tu import', () => {
+  const fileGia = () =>
+    new File([new Uint8Array(1024)], 'ds.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+
+  const nhapSach = async (token: string) => {
+    const form = new FormData();
+    form.append('classSectionId', CLASS_40_ID);
+    form.append('file', fileGia());
+    const ban = importPreviewResponseSchema.parse(
+      await (
+        await api('/imports/students/preview', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: form,
+        })
+      ).json(),
+    );
+    const luu = db.importPreviews.get(ban.previewToken)!;
+    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
+    const res = await api('/imports/students/commit', withToken(token, {
+      method: 'POST',
+      body: JSON.stringify({ previewToken: ban.previewToken }),
+    }));
+    return { ban, kq: importCommitResponseSchema.parse(await res.json()), rows: luu.rows };
+  };
+
+  it('S-13: SV loai MOI duoc tao tai khoan, mat khau ban dau = MSSV', async () => {
+    const { accessToken } = await login(ADMIN);
+    const { kq, rows } = await nhapSach(accessToken);
+
+    expect(kq.accountCount).toBeGreaterThan(0);
+
+    const moi = rows.find((r) => r.kind === 'NEW')!;
+    const tk = db.users.find((u) => u.email === moi.email)!;
+    expect(tk.role).toBe('STUDENT');
+    expect(tk.mustChangePassword).toBe(true);
+
+    // Dang nhap duoc bang chinh MSSV.
+    const res = await api('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: moi.email, password: moi.studentCode }),
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('CHUOI DAY DU: import -> dang nhap bang MSSV -> bi ep doi -> API khac 403', async () => {
+    const { accessToken: adminToken } = await login(ADMIN);
+    const { rows } = await nhapSach(adminToken);
+    const moi = rows.find((r) => r.kind === 'NEW')!;
+
+    const phien = await api('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: moi.email, password: moi.studentCode }),
+    });
+    const { accessToken, user } = (await phien.json()) as {
+      accessToken: string;
+      user: { mustChangePassword: boolean };
+    };
+
+    // 1. Co ep doi mat khau bat len ngay tu phan hoi dang nhap.
+    expect(user.mustChangePassword).toBe(true);
+
+    // 2. Goi API khac bi chan O SERVER, khong phu thuoc guard cua React.
+    const chan = await api('/me/attendance', withToken(accessToken));
+    expect(chan.status).toBe(403);
+    expect(((await chan.json()) as { code: string }).code).toBe('PASSWORD_CHANGE_REQUIRED');
+
+    // 3. Doi mat khau xong thi di lai binh thuong.
+    const doi = await api('/auth/change-password', withToken(accessToken, {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword: moi.studentCode, newPassword: 'matkhaumoi2026' }),
+    }));
+    expect(doi.status).toBe(204);
+
+    const lai = await api('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: moi.email, password: 'matkhaumoi2026' }),
+    });
+    const { accessToken: tokenMoi } = (await lai.json()) as { accessToken: string };
+    expect((await api('/me/attendance', withToken(tokenMoi))).status).toBe(200);
+  });
+
+  it('S-13: SV DA CO va DA CO tai khoan thi KHONG tao trung', async () => {
+    const { accessToken } = await login(ADMIN);
+    const truoc = db.users.length;
+    const { kq, rows } = await nhapSach(accessToken);
+
+    const daCo = rows.filter((r) => r.kind === 'EXISTING');
+    expect(daCo.length).toBeGreaterThan(0);
+    // Sinh vien trong seed deu da co tai khoan -> chi tao cho dong MOI.
+    expect(kq.accountCount).toBe(rows.filter((r) => r.kind === 'NEW').length);
+    expect(db.users.length).toBe(truoc + kq.accountCount);
+  });
+
+  it('S-11: loc "chua doi mat khau lan dau" tra dung nhung tai khoan do', async () => {
+    const { accessToken } = await login(ADMIN);
+    await nhapSach(accessToken);
+
+    const res = await api('/users?mustChangePassword=true&pageSize=200', withToken(accessToken));
+    const { items } = (await res.json()) as { items: { mustChangePassword: boolean }[] };
+
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((u) => u.mustChangePassword)).toBe(true);
+  });
+
+  it('S-13: Audit Log ghi CA so tai khoan, van khong ghi ten hay MSSV', async () => {
+    const { accessToken } = await login(ADMIN);
+    const { rows } = await nhapSach(accessToken);
+
+    const logs = await (await api('/audit-logs', withToken(accessToken))).json();
+    const { items } = logs as { items: { action: string; targetLabel: string }[] };
+    const dong = items.find((l) => l.action === 'STUDENT_IMPORT')!;
+
+    expect(dong.targetLabel).toContain('tài khoản');
+    for (const r of rows) {
+      expect(dong.targetLabel).not.toContain(r.studentCode!);
+      expect(dong.targetLabel).not.toContain(r.fullName!);
+    }
+  });
+});

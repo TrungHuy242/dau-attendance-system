@@ -15,6 +15,8 @@ export interface UserQuery {
   pageSize: number;
   search: string;
   role?: string;
+  /** `true` = chi tai khoan chua doi mat khau lan dau. */
+  mustChangePassword?: boolean;
 }
 
 export async function fetchUsers(q: UserQuery): Promise<Paginated<User>> {
@@ -24,6 +26,7 @@ export async function fetchUsers(q: UserQuery): Promise<Paginated<User>> {
       pageSize: q.pageSize,
       search: q.search || undefined,
       role: q.role || undefined,
+      mustChangePassword: q.mustChangePassword ? 'true' : undefined,
       sort: 'fullName:asc',
     },
   });
