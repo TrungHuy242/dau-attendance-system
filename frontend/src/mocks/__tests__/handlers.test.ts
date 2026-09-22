@@ -1617,6 +1617,28 @@ describe('S-16 — Audit Log', () => {
     expect(rows[0]!.oldValue).not.toBe(rows[0]!.newValue);
   });
 
+  it('S-16: targetId cua dong "sua diem danh" tro DUNG toi ban ghi co lich su', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api('/audit-logs?action=ATTENDANCE_UPDATE&pageSize=50', withToken(accessToken));
+    const { items } = (await res.json()) as { items: { targetId: string; targetType: string }[] };
+
+    expect(items.length).toBeGreaterThan(0);
+
+    /**
+     * Man hinh S-16 bam vao dong nay roi goi `/attendance/{targetId}/changes`.
+     * Neu `targetId` tro nham loai doi tuong thi Drawer nhan 404 — da tung bi
+     * dung the: seed lay id SINH VIEN cho ca dong co targetType la ban ghi
+     * diem danh.
+     */
+    for (const dong of items) {
+      expect(dong.targetType).toBe('AttendanceRecord');
+      const lichSu = await api(`/attendance/${dong.targetId}/changes`, withToken(accessToken));
+      expect(lichSu.status).toBe(200);
+      const rows = (await lichSu.json()) as unknown[];
+      expect(rows.length).toBeGreaterThan(0);
+    }
+  });
+
   it('RBAC 4.4: GIANG VIEN khong xem duoc Audit Log -> 403', async () => {
     const { accessToken } = await login(GV_MAIN);
     expect((await api('/audit-logs', withToken(accessToken))).status).toBe(403);

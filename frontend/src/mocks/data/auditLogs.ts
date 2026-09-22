@@ -1,5 +1,6 @@
 import { ROLE, type Role } from '@/shared/constants/roles';
 import type { AuditLog } from '@/shared/schemas';
+import { attendanceChanges, attendanceRecords } from './attendance';
 import { students } from './students';
 import { addMinutes } from './time';
 import { admin, lecturerUsers } from './users';
@@ -62,6 +63,34 @@ const SEEDS: LogSeed[] = [
 
 const BASE = '2026-09-05T08:00:00+07:00';
 
+/**
+ * `targetId` phai tro dung loai doi tuong ma `targetType` noi.
+ *
+ * Truoc day moi dong co `targetIndex` deu lay id SINH VIEN, ke ca khi
+ * `targetType` la `AttendanceRecord` — nen man hinh Audit Log bam vao mot dong
+ * "Sua ket qua diem danh" roi goi `/attendance/{id}/changes` se nhan 404.
+ * Loi nay chi lo ra khi co man hinh that su di theo duong lien ket do.
+ */
+let chiSoThayDoi = 0;
+
+function giaiMaTargetId(seed: (typeof SEEDS)[number], i: number, target: (typeof students)[number] | null): string {
+  if (seed.targetType !== 'AttendanceRecord') {
+    return target ? target.id : `${seed.targetType.toLowerCase()}-${i + 1}`;
+  }
+
+  // Sua ket qua diem danh: tro thang toi ban ghi CO lich su thay doi, de man
+  // hinh chi tiet hien duoc gia tri cu -> moi.
+  if (seed.action === 'ATTENDANCE_UPDATE') {
+    const doi = attendanceChanges[chiSoThayDoi % attendanceChanges.length]!;
+    chiSoThayDoi += 1;
+    return doi.recordId;
+  }
+
+  // Diem danh thu cong: tro toi ban ghi diem danh cua chinh sinh vien do.
+  const banGhi = target ? attendanceRecords.find((r) => r.studentId === target.id) : undefined;
+  return banGhi ? banGhi.id : `attendancerecord-${i + 1}`;
+}
+
 export const auditLogs: AuditLog[] = SEEDS.map((seed, i) => {
   const target = seed.targetIndex === null ? null : students[seed.targetIndex]!;
   const actor = ACTOR[seed.actor];
@@ -72,7 +101,7 @@ export const auditLogs: AuditLog[] = SEEDS.map((seed, i) => {
     actorRole: actor.role,
     action: seed.action,
     targetType: seed.targetType,
-    targetId: target ? target.id : `${seed.targetType.toLowerCase()}-${i + 1}`,
+    targetId: giaiMaTargetId(seed, i, target),
     targetLabel: target ? `${target.studentCode} · ${target.fullName}` : seed.targetLabel,
     reason: seed.reason,
     createdAt: addMinutes(BASE, seed.minuteOffset),
