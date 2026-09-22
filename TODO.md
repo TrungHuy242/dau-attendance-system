@@ -42,6 +42,7 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 | [ ] | `S-13_3_hoan-tat.png` | Nhập xong, sĩ số 40 → 42 |
 | [ ] | `S-13_4_du-lieu-song-qua-F5.png` | Dữ liệu mock sống qua lần tải lại |
 | [ ] | `S-13_5_loi.png` | Lỗi đọc file + nút Thử lại |
+| [ ] | `S-11_8_loc-chua-doi-mat-khau.png` | Bộ lọc "Chưa đổi mật khẩu lần đầu" |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.
@@ -79,14 +80,14 @@ không hard-code số 20 vào logic.
 
 ### Seed data và test là nguồn cho chương kiểm thử
 
-172 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
+177 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
 Khi viết chương đó thì **lấy từ đây ra, không viết lại từ đầu**.
 
 | File | Số ca | Nội dung |
 |---|---|---|
 | `src/shared/schemas/__tests__/schemas.test.ts` | 23 | Ràng buộc BR ở tầng schema: BR-06, BR-08, BR-11, BR-14, BR-19, BR-20, BR-21, BR-23 |
 | `src/mocks/data/__tests__/seed.test.ts` | 33 | Dữ liệu mẫu khớp hợp đồng + BR-02, BR-07, BR-09, BR-10, BR-15, BR-25, BR-28, BR-29, NFR-01 |
-| `src/mocks/__tests__/handlers.test.ts` | 94 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
+| `src/mocks/__tests__/handlers.test.ts` | 99 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
 | `src/shared/api/__tests__/authRefresh.test.ts` | 14 | Refresh token: REFRESH-01..08, BOOT-01..03, E2E-01..03 |
 | `src/shared/api/__tests__/queryCache.test.ts` | 8 | Chống rò cache giữa hai phiên: CACHE-01..05 (xem SEC-01) |
 
@@ -133,6 +134,42 @@ người thực sự làm chuỗi thao tác đó và nhìn kết quả.
 
 Đã kiểm ngược bằng cách phá từng lớp và xác nhận đúng nhóm test chuyển đỏ.
 Ảnh chứng minh: `frontend/screenshots/S-20_5_doi-nguoi-dung-khong-ro-cache.png`.
+
+### SEC-02 · Mật khẩu ban đầu bằng MSSV
+
+**Chốt 22/09/2026 khi làm S-13.** Đây là một **đánh đổi có chủ đích**, không phải sơ suất — ghi vào chương bảo mật của báo cáo kèm nguyên văn phần đánh giá rủi ro dưới đây.
+
+Sinh viên nhập từ Excel được tạo tài khoản luôn, mật khẩu ban đầu **bằng chính MSSV**, kèm cờ `mustChangePassword`.
+
+**Rủi ro.** Mật khẩu ban đầu bằng MSSV **đoán được** bởi người biết MSSV — mà MSSV không phải bí mật: nó nằm trên thẻ sinh viên, trong danh sách lớp, trên bài kiểm tra.
+
+**Cửa sổ rủi ro.** Tồn tại trong khoảng **từ lúc import tới lần đăng nhập đầu tiên** của sinh viên. Sau lần đó mật khẩu đã đổi và rủi ro đóng lại.
+
+**Giảm thiểu đang áp dụng.**
+
+| Biện pháp | Ở đâu |
+|---|---|
+| Bắt buộc đổi mật khẩu ở lần đăng nhập đầu | Chặn ở **server**: mọi endpoint trả 403 `PASSWORD_CHANGE_REQUIRED` trừ 4 đường tối thiểu |
+| Admin nhìn thấy ai chưa kích hoạt | Bộ lọc **"Chưa đổi mật khẩu lần đầu"** ở S-11 |
+| Người bấm nhập biết trước | Câu cảnh báo ngay trên bảng xem trước của S-13 |
+
+**Hướng phát triển.** Gửi **email kích hoạt** có liên kết dùng một lần thay cho mật khẩu đặt sẵn. Khi đó không tồn tại mật khẩu đoán được ở bất kỳ thời điểm nào.
+
+**Phương án đã cân nhắc và loại.** Sinh mật khẩu tạm ngẫu nhiên cho từng sinh viên (như chức năng cấp lại mật khẩu của Admin) an toàn hơn, nhưng một lớp 88 sinh viên là 88 mật khẩu phải phát tay từng người — trên thực tế sẽ dẫn tới việc in cả danh sách ra giấy, tức là tạo một lỗ hổng lớn hơn ở chỗ khác.
+
+---
+
+## Việc cho backend
+
+Những thứ **không thể** làm ở frontend, ghi lại để khi viết backend không bỏ sót.
+
+### BE-01 · Khóa tạm tài khoản sau 5 lần đăng nhập sai liên tiếp
+
+Biện pháp chống dò mật khẩu. **Đặc biệt quan trọng khi mật khẩu ban đầu đoán được** (xem SEC-02): không có giới hạn số lần thử thì một người biết danh sách MSSV có thể dò lần lượt cả lớp.
+
+Frontend không làm được việc này — đếm số lần sai ở trình duyệt thì xoá `localStorage` là hết. Phải đếm ở phía máy chủ, theo tài khoản và theo địa chỉ IP.
+
+---
 
 **Bài học ghi vào báo cáo.** Test tự động chỉ kiểm được những kịch bản mà người
 viết đã nghĩ tới. Lỗi nảy sinh khi hai thành phần có vòng đời khác nhau cùng tồn
