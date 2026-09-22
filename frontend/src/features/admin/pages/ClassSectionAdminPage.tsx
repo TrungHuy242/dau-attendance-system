@@ -3,9 +3,10 @@
  * genre: modern-minimal · surface: hairline, khong do bong
  */
 import { useState } from 'react';
-import { App, Button, Input, Tag, Typography } from 'antd';
+import { App, Button, Flex, Input, Tag, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { invalidateScoped, useScopedMutation } from '@/shared/api/scopedQuery';
 import { DataTable } from '@/shared/components/DataTable';
 import { EmptyState } from '@/shared/components/EmptyState';
@@ -16,6 +17,7 @@ import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { adminKeys } from '../api/queryKeys';
 import { createClassSection, updateClassSection } from '../api/classSectionApi';
 import { ClassSectionFormModal } from '../components/ClassSectionFormModal';
+import { ThresholdReasonModal } from '../components/ThresholdReasonModal';
 import { CLASS_SECTION_ADMIN_LABEL as L } from '../constants/labels';
 import { useClassSections } from '../hooks/useClassSections';
 
@@ -33,6 +35,7 @@ export function ClassSectionAdminPage() {
   const [search, setSearch] = useState('');
   const [moForm, setMoForm] = useState(false);
   const [dangSua, setDangSua] = useState<ClassSection | null>(null);
+  const [dangDoiNguong, setDangDoiNguong] = useState<ClassSection | null>(null);
 
   const truyVan = { page, pageSize: CO_TRANG, search };
   const { data, isPending, isError, refetch } = useClassSections(truyVan);
@@ -54,6 +57,31 @@ export function ClassSectionAdminPage() {
     luu.reset();
     setMoForm(true);
   };
+
+  const doiNguong = useScopedMutation<ClassSection, unknown, { percent: number; reason: string }>({
+    mutationFn: ({ percent, reason }) => {
+      if (!dangDoiNguong) throw new Error('Không có lớp nào đang mở');
+      return updateClassSection(
+        dangDoiNguong.id,
+        {
+          code: dangDoiNguong.code,
+          name: dangDoiNguong.name,
+          credits: dangDoiNguong.credits,
+          totalPeriods: dangDoiNguong.totalPeriods,
+          absenceThresholdPercent: percent,
+        },
+        reason,
+      );
+    },
+    onSuccess: async () => {
+      message.success(L.thresholdSuccess);
+      setDangDoiNguong(null);
+      await invalidateScoped(adminKeys.classSections(truyVan));
+    },
+    onError: (error) => {
+      message.error(apiErrorMessage(error, L.errorTitle));
+    },
+  });
 
   const moSua = (row: ClassSection) => {
     setDangSua(row);
@@ -117,9 +145,21 @@ export function ClassSectionAdminPage() {
       key: 'actions',
       align: 'right',
       render: (_, row) => (
-        <Button type="link" size="small" onClick={() => moSua(row)}>
-          {L.edit}
-        </Button>
+        <Flex gap={SPACE.xs} justify="flex-end">
+          <Button type="link" size="small" onClick={() => moSua(row)}>
+            {L.edit}
+          </Button>
+          <Button
+            type="link"
+            size="small"
+            onClick={() => {
+              doiNguong.reset();
+              setDangDoiNguong(row);
+            }}
+          >
+            {L.editThreshold}
+          </Button>
+        </Flex>
       ),
     },
   ];
@@ -190,6 +230,15 @@ export function ClassSectionAdminPage() {
       >
         Ngưỡng vắng là tham số cấu hình của từng lớp, chỉ quản trị viên sửa được (BR-09).
       </Typography.Paragraph>
+
+      <ThresholdReasonModal
+        // Doi lop la mount lai, de o nhap khoi tao dung nguong cua lop moi.
+        key={dangDoiNguong?.id ?? 'dong'}
+        target={dangDoiNguong}
+        submitting={doiNguong.isPending}
+        onSubmit={(percent, reason) => doiNguong.mutate({ percent, reason })}
+        onCancel={() => setDangDoiNguong(null)}
+      />
 
       <ClassSectionFormModal
         open={moForm}

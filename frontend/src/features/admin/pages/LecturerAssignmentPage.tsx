@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Alert, App, Button, Flex, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { invalidateScoped, useScopedMutation } from '@/shared/api/scopedQuery';
 import { DataTable } from '@/shared/components/DataTable';
 import { EmptyState } from '@/shared/components/EmptyState';
@@ -52,7 +53,12 @@ export function LecturerAssignmentPage() {
       await invalidateScoped(adminKeys.classSections(truyVan));
     },
     onError: (error) => {
-      message.error(error instanceof Error ? error.message : L.errorTitle);
+      /**
+       * `apiErrorMessage` chu khong `error.message`: AxiosError CUNG la Error,
+       * nen `error.message` tra ve chuoi tho "Request failed with status code 409"
+       * thay vi cau tieng Viet may chu da gui trong `response.data.message`.
+       */
+      message.error(apiErrorMessage(error, L.errorTitle));
     },
   });
 

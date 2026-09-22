@@ -148,6 +148,24 @@ UC18 .> LOG : <<include>>
 | Tạo / sửa lớp học phần, import DS SV | ✅ | ❌ | ❌ |
 | Xem danh sách SV của lớp | ✅ | 🔸 lớp được phân công | ❌ |
 | Phân công GV | ✅ 📝 | ❌ | ❌ |
+| Sửa ngưỡng vắng (BR-09) | ✅ 📝 | ❌ | ❌ |
+
+> **Bổ sung 22/09/2026 — "Sửa ngưỡng vắng" mang nhãn 📝 (bắt buộc lý do).**
+> Ngưỡng không chỉ áp cho tương lai. Nó tính trên **tổng số tiết vắng đã tích lũy**,
+> nên hạ ngưỡng giữa học kỳ làm một loạt sinh viên đang "an toàn" bỗng thành
+> "vượt ngưỡng" cho **tất cả các buổi đã qua** — cảnh báo của cả học kỳ bị đảo
+> ngược bởi một thao tác. Việc đó phải giải trình được.
+>
+> Hệ quả kỹ thuật: `PATCH /class-sections/:id` bắt buộc `reason` **khi và chỉ khi**
+> `absenceThresholdPercent` thay đổi. Sửa tên lớp hay số tín chỉ thì không.
+>
+> **Bổ sung cùng ngày — không đổi được phân công khi lớp đang có buổi `OPEN`.**
+> `PUT /class-sections/:id/lecturer` trả **409** nếu lớp còn buổi chưa đóng.
+> Đổi giữa chừng là kéo ghế khỏi người đang ngồi: giảng viên cũ mất quyền gọi
+> `/sessions/:id/recognize` giữa buổi, giảng viên mới thừa kế một buổi mình
+> không mở. Kèm theo, `Session` nay **tự lưu** `lecturerId` + `lecturerName`
+> chụp tại lúc mở buổi, nên buổi đã đóng/xác nhận giữ nguyên tên giảng viên cũ
+> dù phân công có đổi về sau.
 
 ### 4.2 Hồ sơ khuôn mặt
 | Thao tác | Admin | Giảng viên | Sinh viên |

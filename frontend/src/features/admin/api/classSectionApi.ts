@@ -29,11 +29,18 @@ export async function createClassSection(
   return classSectionSchema.parse(res.data);
 }
 
+/**
+ * PATCH /class-sections/:id
+ *
+ * `reason` BAT BUOC khi va chi khi `absenceThresholdPercent` doi (BR-09,
+ * file 01 muc 4.1 sua 22/09/2026). Sua ten lop hay so tin chi thi khong can.
+ */
 export async function updateClassSection(
   id: string,
   values: CreateClassSectionRequest,
+  reason?: string,
 ): Promise<ClassSection> {
-  const res = await axiosClient.patch(`/class-sections/${id}`, values);
+  const res = await axiosClient.patch(`/class-sections/${id}`, { ...values, reason });
   return classSectionSchema.parse(res.data);
 }
 

@@ -18,6 +18,9 @@ export const sessions: Session[] = SESSION_DEFS.map((def) => {
     classSectionId: def.classSectionId,
     classSectionCode: cls.code,
     classSectionName: cls.name,
+    // Chup lai luc mo buoi. Doi phan cong ve sau khong duoc sua nguoc con so nay.
+    lecturerId: cls.lecturerId,
+    lecturerName: cls.lecturerName,
     periods: def.periods,
     status: def.status,
     presenceTrackingEnabled: def.presenceTrackingEnabled,

@@ -1,6 +1,7 @@
 import { HttpResponse, http } from 'msw';
 import { FACE_PROFILE_STATUS, type FaceProfileStatus } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
+import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { ROLE, type Role } from '@/shared/constants/roles';
 import type { ClassSection, User } from '@/shared/schemas';
 import { appendAuditLog, db, findClassSection, findFaceProfile, findUser } from '../db';
@@ -259,6 +260,25 @@ export const adminHandlers = [
     if (loi) return loi;
 
     const nguongCu = cls.absenceThresholdPercent;
+    const nguongMoi = Number(body!.absenceThresholdPercent);
+
+    /**
+     * BR-09 — DOI NGUONG VANG BAT BUOC LY DO.
+     *
+     * Nguong khong chi ap cho tuong lai: no tinh tren tong tiet vang da tich
+     * luy, nen ha nguong giua hoc ky lam mot loat sinh vien dang "an toan" bong
+     * thanh "vuot nguong" cho tat ca cac buoi DA qua. Mot thao tac dao nguoc
+     * canh bao cua ca hoc ky phai giai trinh duoc.
+     * File 01 muc 4.1 da them dong tuong ung.
+     */
+    if (nguongCu !== nguongMoi) {
+      const reason = String(body?.reason ?? '').trim();
+      if (reason.length < MIN_REASON) {
+        return validationError('Đổi ngưỡng vắng bắt buộc nhập lý do.', {
+          reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự`,
+        });
+      }
+    }
 
     cls.code = String(body!.code).trim();
     cls.name = String(body!.name).trim();
@@ -279,7 +299,7 @@ export const adminHandlers = [
         'ClassSection',
         cls.id,
         `${cls.code}: ${nguongCu}% -> ${cls.absenceThresholdPercent}%`,
-        null,
+        String(body?.reason ?? '').trim(),
       );
     } else {
       auditAs(g.user, 'CLASS_SECTION_UPDATE', 'ClassSection', cls.id, cls.code, null);
@@ -325,6 +345,22 @@ export const adminHandlers = [
       return validationError('Thao tác này bắt buộc nhập lý do.', {
         reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự`,
       });
+    }
+
+    /**
+     * BR-02: moi lop toi da mot buoi OPEN. Doi hay go giang vien trong luc buoi
+     * do dang chay la keo ghe khoi nguoi dang ngoi: giang vien cu mat quyen goi
+     * /sessions/:id/recognize giua chung, con giang vien moi thua ke mot buoi
+     * minh khong mo. Bat dong buoi truoc.
+     */
+    const dangCoBuoiMo = db.sessions.some(
+      (s) => s.classSectionId === cls.id && s.status === SESSION_STATUS.OPEN,
+    );
+    if (dangCoBuoiMo) {
+      return errorResponse(
+        API_ERROR_CODE.CONFLICT,
+        'Lớp đang có buổi điểm danh mở. Giảng viên cần đóng buổi trước khi đổi phân công.',
+      );
     }
 
     const lecturer = body.lecturerId ? findUser(body.lecturerId) : null;

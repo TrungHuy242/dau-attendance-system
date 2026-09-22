@@ -114,6 +114,9 @@ export const lecturerHandlers = [
       classSectionId: cls.id,
       classSectionCode: cls.code,
       classSectionName: cls.name,
+      // Chup lai nguoi mo buoi, khong doc qua cls.lecturerId luc hien thi.
+      lecturerId: g.user.id,
+      lecturerName: g.user.fullName,
       periods,
       status: SESSION_STATUS.OPEN,
       presenceTrackingEnabled: body.presenceTrackingEnabled ?? false,

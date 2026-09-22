@@ -173,12 +173,16 @@ export function ClassSectionFormModal({
               required
               validateStatus={fieldState.error ? 'error' : undefined}
               help={fieldState.error?.message}
-              extra={L.thresholdExtra}
+              extra={editing ? L.thresholdReadonlyNote : L.thresholdExtra}
             >
               <InputNumber
                 {...field}
                 min={0}
                 max={100}
+                // Che do SUA: khoa o nay. Doi nguong la thao tac rieng, bat buoc
+                // ly do (file 01 muc 4.1). De sua duoc o day thi nguoi dung co
+                // the doi nguong ma khong phai giai trinh gi.
+                disabled={editing !== null}
                 // `suffix` chu khong `addonAfter`: AntD 5.29 da khai tu addonAfter
                 // cua InputNumber, dung no la mot dong loi trong console.
                 suffix="%"
@@ -189,7 +193,7 @@ export function ClassSectionFormModal({
                 phai o cuoi trang: nguoi dat nguong can biet ngay luc go rang con
                 so nay chua duoc van ban nao cua truong chot.
               */}
-              <div
+              {editing ? null : <div
                 style={{
                   marginTop: SPACE.xs,
                   padding: `${SPACE.xs}px ${SPACE.sm}px`,
@@ -200,7 +204,7 @@ export function ClassSectionFormModal({
                 }}
               >
                 {L.thresholdHint}
-              </div>
+              </div>}
             </Form.Item>
           )}
         />

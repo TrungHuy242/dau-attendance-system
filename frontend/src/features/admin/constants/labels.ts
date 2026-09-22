@@ -30,6 +30,19 @@ export const CLASS_SECTION_ADMIN_LABEL = {
   thresholdHint: 'Tham số chờ đối chiếu quy chế đào tạo',
   thresholdExtra: 'Chỉ quản trị viên sửa được. Tính trên tổng số tiết của học phần.',
 
+  editThreshold: 'Ngưỡng vắng',
+  save: 'Lưu',
+  thresholdModalTitle: 'Đổi ngưỡng vắng',
+  /**
+   * Noi ro HAU QUA chu khong chi noi "bat buoc nhap ly do". Nguoi doc can hieu
+   * vi sao thao tac nay khac voi sua ten lop.
+   */
+  thresholdModalHint:
+    'Ngưỡng vắng tính trên tổng số tiết vắng đã tích lũy. Đổi ngưỡng giữa học kỳ sẽ thay đổi ngược cảnh báo của mọi buổi đã qua, nên thao tác này bắt buộc nhập lý do và được ghi vào Audit Log.',
+  thresholdUnchanged: 'Ngưỡng chưa thay đổi so với giá trị hiện tại.',
+  thresholdReadonlyNote: 'Đổi ngưỡng vắng là thao tác riêng, bắt buộc lý do — dùng nút "Ngưỡng vắng" ở dòng tương ứng.',
+  thresholdSuccess: 'Đã đổi ngưỡng vắng',
+
   createSuccess: 'Đã thêm lớp học phần',
   updateSuccess: 'Đã cập nhật lớp học phần',
 

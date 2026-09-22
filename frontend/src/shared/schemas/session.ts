@@ -17,6 +17,16 @@ export const sessionSchema = z.object({
   classSectionId: idSchema,
   classSectionCode: z.string().min(1),
   classSectionName: z.string().min(1),
+  /**
+   * Giang vien DA MO buoi nay, chup lai tai thoi diem mo.
+   *
+   * KHONG doc qua `classSection.lecturerId` luc hien thi: phan cong co the doi
+   * giua hoc ky, va khi do moi buoi da dien ra se hien ten nguoi khong he day
+   * buoi do. Audit Log ghi viec doi phan cong, con day ghi su that lich su.
+   * Them 22/09/2026, ngoai pham vi STEP5 muc 2.
+   */
+  lecturerId: idSchema.nullable(),
+  lecturerName: z.string().nullable(),
   /** So tiet cua buoi nay. STEP5 muc 2 ghi khoang 3-5; rang buoc do dat o request tao buoi. */
   periods: z.number().int().positive(),
   status: z.enum(SESSION_STATUS),

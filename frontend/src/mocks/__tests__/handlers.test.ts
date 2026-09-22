@@ -717,6 +717,7 @@ describe('S-12 — POST/PATCH /class-sections', () => {
           credits: 2,
           totalPeriods: 30,
           absenceThresholdPercent: 25,
+          reason: 'Dieu chinh theo quy che dao tao moi ban hanh',
         }),
       }),
     );
@@ -745,6 +746,7 @@ describe('S-12 — POST/PATCH /class-sections', () => {
           credits: 2,
           totalPeriods: 30,
           absenceThresholdPercent: 5,
+          reason: 'Thu ha nguong khong duoc phep',
         }),
       }),
     );
@@ -831,5 +833,107 @@ describe('S-14 — PUT /class-sections/:id/lecturer', () => {
       reason: 'Thu gan nham vai tro',
     });
     expect(res.status).toBe(400);
+  });
+});
+
+/** Hai rang buoc bo sung 22/09/2026, file 01 muc 4.1. */
+describe('BR-09 + BR-02 — rang buoc bo sung cho S-12 va S-14', () => {
+  it('BR-09: doi nguong vang KHONG co ly do -> 400, va nguong giu nguyen', async () => {
+    const { accessToken } = await login(ADMIN);
+
+    const than = {
+      code: 'NLCB2026.01',
+      name: 'Nguyên lý cơ bản',
+      credits: 2,
+      totalPeriods: 30,
+      absenceThresholdPercent: 10,
+    };
+    const res = await api(
+      `/class-sections/${CLASS_88_ID}`,
+      withToken(accessToken, { method: 'PATCH', body: JSON.stringify(than) }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { details?: Record<string, string> }).details?.reason).toBeTruthy();
+
+    // Bi tu choi thi du lieu phai nguyen ven.
+    const sau = await api(`/class-sections?search=NLCB2026.01`, withToken(accessToken));
+    const { items } = (await sau.json()) as { items: { absenceThresholdPercent: number }[] };
+    expect(items[0]!.absenceThresholdPercent).toBe(20);
+  });
+
+  it('BR-09: sua ten lop ma KHONG doi nguong thi khong can ly do', async () => {
+    const { accessToken } = await login(ADMIN);
+    const res = await api(
+      `/class-sections/${CLASS_88_ID}`,
+      withToken(accessToken, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          code: 'NLCB2026.01',
+          name: 'Nguyên lý cơ bản của chủ nghĩa Mác',
+          credits: 2,
+          totalPeriods: 30,
+          absenceThresholdPercent: 20,
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it('BR-02: lop dang co buoi OPEN -> khong doi duoc phan cong, tra 409', async () => {
+    const { accessToken } = await login(ADMIN);
+    const buoiMo = db.sessions.find((s) => s.status === 'OPEN')!;
+
+    const res = await api(
+      `/class-sections/${buoiMo.classSectionId}/lecturer`,
+      withToken(accessToken, {
+        method: 'PUT',
+        body: JSON.stringify({ lecturerId: 'u-gv-03', reason: 'Thu doi giua buoi dang mo' }),
+      }),
+    );
+
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { code: string; message: string };
+    expect(body.code).toBe('CONFLICT');
+    expect(body.message).toContain('đóng buổi');
+  });
+
+  it('BR-02: go phan cong khi dang co buoi OPEN cung bi chan', async () => {
+    const { accessToken } = await login(ADMIN);
+    const buoiMo = db.sessions.find((s) => s.status === 'OPEN')!;
+
+    const res = await api(
+      `/class-sections/${buoiMo.classSectionId}/lecturer`,
+      withToken(accessToken, {
+        method: 'PUT',
+        body: JSON.stringify({ lecturerId: null, reason: 'Thu go giua buoi dang mo' }),
+      }),
+    );
+    expect(res.status).toBe(409);
+  });
+
+  it('Lich su: doi phan cong KHONG ghi de ten GV cua buoi da xac nhan', async () => {
+    const { accessToken } = await login(ADMIN);
+
+    // Lop 88 co buoi da CONFIRMED va khong co buoi nao dang mo.
+    const truoc = db.sessions
+      .filter((s) => s.classSectionId === CLASS_88_ID && s.status !== 'OPEN')
+      .map((s) => ({ id: s.id, ten: s.lecturerName }));
+    expect(truoc.length).toBeGreaterThan(0);
+
+    const res = await api(
+      `/class-sections/${CLASS_88_ID}/lecturer`,
+      withToken(accessToken, {
+        method: 'PUT',
+        body: JSON.stringify({ lecturerId: 'u-gv-03', reason: 'Giang vien cu nghi thai san' }),
+      }),
+    );
+    expect(res.status).toBe(200);
+
+    // Phan cong doi, nhung buoi DA DIEN RA van ghi nguoi that su day hom do.
+    for (const buoi of truoc) {
+      expect(db.sessions.find((s) => s.id === buoi.id)!.lecturerName).toBe(buoi.ten);
+    }
+    expect(truoc[0]!.ten).not.toBe('Võ Thị Mỹ Duyên');
   });
 });

@@ -3,6 +3,7 @@ import { Alert, Form, Input, Modal, Select } from 'antd';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import type { ReactNode } from 'react';
 import { SPACE } from '@/shared/theme/tokens';
 
 /** Tối thiểu 5 ký tự để chặn lý do kiểu "ok", "x" — phải là câu người khác đọc hiểu được. */
@@ -31,6 +32,12 @@ interface ReasonModalProps {
   /** Có danh sách nguyên nhân thì bắt buộc chọn một mục */
   categoryOptions?: CategoryOption[];
   categoryLabel?: string;
+  /**
+   * Truong phu rieng cua tung thao tac, ve phia TREN o ly do.
+   * VD: o nhap nguong vang moi, o go lai MSSV de xac nhan xoa.
+   * Gia tri cua no do noi goi tu giu — modal nay chi chiu trach nhiem bat ly do.
+   */
+  extra?: ReactNode;
   okText?: string;
   danger?: boolean;
   confirmLoading?: boolean;
@@ -51,6 +58,7 @@ export function ReasonModal({
   hint,
   categoryOptions,
   categoryLabel = 'Nguyên nhân',
+  extra,
   okText = 'Xác nhận',
   danger = false,
   confirmLoading = false,
@@ -103,6 +111,8 @@ export function ReasonModal({
       ) : null}
 
       <Form layout="vertical" onFinish={submit}>
+        {extra}
+
         {requireCategory ? (
           <Controller
             name="category"
