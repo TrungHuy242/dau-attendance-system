@@ -31,6 +31,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+# Console Windows mac dinh la cp1252, khong in duoc ky tu Unicode cua vitest
+# hay tieng Viet co dau. Dat lai truoc khi in bat cu thu gi.
+for luong in (sys.stdout, sys.stderr):
+    if hasattr(luong, "reconfigure"):
+        luong.reconfigure(encoding="utf-8", errors="replace")
+
 GOC = Path(__file__).resolve().parents[1]
 FE = GOC / "frontend"
 
