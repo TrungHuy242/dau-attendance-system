@@ -320,7 +320,7 @@ export function ClassDetailPage() {
                   chi doi hinh dang chu chu khong doi do noi bat, nen ca hang doc
                   ra phang li. Cung loi da sua o dong phu cua PageHeader.
                 */}
-                <span style={{ fontSize: FONT_SIZE.sm, color: PALETTE.textTertiary }}>{nhan}</span>{' '}
+                <span style={{ fontSize: FONT_SIZE.sm, color: PALETTE.textSecondary }}>{nhan}</span>{' '}
                 <span style={{ color: PALETTE.textPrimary }}>{mono(gia_tri)}</span>
               </span>
             ))}
