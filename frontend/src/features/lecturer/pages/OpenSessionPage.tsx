@@ -112,14 +112,21 @@ export function OpenSessionPage() {
     );
   });
 
+  /**
+   * Mot dich den duy nhat cho ca duong dan tren dau va nut Huy duoi form.
+   * KHONG dung `navigate(-1)`: nguoi dung go thang dia chi nay thi lui mot buoc
+   * la roi han khoi ung dung.
+   */
+  const noiQuayVe = classIdTuDuongDan ? `/lecturer/classes/${classIdTuDuongDan}` : '/lecturer';
+
   const quayLai = (
     <Button
       type="link"
       size="small"
       style={{ paddingInline: 0 }}
-      onClick={() => navigate(classIdTuDuongDan ? `/lecturer/classes/${classIdTuDuongDan}` : '/lecturer')}
+      onClick={() => navigate(noiQuayVe)}
     >
-      <LeftOutlined /> {L.cancel}
+      <LeftOutlined /> {classIdTuDuongDan ? L.backToClass : L.backToList}
     </Button>
   );
 
@@ -272,7 +279,7 @@ export function OpenSessionPage() {
           ) : null}
 
           <Flex gap={SPACE.sm} justify="flex-end">
-            <Button onClick={() => navigate(-1)}>{L.cancel}</Button>
+            <Button onClick={() => navigate(noiQuayVe)}>{L.cancel}</Button>
             <Button type="primary" htmlType="submit" loading={moBuoi.isPending}>
               {L.submit}
             </Button>

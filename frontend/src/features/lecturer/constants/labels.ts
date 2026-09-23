@@ -121,6 +121,13 @@ export const OPEN_SESSION_LABEL = {
 
   submit: 'Mở buổi điểm danh',
   cancel: 'Hủy',
+  /**
+   * Duong quay lai o dau trang goi TEN NOI DEN, khong goi la "Huy".
+   * Truoc do ca duong dan nay lan nut duoi form deu ghi "Huy" nhung di hai noi
+   * khac nhau — cung mot chu, hai hanh vi, la mot cau do khong can thiet.
+   */
+  backToClass: 'Chi tiết lớp',
+  backToList: 'Lớp phụ trách',
 
   successTitle: 'Đã mở buổi điểm danh',
   successDesc: 'Chuyển sang phiên nhận diện.',
