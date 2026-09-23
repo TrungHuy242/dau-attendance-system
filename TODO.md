@@ -46,6 +46,17 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 | [ ] | `S-10_1_co-du-lieu.png` | Tổng quan — 6 thẻ số liệu, không biểu đồ |
 | [ ] | `S-16_1_co-du-lieu.png` | Audit Log — 4 bộ lọc, phân trang máy chủ |
 | [ ] | `S-16_2_drawer-gia-tri-cu-moi.png` | Drawer chi tiết, `excused: false → true` |
+| [ ] | `S-21_1_co-du-lieu-buoi-dang-mo.png` | Chi tiết lớp — dải BR-02, nút "Vào phiên nhận diện" |
+| [ ] | `S-21_2_tab-buoi-diem-danh.png` | Tab lịch sử buổi, mới nhất trước |
+| [ ] | `S-21_3_dang-tai.png` · `S-21_4_loi.png` | Khung chờ dạng bảng, lỗi + nút thử lại |
+| [ ] | `S-21_5_rong-chua-co-buoi.png` · `S-21_6_rong-chua-co-sinh-vien.png` | Hai trạng thái rỗng của hai tab |
+| [ ] | `S-21_7_khong-thuoc-phan-cong.png` | Mở lớp của GV khác — báo rõ, không im lặng chuyển hướng |
+| [ ] | `S-22_1_form-chon-san-lop.png` | Mở buổi — vào từ S-21, lớp chọn sẵn |
+| [ ] | `S-22_2_bat-theo-doi-ra-vao.png` | Bật ra/vào → ô Phòng học mới hiện |
+| [ ] | `S-22_3_loi-phong-chua-cau-hinh.png` | 422 — phòng chưa cấu hình vạch ảo |
+| [ ] | `S-22_4_loi-409-lop-da-co-buoi-mo.png` | 409 — BR-02 |
+| [ ] | `S-22_5_mo-buoi-thanh-cong.png` · `S-22_6_buoi-moi-hien-o-S-21.png` | Mở xong chuyển sang S-23; quay lại thấy buổi mới |
+| [ ] | `S-22_7_dang-tai.png` · `S-22_8_rong-chua-co-lop.png` · `S-22_9_loi.png` | Ba trạng thái còn lại |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.
@@ -83,14 +94,14 @@ không hard-code số 20 vào logic.
 
 ### Seed data và test là nguồn cho chương kiểm thử
 
-188 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
+208 test hiện có sẽ trở thành các **TC-xx** trong chương kiểm thử của báo cáo.
 Khi viết chương đó thì **lấy từ đây ra, không viết lại từ đầu**.
 
 | File | Số ca | Nội dung |
 |---|---|---|
 | `src/shared/schemas/__tests__/schemas.test.ts` | 23 | Ràng buộc BR ở tầng schema: BR-06, BR-08, BR-11, BR-14, BR-19, BR-20, BR-21, BR-23 |
 | `src/mocks/data/__tests__/seed.test.ts` | 33 | Dữ liệu mẫu khớp hợp đồng + BR-02, BR-07, BR-09, BR-10, BR-15, BR-25, BR-28, BR-29, NFR-01 |
-| `src/mocks/__tests__/handlers.test.ts` | 110 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
+| `src/mocks/__tests__/handlers.test.ts` | 123 | Endpoint mock: RBAC theo phạm vi, 6 `outcome` nhận diện, độ trễ giả |
 | `src/shared/api/__tests__/authRefresh.test.ts` | 14 | Refresh token: REFRESH-01..08, BOOT-01..03, E2E-01..03 |
 | `src/shared/api/__tests__/queryCache.test.ts` | 8 | Chống rò cache giữa hai phiên: CACHE-01..05 (xem SEC-01) |
 

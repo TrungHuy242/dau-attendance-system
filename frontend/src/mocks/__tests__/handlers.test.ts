@@ -9,7 +9,9 @@ import {
   faceProfileSchema,
   importCommitResponseSchema,
   importPreviewResponseSchema,
+  paginatedSchema,
   recognizeResponseSchema,
+  sessionSchema,
 } from '@/shared/schemas';
 import { z } from 'zod';
 import { handlers } from '../handlers';
@@ -20,6 +22,7 @@ import {
   CLASS_40_ID,
   CLASS_63_ID,
   CLASS_88_ID,
+  ROOM_PRESENCE_ID,
   SESSION_OPEN_ID,
   SESSION_MANUAL_HIGH_ID,
   studentIdOfUser,
@@ -1808,5 +1811,229 @@ describe('S-10 — GET /admin/overview', () => {
   it('RBAC: GIANG VIEN khong xem duoc tong quan toan truong -> 403', async () => {
     const { accessToken } = await login(GV_MAIN);
     expect((await api('/admin/overview', withToken(accessToken))).status).toBe(403);
+  });
+});
+
+/**
+ * S-21 va S-22 — khoi Giang vien, buoc 8.
+ *
+ * CLAUDE.md muc 12: moi man hinh phai co it nhat mot test DI DUNG DUONG man hinh
+ * di — tu endpoint danh sach, lay id TU PHAN HOI, roi goi endpoint chi tiet bang
+ * chinh id do. Lay id thang tu `db` la bo qua dung doan co the sai: doan noi
+ * giua hai bang (xem TEST-01 trong TODO.md).
+ */
+describe('S-21 — Chi tiet lop hoc phan', () => {
+  it('S-21: di dung duong man hinh di — danh sach lop -> id -> ba endpoint chi tiet', async () => {
+    const { accessToken } = await login(GV_MAIN);
+
+    // Buoc 1: dung nguon ma man hinh dung, khong doc db.
+    const dsRes = await api('/lecturer/class-sections', withToken(accessToken));
+    expect(dsRes.status).toBe(200);
+    const dsLop = z.array(classSectionSchema).parse(await dsRes.json());
+    expect(dsLop.length).toBeGreaterThan(0);
+
+    for (const lop of dsLop) {
+      // Buoc 2: id den TU PHAN HOI o tren.
+      const sv = await api(`/class-sections/${lop.id}/students?pageSize=200`, withToken(accessToken));
+      expect(sv.status, `students cua ${lop.code}`).toBe(200);
+      const trang = (await sv.json()) as { items: { id: string }[]; total: number };
+      // Si so tren the lop phai khop so dong that su tra ve — neu lech thi bang
+      // sinh vien va dong "Si so" tren dau trang noi hai chuyen khac nhau.
+      expect(trang.total, `si so cua ${lop.code}`).toBe(lop.studentCount);
+
+      const hs = await api(
+        `/face-profiles?classSectionId=${lop.id}&pageSize=200`,
+        withToken(accessToken),
+      );
+      expect(hs.status, `face-profiles cua ${lop.code}`).toBe(200);
+      // Endpoint nay tra PHAN TRANG, khong phai mang tran — chinh cho da lam
+      // tang api cua man hinh parse sai o lan viet dau.
+      const hoSo = paginatedSchema(faceProfileSchema).parse(await hs.json()).items;
+
+      // Man hinh ghep hai bang theo `studentId`. Moi ho so tra ve PHAI thuoc ve
+      // mot sinh vien trong lop, neu khong thi cot trang thai gan nham nguoi.
+      const idTrongLop = new Set(trang.items.map((x) => x.id));
+      for (const p of hoSo) {
+        expect(idTrongLop.has(p.studentId), `ho so ${p.studentCode} khong thuoc ${lop.code}`).toBe(true);
+      }
+
+      const buoi = await api(`/class-sections/${lop.id}/sessions`, withToken(accessToken));
+      expect(buoi.status, `sessions cua ${lop.code}`).toBe(200);
+      const dsBuoi = z.array(sessionSchema).parse(await buoi.json());
+      for (const b of dsBuoi) {
+        expect(b.classSectionId, 'buoi cua lop khac lot vao').toBe(lop.id);
+      }
+    }
+  }, 60_000);
+
+  it('A.10: lich su buoi sap xep MOI NHAT TRUOC', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(`/class-sections/${CLASS_40_ID}/sessions`, withToken(accessToken));
+    const rows = z.array(sessionSchema).parse(await res.json());
+
+    expect(rows.length).toBeGreaterThan(1);
+    for (let i = 1; i < rows.length; i += 1) {
+      expect(rows[i - 1]!.openedAt >= rows[i]!.openedAt, 'thu tu khong giam dan').toBe(true);
+    }
+  });
+
+  // cls-04 (CLASS_63_ID) thuoc GV_OTHER, khong phai GV_MAIN.
+  it('RBAC 4.1: GV goi lich su buoi cua lop KHONG phu trach -> 403', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(`/class-sections/${CLASS_63_ID}/sessions`, withToken(accessToken));
+    expect(res.status).toBe(403);
+  });
+
+  it('RBAC 4.1: SINH VIEN khong goi duoc lich su buoi cua lop -> 403', async () => {
+    const { accessToken } = await login(studentUsers[0]!.email);
+    const res = await api(`/class-sections/${CLASS_40_ID}/sessions`, withToken(accessToken));
+    expect(res.status).toBe(403);
+  });
+
+  /**
+   * BR-13 — man hinh chi hien TRANG THAI ho so. Kiem theo TEN TRUONG chu khong
+   * quet chuoi tho: chu "embedding" co the nam hop le trong mot ly do do nguoi
+   * viet ra ("xoa embedding theo BR-11").
+   */
+  it('BR-13: ho so khuon mat cua lop khong co truong anh hay embedding', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(
+      `/face-profiles?classSectionId=${CLASS_40_ID}&pageSize=200`,
+      withToken(accessToken),
+    );
+    const { items: rows } = (await res.json()) as { items: Record<string, unknown>[] };
+
+    expect(rows.length).toBeGreaterThan(0);
+    const CAM = ['imageUrl', 'photoUrl', 'imagePath', 'embedding', 'vector', 'descriptor'];
+    for (const row of rows) {
+      for (const truong of Object.keys(row)) {
+        expect(CAM, `truong bi cam: ${truong}`).not.toContain(truong);
+      }
+    }
+  });
+});
+
+describe('S-22 — Mo buoi diem danh', () => {
+  /** Lop CLASS_88_ID chua co buoi OPEN nao trong seed. */
+  const moBuoi = (token: string, body: Record<string, unknown>) =>
+    api('/sessions', withToken(token, { method: 'POST', body: JSON.stringify(body) }));
+
+  it('S-22: mo buoi thanh cong -> buoi moi nam dau danh sach cua chinh lop do', async () => {
+    const { accessToken } = await login(GV_MAIN);
+
+    const res = await moBuoi(accessToken, { classSectionId: CLASS_88_ID, periods: 4 });
+    expect(res.status).toBe(201);
+    const buoi = sessionSchema.parse(await res.json());
+
+    expect(buoi.status).toBe('OPEN');
+    expect(buoi.periods).toBe(4);
+    // BR-25 — theo doi ra/vao mac dinh TAT.
+    expect(buoi.presenceTrackingEnabled).toBe(false);
+    expect(buoi.roomId).toBeNull();
+    // Chup lai nguoi mo buoi, khong doc qua phan cong hien tai.
+    expect(buoi.lecturerId).toBe('u-gv-01');
+
+    // Di dung duong S-21 di: doc lai qua endpoint danh sach, khong qua db.
+    const ds = await api(`/class-sections/${CLASS_88_ID}/sessions`, withToken(accessToken));
+    const rows = z.array(sessionSchema).parse(await ds.json());
+    expect(rows[0]!.id).toBe(buoi.id);
+
+    // Moi sinh vien mot ban ghi rong, cho duoc diem danh (BR-05).
+    const bangRes = await api(`/sessions/${buoi.id}/attendance`, withToken(accessToken));
+    const bang = (await bangRes.json()) as { source: string | null }[];
+    expect(bang).toHaveLength(buoi.stats.total);
+    expect(bang.every((r) => r.source === null)).toBe(true);
+  });
+
+  it('BR-02: lop dang co buoi OPEN -> 409, va KHONG tao them buoi nao', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = db.sessions.length;
+
+    const res = await moBuoi(accessToken, { classSectionId: CLASS_40_ID, periods: 3 });
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { code: string }).code).toBe('CONFLICT');
+    expect(db.sessions.length, 'da tao buoi du bi tu choi').toBe(truoc);
+  });
+
+  it('BR-01: GV mo buoi cho lop KHONG phu trach -> 403', async () => {
+    const { accessToken } = await login(GV_OTHER);
+    const res = await moBuoi(accessToken, { classSectionId: CLASS_88_ID, periods: 3 });
+    expect(res.status).toBe(403);
+  });
+
+  it('BR-08: so tiet ngoai khoang 3-5 -> 400 kem loi gan dung o `periods`', async () => {
+    const { accessToken } = await login(GV_MAIN);
+
+    for (const periods of [0, 2, 6, 3.5]) {
+      const res = await moBuoi(accessToken, { classSectionId: CLASS_88_ID, periods });
+      expect(res.status, `periods = ${periods}`).toBe(400);
+      const body = (await res.json()) as { details?: Record<string, string> };
+      expect(body.details?.periods, `periods = ${periods}`).toBeTruthy();
+    }
+  });
+
+  /**
+   * A.11 — bat theo doi ra/vao ma phong chua cau hinh vach ao thi module ra/vao
+   * khong co gi de chay. Chan tai day, luc mo buoi, thay vi de GV phat hien khi
+   * buoi da chay va man hinh S-27 mo ra mot timeline rong.
+   */
+  it('A.11: bat theo doi ra/vao ma THIEU phong -> 400', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await moBuoi(accessToken, {
+      classSectionId: CLASS_88_ID,
+      periods: 3,
+      presenceTrackingEnabled: true,
+    });
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { details?: Record<string, string> };
+    expect(body.details?.roomId).toBeTruthy();
+  });
+
+  it('A.11: phong CHUA cau hinh vach ao -> 422, khong tao buoi', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = db.sessions.length;
+
+    const res = await moBuoi(accessToken, {
+      classSectionId: CLASS_88_ID,
+      periods: 3,
+      presenceTrackingEnabled: true,
+      roomId: 'room-KHONG-CO-THAT',
+    });
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { code: string }).code).toBe('BUSINESS_RULE_VIOLATION');
+    expect(db.sessions.length).toBe(truoc);
+  });
+
+  it('A.11: phong DA cau hinh -> mo duoc, buoi giu dung roomId', async () => {
+    const { accessToken } = await login(GV_MAIN);
+
+    const res = await moBuoi(accessToken, {
+      classSectionId: CLASS_88_ID,
+      periods: 5,
+      presenceTrackingEnabled: true,
+      roomId: ROOM_PRESENCE_ID,
+    });
+    expect(res.status).toBe(201);
+    const buoi = sessionSchema.parse(await res.json());
+    expect(buoi.presenceTrackingEnabled).toBe(true);
+    expect(buoi.roomId).toBe(ROOM_PRESENCE_ID);
+
+    // Phong da co cau hinh that su — S-27 se co cai de ve.
+    const cfg = await api(`/rooms/${buoi.roomId}/camera-config`, withToken(accessToken));
+    expect(cfg.status).toBe(200);
+  });
+
+  it('S-22: tat theo doi ra/vao thi roomId gui kem cung bi BO', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await moBuoi(accessToken, {
+      classSectionId: CLASS_88_ID,
+      periods: 3,
+      presenceTrackingEnabled: false,
+      roomId: ROOM_PRESENCE_ID,
+    });
+    expect(res.status).toBe(201);
+    const buoi = sessionSchema.parse(await res.json());
+    // Luu mot phong khong he duoc dung la de danh mot cai bay cho nguoi doc sau.
+    expect(buoi.roomId).toBeNull();
   });
 });

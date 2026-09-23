@@ -136,6 +136,17 @@ export const FACE_PROFILE_TONE = {
   REPLACED: TONE.violet,
 } as const satisfies Record<string, StatusTone>;
 
+/**
+ * Trạng thái buổi điểm danh.
+ * `CLOSED` dùng tone trung tính: buổi đã đóng không phải lỗi, chỉ là chưa chốt.
+ * Chỉ `CONFIRMED` mới là trạng thái "xong".
+ */
+export const SESSION_TONE = {
+  OPEN: TONE.accent,
+  CLOSED: TONE.slate,
+  CONFIRMED: TONE.success,
+} as const satisfies Record<string, StatusTone>;
+
 /** Mức cảnh báo ngưỡng vắng. Hệ thống chỉ cảnh báo, không tự quy đổi ra số tiết vắng. */
 export const ABSENCE_LEVEL = {
   SAFE: 'SAFE',

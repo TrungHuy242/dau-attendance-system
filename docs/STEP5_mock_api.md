@@ -352,6 +352,47 @@ khẩu tạm mở DevTools gọi thẳng API vẫn phải bị từ chối (CLAU
 *"ẩn nút trên UI không phải là phân quyền"*). Chỗ chặn thật nằm trong `guard()`
 của lớp mock, chạy trước mọi handler.
 
+### A.10 Endpoint mới — `GET /class-sections/:id/sessions` (23/09/2026)
+
+Lịch sử buổi điểm danh của **một lớp**, sắp xếp **mới nhất trước**. Trả mảng `Session[]`.
+
+**Phạm vi.** `ADMIN`, hoặc `LECTURER` **đang phụ trách chính lớp đó**. GV gọi với
+lớp không phụ trách → **403** (RBAC 4.1).
+
+**Vì sao cần.** Màn hình **S-21 Chi tiết lớp** phải trả lời hai câu ngay khi mở:
+*lớp này đã có những buổi nào* và *có buổi nào đang mở không* (BR-02, quyết định
+nút trên đầu trang là "Mở buổi" hay "Vào phiên nhận diện"). Không có endpoint này
+thì FE phải tải toàn bộ buổi của mọi lớp rồi tự lọc — vừa thừa dữ liệu, vừa là một
+chỗ nữa để rò phạm vi.
+
+**Đặt tên theo lối đã có** `GET /class-sections/:id/students`, không đặt
+`GET /sessions?classSectionId=` — trong hợp đồng hiện tại `/sessions` chỉ có `POST`.
+
+---
+
+### A.11 `POST /sessions` — bật theo dõi ra/vào thì phòng phải có cấu hình (23/09/2026)
+
+Bổ sung hai ràng buộc khi `presenceTrackingEnabled = true`:
+
+| Tình huống | Mã | Phản hồi |
+| --- | --- | --- |
+| Thiếu `roomId` | **400** `VALIDATION_ERROR` | `details.roomId` |
+| `roomId` chưa có cấu hình vạch ảo | **422** `BUSINESS_RULE_VIOLATION` | nêu rõ tên phòng |
+
+Và: `presenceTrackingEnabled = false` thì `roomId` **bị bỏ**, luôn lưu `null`.
+
+**Vì sao chặn tại lúc mở buổi.** Không có cấu hình vạch ảo (UC-20) thì module ra/vào
+không có gì để chạy: buổi vẫn mở bình thường, nhưng tới khi giảng viên mở **S-27
+Timeline ra/vào** thì gặp một timeline rỗng mà không có gì giải thích tại sao — và
+lúc đó buổi đã diễn ra xong, không sửa lại được nữa. Chặn sớm, ngay chỗ người dùng
+còn đổi được quyết định.
+
+**Vì sao bỏ `roomId` khi tắt.** Lưu một phòng không hề được dùng là đặt sẵn một cái
+bẫy cho người đọc dữ liệu sau này: báo cáo sẽ thấy buổi "có phòng" mà không có một
+sự kiện ra/vào nào.
+
+---
+
 ### A.8 `POST /sessions/:id/recognize` trả thêm `record` (23/09/2026)
 
 Bổ sung một trường vào `RecognizeResponse`:

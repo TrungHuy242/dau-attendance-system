@@ -16,4 +16,14 @@ export const lecturerKeys = {
   all: () => scopedKey(['lecturer']),
   /** Danh sach lop hoc phan duoc phan cong cho nguoi dang dang nhap. */
   classSections: () => scopedKey(['lecturer', 'class-sections']),
+
+  /** S-21 — danh sach sinh vien cua mot lop. */
+  classStudents: (classSectionId: string) =>
+    scopedKey(['lecturer', 'class-sections', classSectionId, 'students']),
+  /** S-21 — trang thai ho so khuon mat cua ca lop (UC-19). */
+  classFaceProfiles: (classSectionId: string) =>
+    scopedKey(['lecturer', 'class-sections', classSectionId, 'face-profiles']),
+  /** S-21 — lich su buoi diem danh cua mot lop (Phu luc A.10). */
+  classSessions: (classSectionId: string) =>
+    scopedKey(['lecturer', 'class-sections', classSectionId, 'sessions']),
 } as const;

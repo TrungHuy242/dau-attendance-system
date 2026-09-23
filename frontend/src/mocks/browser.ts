@@ -1,3 +1,4 @@
+import type { SetupWorker } from 'msw/browser';
 import { isMockEnabled } from './env';
 
 export { isMockEnabled };
@@ -40,4 +41,105 @@ export async function startMockWorker(): Promise<void> {
     serviceWorker: { url: '/mockServiceWorker.js' },
     quiet: false,
   });
+
+  await ganMocKiemThu(worker);
 }
+
+/**
+ * Moc dev-only de CHUP duoc trang thai LOI va DANG TAI.
+ *
+ * Vi sao can: MSW tra loi ngay trong trang, khong he phat mot request mang nao
+ * cho cac duong da co handler. Nen `page.route()` cua Playwright — von chan o
+ * tang mang — KHONG cham toi duoc chung. Khong co moc nay thi hai trong bon
+ * trang thai bat buoc cua moi man hinh (CLAUDE.md muc 4) khong the chup, va
+ * "du 4 trang thai" chi con la loi noi.
+ *
+ * Dung tu Playwright:
+ *   await window.__mock.loi('/class-sections');   // moi duong khop -> 500
+ *   await window.__mock.cham('/face-profiles', 20000);
+ *   window.__mock.thoi();                          // go het, ve binh thuong
+ *
+ * CHI ton tai o DEV. O ban production ca ham nay nam trong nhanh
+ * `import.meta.env.DEV` da bi Vite cat bo.
+ */
+async function ganMocKiemThu(worker: SetupWorker): Promise<void> {
+  const { http, HttpResponse, delay } = await import('msw');
+
+  /**
+   * Hai mau, khong phai mot. Mot mau khop DUNG duong do (query string khong
+   * tinh), mau kia them dau sao o cuoi de khop moi duong con ben duoi. Chi dang
+   * ky mot trong hai thi hoac bo sot duong chinh xac, hoac bo sot duong con —
+   * da dinh dung cai bay nay khi chup trang thai rong cua S-21.
+   *
+   * (Khong viet vi du co dau sao va dau gach cheo trong chu thich khoi nay:
+   * cap ky tu do dong chu thich giua chung, va ca file hong ngay tai do.)
+   */
+  const khop = (duong: string) => [`*/api${duong}`, `*/api${duong}*`];
+
+  Object.defineProperty(window, '__mock', {
+    configurable: true,
+    value: {
+      loi(duong: string, status = 500) {
+        worker.use(
+          ...khop(duong).map((mau) =>
+            http.all(mau, () =>
+              HttpResponse.json(
+                { code: 'INTERNAL_ERROR', message: 'Ep loi de chup man hinh.' },
+                { status },
+              ),
+            ),
+          ),
+        );
+      },
+      cham(duong: string, ms = 20_000) {
+        worker.use(
+          ...khop(duong).map((mau) =>
+            http.all(mau, async () => {
+              await delay(ms);
+              return HttpResponse.json({ code: 'INTERNAL_ERROR', message: 'Cho.' }, { status: 500 });
+            }),
+          ),
+        );
+      },
+      /** Ep mot duong tra ve dung `body` — de chup trang thai RONG. */
+      tra(duong: string, body: GiaTriJson, status = 200) {
+        worker.use(...khop(duong).map((mau) => http.all(mau, () => HttpResponse.json(body, { status }))));
+      },
+      /**
+       * Ep loi SONG QUA lan tai lai trang.
+       *
+       * Can cho trang thai loi cua man hinh tai du lieu ngay khi mo: cache dat
+       * `staleTime: 30s`, nen gan handler roi dieu huong trong SPA se khong lam
+       * Query goi lai — no van dung du lieu cu con tuoi. Chi lan nap nguoi lanh
+       * moi thuc su goi, ma nap lai thi handler gan bang tay da mat.
+       */
+      loiQuaF5(duong: string) {
+        const cu = docDanhSachLoi();
+        sessionStorage.setItem(KHOA_LOI, [...new Set([...cu, duong])].join(','));
+      },
+      thoi() {
+        sessionStorage.removeItem(KHOA_LOI);
+        worker.resetHandlers();
+      },
+    },
+  });
+
+  // Ap lai cac duong da dat ep loi truoc khi trang goi request dau tien.
+  for (const duong of docDanhSachLoi()) {
+    (window as unknown as { __mock: { loi: (d: string) => void } }).__mock.loi(duong);
+  }
+}
+
+/** Hinh dang du lieu JSON. `unknown` khong dung duoc: HttpResponse.json doi JSON that. */
+type GiaTriJson = string | number | boolean | null | GiaTriJson[] | { [khoa: string]: GiaTriJson };
+
+const KHOA_LOI = 'dau.mock.epLoi';
+
+function docDanhSachLoi(): string[] {
+  try {
+    return (sessionStorage.getItem(KHOA_LOI) ?? '').split(',').filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+

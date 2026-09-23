@@ -71,6 +71,28 @@ export const lecturerHandlers = [
     return HttpResponse.json(db.classSections.filter((c) => c.lecturerId === g.user.id));
   }),
 
+  /**
+   * GET /class-sections/:id/sessions — Phu luc A.10.
+   * Lich su buoi diem danh cua mot lop, MOI NHAT TRUOC.
+   * Pham vi: ADMIN, hoac GV dang phu trach chinh lop do (RBAC 4.3).
+   */
+  http.get('*/api/class-sections/:id/sessions', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+
+    const classSectionId = String(params.id);
+    const scope = guardClassScope(g.user, classSectionId);
+    if (scope) return scope;
+
+    const rows = db.sessions
+      .filter((s) => s.classSectionId === classSectionId)
+      .slice()
+      .sort((a, b) => b.openedAt.localeCompare(a.openedAt));
+
+    return HttpResponse.json(rows);
+  }),
+
   /** POST /sessions — BR-01 chi GV phu trach, BR-02 toi da 1 buoi OPEN moi lop. */
   http.post('*/api/sessions', async ({ request }) => {
     await mockDelay();
@@ -106,6 +128,28 @@ export const lecturerHandlers = [
       );
     }
 
+    /**
+     * BR-25 + UC-20 — bat theo doi ra/vao thi PHAI co phong, va phong do phai da
+     * duoc cau hinh vach ao. Khong co cau hinh thi module ra/vao khong co gi de
+     * chay: man hinh S-27 se mo ra mot timeline rong ma khong ai hieu tai sao.
+     * Chan tai day, luc mo buoi, thay vi de GV phat hien sau khi buoi da chay.
+     */
+    const presenceOn = body.presenceTrackingEnabled === true;
+    if (presenceOn) {
+      const roomId = body.roomId?.trim();
+      if (!roomId) {
+        return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', {
+          roomId: 'Chọn phòng học khi bật theo dõi ra/vào',
+        });
+      }
+      if (!db.roomCameraConfigs.some((c) => c.roomId === roomId)) {
+        return errorResponse(
+          API_ERROR_CODE.BUSINESS_RULE_VIOLATION,
+          `Phòng ${roomId} chưa được cấu hình vạch ảo. Cấu hình camera cho phòng trước, hoặc mở buổi không kèm theo dõi ra/vào.`,
+        );
+      }
+    }
+
     const cls = findClassSection(body.classSectionId)!;
     const roster = db.enrollments.get(cls.id) ?? [];
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
@@ -120,8 +164,8 @@ export const lecturerHandlers = [
       lecturerName: g.user.fullName,
       periods,
       status: SESSION_STATUS.OPEN,
-      presenceTrackingEnabled: body.presenceTrackingEnabled ?? false,
-      roomId: body.roomId ?? null,
+      presenceTrackingEnabled: presenceOn,
+      roomId: presenceOn ? body.roomId!.trim() : null,
       openedAt: now,
       closedAt: null,
       confirmedAt: null,

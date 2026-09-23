@@ -18,7 +18,9 @@ import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
 import { Placeholder } from '@/shared/components/Placeholder';
 import { StyleguidePage } from '@/features/dev/pages/StyleguidePage';
+import { ClassDetailPage } from '@/features/lecturer/pages/ClassDetailPage';
 import { ClassSectionListPage } from '@/features/lecturer/pages/ClassSectionListPage';
+import { OpenSessionPage } from '@/features/lecturer/pages/OpenSessionPage';
 
 // Chi ton tai o moi truong dev. Vite loai bo nhanh nay khoi ban build production.
 const devRoutes = import.meta.env.DEV
@@ -71,8 +73,8 @@ export const router = createBrowserRouter([
             children: [
               { path: 'change-password', element: <ChangePasswordPage /> },
               { index: true, element: <ClassSectionListPage /> },
-              { path: 'classes/:classId', element: <Placeholder title="Chi tiết lớp (S-21)" /> },
-              { path: 'session', element: <Placeholder title="Mở buổi điểm danh (S-22)" /> },
+              { path: 'classes/:classId', element: <ClassDetailPage /> },
+              { path: 'session', element: <OpenSessionPage /> },
               { path: 'session/:sessionId/recognition', element: <Placeholder title="Phiên nhận diện (S-23)" /> },
               { path: 'session/:sessionId/review', element: <Placeholder title="Đóng & xác nhận buổi (S-25)" /> },
               { path: 'presence', element: <Placeholder title="Timeline ra/vào (S-27)" /> },
