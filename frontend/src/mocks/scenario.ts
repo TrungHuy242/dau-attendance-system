@@ -31,6 +31,56 @@ export const SCENARIO_OPTIONS: ReadonlyArray<{ value: RecognitionScenario; label
 ];
 
 /**
+ * Toc do tra loi cua RIENG `POST /sessions/:id/recognize`.
+ *
+ * Cac handler khac tre 400-900ms de nhin thay trang thai cho. Recognize thi khong
+ * the: vong nhan dien gui toi da 3 lan/giay, neu moi luot ngu 400-900ms thi man
+ * hinh luc nao cung dang doi va khong bao gio thay ket qua nao.
+ *
+ * `SLOW` de thu ca DE NHAU: khung hinh moi den trong luc request truoc chua xong
+ * thi phai bi BO, khong xep hang (CLAUDE.md muc 7).
+ */
+export const RECOGNIZE_DELAY_FAST_MS = 150;
+export const RECOGNIZE_DELAY_SLOW_MS = 600;
+
+export type RecognitionSpeed = 'FAST' | 'SLOW';
+
+export const SPEED_OPTIONS: ReadonlyArray<{ value: RecognitionSpeed; label: string }> = [
+  { value: 'FAST', label: `Nhanh (${RECOGNIZE_DELAY_FAST_MS}ms) — mac dinh` },
+  { value: 'SLOW', label: `Cham (${RECOGNIZE_DELAY_SLOW_MS}ms) — thu ca de nhau` },
+];
+
+const SPEED_KEY = 'dau.mock.recognitionSpeed';
+let currentSpeed: RecognitionSpeed | null = null;
+
+export function getRecognitionSpeed(): RecognitionSpeed {
+  if (currentSpeed) return currentSpeed;
+  try {
+    const raw = localStorage.getItem(SPEED_KEY);
+    if (raw === 'FAST' || raw === 'SLOW') {
+      currentSpeed = raw;
+      return currentSpeed;
+    }
+  } catch {
+    /* khong co localStorage — dung mac dinh */
+  }
+  return 'FAST';
+}
+
+export function setRecognitionSpeed(value: RecognitionSpeed): void {
+  currentSpeed = value;
+  try {
+    localStorage.setItem(SPEED_KEY, value);
+  } catch {
+    /* khong co localStorage — van giu trong bo nho */
+  }
+}
+
+export function recognizeDelayMs(): number {
+  return getRecognitionSpeed() === 'SLOW' ? RECOGNIZE_DELAY_SLOW_MS : RECOGNIZE_DELAY_FAST_MS;
+}
+
+/**
  * Nguon chan ly la bien trong bo nho; localStorage chi de giu qua moi lan F5.
  * Nho vay ham nay chay duoc ca o moi truong test (node, khong co localStorage).
  */

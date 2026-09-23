@@ -10,6 +10,11 @@ import type { ApiError } from '@/shared/schemas';
 export const MOCK_DELAY_MIN_MS = 400;
 export const MOCK_DELAY_MAX_MS = 900;
 
+/** Tre dung `ms` mili giay. Dung cho endpoint co rang buoc nhip rieng. */
+export function delayMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export function mockDelay(): Promise<void> {
   const ms =
     MOCK_DELAY_MIN_MS + Math.floor(Math.random() * (MOCK_DELAY_MAX_MS - MOCK_DELAY_MIN_MS + 1));

@@ -60,3 +60,6 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Bao cao do phu test — sinh lai duoc
+frontend/coverage/

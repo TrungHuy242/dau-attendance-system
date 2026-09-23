@@ -157,7 +157,17 @@ describe('RBAC — pham vi lop hoc phan (file 01 muc 4, nguyen tac "role check c
   });
 });
 
-describe('Do tre gia — 400-900ms cho MOI handler', () => {
+describe('Do tre gia — 400-900ms cho MOI handler TRU recognize', () => {
+  /**
+   * `POST /sessions/:id/recognize` CO CHU DICH bi loai khoi quy tac 400-900ms.
+   *
+   * Vong nhan dien gui toi da 3 khung hinh/giay va chi cho phep MOT request chay
+   * tai mot thoi diem (CLAUDE.md muc 7). Neu moi luot ngu 400-900ms thi gan nhu
+   * moi khung hinh deu roi vao luc dang ban va bi bo — man hinh se khong bao gio
+   * hien duoc mot ket qua nao. Nhip rieng: 150ms, xem `scenario.ts`.
+   *
+   * Cac endpoint con lai VAN phai cham, de con nhin thay Skeleton va nut dang xu ly.
+   */
   it('moi endpoint deu tre trong khoang 400-900ms, khong rieng recognize', async () => {
     const { accessToken } = await login(GV_MAIN);
 
@@ -168,6 +178,24 @@ describe('Do tre gia — 400-900ms cho MOI handler', () => {
       expect(elapsed, `${path} tre ${elapsed}ms`).toBeGreaterThanOrEqual(MOCK_DELAY_MIN_MS - 50);
       expect(elapsed, `${path} tre ${elapsed}ms`).toBeLessThan(MOCK_DELAY_MAX_MS + 600);
     }
+  });
+});
+
+describe('Nhip rieng cua recognize', () => {
+  it('recognize tra loi duoi 400ms — duoi san cua moi handler khac', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    setScenario(RECOGNIZE_OUTCOME.NO_FACE);
+
+    const t0 = Date.now();
+    await api(
+      `/sessions/${SESSION_OPEN_ID}/recognize`,
+      withToken(accessToken, { method: 'POST', body: JSON.stringify({ imageBase64: 'data:fake' }) }),
+    );
+    const elapsed = Date.now() - t0;
+
+    // Che do nhanh: 150ms + chi phi MSW. Con so nay phai nam DUOI MOCK_DELAY_MIN_MS,
+    // neu khong thi ai do da vo tinh dat recognize tro lai nhip chung.
+    expect(elapsed, `recognize tre ${elapsed}ms`).toBeLessThan(MOCK_DELAY_MIN_MS);
   });
 });
 
@@ -205,6 +233,57 @@ describe('POST /sessions/:id/recognize — bo chuyen kich ban', () => {
       seen.add((body as { outcome: RecognizeOutcome }).outcome);
     }
     expect([...seen].sort()).toEqual([...ALL_OUTCOMES].sort());
+  });
+
+  /**
+   * Phu luc A.8 — man hinh S-23 se chen `record` thang vao cache bang
+   * `setQueryData` thay vi refetch ca bang sau moi luot. Neu ban ghi tra ve khong
+   * khop nguoi vua nhan, bang tren man hinh sai ma KHONG co request nao that bai.
+   */
+  it('A.8: ACCEPTED tra ban ghi da ghi nhan, dung nguoi, nguon FACE', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    setScenario(RECOGNIZE_OUTCOME.ACCEPTED);
+
+    const { body } = await recognize(accessToken);
+    const parsed = recognizeResponseSchema.parse(body);
+
+    expect(parsed.outcome).toBe(RECOGNIZE_OUTCOME.ACCEPTED);
+    expect(parsed.record).not.toBeNull();
+    expect(parsed.record!.studentId).toBe(parsed.student!.id);
+    expect(parsed.record!.source).toBe('FACE');
+    expect(parsed.record!.status).toBe('PRESENT');
+    expect(parsed.record!.recordedAt).not.toBeNull();
+  });
+
+  it('A.8: ALREADY_RECORDED tra ban ghi DA CO, khong tao ban ghi moi', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    setScenario(RECOGNIZE_OUTCOME.ALREADY_RECORDED);
+
+    const truoc = db.attendance.filter((r) => r.sessionId === SESSION_OPEN_ID).length;
+    const { body } = await recognize(accessToken);
+    const parsed = recognizeResponseSchema.parse(body);
+    const sau = db.attendance.filter((r) => r.sessionId === SESSION_OPEN_ID).length;
+
+    expect(parsed.record).not.toBeNull();
+    expect(parsed.record!.studentId).toBe(parsed.student!.id);
+    // BR-05 — moi SV toi da mot ban ghi moi buoi.
+    expect(sau).toBe(truoc);
+  });
+
+  it('A.8: cac outcome that bai KHONG kem ban ghi', async () => {
+    const { accessToken } = await login(GV_MAIN);
+
+    for (const o of [
+      RECOGNIZE_OUTCOME.NO_FACE,
+      RECOGNIZE_OUTCOME.LIVENESS_FAILED,
+      RECOGNIZE_OUTCOME.LOW_CONFIDENCE,
+      RECOGNIZE_OUTCOME.NOT_IN_CLASS,
+    ]) {
+      setScenario(o);
+      const { body } = await recognize(accessToken);
+      const parsed = recognizeResponseSchema.parse(body);
+      expect(parsed.record, `${o} khong duoc kem ban ghi`).toBeNull();
+    }
   });
 
   /**

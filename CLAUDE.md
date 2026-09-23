@@ -118,7 +118,16 @@ API_ERROR_CODE =
 ## 7. Camera
 
 - Chụp bằng `getUserMedia`, vẽ lên `<canvas>`, xuất JPEG base64 (chất lượng ~0.8, cạnh dài tối đa 640px).
-- Gửi bằng **HTTP POST**, 1–3 lần/giây, hủy request cũ khi có request mới.
+- Gửi bằng **HTTP POST**, **một request tại một thời điểm**. Frame mới chỉ được gửi
+  khi request trước đã xong hoặc đã bị hủy. Frame đến trong lúc đang bận thì **bỏ**,
+  không xếp hàng. **3 lần/giây là trần trên, không phải nhịp cố định.**
+  Lý do: backend thật xử lý model tuần tự. Dồn request vào hàng đợi không làm nhận
+  diện nhanh hơn, chỉ làm độ trễ đo được sai lệch — ảnh gửi lúc 10:00:00 mà trả lời
+  cho khung hình 10:00:03 thì con số đo được vô nghĩa.
+- Code của vòng nhận diện đặt trong `shared/api/` (`recognitionClient.ts`), giữ
+  `AbortController` riêng, **không đi qua** `useScopedMutation`. Vòng nhận diện là
+  một luồng liên tục có trạng thái, không phải một mutation bấm nút. Ghi lý do này
+  vào chú thích đầu file để người sau không "dọn dẹp" nó vào Query.
 - Luôn dừng `MediaStream` khi unmount, nếu không camera vẫn sáng đèn.
 - Xử lý đủ các trường hợp: người dùng từ chối quyền, không có thiết bị, thiết bị đang bị app khác chiếm.
 - Dev chạy HTTPS qua mkcert, vì `getUserMedia` chỉ hoạt động trên `localhost` hoặc HTTPS.
@@ -133,7 +142,18 @@ API_ERROR_CODE =
 - Điểm danh thủ công bắt buộc chọn nguyên nhân + nhập lý do. Hiển thị rõ nhãn nguồn `Thủ công` khác với `Khuôn mặt`.
 - Sửa kết quả sau khi buổi đã xác nhận: bắt buộc lý do, hiển thị lịch sử thay đổi.
 - Màn hình hồ sơ khuôn mặt **chỉ hiện trạng thái**. Không có ảnh, không có embedding, không có nút tải ảnh lên.
-- Mỗi lượt nhận diện thành công phải hiện **họ tên + MSSV** vài giây để GV đối chiếu người thật.
+- Mỗi lượt nhận diện thành công phải hiện **họ tên + MSSV** để GV đối chiếu người
+  thật. Cụ thể (chốt 23/09/2026):
+  - **Banner lớn**: xếp hàng, **mỗi người tối thiểu 3 giây**, không đè lên nhau.
+  - **Danh sách "5 lượt gần nhất"** luôn hiện bên cạnh, **không tự mất**.
+  - Hai thứ bù cho nhau: banner để đối chiếu người đang đứng trước camera, danh
+    sách để rà lại nếu GV vừa ngoảnh đi. Không phải chọn giữa nhanh và an toàn.
+- `ALREADY_RECORDED` hiển thị **tông trung tính (info)**, chữ *"Đã điểm danh lúc
+  HH:mm"*. **Không tô xanh như thành công, không thêm dòng mới vào bảng.** Nó không
+  phải lỗi, nhưng cũng không phải một người vừa được ghi nhận.
+- Dữ liệu và trạng thái máy không bao giờ nằm ở hai nơi:
+  **TanStack Query giữ DỮ LIỆU** (danh sách điểm danh, thông tin buổi);
+  **Zustand chỉ giữ TRẠNG THÁI MÁY** (đang bật camera / tạm dừng / `sessionId` đang mở).
 
 ---
 
@@ -201,3 +221,23 @@ Bắt buộc:
 
 Khi xong một nhóm màn hình, chạy hallmark ở chế độ `audit` trên nhóm đó và báo lại
 điểm số. Sửa những mục dưới 3 điểm trước khi commit.
+
+---
+
+## 12. Test phải đi đúng đường màn hình đi
+
+Mỗi màn hình dựng xong phải kèm **ít nhất một test đi đúng đường màn hình đi**:
+
+> gọi endpoint **danh sách** → lấy id **từ phản hồi** → gọi endpoint **chi tiết**
+> bằng chính id đó.
+
+**Không lấy id thẳng từ `db`.** Lấy thẳng từ `db` là bỏ qua đúng đoạn có thể sai —
+đoạn nối giữa hai bảng. Endpoint có thể hoàn hảo trong khi con đường dẫn tới nó gãy.
+
+**Căn cứ: TEST-01** (xem `TODO.md`). Seed ghi `targetId` là id sinh viên trong khi
+`targetType` của chính dòng đó là `AttendanceRecord`. Test vẫn xanh vì nó lấy
+`recordId` thẳng từ `db.attendanceChanges`; màn hình thì đi qua `auditLog.targetId`
+và nhận 404. Lỗi chỉ lộ ra khi nhìn ảnh chụp.
+
+Áp dụng từ bước 8. Các endpoint chưa có màn hình thì chưa cần — viết test đoán
+đường khi chưa biết màn hình đi đường nào thì cũng chỉ đoán trượt.

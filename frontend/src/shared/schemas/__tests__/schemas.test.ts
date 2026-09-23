@@ -125,17 +125,42 @@ describe('BR-20 + RBAC 4.2 — canh bao trung ho so khong duoc lo danh tinh lop 
 
 describe('BR-21 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh sinh vien', () => {
   const student = { id: 'st1', studentCode: '2100000001', fullName: 'Nguyễn Tuấn Kiệt' };
-  const base = { similarityScore: 0.8, livenessPassed: true, latencyMs: 500, message: 'x' };
+  /** Phu luc A.8 — ban ghi di kem, de FE chen thang vao cache thay vi refetch. */
+  const record = {
+    id: 'att-1',
+    sessionId: 'ses-1',
+    studentId: 'st1',
+    studentCode: '2100000001',
+    fullName: 'Nguyễn Tuấn Kiệt',
+    status: 'PRESENT',
+    source: 'FACE',
+    manualReason: null,
+    reasonNote: null,
+    absentPeriods: 0,
+    excused: false,
+    similarityScore: 0.9,
+    livenessPassed: true,
+    recordedAt: '2026-09-23T08:00:00+00:00',
+    hasCorrections: false,
+    presenceMinutes: null,
+  };
+  const base = {
+    similarityScore: 0.8,
+    livenessPassed: true,
+    latencyMs: 500,
+    message: 'x',
+    record: null,
+  };
 
   it('BR-21: chan ACCEPTED ma khong co danh tinh (GV khong doi chieu duoc nguoi that)', () => {
     expect(() =>
-      recognizeResponseSchema.parse({ ...base, outcome: 'ACCEPTED', student: null }),
+      recognizeResponseSchema.parse({ ...base, outcome: 'ACCEPTED', student: null, record }),
     ).toThrow();
   });
 
   it('BR-21: cho qua ACCEPTED kem ho ten + MSSV', () => {
     expect(() =>
-      recognizeResponseSchema.parse({ ...base, outcome: 'ACCEPTED', student }),
+      recognizeResponseSchema.parse({ ...base, outcome: 'ACCEPTED', student, record }),
     ).not.toThrow();
   });
 
@@ -149,6 +174,34 @@ describe('BR-21 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh sinh vien
     expect(() =>
       recognizeResponseSchema.parse({ ...base, outcome: 'NO_FACE', student: null }),
     ).not.toThrow();
+  });
+
+  /**
+   * Phu luc A.8 — `record` la thu FE chen thang vao cache. Neu no rong hoac tro
+   * nham nguoi thi bang diem danh tren man hinh S-23 sai ma khong ai bao loi:
+   * khong co request nao that bai ca.
+   */
+  it('A.8: chan ACCEPTED ma thieu ban ghi di kem', () => {
+    expect(() =>
+      recognizeResponseSchema.parse({ ...base, outcome: 'ACCEPTED', student, record: null }),
+    ).toThrow();
+  });
+
+  it('A.8: chan NO_FACE ma lai kem ban ghi', () => {
+    expect(() =>
+      recognizeResponseSchema.parse({ ...base, outcome: 'NO_FACE', student: null, record }),
+    ).toThrow();
+  });
+
+  it('A.8: chan ban ghi cua NGUOI KHAC voi danh tinh vua nhan', () => {
+    expect(() =>
+      recognizeResponseSchema.parse({
+        ...base,
+        outcome: 'ACCEPTED',
+        student,
+        record: { ...record, studentId: 'st-nguoi-khac' },
+      }),
+    ).toThrow();
   });
 });
 

@@ -30,11 +30,12 @@ import {
   findStudent,
   recomputeSessionStats,
 } from '../db';
-import { getScenario, resolveOutcome } from '../scenario';
+import { getScenario, recognizeDelayMs, resolveOutcome } from '../scenario';
 import { guard, guardClassScope, guardSessionScope } from '../session';
 import {
   businessRuleViolation,
   errorResponse,
+  delayMs,
   mockDelay,
   notFound,
   readJson,
@@ -180,7 +181,8 @@ export const lecturerHandlers = [
    */
   http.post('*/api/sessions/:id/recognize', async ({ request, params }) => {
     const startedAt = Date.now();
-    await mockDelay();
+    // Nhip rieng, khong dung mockDelay() 400-900ms — xem chu thich o scenario.ts.
+    await delayMs(recognizeDelayMs());
 
     const g = guard(request, [ROLE.LECTURER]);
     if (!g.ok) return g.response;
@@ -263,6 +265,8 @@ export const lecturerHandlers = [
             : true,
       latencyMs,
       message: MESSAGE[outcome],
+      // Phu luc A.8 — tra ban ghi de FE chen thang vao cache, khong refetch.
+      record: carriesStudent ? { ...pick! } : null,
     };
 
     return HttpResponse.json(response);

@@ -352,6 +352,58 @@ khẩu tạm mở DevTools gọi thẳng API vẫn phải bị từ chối (CLAU
 *"ẩn nút trên UI không phải là phân quyền"*). Chỗ chặn thật nằm trong `guard()`
 của lớp mock, chạy trước mọi handler.
 
+### A.8 `POST /sessions/:id/recognize` trả thêm `record` (23/09/2026)
+
+Bổ sung một trường vào `RecognizeResponse`:
+
+```ts
+RecognizeResponse {
+  ...                       // như cũ
+  record: AttendanceRecord | null
+}
+```
+
+| `outcome` | `record` |
+| --- | --- |
+| `ACCEPTED` | bản ghi **vừa tạo** |
+| `ALREADY_RECORDED` | bản ghi **đã có** từ trước |
+| 4 outcome còn lại | `null` |
+
+Ràng buộc kiểm ở tầng schema, không chỉ ghi trong tài liệu:
+1. `record !== null` **đúng bằng** tập `{ACCEPTED, ALREADY_RECORDED}` — cùng tập với `student`.
+2. `record.studentId` phải **trùng** `student.id`.
+
+**Vì sao cần.** Không có trường này thì sau mỗi lượt nhận diện, FE phải gọi lại
+`GET /sessions/:id/attendance` để cập nhật bảng. Vòng nhận diện chạy tới **3
+lần/giây** — refetch cả bảng theo nhịp đó là tự làm nghẽn chính mình, và bảng sẽ
+luôn chậm hơn banner danh tính một nhịp.
+
+Có `record`, FE chèn thẳng vào cache bằng `setQueryData`. **Chỉ `refetch` ở hai
+thời điểm: mở màn hình, và đóng buổi.**
+
+**Rủi ro đã lường.** Chèn thẳng vào cache nghĩa là bảng trên màn hình do FE tự
+dựng, không phải do máy chủ trả. Nếu `record` sai người thì bảng sai mà **không có
+request nào thất bại** — không ai báo lỗi. Vì thế ràng buộc 2 ở trên nằm trong
+`recognizeResponseSchema`, và có test riêng cho cả ba nhánh (đúng người, thiếu bản
+ghi, bản ghi của người khác).
+
+---
+
+### A.9 Nhịp trả lời riêng của `recognize` (23/09/2026)
+
+Mọi handler mock trễ **400–900ms** để nhìn thấy trạng thái chờ. `recognize` là
+**ngoại lệ**: **150ms** mặc định.
+
+Lý do: vòng nhận diện chỉ cho phép **một request chạy tại một thời điểm**, khung
+hình đến lúc đang bận thì **bỏ**, không xếp hàng. Ở nhịp 400–900ms thì gần như mọi
+khung hình đều rơi vào lúc bận, màn hình không bao giờ hiện được kết quả nào.
+
+Widget dev có chế độ **"Chậm 600ms"** để thử đúng tình huống đè nhau. Test canh độ
+trễ đã trừ `recognize` ra và có một test riêng canh chiều ngược lại: `recognize`
+phải **dưới** `MOCK_DELAY_MIN_MS`, để không ai vô tình đặt nó trở lại nhịp chung.
+
+---
+
 ### A.7 Endpoint mới — `GET /admin/overview` (22/09/2026)
 
 Số liệu tổng hợp cho màn hình **S-10 Tổng quan**. Máy chủ tính sẵn và trả về **một lần**.

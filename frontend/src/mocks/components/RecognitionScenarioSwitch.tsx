@@ -6,9 +6,13 @@ import { khoiPhucSeed } from '../db';
 import { isMockEnabled } from '../env';
 import {
   SCENARIO_OPTIONS,
+  SPEED_OPTIONS,
+  getRecognitionSpeed,
   getScenario,
+  setRecognitionSpeed,
   setScenario,
   type RecognitionScenario,
+  type RecognitionSpeed,
 } from '../scenario';
 
 /**
@@ -19,6 +23,7 @@ import {
  */
 export function RecognitionScenarioSwitch() {
   const [value, setValue] = useState<RecognitionScenario>(() => getScenario());
+  const [speed, setSpeed] = useState<RecognitionSpeed>(() => getRecognitionSpeed());
   /**
    * Mac dinh THU GON. Bang du lieu cua cac man hinh quan tri chay sat mep phai,
    * va o dang mo rong widget nay che mat cot cuoi — da gap dung viec do khi
@@ -84,6 +89,28 @@ export function RecognitionScenarioSwitch() {
         onChange={(next) => {
           setValue(next);
           setScenario(next);
+        }}
+      />
+
+      {/*
+        Che do "cham" de thu ca DE NHAU: khung hinh moi den trong luc request truoc
+        chua xong thi phai bi BO, khong xep hang. O nhip nhanh 150ms gan nhu khong
+        bao gio dung vao tinh huong do.
+      */}
+      <Typography.Text
+        type="secondary"
+        style={{ fontSize: FONT_SIZE.xs, display: 'block', marginTop: SPACE.sm }}
+      >
+        Tốc độ trả lời nhận diện
+      </Typography.Text>
+      <Select<RecognitionSpeed>
+        size="small"
+        style={{ width: '100%', marginTop: SPACE.xs }}
+        value={speed}
+        options={[...SPEED_OPTIONS]}
+        onChange={(next) => {
+          setSpeed(next);
+          setRecognitionSpeed(next);
         }}
       />
 

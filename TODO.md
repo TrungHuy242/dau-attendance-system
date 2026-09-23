@@ -138,6 +138,29 @@ người thực sự làm chuỗi thao tác đó và nhìn kết quả.
 Đã kiểm ngược bằng cách phá từng lớp và xác nhận đúng nhóm test chuyển đỏ.
 Ảnh chứng minh: `frontend/screenshots/S-20_5_doi-nguoi-dung-khong-ro-cache.png`.
 
+### TEST-01 · Test xanh nhưng màn hình hỏng
+
+**Phát hiện 23/09/2026 khi chụp màn hình S-16.** Ngang hàng với SEC-01 về mức độ đáng đưa vào báo cáo — đây là ví dụ về **giới hạn của chính bộ test**, không phải của kiểm thử tự động nói chung.
+
+**Triệu chứng.** Drawer chi tiết của S-16 báo *"Không tìm thấy lịch sử thay đổi cho bản ghi này"*, console báo 404 — trong khi test tương ứng vẫn xanh.
+
+**Nguyên nhân.** Seed ghi `targetId` là **id sinh viên**, trong khi `targetType` của chính dòng đó là `AttendanceRecord`. Dữ liệu tự mâu thuẫn với chính nó.
+
+**Vì sao test không bắt được.** Hai bên đi hai đường khác nhau:
+
+| | Lấy `recordId` từ đâu |
+|---|---|
+| Test cũ | `db.attendanceChanges[0].recordId` — **thẳng từ db** |
+| Màn hình | `auditLog.targetId` → rồi mới gọi `/attendance/{id}/changes` |
+
+Test kiểm được **endpoint**, không kiểm được **liên kết giữa hai bảng**. Endpoint hoạt động hoàn hảo; cái hỏng là con đường dẫn tới nó.
+
+**Bài học.** *Test phải đi đúng con đường màn hình đi, không đi đường tắt qua `db`.* Lấy id thẳng từ `db` là bỏ qua đúng đoạn có thể sai — đoạn nối giữa hai bảng.
+
+**Đã xử lý.** Sửa seed để `targetId` trỏ đúng loại đối tượng, và thêm test đi đúng đường: đọc `targetId` từ audit log rồi gọi endpoint bằng chính giá trị đó. Đã kiểm ngược — quay lại cách seed cũ thì test mới đỏ.
+
+---
+
 ### SEC-02 · Mật khẩu ban đầu bằng MSSV
 
 **Chốt 22/09/2026 khi làm S-13.** Đây là một **đánh đổi có chủ đích**, không phải sơ suất — ghi vào chương bảo mật của báo cáo kèm nguyên văn phần đánh giá rủi ro dưới đây.
@@ -159,6 +182,49 @@ Sinh viên nhập từ Excel được tạo tài khoản luôn, mật khẩu ban
 **Hướng phát triển.** Gửi **email kích hoạt** có liên kết dùng một lần thay cho mật khẩu đặt sẵn. Khi đó không tồn tại mật khẩu đoán được ở bất kỳ thời điểm nào.
 
 **Phương án đã cân nhắc và loại.** Sinh mật khẩu tạm ngẫu nhiên cho từng sinh viên (như chức năng cấp lại mật khẩu của Admin) an toàn hơn, nhưng một lớp 88 sinh viên là 88 mật khẩu phải phát tay từng người — trên thực tế sẽ dẫn tới việc in cả danh sách ra giấy, tức là tạo một lỗ hổng lớn hơn ở chỗ khác.
+
+---
+
+### TEST-02 · Độ phủ test — đo một lần, KHÔNG đặt làm ngưỡng chặn
+
+Đo ngày **23/09/2026** bằng `vitest run --coverage` (`@vitest/coverage-v8`), trên
+111 file trong `src/`.
+
+| | Tỷ lệ |
+| --- | --- |
+| Dòng (lines) | **50,6%** — 1.000/1.977 |
+| Câu lệnh (statements) | 49,1% — 1.113/2.266 |
+| Nhánh (branches) | 38,1% — 522/1.369 |
+| Hàm (functions) | 36,0% — 232/645 |
+
+**Phân bố mới là phần đáng đọc, không phải con số tổng:**
+
+| Vùng | Độ phủ dòng | Giải thích |
+| --- | --- | --- |
+| `shared/constants` | 100% | |
+| `mocks/data` (seed) | 96,2% | |
+| `mocks/session.ts` | 98,4% | Phân quyền, token_version |
+| `shared/stores` | 93,3% | |
+| `shared/schemas` | 89,7% | |
+| `shared/api` | 75,8% | `axiosClient.ts` 0% — chỉ chạy trên trình duyệt |
+| `mocks/handlers` | 72,5% | `lecturer.ts` chỉ **38,4%** |
+| **`features/**` (mọi màn hình)** | **≈ 0%** | Không có test UI — đúng theo CLAUDE.md mục 2 |
+| `shared/components` | 0% | Như trên |
+| `shared/theme` | 0% | Chỉ là hằng số |
+
+**Không đặt làm ngưỡng chặn CI.** Lý do: ép đạt một tỷ lệ sẽ đẩy tôi đi viết test
+cho `tokens.ts` và các component hiển thị — nơi test không phát hiện được gì — thay
+vì cho `handlers/lecturer.ts`. Con số này để **biết vùng nào mỏng**, không để đạt.
+
+**Vùng mỏng đã xác định:** `mocks/handlers/lecturer.ts` 38,4%. Đây chính là nơi
+chứa 12 endpoint chưa có màn hình nào gọi tới (xem TEST-01 và CLAUDE.md mục 12) —
+độ phủ và danh sách endpoint chưa phủ chỉ ra **cùng một chỗ** bằng hai đường khác nhau.
+Bước 8 và 9 sẽ nâng vùng này lên cùng lúc với dựng màn hình.
+
+**Ghi chú cho báo cáo:** 50,6% nghe thấp, nhưng mẫu số gồm cả ~4.300 dòng giao diện
+mà đồ án CÓ CHỦ ĐÍCH không test tự động (kiểm bằng ảnh chụp, xem CLAUDE.md mục 10).
+Nếu chỉ tính tầng logic — mock handler, schema, phân quyền, store — độ phủ nằm
+trong khoảng **72–100%**.
 
 ---
 
@@ -196,7 +262,9 @@ lỗi.
 
 ## Kỹ thuật, làm sau
 
-- [ ] **Bước 10:** tách chunk bằng `React.lazy` theo route (bundle hiện **1.058 kB**).
+- [ ] **Bước 10:** tách chunk bằng `React.lazy` theo route (bundle hiện **1.590 kB**,
+      gzip 491 kB — đo lại 23/09/2026 sau khi xong khối Quản trị; con số 1.058 kB
+      bên dưới là của đợt 4, giữ lại để thấy đà tăng).
       Đợt 4 làm bundle tăng 892 → 1.058 kB vì `LoginPage` là màn hình đầu tiên của
       ứng dụng dùng tới Zod, React Hook Form và `antd/Form` — trước đó Zod chỉ nằm
       trong lớp mock (dev-only). Đây là chi phí thật của stack đã chốt, không phải

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { OUTCOMES_WITH_STUDENT, RECOGNIZE_OUTCOME } from '@/shared/constants/recognition';
+import { attendanceRecordSchema } from './attendance';
 import { idSchema } from './common';
 
 /**
@@ -32,10 +33,28 @@ export const recognizeResponseSchema = z
     latencyMs: z.number().int().nonnegative(),
     /** Tieng Viet, hien thang cho GV doc. */
     message: z.string().min(1),
+    /**
+     * Phu luc A.8 — ban ghi diem danh sau luot nay.
+     * ACCEPTED: ban ghi VUA TAO. ALREADY_RECORDED: ban ghi DA CO tu truoc.
+     *
+     * Co truong nay thi FE chen thang vao cache bang `setQueryData`, khong phai
+     * `refetch` sau moi luot. Vong nhan dien chay toi 3 lan/giay — refetch ca bang
+     * theo nhip do la tu lam nghen chinh minh.
+     * Chi refetch o hai thoi diem: mo man hinh, va dong buoi.
+     */
+    record: attendanceRecordSchema.nullable(),
   })
   .refine((r) => (r.student !== null) === OUTCOMES_WITH_STUDENT.includes(r.outcome), {
     message: 'Chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh sinh vien',
     path: ['student'],
+  })
+  .refine((r) => (r.record !== null) === OUTCOMES_WITH_STUDENT.includes(r.outcome), {
+    message: 'Chi ACCEPTED va ALREADY_RECORDED moi kem ban ghi diem danh',
+    path: ['record'],
+  })
+  .refine((r) => r.record === null || r.student === null || r.record.studentId === r.student.id, {
+    message: 'record.studentId phai trung voi student.id',
+    path: ['record'],
   });
 
 export type RecognizeResponse = z.infer<typeof recognizeResponseSchema>;
