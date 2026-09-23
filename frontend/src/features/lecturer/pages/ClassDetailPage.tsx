@@ -314,7 +314,14 @@ export function ClassDetailPage() {
               { nhan: L.absenceThreshold, gia_tri: `${lop.absenceThresholdPercent}%` },
             ].map(({ nhan, gia_tri }) => (
               <span key={nhan}>
-                {nhan} {mono(gia_tri)}
+                {/*
+                  Nhan lui mot bac (mau chu phu + co nho hon mot bac), gia tri giu
+                  mau chu chinh. Font mono MOT MINH khong tao duoc phan cap: no
+                  chi doi hinh dang chu chu khong doi do noi bat, nen ca hang doc
+                  ra phang li. Cung loi da sua o dong phu cua PageHeader.
+                */}
+                <span style={{ fontSize: FONT_SIZE.sm, color: PALETTE.textTertiary }}>{nhan}</span>{' '}
+                <span style={{ color: PALETTE.textPrimary }}>{mono(gia_tri)}</span>
               </span>
             ))}
           </Flex>

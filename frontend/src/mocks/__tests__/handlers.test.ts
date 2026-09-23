@@ -2037,3 +2037,175 @@ describe('S-22 — Mo buoi diem danh', () => {
     expect(buoi.roomId).toBeNull();
   });
 });
+
+/**
+ * A.11 bo sung — bat/tat theo doi ra/vao GIUA BUOI.
+ *
+ * Can cu (file 02 muc 3.3): thoi luong co mat la tong cac khoang INSIDE, va he
+ * thong chi duoc ghi nhan thu no thuc su quan sat duoc. Tinh nguoc la bia du lieu.
+ */
+describe('A.11 — bat/tat theo doi ra/vao giua buoi', () => {
+  /** Mo mot buoi moi va diem danh thu cong vai sinh vien, tra ve id buoi. */
+  async function moBuoiVaDiemDanh(token: string, soSinhVien: number) {
+    const tao = await api(
+      '/sessions',
+      withToken(token, {
+        method: 'POST',
+        body: JSON.stringify({ classSectionId: CLASS_88_ID, periods: 3 }),
+      }),
+    );
+    const buoi = sessionSchema.parse(await tao.json());
+
+    // Lay danh sach qua endpoint ma man hinh dung, khong doc thang tu db.
+    const bangRes = await api(`/sessions/${buoi.id}/attendance`, withToken(token));
+    const bang = (await bangRes.json()) as { studentId: string }[];
+
+    for (const dong of bang.slice(0, soSinhVien)) {
+      const res = await api(
+        `/sessions/${buoi.id}/attendance/manual`,
+        withToken(token, {
+          method: 'POST',
+          body: JSON.stringify({
+            studentId: dong.studentId,
+            manualReason: MANUAL_REASON.MANUAL_CHOICE,
+            reasonNote: 'Diem danh thu cong de dung du lieu cho test ra/vao.',
+          }),
+        }),
+      );
+      expect(res.status).toBe(200);
+    }
+    return { buoiId: buoi.id, daDiemDanh: bang.slice(0, soSinhVien).map((d) => d.studentId) };
+  }
+
+  const batTat = (token: string, buoiId: string, body: Record<string, unknown>) =>
+    api(
+      `/sessions/${buoiId}/presence-tracking`,
+      withToken(token, { method: 'PATCH', body: JSON.stringify(body) }),
+    );
+
+  const khoangCua = (buoiId: string) => db.presenceIntervals.filter((k) => k.sessionId === buoiId);
+
+  it('A.11: BAT giua buoi mo khoang moi tu THOI DIEM BAT, khong tinh nguoc ve dau buoi', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const { buoiId, daDiemDanh } = await moBuoiVaDiemDanh(accessToken, 3);
+
+    const mocBat = Date.now();
+    const res = await batTat(accessToken, buoiId, { enabled: true, roomId: ROOM_PRESENCE_ID });
+    expect(res.status).toBe(200);
+    const buoi = sessionSchema.parse(await res.json());
+    expect(buoi.presenceTrackingEnabled).toBe(true);
+    expect(buoi.roomId).toBe(ROOM_PRESENCE_ID);
+
+    const khoang = khoangCua(buoiId);
+    // Dung mot khoang cho moi SV DA duoc diem danh, khong hon.
+    expect(khoang).toHaveLength(daDiemDanh.length);
+    expect(new Set(khoang.map((k) => k.studentId))).toEqual(new Set(daDiemDanh));
+
+    for (const k of khoang) {
+      expect(k.endedAt, 'khoang vua mo phai con dang mo').toBeNull();
+      expect(k.durationSeconds).toBeNull();
+      expect(k.closedBy).toBeNull();
+      /**
+       * Day la phan quan trong nhat cua test: `startedAt` phai la thoi diem BAT,
+       * khong phai `openedAt` cua buoi. Tinh nguoc ve dau buoi se lam moc nay
+       * som hon `mocBat` vai giay (thoi gian chay cac buoc diem danh o tren).
+       */
+      expect(new Date(k.startedAt).getTime()).toBeGreaterThanOrEqual(mocBat - 1500);
+    }
+  }, 60_000);
+
+  it('A.11: TAT giua buoi dong moi khoang dang mo NGAY, closedBy = TRACKING_OFF', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const { buoiId, daDiemDanh } = await moBuoiVaDiemDanh(accessToken, 2);
+
+    await batTat(accessToken, buoiId, { enabled: true, roomId: ROOM_PRESENCE_ID });
+    expect(khoangCua(buoiId).every((k) => k.endedAt === null)).toBe(true);
+
+    const res = await batTat(accessToken, buoiId, { enabled: false });
+    expect(res.status).toBe(200);
+    const buoi = sessionSchema.parse(await res.json());
+    expect(buoi.presenceTrackingEnabled).toBe(false);
+    // Khong xoa roomId: cac khoang da ghi thuoc ve phong do.
+    expect(buoi.roomId).toBe(ROOM_PRESENCE_ID);
+    // Buoi VAN dang mo — day la ly do khong duoc ghi closedBy = SESSION_CLOSE.
+    expect(buoi.status).toBe('OPEN');
+
+    const khoang = khoangCua(buoiId);
+    expect(khoang).toHaveLength(daDiemDanh.length);
+    for (const k of khoang) {
+      expect(k.endedAt, 'khoang bi treo sau khi tat theo doi').not.toBeNull();
+      expect(k.closedBy).toBe('TRACKING_OFF');
+      expect(k.durationSeconds).not.toBeNull();
+      expect(k.durationSeconds!).toBeGreaterThanOrEqual(0);
+    }
+  }, 60_000);
+
+  it('A.11: bat lai sau khi tat mo khoang MOI, khong hoi sinh khoang cu', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const { buoiId, daDiemDanh } = await moBuoiVaDiemDanh(accessToken, 2);
+
+    await batTat(accessToken, buoiId, { enabled: true, roomId: ROOM_PRESENCE_ID });
+    await batTat(accessToken, buoiId, { enabled: false });
+    await batTat(accessToken, buoiId, { enabled: true });
+
+    const khoang = khoangCua(buoiId);
+    // Moi SV hai khoang: mot da dong (luot truoc), mot dang mo (luot nay).
+    expect(khoang).toHaveLength(daDiemDanh.length * 2);
+    expect(khoang.filter((k) => k.endedAt === null)).toHaveLength(daDiemDanh.length);
+    expect(khoang.filter((k) => k.closedBy === 'TRACKING_OFF')).toHaveLength(daDiemDanh.length);
+  }, 60_000);
+
+  it('A.11: dong buoi dong not cac khoang con mo, closedBy = SESSION_CLOSE', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const { buoiId, daDiemDanh } = await moBuoiVaDiemDanh(accessToken, 2);
+
+    await batTat(accessToken, buoiId, { enabled: true, roomId: ROOM_PRESENCE_ID });
+    const dong = await api(`/sessions/${buoiId}/close`, withToken(accessToken, { method: 'POST' }));
+    expect(dong.status).toBe(200);
+
+    const khoang = khoangCua(buoiId);
+    expect(khoang).toHaveLength(daDiemDanh.length);
+    // File 02 muc 3.3 — khong con khoang nao treo sau khi buoi da dong.
+    expect(khoang.filter((k) => k.endedAt === null)).toHaveLength(0);
+    expect(khoang.every((k) => k.closedBy === 'SESSION_CLOSE')).toBe(true);
+  }, 60_000);
+
+  it('A.11: SV CHUA diem danh thi khong duoc mo khoang nao', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const { buoiId, daDiemDanh } = await moBuoiVaDiemDanh(accessToken, 2);
+
+    const bang = (await (
+      await api(`/sessions/${buoiId}/attendance`, withToken(accessToken))
+    ).json()) as { studentId: string; source: string | null }[];
+    const chuaDiemDanh = bang.filter((r) => r.source === null).map((r) => r.studentId);
+    expect(chuaDiemDanh.length).toBeGreaterThan(0);
+
+    await batTat(accessToken, buoiId, { enabled: true, roomId: ROOM_PRESENCE_ID });
+
+    const coKhoang = new Set(khoangCua(buoiId).map((k) => k.studentId));
+    expect(coKhoang.size).toBe(daDiemDanh.length);
+    for (const id of chuaDiemDanh) {
+      expect(coKhoang.has(id), `SV chua diem danh ${id} khong duoc co khoang`).toBe(false);
+    }
+  }, 60_000);
+
+  it('A.11: bat giua buoi ma buoi khong co phong va khong gui kem -> 400', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const { buoiId } = await moBuoiVaDiemDanh(accessToken, 1);
+
+    const res = await batTat(accessToken, buoiId, { enabled: true });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { details?: Record<string, string> }).details?.roomId).toBeTruthy();
+    expect(khoangCua(buoiId)).toHaveLength(0);
+  }, 60_000);
+
+  it('A.11: bat giua buoi voi phong CHUA cau hinh -> 422, khong mo khoang nao', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const { buoiId } = await moBuoiVaDiemDanh(accessToken, 1);
+
+    const res = await batTat(accessToken, buoiId, { enabled: true, roomId: 'room-KHONG-CO-THAT' });
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { code: string }).code).toBe('BUSINESS_RULE_VIOLATION');
+    expect(khoangCua(buoiId)).toHaveLength(0);
+  }, 60_000);
+});

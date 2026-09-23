@@ -381,6 +381,39 @@ Bổ sung hai ràng buộc khi `presenceTrackingEnabled = true`:
 
 Và: `presenceTrackingEnabled = false` thì `roomId` **bị bỏ**, luôn lưu `null`.
 
+#### Bật/tắt giữa buổi — `PATCH /sessions/:id/presence-tracking` (bổ sung 23/09/2026)
+
+**Căn cứ (file 02 mục 3.3):** *thời lượng có mặt là tổng các khoảng `INSIDE`, và
+hệ thống chỉ được ghi nhận thứ nó thực sự quan sát được. Tính ngược là bịa dữ liệu.*
+
+| Thao tác | Việc phải làm với các khoảng `INSIDE` |
+| --- | --- |
+| **Tắt** giữa chừng | Mọi khoảng còn mở **đóng ngay tại thời điểm tắt**, `closedBy = TRACKING_OFF`. Không để treo tới lúc đóng buổi. |
+| **Bật** giữa chừng | Các SV **đã được điểm danh** mở khoảng **mới**, `startedAt` = thời điểm bật. **Không** tính ngược về đầu buổi. |
+
+**Vì sao tắt phải đóng ngay.** Để khoảng treo tới lúc đóng buổi thì thời lượng
+tính ra bao gồm cả quãng thời gian hệ thống **không hề quan sát** — camera đã
+ngừng, mà bản ghi vẫn nói sinh viên ở trong phòng suốt. Con số đó không phải ước
+tính sai, nó là con số bịa.
+
+**Vì sao bật không tính ngược.** Đối xứng với trên: trước thời điểm bật, module
+ra/vào không chạy, nên hệ thống không biết ai ở trong phòng lúc nào. Điền vào
+quãng đó là bịa theo chiều ngược lại.
+
+**Lý do đóng khoảng là giá trị thứ ba, không dùng lại `SESSION_CLOSE`.** Buổi vẫn
+đang mở; ghi là "đóng buổi học" thì nhật ký nói sai về việc đã xảy ra. Cùng một
+nguyên tắc với hai mục trên — hệ thống chỉ được ghi đúng thứ nó quan sát được.
+
+**`roomId` trong `PATCH`.** Body nhận thêm `roomId?: string | null`. Bật giữa buổi
+vẫn phải giữ đúng bất biến *theo dõi bật ⇒ phòng đã cấu hình vạch ảo*, nhưng buổi
+có thể đã được mở mà không chọn phòng — không cho gửi kèm thì **UC-21 (Must)** trở
+thành không dùng được. Khi **tắt**, `roomId` của buổi **giữ nguyên**: các khoảng đã
+ghi thuộc về phòng đó, xóa đi là mất dấu vết của chính dữ liệu vừa thu được.
+
+**Đóng buổi cũng đóng khoảng.** `POST /sessions/:id/close` trước đây **không** đóng
+các khoảng còn mở, dù file 02 mục 3.3 yêu cầu và enum đã có sẵn giá trị
+`SESSION_CLOSE` cho đúng việc đó. Đã sửa cùng lúc — cùng một quy tắc, cùng một hàm.
+
 **Vì sao chặn tại lúc mở buổi.** Không có cấu hình vạch ảo (UC-20) thì module ra/vào
 không có gì để chạy: buổi vẫn mở bình thường, nhưng tới khi giảng viên mở **S-27
 Timeline ra/vào** thì gặp một timeline rỗng mà không có gì giải thích tại sao — và

@@ -32,10 +32,18 @@ export const PRESENCE_EVENT_ORIGIN_LABEL: Record<PresenceEventOrigin, string> = 
   MANUAL: 'Giảng viên hiệu chỉnh',
 };
 
-/** Ly do mot khoang co mat bi dong lai. */
+/**
+ * Ly do mot khoang co mat bi dong lai.
+ *
+ * `TRACKING_OFF` them 23/09/2026 (Phu luc A.11). Khong dung lai `SESSION_CLOSE`
+ * cho truong hop nay: buoi VAN dang mo, ghi la "dong buoi" thi nhat ky noi sai
+ * ve viec da xay ra. Cung mot nguyen tac voi viec khong tinh nguoc thoi luong —
+ * he thong chi duoc ghi dung thu no quan sat duoc.
+ */
 export const INTERVAL_CLOSED_BY = {
   EVENT: 'EVENT',
   SESSION_CLOSE: 'SESSION_CLOSE',
+  TRACKING_OFF: 'TRACKING_OFF',
 } as const;
 
 export type IntervalClosedBy = (typeof INTERVAL_CLOSED_BY)[keyof typeof INTERVAL_CLOSED_BY];
@@ -43,6 +51,7 @@ export type IntervalClosedBy = (typeof INTERVAL_CLOSED_BY)[keyof typeof INTERVAL
 export const INTERVAL_CLOSED_BY_LABEL: Record<IntervalClosedBy, string> = {
   EVENT: 'Theo sự kiện ra/vào',
   SESSION_CLOSE: 'Đóng buổi học',
+  TRACKING_OFF: 'Tắt theo dõi ra/vào',
 };
 
 /** Phia nao cua vach ao duoc coi la ben trong phong. */

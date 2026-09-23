@@ -8,6 +8,7 @@ import {
   type ManualReason,
 } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
+import { INTERVAL_CLOSED_BY, type IntervalClosedBy } from '@/shared/constants/presence';
 import { ROLE } from '@/shared/constants/roles';
 import {
   OUTCOMES_WITH_STUDENT,
@@ -61,6 +62,67 @@ const audit = (
     targetLabel,
     reason,
   });
+
+/** Moc thoi gian hien tai theo dung dinh dang cua hop dong. */
+const bayGio = () => new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+
+/**
+ * Dong MOI khoang con dang mo cua mot buoi, tai `moc`.
+ *
+ * File 02 muc 3.3: thoi luong co mat = tong cac khoang INSIDE, va khoang con mo
+ * phai duoc dong tai thoi diem su kien ket thuc no. De treo toi luc dong buoi
+ * thi thoi luong tinh ra bao gom ca quang thoi gian he thong KHONG he quan sat.
+ */
+function dongCacKhoangDangMo(sessionId: string, moc: string, lyDo: IntervalClosedBy): number {
+  const mocMs = new Date(moc).getTime();
+  let dem = 0;
+
+  for (const khoang of db.presenceIntervals) {
+    if (khoang.sessionId !== sessionId || khoang.endedAt !== null) continue;
+    khoang.endedAt = moc;
+    khoang.durationSeconds = Math.max(
+      0,
+      Math.round((mocMs - new Date(khoang.startedAt).getTime()) / 1000),
+    );
+    khoang.closedBy = lyDo;
+    dem += 1;
+  }
+  return dem;
+}
+
+/**
+ * Bat theo doi giua buoi: mo khoang MOI cho cac SV DA duoc diem danh, tinh tu
+ * chinh thoi diem bat.
+ *
+ * TUYET DOI khong tinh nguoc ve dau buoi. Truoc thoi diem bat, he thong khong
+ * chay module ra/vao, nen no khong biet ai o trong phong luc nao — dien vao
+ * quang do la bia du lieu, khong phai uoc tinh (file 02 muc 3.3).
+ */
+function moKhoangTuThoiDiemBat(sessionId: string, moc: string): number {
+  const dangMo = new Set(
+    db.presenceIntervals
+      .filter((k) => k.sessionId === sessionId && k.endedAt === null)
+      .map((k) => k.studentId),
+  );
+
+  let dem = 0;
+  for (const banGhi of db.attendance) {
+    // `source !== null` la "da duoc diem danh", bang khuon mat hay thu cong.
+    if (banGhi.sessionId !== sessionId || banGhi.source === null) continue;
+    if (dangMo.has(banGhi.studentId)) continue;
+
+    db.presenceIntervals.push({
+      sessionId,
+      studentId: banGhi.studentId,
+      startedAt: moc,
+      endedAt: null,
+      durationSeconds: null,
+      closedBy: null,
+    });
+    dem += 1;
+  }
+  return dem;
+}
 
 export const lecturerHandlers = [
   /** GET /lecturer/class-sections — chi lop duoc phan cong (RBAC 4.1). */
@@ -390,7 +452,10 @@ export const lecturerHandlers = [
       return errorResponse(API_ERROR_CODE.CONFLICT, 'Buổi này không ở trạng thái đang mở.');
     }
     session.status = SESSION_STATUS.CLOSED;
-    session.closedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+    session.closedAt = bayGio();
+
+    // File 02 muc 3.3 — dong buoi thi moi khoang con mo ket thuc tai day.
+    dongCacKhoangDangMo(session.id, session.closedAt, INTERVAL_CLOSED_BY.SESSION_CLOSE);
 
     audit(g.user, 'SESSION_CLOSE', 'Session', session.id, session.classSectionCode, null);
     return HttpResponse.json(session);
@@ -563,10 +628,40 @@ export const lecturerHandlers = [
       );
     }
 
-    const body = await readJson<{ enabled?: boolean }>(request);
+    const body = await readJson<{ enabled?: boolean; roomId?: string | null }>(request);
     if (typeof body?.enabled !== 'boolean') return validationError('Thiếu giá trị bật/tắt.');
 
-    session.presenceTrackingEnabled = body.enabled;
+    const moc = bayGio();
+
+    if (body.enabled) {
+      /**
+       * Bat giua buoi van phai giu dung bat bien cua A.11: theo doi ra/vao bat
+       * thi phong PHAI da cau hinh vach ao. Cho gui kem `roomId` o day, vi buoi
+       * co the da duoc mo ma khong chon phong — khong cho thi UC-21 ("bat/tat
+       * cho buoi dang mo") tro thanh khong dung duoc.
+       */
+      const roomId = (body.roomId ?? session.roomId)?.trim() || null;
+      if (!roomId) {
+        return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', {
+          roomId: 'Chọn phòng học khi bật theo dõi ra/vào',
+        });
+      }
+      if (!db.roomCameraConfigs.some((c) => c.roomId === roomId)) {
+        return errorResponse(
+          API_ERROR_CODE.BUSINESS_RULE_VIOLATION,
+          `Phòng ${roomId} chưa được cấu hình vạch ảo. Cấu hình camera cho phòng trước, hoặc mở buổi không kèm theo dõi ra/vào.`,
+        );
+      }
+      session.roomId = roomId;
+      session.presenceTrackingEnabled = true;
+      moKhoangTuThoiDiemBat(session.id, moc);
+    } else {
+      session.presenceTrackingEnabled = false;
+      // Khong xoa `roomId`: cac khoang da ghi thuoc ve phong do, xoa di la mat
+      // dau vet cua chinh du lieu vua thu duoc.
+      dongCacKhoangDangMo(session.id, moc, INTERVAL_CLOSED_BY.TRACKING_OFF);
+    }
+
     audit(
       g.user,
       body.enabled ? 'PRESENCE_TRACKING_ENABLE' : 'PRESENCE_TRACKING_DISABLE',
