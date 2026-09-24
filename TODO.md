@@ -70,7 +70,10 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 | [ ] | `S-23_6_xac-nhan-ket-thuc.png` · `S-23_7_da-khoa.png` | Hộp thoại kết thúc đúng nguyên văn; buổi đã khóa, không bật camera |
 | [ ] | `S-23_8_khung-huong-dan-camera-4x3.png` | Camera 4:3 — dải trống hai bên, khung vẫn trùng vùng trung tâm |
 | [ ] | `S-23_9_man-1366x768.png` · `…1280x720` · `…1920x1080` | Gọn một khung nhìn ở ba cỡ màn laptop phổ biến |
-| [ ] | **Cỡ chữ banner** | Tạm 24px (bậc lớn nhất của design.md) — đặc tả đòi đọc được từ 2 m. CHỜ QUYẾT |
+| [ ] | **Cỡ chữ banner — thử thật cách 2 m** | Đã thêm bậc "màn hình công khai" 48/32px (design.md). Người làm đồ án đứng thử cách laptop 2 m rồi chốt |
+| [ ] | `S-23_t01` … `S-23_t11` | ĐỦ 11 dòng bảng đặc tả mục 7 (t06a/t06b: quay trái / quay phải) |
+| [ ] | `S-23_e01_loi-camera.png` · `S-23_e02_mat-ket-noi.png` | Lỗi camera → tạm dừng; mất kết nối sau 3 lần lỗi |
+| [ ] | `S-23_e03_bi-dong-tu-noi-khac.png` · `S-23_e04_danh-sach-thu-cong-dang-mo.png` | Buổi bị đóng từ nơi khác → LOCKED; danh sách chọn SV trong modal |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.
