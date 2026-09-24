@@ -95,7 +95,10 @@ def main() -> int:
         print("Ly do: neu khoi phuc that bai, ban se khong phan biet duoc dau la bai va dau la ban.")
         return 2
 
-    goc_noi_dung = io.open(duong_dan, encoding="utf-8").read()
+    # `newline=""`: doc va ghi NGUYEN VAN ky tu xuong dong. Che do text mac dinh
+    # doi LF thanh CRLF khi ghi tren Windows, nen file goc dung LF bi "khoi phuc"
+    # thanh CRLF — noi dung dung ma git van bao doi. Da gap ngay 24/09/2026.
+    goc_noi_dung = io.open(duong_dan, encoding="utf-8", newline="").read()
 
     so_lan = goc_noi_dung.count(tham_so.cu)
     if so_lan != 1:
@@ -103,7 +106,7 @@ def main() -> int:
         return 2
 
     try:
-        io.open(duong_dan, "w", encoding="utf-8").write(goc_noi_dung.replace(tham_so.cu, tham_so.moi))
+        io.open(duong_dan, "w", encoding="utf-8", newline="").write(goc_noi_dung.replace(tham_so.cu, tham_so.moi))
         print(f"Da pha: {tham_so.file}")
 
         if tham_so.doi:
@@ -131,7 +134,7 @@ def main() -> int:
 
     finally:
         # Chot an toan 2 — luon khoi phuc, ke ca khi bi ngat giua chung.
-        io.open(duong_dan, "w", encoding="utf-8").write(goc_noi_dung)
+        io.open(duong_dan, "w", encoding="utf-8", newline="").write(goc_noi_dung)
         print(f"Da khoi phuc: {tham_so.file}")
         if not git_sach():
             print("CANH BAO: working tree van con thay doi sau khi khoi phuc. Kiem lai bang git diff.")
