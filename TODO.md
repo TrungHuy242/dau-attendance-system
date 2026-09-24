@@ -64,6 +64,13 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 | [ ] | `S-29_6_trung-cung-lop.png` · `S-29_7_trung-lop-khac.png` | BR-20 — cùng lớp có tên; lớp khác ẩn tên và nói vì sao |
 | [ ] | `S-29_8` · `S-29_9` · `S-29_10` | Ba lỗi camera: bị từ chối, không có camera, đang bận |
 | [ ] | `S-29_11_dang-tai.png` · `S-29_12_loi.png` · `S-29_13_rong-chua-co-lop.png` | Ba trạng thái dữ liệu còn lại |
+| [ ] | `S-23_1_dang-quet.png` | Phiên nhận diện — đang quét, khung hướng dẫn, camera lật gương |
+| [ ] | `S-23_2_thu-thach.png` · `S-23_3_da-diem-danh.png` | Thử thách "Chào {tên} — hãy chớp mắt" → dấu tích xanh + MSSV đã che |
+| [ ] | `S-23_4_tam-dung.png` · `S-23_5_thu-cong-dang-mo.png` | Tạm dừng; modal thủ công chọn sẵn SV, vòng nhận diện tự dừng |
+| [ ] | `S-23_6_xac-nhan-ket-thuc.png` · `S-23_7_da-khoa.png` | Hộp thoại kết thúc đúng nguyên văn; buổi đã khóa, không bật camera |
+| [ ] | `S-23_8_khung-huong-dan-camera-4x3.png` | Camera 4:3 — dải trống hai bên, khung vẫn trùng vùng trung tâm |
+| [ ] | `S-23_9_man-1366x768.png` · `…1280x720` · `…1920x1080` | Gọn một khung nhìn ở ba cỡ màn laptop phổ biến |
+| [ ] | **Cỡ chữ banner** | Tạm 24px (bậc lớn nhất của design.md) — đặc tả đòi đọc được từ 2 m. CHỜ QUYẾT |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.
