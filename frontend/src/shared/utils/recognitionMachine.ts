@@ -1,0 +1,290 @@
+import {
+  RECOGNIZE_OUTCOME,
+  type ChallengeType,
+  type RecognizeOutcome,
+} from '@/shared/constants/recognition';
+import type { RecognizeResponse } from '@/shared/schemas';
+import { maskStudentCode } from '@/shared/utils/studentCode';
+
+/**
+ * May trang thai cua vong nhan dien S-23 — dac ta S-23 muc 4.
+ *
+ * REDUCER THUAN: khong React, khong camera, khong dong ho. Thoi gian di vao qua
+ * truong `at` cua moi su kien, nen test dieu khien duoc tung mili giay.
+ *
+ * Reducer quyet dinh CO DUOC gui khung hinh hay khong (`canSendFrame`). Lop vong
+ * lap (recognitionClient, Dot 2) chi hoi va lam theo — khong tu quyet.
+ */
+
+export const PHASE = {
+  PAUSED: 'PAUSED',
+  SCANNING: 'SCANNING',
+  CHALLENGE: 'CHALLENGE',
+  FEEDBACK: 'FEEDBACK',
+  SUCCESS: 'SUCCESS',
+  LOCKED: 'LOCKED',
+} as const;
+export type Phase = (typeof PHASE)[keyof typeof PHASE];
+
+export const PAUSE_REASON = {
+  /** Vua mo man hinh, camera chua san sang. */
+  INITIAL: 'INITIAL',
+  USER: 'USER',
+  /** Tab bi an — hien lai thi GV phai bam Tiep tuc, KHONG tu chay lai. */
+  HIDDEN: 'HIDDEN',
+  CAMERA: 'CAMERA',
+  /** Mo modal diem danh thu cong — tu tam dung (muc 10). */
+  MANUAL: 'MANUAL',
+} as const;
+export type PauseReason = (typeof PAUSE_REASON)[keyof typeof PAUSE_REASON];
+
+/** Muc 4 + muc 5 luat 3 — SUCCESS dung 3 giay, KHONG gui khung nao trong luc do. */
+export const SUCCESS_LOCK_MS = 3000;
+/** CLAUDE.md muc 7 — tran 3 lan/giay. Tran tren, khong phai nhip co dinh. */
+export const MIN_FRAME_INTERVAL_MS = Math.ceil(1000 / 3);
+/**
+ * Bu lech dong ho khi tu het gio thu thach o phia client. May chu la noi quyet
+ * dinh; client chi tu bo cuoc khi da qua han ma may chu van chua tra loi.
+ */
+export const CHALLENGE_GRACE_MS = 1000;
+
+export type FeedbackOutcome =
+  | typeof RECOGNIZE_OUTCOME.NO_FACE
+  | typeof RECOGNIZE_OUTCOME.MULTIPLE_FACES
+  | typeof RECOGNIZE_OUTCOME.LOW_CONFIDENCE
+  | typeof RECOGNIZE_OUTCOME.NOT_IN_CLASS
+  | typeof RECOGNIZE_OUTCOME.ALREADY_RECORDED
+  | typeof RECOGNIZE_OUTCOME.LIVENESS_FAILED;
+
+/**
+ * Thoi gian GIU mot phan hoi tren banner du SV kip doc.
+ * NO_FACE = 0: khong ai dung truoc may la binh thuong (muc 4), khong giu gi ca.
+ */
+export const FEEDBACK_HOLD_MS: Record<FeedbackOutcome, number> = {
+  NO_FACE: 0,
+  MULTIPLE_FACES: 1500,
+  LOW_CONFIDENCE: 1500,
+  LIVENESS_FAILED: 2000,
+  NOT_IN_CLASS: 2500,
+  ALREADY_RECORDED: 2500,
+};
+
+/** "5 luot gan nhat" — luon hien, khong tu mat (CLAUDE.md muc 8). */
+export const RECENT_LIMIT = 5;
+
+export interface RecentEntry {
+  fullName: string;
+  maskedCode: string;
+  at: number;
+}
+
+export interface MachineState {
+  phase: Phase;
+  pauseReason: PauseReason | null;
+  /** MOT request tai mot thoi diem. */
+  inFlight: boolean;
+  lastSentAt: number | null;
+  challenge: {
+    challengeId: string;
+    type: ChallengeType;
+    deadline: number;
+    fullName: string;
+    maskedCode: string;
+  } | null;
+  feedback: {
+    outcome: FeedbackOutcome;
+    until: number;
+    /** Chi ALREADY_RECORDED: "{ho ten} da diem danh luc HH:mm". */
+    fullName: string | null;
+    recordedAt: string | null;
+  } | null;
+  success: { fullName: string; maskedCode: string; until: number } | null;
+  recent: RecentEntry[];
+}
+
+export type MachineEvent =
+  | { type: 'RESUME'; at: number }
+  | { type: 'PAUSE'; reason: PauseReason; at: number }
+  | { type: 'FRAME_SENT'; at: number }
+  | { type: 'RESPONSE'; response: RecognizeResponse; at: number }
+  | { type: 'REQUEST_FAILED'; at: number }
+  | { type: 'SESSION_CLOSED'; at: number }
+  | { type: 'TICK'; at: number };
+
+export function createInitialState(): MachineState {
+  return {
+    phase: PHASE.PAUSED,
+    pauseReason: PAUSE_REASON.INITIAL,
+    inFlight: false,
+    lastSentAt: null,
+    challenge: null,
+    feedback: null,
+    success: null,
+    recent: [],
+  };
+}
+
+/** Pha nao duoc gui khung hinh. SUCCESS KHONG co mat o day — do chinh la khoa 3 giay. */
+const PHA_DUOC_GUI: ReadonlySet<Phase> = new Set([PHASE.SCANNING, PHASE.FEEDBACK, PHASE.CHALLENGE]);
+
+/**
+ * Co duoc gui mot khung hinh LUC NAY khong. Khung den luc `false` thi BO, khong
+ * xep hang (CLAUDE.md muc 7).
+ */
+export function canSendFrame(state: MachineState, now: number): boolean {
+  if (!PHA_DUOC_GUI.has(state.phase)) return false;
+  if (state.inFlight) return false;
+  if (state.lastSentAt !== null && now - state.lastSentAt < MIN_FRAME_INTERVAL_MS) return false;
+  return true;
+}
+
+/** Than request cho khung ke tiep: co `challengeId` khi dang trong thu thach. */
+export function nextRequest(state: MachineState): { challengeId?: string } {
+  return state.phase === PHASE.CHALLENGE && state.challenge
+    ? { challengeId: state.challenge.challengeId }
+    : {};
+}
+
+const LA_PHAN_HOI = new Set<RecognizeOutcome>([
+  RECOGNIZE_OUTCOME.NO_FACE,
+  RECOGNIZE_OUTCOME.MULTIPLE_FACES,
+  RECOGNIZE_OUTCOME.LOW_CONFIDENCE,
+  RECOGNIZE_OUTCOME.NOT_IN_CLASS,
+  RECOGNIZE_OUTCOME.ALREADY_RECORDED,
+  RECOGNIZE_OUTCOME.LIVENESS_FAILED,
+]);
+
+function veScanning(s: MachineState): MachineState {
+  return { ...s, phase: PHASE.SCANNING, challenge: null, feedback: null, success: null };
+}
+
+function veFeedback(s: MachineState, r: RecognizeResponse, at: number): MachineState {
+  const outcome = r.outcome as FeedbackOutcome;
+  return {
+    ...s,
+    phase: PHASE.FEEDBACK,
+    challenge: null,
+    success: null,
+    feedback: {
+      outcome,
+      until: at + FEEDBACK_HOLD_MS[outcome],
+      fullName: outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED ? (r.student?.fullName ?? null) : null,
+      recordedAt: outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED ? (r.record?.recordedAt ?? null) : null,
+    },
+  };
+}
+
+/** Xu ly phan hoi may chu. Chi goi khi pha dang "song" (khong PAUSED/LOCKED). */
+function nhanPhanHoi(s: MachineState, r: RecognizeResponse, at: number): MachineState {
+  if (r.outcome === RECOGNIZE_OUTCOME.ACCEPTED && r.student) {
+    const maskedCode = maskStudentCode(r.student.studentCode);
+    return {
+      ...s,
+      phase: PHASE.SUCCESS,
+      challenge: null,
+      feedback: null,
+      success: { fullName: r.student.fullName, maskedCode, until: at + SUCCESS_LOCK_MS },
+      recent: [{ fullName: r.student.fullName, maskedCode, at }, ...s.recent].slice(0, RECENT_LIMIT),
+    };
+  }
+
+  if (r.outcome === RECOGNIZE_OUTCOME.CHALLENGE_PENDING && r.challenge) {
+    return {
+      ...s,
+      phase: PHASE.CHALLENGE,
+      feedback: null,
+      success: null,
+      challenge: {
+        challengeId: r.challenge.challengeId,
+        type: r.challenge.type,
+        deadline: Date.parse(r.challenge.expiresAt),
+        fullName: r.challenge.candidate.fullName,
+        maskedCode: r.challenge.candidate.maskedCode,
+      },
+    };
+  }
+
+  if (LA_PHAN_HOI.has(r.outcome)) {
+    /**
+     * Dang giu mot phan hoi can doc (vd. NOT_IN_CLASS) thi mot NO_FACE ngay sau
+     * do KHONG duoc xoa no — nguoi vua bi tu choi buoc ra khoi khung la chuyen
+     * binh thuong, va ho van can doc duoc cau "gap giang vien nhe".
+     */
+    if (
+      r.outcome === RECOGNIZE_OUTCOME.NO_FACE &&
+      s.phase === PHASE.FEEDBACK &&
+      s.feedback !== null &&
+      at < s.feedback.until
+    ) {
+      return s;
+    }
+    return veFeedback(s, r, at);
+  }
+
+  return s;
+}
+
+export function recognitionReducer(s: MachineState, e: MachineEvent): MachineState {
+  // LOCKED la diem cuoi: buoi khong con OPEN thi khong gi keo no ra duoc.
+  if (s.phase === PHASE.LOCKED) {
+    return e.type === 'RESPONSE' || e.type === 'REQUEST_FAILED' ? { ...s, inFlight: false } : s;
+  }
+
+  switch (e.type) {
+    case 'SESSION_CLOSED':
+      return { ...s, phase: PHASE.LOCKED, pauseReason: null, inFlight: false, challenge: null, feedback: null, success: null };
+
+    case 'PAUSE':
+      // Request dang bay se bi lop vong lap huy (AbortController); coi nhu da xong.
+      return { ...s, phase: PHASE.PAUSED, pauseReason: e.reason, inFlight: false, challenge: null, feedback: null, success: null };
+
+    case 'RESUME':
+      return s.phase === PHASE.PAUSED ? { ...veScanning(s), pauseReason: null } : s;
+
+    case 'FRAME_SENT':
+      // Lop chan thu hai cua "mot request tai mot thoi diem": khung khong hop le thi bo qua.
+      if (!canSendFrame(s, e.at)) return s;
+      return { ...s, inFlight: true, lastSentAt: e.at };
+
+    case 'REQUEST_FAILED':
+      return { ...s, inFlight: false };
+
+    case 'RESPONSE': {
+      const daNhan = { ...s, inFlight: false };
+      if (s.phase === PHASE.PAUSED) {
+        // Ket qua ve muon sau khi da tam dung. Ghi nhan la su that da xay ra o may chu:
+        // dua vao "5 luot gan nhat", nhung KHONG doi pha.
+        if (e.response.outcome === RECOGNIZE_OUTCOME.ACCEPTED && e.response.student) {
+          const r = e.response.student;
+          return {
+            ...daNhan,
+            recent: [{ fullName: r.fullName, maskedCode: maskStudentCode(r.studentCode), at: e.at }, ...s.recent].slice(0, RECENT_LIMIT),
+          };
+        }
+        return daNhan;
+      }
+      // SUCCESS khong gui gi nen khong the co phan hoi hop le; bo qua cho chac.
+      if (s.phase === PHASE.SUCCESS) return daNhan;
+      return nhanPhanHoi(daNhan, e.response, e.at);
+    }
+
+    case 'TICK':
+      if (s.phase === PHASE.SUCCESS && s.success && e.at >= s.success.until) return veScanning(s);
+      if (s.phase === PHASE.FEEDBACK && s.feedback && e.at >= s.feedback.until) return veScanning(s);
+      if (s.phase === PHASE.CHALLENGE && s.challenge && e.at >= s.challenge.deadline + CHALLENGE_GRACE_MS) {
+        // Het gio ma may chu chua tra loi: tu bo thu thach, bao that bai.
+        return {
+          ...s,
+          phase: PHASE.FEEDBACK,
+          challenge: null,
+          feedback: {
+            outcome: RECOGNIZE_OUTCOME.LIVENESS_FAILED,
+            until: e.at + FEEDBACK_HOLD_MS.LIVENESS_FAILED,
+            fullName: null,
+            recordedAt: null,
+          },
+        };
+      }
+      return s;
+  }
+}

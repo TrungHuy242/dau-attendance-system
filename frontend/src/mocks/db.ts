@@ -13,6 +13,7 @@ import type {
   Student,
   User,
 } from '@/shared/schemas';
+import type { ChallengeType } from '@/shared/constants/recognition';
 import {
   attendanceChanges,
   attendanceRecords,
@@ -95,6 +96,24 @@ export interface MockDb {
    * KHONG luu anh. Chi luu diem chat luong va ai chup, luc nao (BR-13).
    */
   pendingCaptures: Map<string, PendingCapture>;
+  /**
+   * Thu thach liveness dang mo, khoa la `challengeId` (Phu luc A.13).
+   *
+   * `studentId` cua ung vien CHI nam o day, phia may chu. Phan hoi gui FE chi co
+   * ho ten va MSSV da che — FE khong bao gio biet ung vien la ai (CLAUDE.md muc 6).
+   */
+  challenges: Map<string, ChallengeState>;
+}
+
+export interface ChallengeState {
+  challengeId: string;
+  /** Gan voi MOT buoi — dung o buoi khac la 422. */
+  sessionId: string;
+  studentId: string;
+  type: ChallengeType;
+  expiresAtMs: number;
+  /** Khac null nghia la da dung (ACCEPTED hoac LIVENESS_FAILED). Dung mot lan. */
+  usedAt: number | null;
 }
 
 export interface PendingCapture {
@@ -135,6 +154,7 @@ export function createDb(): MockDb {
     importPreviews: new Map(),
     studentIdOfUser: new Map(studentIdOfUser),
     pendingCaptures: new Map(),
+    challenges: new Map(),
   };
 }
 
@@ -160,6 +180,7 @@ const CAC_MAP = [
   'importPreviews',
   'studentIdOfUser',
   'pendingCaptures',
+  'challenges',
 ] as const;
 
 /** Chi luu o DEV. O ban production ca lop mock da bi loai bo, nhung van chan cho chac. */

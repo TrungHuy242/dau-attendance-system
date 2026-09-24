@@ -1,6 +1,7 @@
 import { adminHandlers } from './admin';
 import { authHandlers } from './auth';
 import { lecturerHandlers } from './lecturer';
+import { recognizeHandlers } from './recognize';
 import { reportHandlers } from './reports';
 import { studentHandlers } from './student';
 
@@ -12,6 +13,7 @@ import { studentHandlers } from './student';
 export const handlers = [
   ...authHandlers,
   ...reportHandlers,
+  ...recognizeHandlers,
   ...lecturerHandlers,
   ...adminHandlers,
   ...studentHandlers,

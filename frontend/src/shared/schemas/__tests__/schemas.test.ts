@@ -150,6 +150,7 @@ describe('BR-21 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh sinh vien
     latencyMs: 500,
     message: 'x',
     record: null,
+    challenge: null,
   };
 
   it('BR-21: chan ACCEPTED ma khong co danh tinh (GV khong doi chieu duoc nguoi that)', () => {
@@ -190,6 +191,49 @@ describe('BR-21 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh sinh vien
   it('A.8: chan NO_FACE ma lai kem ban ghi', () => {
     expect(() =>
       recognizeResponseSchema.parse({ ...base, outcome: 'NO_FACE', student: null, record }),
+    ).toThrow();
+  });
+
+  /** A.13 — thu thach chi di kem CHALLENGE_PENDING, va ung vien khong duoc lo gi them. */
+  const thuThach = {
+    challengeId: 'ch-1',
+    type: 'BLINK',
+    expiresAt: '2026-09-24T08:00:05+00:00',
+    candidate: { fullName: 'Nguyễn Tuấn Kiệt', maskedCode: '2100****01' },
+  };
+
+  it('A.13: cho qua CHALLENGE_PENDING kem thu thach, khong danh tinh, khong ban ghi', () => {
+    expect(() =>
+      recognizeResponseSchema.parse({ ...base, outcome: 'CHALLENGE_PENDING', student: null, challenge: thuThach }),
+    ).not.toThrow();
+  });
+
+  it('A.13: chan CHALLENGE_PENDING ma thieu thu thach', () => {
+    expect(() =>
+      recognizeResponseSchema.parse({ ...base, outcome: 'CHALLENGE_PENDING', student: null }),
+    ).toThrow();
+  });
+
+  it('A.13: chan thu thach di kem outcome khac', () => {
+    expect(() =>
+      recognizeResponseSchema.parse({ ...base, outcome: 'NO_FACE', student: null, challenge: thuThach }),
+    ).toThrow();
+  });
+
+  it('A.13: chan ung vien lo studentId — .strict() khong lang le bo truong la', () => {
+    expect(() =>
+      recognizeResponseSchema.parse({
+        ...base,
+        outcome: 'CHALLENGE_PENDING',
+        student: null,
+        challenge: { ...thuThach, candidate: { ...thuThach.candidate, studentId: 'st-001' } },
+      }),
+    ).toThrow();
+  });
+
+  it('A.13: chan CHALLENGE_PENDING ma lai kem danh tinh day du', () => {
+    expect(() =>
+      recognizeResponseSchema.parse({ ...base, outcome: 'CHALLENGE_PENDING', student, challenge: thuThach }),
     ).toThrow();
   });
 

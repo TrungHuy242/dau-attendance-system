@@ -1,6 +1,5 @@
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { RECOGNIZE_OUTCOME, type RecognizeOutcome } from '@/shared/constants/recognition';
 import { MANUAL_REASON } from '@/shared/constants/attendance';
 import {
   adminOverviewSchema,
@@ -19,10 +18,11 @@ import { handlers } from '../handlers';
 import { resetDb } from '../db';
 import { MOCK_DELAY_MAX_MS, MOCK_DELAY_MIN_MS } from '../utils';
 import {
+  CHALLENGE_DISTRIBUTION,
   ENROLLMENT_SCENARIO,
   RANDOM_DISTRIBUTION,
   SCENARIO_RANDOM,
-  drawRandomOutcome,
+  drawRandomPerception,
   setEnrollmentScenario,
   setScenario,
 } from '../scenario';
@@ -197,7 +197,7 @@ describe('Do tre gia — 400-900ms cho MOI handler TRU recognize', () => {
 describe('Nhip rieng cua recognize', () => {
   it('recognize tra loi duoi 400ms — duoi san cua moi handler khac', async () => {
     const { accessToken } = await login(GV_MAIN);
-    setScenario(RECOGNIZE_OUTCOME.NO_FACE);
+    setScenario('NO_FACE');
 
     const t0 = Date.now();
     await api(
@@ -212,146 +212,225 @@ describe('Nhip rieng cua recognize', () => {
   });
 });
 
-describe('POST /sessions/:id/recognize — bo chuyen kich ban', () => {
-  const ALL_OUTCOMES = Object.values(RECOGNIZE_OUTCOME);
-
-  async function recognize(token: string) {
+/**
+ * POST /sessions/:id/recognize — HAI PHA (Phu luc A.13, dac ta S-23 muc 6, muc 12).
+ */
+describe('POST /sessions/:id/recognize — hai pha: so khop -> thu thach -> ghi nhan', () => {
+  async function goi(token: string, body: Record<string, unknown>, sessionId = SESSION_OPEN_ID) {
     const res = await api(
-      `/sessions/${SESSION_OPEN_ID}/recognize`,
-      withToken(token, { method: 'POST', body: JSON.stringify({ imageBase64: 'data:fake' }) }),
+      `/sessions/${sessionId}/recognize`,
+      withToken(token, { method: 'POST', body: JSON.stringify({ imageBase64: 'data:fake', ...body }) }),
     );
-    return { status: res.status, body: await res.json() };
+    const tho = await res.text();
+    return { status: res.status, tho, body: tho ? (JSON.parse(tho) as Record<string, unknown>) : null };
   }
 
-  it.each(ALL_OUTCOMES)('ep duoc outcome %s', async (outcome) => {
+  const soBanGhi = (sessionId = SESSION_OPEN_ID) =>
+    db.attendance.filter((x) => x.sessionId === sessionId && x.source !== null).length;
+
+  it.each([
+    ['NO_FACE', 'NO_FACE'],
+    ['MULTIPLE_FACES', 'MULTIPLE_FACES'],
+    ['LOW_CONFIDENCE', 'LOW_CONFIDENCE'],
+    ['NOT_IN_CLASS', 'NOT_IN_CLASS'],
+    ['ALREADY_RECORDED', 'ALREADY_RECORDED'],
+    ['CHAIN_ACCEPT', 'CHALLENGE_PENDING'],
+    ['CHAIN_IMPOSTOR', 'CHALLENGE_PENDING'],
+    ['CHAIN_TIMEOUT', 'CHALLENGE_PENDING'],
+  ] as const)('pha 1 — kich ban %s tra %s, dung hop dong', async (kichBan, mongDoi) => {
+    setScenario(kichBan);
     const { accessToken } = await login(GV_MAIN);
-    setScenario(outcome);
-
-    const { status, body } = await recognize(accessToken);
-
+    const { status, body } = await goi(accessToken, {});
     expect(status).toBe(200);
-    // Parse bang chinh schema hop dong: bat luon ca rang buoc "chi ACCEPTED va
-    // ALREADY_RECORDED moi kem danh tinh sinh vien".
     const parsed = recognizeResponseSchema.parse(body);
-    expect(parsed.outcome).toBe(outcome);
-    expect(parsed.message.length).toBeGreaterThan(0);
+    expect(parsed.outcome).toBe(mongDoi);
   });
 
-  it('du 6 outcome deu ep duoc, khong sot cai nao', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const seen = new Set<RecognizeOutcome>();
-    for (const outcome of ALL_OUTCOMES) {
-      setScenario(outcome);
-      const { body } = await recognize(accessToken);
-      seen.add((body as { outcome: RecognizeOutcome }).outcome);
-    }
-    expect([...seen].sort()).toEqual([...ALL_OUTCOMES].sort());
-  });
-
-  /**
-   * Phu luc A.8 — man hinh S-23 se chen `record` thang vao cache bang
-   * `setQueryData` thay vi refetch ca bang sau moi luot. Neu ban ghi tra ve khong
-   * khop nguoi vua nhan, bang tren man hinh sai ma KHONG co request nao that bai.
-   */
-  it('A.8: ACCEPTED tra ban ghi da ghi nhan, dung nguoi, nguon FACE', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    setScenario(RECOGNIZE_OUTCOME.ACCEPTED);
-
-    const { body } = await recognize(accessToken);
-    const parsed = recognizeResponseSchema.parse(body);
-
-    expect(parsed.outcome).toBe(RECOGNIZE_OUTCOME.ACCEPTED);
-    expect(parsed.record).not.toBeNull();
-    expect(parsed.record!.studentId).toBe(parsed.student!.id);
-    expect(parsed.record!.source).toBe('FACE');
-    expect(parsed.record!.status).toBe('PRESENT');
-    expect(parsed.record!.recordedAt).not.toBeNull();
-  });
-
-  it('A.8: ALREADY_RECORDED tra ban ghi DA CO, khong tao ban ghi moi', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    setScenario(RECOGNIZE_OUTCOME.ALREADY_RECORDED);
-
-    const truoc = db.attendance.filter((r) => r.sessionId === SESSION_OPEN_ID).length;
-    const { body } = await recognize(accessToken);
-    const parsed = recognizeResponseSchema.parse(body);
-    const sau = db.attendance.filter((r) => r.sessionId === SESSION_OPEN_ID).length;
-
-    expect(parsed.record).not.toBeNull();
-    expect(parsed.record!.studentId).toBe(parsed.student!.id);
-    // BR-05 — moi SV toi da mot ban ghi moi buoi.
-    expect(sau).toBe(truoc);
-  });
-
-  it('A.8: cac outcome that bai KHONG kem ban ghi', async () => {
-    const { accessToken } = await login(GV_MAIN);
-
-    for (const o of [
-      RECOGNIZE_OUTCOME.NO_FACE,
-      RECOGNIZE_OUTCOME.LIVENESS_FAILED,
-      RECOGNIZE_OUTCOME.LOW_CONFIDENCE,
-      RECOGNIZE_OUTCOME.NOT_IN_CLASS,
-    ]) {
-      setScenario(o);
-      const { body } = await recognize(accessToken);
-      const parsed = recognizeResponseSchema.parse(body);
-      expect(parsed.record, `${o} khong duoc kem ban ghi`).toBeNull();
-    }
-  });
-
-  /**
-   * Ty le kiem o tang ham thuan: 10.000 lan rut khong ton do tre gia,
-   * va sai so du nho de bat duoc neu ai do sua lech trong so.
-   * Kiem qua HTTP thi moi lan phai cho 400-900ms — 300 lan la 3 phut.
-   */
-  it('che do RANDOM bam sat ty le 70/10/10/5/5', () => {
-    const RUNS = 10_000;
-    const counts = new Map<RecognizeOutcome, number>();
-    for (let i = 0; i < RUNS; i += 1) {
-      const o = drawRandomOutcome();
-      counts.set(o, (counts.get(o) ?? 0) + 1);
-    }
-
-    const pct = (o: RecognizeOutcome) => ((counts.get(o) ?? 0) / RUNS) * 100;
-
-    expect(pct(RECOGNIZE_OUTCOME.ACCEPTED)).toBeCloseTo(70, -0.5);
-    expect(pct(RECOGNIZE_OUTCOME.LOW_CONFIDENCE)).toBeCloseTo(10, -0.5);
-    expect(pct(RECOGNIZE_OUTCOME.NO_FACE)).toBeCloseTo(10, -0.5);
-    expect(pct(RECOGNIZE_OUTCOME.LIVENESS_FAILED)).toBeCloseTo(5, -0.5);
-    expect(pct(RECOGNIZE_OUTCOME.NOT_IN_CLASS)).toBeCloseTo(5, -0.5);
-
-    // ALREADY_RECORDED khong nam trong bang ty le: no khong phai ket qua cua model,
-    // ma xay ra khi nhan dung nguoi nhung da co ban ghi trong buoi (BR-05).
-    expect(counts.get(RECOGNIZE_OUTCOME.ALREADY_RECORDED)).toBeUndefined();
-    expect(RANDOM_DISTRIBUTION.reduce((s, d) => s + d.weight, 0)).toBe(100);
-  });
-
-  it('che do RANDOM chay duoc qua HTTP va luon tra outcome hop le', async () => {
-    const { accessToken } = await login(GV_MAIN);
+  it('A.13: pha 1 KHONG BAO GIO tra ACCEPTED — ghi nhan chi sau thu thach', async () => {
     setScenario(SCENARIO_RANDOM);
+    const { accessToken } = await login(GV_MAIN);
+    for (let i = 0; i < 12; i += 1) {
+      const { body } = await goi(accessToken, {});
+      expect(recognizeResponseSchema.parse(body).outcome).not.toBe('ACCEPTED');
+    }
+  }, 30_000);
 
+  it('BR-04: CHALLENGE_PENDING KHONG tao ban ghi', async () => {
+    setScenario('CHAIN_ACCEPT');
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = soBanGhi();
+
+    const { body } = await goi(accessToken, {});
+    const parsed = recognizeResponseSchema.parse(body);
+    expect(parsed.outcome).toBe('CHALLENGE_PENDING');
+    expect(parsed.record).toBeNull();
+    expect(parsed.student).toBeNull();
+    expect(soBanGhi()).toBe(truoc);
+  });
+
+  /**
+   * Kiem theo TEN TRUONG trong JSON tho, KHONG qua schema: schema co `.strict()`
+   * nen se nem loi, nhung test nay phai noi ro CAI GI bi lo, va van dung ke ca khi
+   * ai do bo `.strict()` di.
+   */
+  it('A.13: candidate CHI co fullName + maskedCode — khong studentId, khong record', async () => {
+    setScenario('CHAIN_ACCEPT');
+    const { accessToken } = await login(GV_MAIN);
+    const { body } = await goi(accessToken, {});
+    const challenge = body!.challenge as Record<string, unknown>;
+    const candidate = challenge.candidate as Record<string, unknown>;
+
+    expect(Object.keys(candidate).sort()).toEqual(['fullName', 'maskedCode']);
+    expect(String(candidate.maskedCode)).toMatch(/^\d{4}\*+\d{2}$/);
+    expect(Object.keys(challenge).sort()).toEqual(['candidate', 'challengeId', 'expiresAt', 'type']);
+  });
+
+  it('A.13: luong day du — CHALLENGE_PENDING -> ACCEPTED, ban ghi nguon FACE, dung nguoi', async () => {
+    setScenario('CHAIN_ACCEPT');
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = soBanGhi();
+
+    const pha1 = recognizeResponseSchema.parse((await goi(accessToken, {})).body);
+    const pha2 = recognizeResponseSchema.parse(
+      (await goi(accessToken, { challengeId: pha1.challenge!.challengeId })).body,
+    );
+
+    expect(pha2.outcome).toBe('ACCEPTED');
+    expect(pha2.livenessPassed).toBe(true);
+    expect(pha2.record!.source).toBe('FACE');
+    expect(pha2.record!.studentId).toBe(pha2.student!.id);
+    // Nguoi duoc ghi nhan chinh la ung vien da hien ten o pha 1.
+    expect(pha2.student!.fullName).toBe(pha1.challenge!.candidate.fullName);
+    expect(soBanGhi()).toBe(truoc + 1);
+  });
+
+  it('A.13: DOI NGUOI giua thu thach -> LIVENESS_FAILED, KHONG ghi nhan', async () => {
+    setScenario('CHAIN_IMPOSTOR');
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = soBanGhi();
+
+    const pha1 = recognizeResponseSchema.parse((await goi(accessToken, {})).body);
+    const pha2 = recognizeResponseSchema.parse(
+      (await goi(accessToken, { challengeId: pha1.challenge!.challengeId })).body,
+    );
+
+    expect(pha2.outcome).toBe('LIVENESS_FAILED');
+    expect(pha2.livenessPassed).toBe(false);
+    expect(pha2.record).toBeNull();
+    expect(pha2.student).toBeNull();
+    expect(soBanGhi()).toBe(truoc);
+  });
+
+  it('A.13: thu thach HET HAN -> LIVENESS_FAILED, khong ghi nhan', async () => {
+    setScenario('CHAIN_TIMEOUT');
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = soBanGhi();
+
+    const pha1 = recognizeResponseSchema.parse((await goi(accessToken, {})).body);
+    const pha2 = recognizeResponseSchema.parse(
+      (await goi(accessToken, { challengeId: pha1.challenge!.challengeId })).body,
+    );
+
+    expect(pha2.outcome).toBe('LIVENESS_FAILED');
+    expect(soBanGhi()).toBe(truoc);
+  });
+
+  it('A.13: challengeId DUNG MOT LAN — gui lai sau khi da ghi nhan -> 422', async () => {
+    setScenario('CHAIN_ACCEPT');
+    const { accessToken } = await login(GV_MAIN);
+    const pha1 = recognizeResponseSchema.parse((await goi(accessToken, {})).body);
+    const id = pha1.challenge!.challengeId;
+
+    expect(recognizeResponseSchema.parse((await goi(accessToken, { challengeId: id })).body).outcome).toBe('ACCEPTED');
+    const lanHai = await goi(accessToken, { challengeId: id });
+    expect(lanHai.status).toBe(422);
+    expect((lanHai.body as { code: string }).code).toBe('BUSINESS_RULE_VIOLATION');
+  });
+
+  it('A.13: challengeId cua BUOI KHAC -> 422, khong ghi nhan o buoi nao', async () => {
+    setScenario('CHAIN_ACCEPT');
+    const { accessToken } = await login(GV_MAIN);
+
+    // Buoi thu hai cua cung GV — mo qua API, lay id tu phan hoi.
+    const mo = await api(
+      '/sessions',
+      withToken(accessToken, { method: 'POST', body: JSON.stringify({ classSectionId: CLASS_88_ID, periods: 3 }) }),
+    );
+    const buoiKhac = sessionSchema.parse(await mo.json()).id;
+
+    const pha1 = recognizeResponseSchema.parse((await goi(accessToken, {})).body);
+    const truocA = soBanGhi();
+    const truocB = soBanGhi(buoiKhac);
+
+    const res = await goi(accessToken, { challengeId: pha1.challenge!.challengeId }, buoiKhac);
+    expect(res.status).toBe(422);
+    expect(soBanGhi()).toBe(truocA);
+    expect(soBanGhi(buoiKhac)).toBe(truocB);
+  });
+
+  it('luat 1: MULTIPLE_FACES khong so khop — khong danh tinh, khong thu thach, khong diem', async () => {
+    setScenario('MULTIPLE_FACES');
+    const { accessToken } = await login(GV_MAIN);
+    const soThuThachTruoc = db.challenges.size;
+
+    const parsed = recognizeResponseSchema.parse((await goi(accessToken, {})).body);
+    expect(parsed.outcome).toBe('MULTIPLE_FACES');
+    expect(parsed.student).toBeNull();
+    expect(parsed.challenge).toBeNull();
+    expect(parsed.similarityScore).toBeNull();
+    expect(db.challenges.size).toBe(soThuThachTruoc);
+  });
+
+  it('RBAC 4.2: NOT_IN_CLASS KHONG noi nguoi duoc nhan ra la ai', async () => {
+    setScenario('NOT_IN_CLASS');
+    const { accessToken } = await login(GV_MAIN);
+    const { tho } = await goi(accessToken, {});
+    const parsed = recognizeResponseSchema.parse(JSON.parse(tho));
+    expect(parsed.student).toBeNull();
+    expect(parsed.challenge).toBeNull();
+    expect(tho).not.toMatch(/\d{10}/);
+  });
+
+  it('BR-05: ALREADY_RECORDED tra ban ghi DA CO, khong mo thu thach, khong ghi them', async () => {
+    setScenario('ALREADY_RECORDED');
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = soBanGhi();
+
+    const parsed = recognizeResponseSchema.parse((await goi(accessToken, {})).body);
+    expect(parsed.challenge).toBeNull();
+    expect(parsed.record!.studentId).toBe(parsed.student!.id);
+    expect(soBanGhi()).toBe(truoc);
+  });
+
+  it('cac ket qua that bai o pha 1 KHONG kem ban ghi', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    for (const k of ['NO_FACE', 'MULTIPLE_FACES', 'LOW_CONFIDENCE', 'NOT_IN_CLASS'] as const) {
+      setScenario(k);
+      const parsed = recognizeResponseSchema.parse((await goi(accessToken, {})).body);
+      expect(parsed.record, `${k} khong duoc kem ban ghi`).toBeNull();
+    }
+  });
+
+  it('che do RANDOM chay qua HTTP, ca hai pha, luon dung hop dong', async () => {
+    setScenario(SCENARIO_RANDOM);
+    const { accessToken } = await login(GV_MAIN);
     for (let i = 0; i < 8; i += 1) {
-      const { status, body } = await recognize(accessToken);
-      expect(status).toBe(200);
-      expect(() => recognizeResponseSchema.parse(body)).not.toThrow();
+      const pha1 = recognizeResponseSchema.parse((await goi(accessToken, {})).body);
+      if (pha1.challenge) {
+        const pha2 = await goi(accessToken, { challengeId: pha1.challenge.challengeId });
+        expect(pha2.status).toBe(200);
+        expect(() => recognizeResponseSchema.parse(pha2.body)).not.toThrow();
+      }
     }
   }, 30_000);
 
   it('CLAUDE.md muc 6: gui kem studentId cung KHONG anh huong danh tinh tra ve', async () => {
+    setScenario('NOT_IN_CLASS');
     const { accessToken } = await login(GV_MAIN);
-    setScenario(RECOGNIZE_OUTCOME.NOT_IN_CLASS);
-
-    const res = await api(
-      `/sessions/${SESSION_OPEN_ID}/recognize`,
-      withToken(accessToken, {
-        method: 'POST',
-        // FE that khong bao gio gui truong nay; mock co tinh bo qua no.
-        body: JSON.stringify({ imageBase64: 'data:fake', studentId: 'st-001' }),
-      }),
-    );
-    const body = (await res.json()) as { outcome: string; student: unknown };
-    expect(body.outcome).toBe('NOT_IN_CLASS');
-    expect(body.student).toBeNull();
+    // FE that khong bao gio gui truong nay; mock co tinh bo qua no.
+    const { body } = await goi(accessToken, { studentId: 'st-001' });
+    expect(body!.outcome).toBe('NOT_IN_CLASS');
+    expect(body!.student).toBeNull();
   });
 
   it('BR-05: buoi da dong thi khong nhan dien them duoc nua', async () => {
@@ -362,6 +441,57 @@ describe('POST /sessions/:id/recognize — bo chuyen kich ban', () => {
     );
     expect(res.status).toBe(409);
     expect((await res.json()).code).toBe('SESSION_CLOSED');
+  });
+
+  /**
+   * CLAUDE.md muc 12 — DI DUNG DUONG man hinh di: mo buoi -> recognize bang chinh
+   * id buoi vua mo -> ACCEPTED -> doc lai `GET /sessions/:id/attendance` cung id do.
+   */
+  it('S-23: di dung duong — mo buoi -> nhan dien -> ACCEPTED -> bang diem danh thay ban ghi FACE', async () => {
+    setScenario('CHAIN_ACCEPT');
+    const { accessToken } = await login(GV_MAIN);
+
+    const mo = await api(
+      '/sessions',
+      withToken(accessToken, { method: 'POST', body: JSON.stringify({ classSectionId: CLASS_88_ID, periods: 4 }) }),
+    );
+    const buoiId = sessionSchema.parse(await mo.json()).id;
+
+    const pha1 = recognizeResponseSchema.parse((await goi(accessToken, {}, buoiId)).body);
+    const pha2 = recognizeResponseSchema.parse(
+      (await goi(accessToken, { challengeId: pha1.challenge!.challengeId }, buoiId)).body,
+    );
+    expect(pha2.outcome).toBe('ACCEPTED');
+
+    const bangRes = await api(`/sessions/${buoiId}/attendance`, withToken(accessToken));
+    const bang = (await bangRes.json()) as { id: string; source: string | null; studentId: string }[];
+    const dong = bang.find((x) => x.id === pha2.record!.id);
+    expect(dong, 'ban ghi vua tao phai co trong bang diem danh cua chinh buoi do').toBeTruthy();
+    expect(dong!.source).toBe('FACE');
+    expect(dong!.studentId).toBe(pha2.student!.id);
+  });
+});
+
+/** Ty le che do RANDOM — kiem o tang ham thuan (10.000 lan, khong ton do tre gia). */
+describe('Ty le che do RANDOM (de xuat 24/09/2026, cho duyet)', () => {
+  it('pha 1 bam sat 70/10/10/5/5 theo cai mo hinh nhin thay', () => {
+    const RUNS = 10_000;
+    const dem = new Map<string, number>();
+    for (let i = 0; i < RUNS; i += 1) {
+      const p = drawRandomPerception();
+      dem.set(p, (dem.get(p) ?? 0) + 1);
+    }
+    const pct = (p: string) => ((dem.get(p) ?? 0) / RUNS) * 100;
+    expect(pct('MATCH')).toBeCloseTo(70, -0.5);
+    expect(pct('LOW')).toBeCloseTo(10, -0.5);
+    expect(pct('NONE')).toBeCloseTo(10, -0.5);
+    expect(pct('MULTIPLE')).toBeCloseTo(5, -0.5);
+    expect(pct('OTHER_CLASS')).toBeCloseTo(5, -0.5);
+    expect(RANDOM_DISTRIBUTION.reduce((t, d) => t + d.weight, 0)).toBe(100);
+  });
+
+  it('bang pha 2 cong du 100', () => {
+    expect(CHALLENGE_DISTRIBUTION.reduce((t, d) => t + d.weight, 0)).toBe(100);
   });
 });
 

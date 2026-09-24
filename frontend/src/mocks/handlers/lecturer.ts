@@ -10,14 +10,8 @@ import {
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { INTERVAL_CLOSED_BY, type IntervalClosedBy } from '@/shared/constants/presence';
 import { ROLE } from '@/shared/constants/roles';
-import {
-  OUTCOMES_WITH_STUDENT,
-  RECOGNIZE_OUTCOME,
-  type RecognizeOutcome,
-} from '@/shared/constants/recognition';
 import type {
   AttendanceRecord,
-  RecognizeResponse,
   Session,
   SessionPresenceResponse,
 } from '@/shared/schemas';
@@ -34,16 +28,12 @@ import {
 import {
   ENROLLMENT_SCENARIO,
   getEnrollmentScenario,
-  getScenario,
-  recognizeDelayMs,
-  resolveOutcome,
   type EnrollmentScenario,
 } from '../scenario';
 import { guard, guardClassScope, guardSessionScope } from '../session';
 import {
   businessRuleViolation,
   errorResponse,
-  delayMs,
   mockDelay,
   notFound,
   readJson,
@@ -336,104 +326,6 @@ export const lecturerHandlers = [
     const scope = guardSessionScope(g.user, String(params.id));
     if (scope) return scope;
     return HttpResponse.json(db.attendance.filter((r) => r.sessionId === String(params.id)));
-  }),
-
-  /**
-   * POST /sessions/:id/recognize — endpoint quan trong nhat.
-   * FE KHONG gui studentId; danh tinh do backend quyet dinh (CLAUDE.md muc 6).
-   * Neu body co studentId thi mock CO TINH BO QUA, khong dung no.
-   */
-  http.post('*/api/sessions/:id/recognize', async ({ request, params }) => {
-    const startedAt = Date.now();
-    // Nhip rieng, khong dung mockDelay() 400-900ms — xem chu thich o scenario.ts.
-    await delayMs(recognizeDelayMs());
-
-    const g = guard(request, [ROLE.LECTURER]);
-    if (!g.ok) return g.response;
-
-    const sessionId = String(params.id);
-    const scope = guardSessionScope(g.user, sessionId);
-    if (scope) return scope;
-
-    const session = findSession(sessionId)!;
-    if (session.status !== SESSION_STATUS.OPEN) {
-      return errorResponse(
-        API_ERROR_CODE.SESSION_CLOSED,
-        'Buổi điểm danh đã đóng, không ghi nhận thêm được.',
-      );
-    }
-
-    const body = await readJson<{ imageBase64?: string }>(request);
-    if (!body?.imageBase64) {
-      return validationError('Thiếu khung hình gửi lên.', { imageBase64: 'Bắt buộc' });
-    }
-
-    let outcome: RecognizeOutcome = resolveOutcome(getScenario());
-
-    const rows = db.attendance.filter((r) => r.sessionId === sessionId);
-    const pending = rows.filter((r) => r.source === null);
-    const recorded = rows.filter((r) => r.source !== null);
-
-    // Chon "nguoi truoc ong kinh" trong so con lai; het nguoi thi coi nhu da diem danh.
-    const pick =
-      outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED
-        ? (recorded[0] ?? pending[0])
-        : (pending[Math.floor(Math.random() * pending.length)] ?? recorded[0]);
-
-    if (!pick) {
-      outcome = RECOGNIZE_OUTCOME.NO_FACE;
-    } else if (outcome === RECOGNIZE_OUTCOME.ACCEPTED && pick.source !== null) {
-      // BR-05 — moi SV toi da 1 ban ghi/buoi. Nhan dung nguoi nhung da co ban ghi.
-      outcome = RECOGNIZE_OUTCOME.ALREADY_RECORDED;
-    }
-
-    const carriesStudent = OUTCOMES_WITH_STUDENT.includes(outcome) && pick !== undefined;
-    const latencyMs = Date.now() - startedAt;
-
-    if (outcome === RECOGNIZE_OUTCOME.ACCEPTED && pick) {
-      pick.status = ATTENDANCE_STATUS.PRESENT;
-      pick.source = ATTENDANCE_SOURCE.FACE;
-      pick.similarityScore = Number((0.78 + Math.random() * 0.2).toFixed(3));
-      pick.livenessPassed = true;
-      pick.recordedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
-      recomputeSessionStats(sessionId);
-    }
-
-    const MESSAGE: Record<RecognizeOutcome, string> = {
-      ACCEPTED: pick ? `Đã ghi nhận ${pick.fullName} · ${pick.studentCode}` : 'Đã ghi nhận',
-      ALREADY_RECORDED: pick
-        ? `${pick.fullName} · ${pick.studentCode} đã điểm danh trước đó`
-        : 'Sinh viên đã điểm danh trước đó',
-      NO_FACE: 'Không thấy khuôn mặt trong khung hình. Mời sinh viên nhìn thẳng vào camera.',
-      LIVENESS_FAILED: 'Không qua kiểm tra người thật. Vui lòng thử lại, tránh ngược sáng.',
-      LOW_CONFIDENCE: 'Độ tương đồng thấp, chưa đủ tin cậy để ghi nhận. Thử lại hoặc điểm danh thủ công.',
-      NOT_IN_CLASS: 'Người này không thuộc danh sách lớp của buổi học.',
-    };
-
-    const response: RecognizeResponse = {
-      outcome,
-      student: carriesStudent
-        ? { id: pick!.studentId, studentCode: pick!.studentCode, fullName: pick!.fullName }
-        : null,
-      similarityScore:
-        outcome === RECOGNIZE_OUTCOME.ACCEPTED
-          ? (pick?.similarityScore ?? null)
-          : outcome === RECOGNIZE_OUTCOME.LOW_CONFIDENCE
-            ? Number((0.35 + Math.random() * 0.2).toFixed(3))
-            : null,
-      livenessPassed:
-        outcome === RECOGNIZE_OUTCOME.LIVENESS_FAILED
-          ? false
-          : outcome === RECOGNIZE_OUTCOME.NO_FACE
-            ? null
-            : true,
-      latencyMs,
-      message: MESSAGE[outcome],
-      // Phu luc A.8 — tra ban ghi de FE chen thang vao cache, khong refetch.
-      record: carriesStudent ? { ...pick! } : null,
-    };
-
-    return HttpResponse.json(response);
   }),
 
   /** POST /sessions/:id/attendance/manual — BR-06: bat buoc nguyen nhan + ly do. */

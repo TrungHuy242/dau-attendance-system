@@ -352,6 +352,71 @@ khẩu tạm mở DevTools gọi thẳng API vẫn phải bị từ chối (CLAU
 *"ẩn nút trên UI không phải là phân quyền"*). Chỗ chặn thật nằm trong `guard()`
 của lớp mock, chạy trước mọi handler.
 
+### A.13 `POST /sessions/:id/recognize` — hai pha: so khớp → thử thách → ghi nhận (24/09/2026)
+
+Nguồn: `docs/S23_spec.md` mục 6 (chốt 23/09/2026). **Thay thế** cách gộp liveness và so
+khớp trong một lượt của A.8. Giữ nguyên **một endpoint**, nên vòng lặp một-request-tại-
+một-thời-điểm (CLAUDE.md §7) không đổi.
+
+**Request**
+
+```ts
+POST /sessions/:id/recognize
+{ imageBase64: string, challengeId?: string }
+```
+
+- Không có `challengeId` → **pha 1**, nhận diện.
+- Có `challengeId` → **pha 2**, khung hình thuộc thử thách đang diễn ra.
+- `challengeId` **không phải** `studentId`. FE không biết ứng viên là ai (CLAUDE.md §6).
+
+**Response — bổ sung**
+
+```ts
+outcome: ... | 'CHALLENGE_PENDING' | 'MULTIPLE_FACES'
+challenge: {
+  challengeId: string,
+  type: 'BLINK' | 'TURN_LEFT' | 'TURN_RIGHT',   // máy chủ chọn ngẫu nhiên
+  expiresAt: string,                             // ISO, mặc định 5 giây
+  candidate: { fullName: string, maskedCode: string }
+} | null                                         // chỉ có khi CHALLENGE_PENDING
+```
+
+| Pha | Kết quả có thể | Tạo bản ghi? |
+| --- | --- | --- |
+| 1 | `NO_FACE` · `MULTIPLE_FACES` · `LOW_CONFIDENCE` · `NOT_IN_CLASS` · `ALREADY_RECORDED` · `CHALLENGE_PENDING` | **Không bao giờ** |
+| 2 | `CHALLENGE_PENDING` (cùng mã — chưa làm thử thách) · `ACCEPTED` · `LIVENESS_FAILED` | Chỉ `ACCEPTED` |
+
+**Ràng buộc — kiểm ở tầng schema và có test riêng:**
+
+1. `CHALLENGE_PENDING` **không tạo bản ghi**. Chỉ `ACCEPTED` ghi nhận (BR-04). Pha 1
+   không bao giờ trả `ACCEPTED`.
+2. `candidate` **chỉ** có `fullName` và `maskedCode`. Không `studentId`, không `record`.
+   `challengeCandidateSchema` dùng `.strict()`: có thêm trường là parse hỏng — mặc định
+   Zod **lặng lẽ bỏ** trường lạ, nên một máy chủ lộ `studentId` sẽ không bao giờ bị phát
+   hiện ở FE.
+3. **Kiểm tra danh tính liên tục.** Mọi khung kèm `challengeId` đều so khớp lại; khuôn
+   mặt không còn là ứng viên ban đầu → `LIVENESS_FAILED`, hủy thử thách. Không có bước
+   này, một người thật đứng chớp mắt thay cho tấm ảnh của người khác vừa được so khớp là
+   qua được.
+4. Hết hạn → `LIVENESS_FAILED`.
+5. `challengeId` **dùng một lần**, **gắn với một buổi**. Dùng của buổi khác → **422**.
+6. `challenge !== null` **đúng bằng** `outcome === CHALLENGE_PENDING`.
+
+**Ba điểm đặc tả chưa nói, mock đã chọn — CHỜ DUYỆT:**
+
+| # | Chỗ trống | Mock đang làm | Lý do |
+| --- | --- | --- | --- |
+| 1 | `challengeId` **đã dùng** hoặc **không tồn tại** (cùng buổi) | **422**, như buổi khác | Vòng lặp FE bỏ thử thách ngay khi nhận kết quả cuối, nên mã cũ chỉ đến từ client lỗi hoặc cố tình |
+| 2 | Tỷ lệ chế độ `RANDOM` | Pha 1: khớp 70 · thấp 10 · không mặt 10 · **nhiều mặt 5** · lớp khác 5. Pha 2: làm đúng 85 · chưa làm 10 · đổi người 5 | Giữ hình dạng 70/10/10/5/5 của STEP5 §5; ô `LIVENESS_FAILED` 5% của pha 1 chuyển thành `MULTIPLE_FACES` vì liveness giờ chỉ còn ở pha 2 |
+| 3 | Mất mặt trong lúc thử thách (vd. SV cúi xuống) | Không mô phỏng riêng; mock chỉ có "vẫn là ứng viên" hoặc "người khác" | Để backend thật quyết — model có thể chịu được mất mặt vài khung |
+
+**Mock tách hai việc.** Kịch bản dev quyết định *mô hình nhìn thấy gì* (một mặt khớp SV
+X, hai mặt, người khác bước vào giữa thử thách…); handler quyết định *máy chủ làm gì* với
+cái nhìn thấy đó. Kịch bản đổi người đưa vào **đúng một người khác** — chỉ có handler mới
+được quyền từ chối. Nhờ vậy kiểm ngược "bỏ kiểm tra danh tính liên tục" mới có nghĩa.
+
+---
+
 ### A.12 Đăng ký khuôn mặt — `capture` / `confirm` đi đúng máy trạng thái UC-14 (24/09/2026)
 
 Mock trước đây để lọt năm chỗ, đều trái với quy tắc **đã chốt**:

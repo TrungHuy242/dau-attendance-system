@@ -205,6 +205,25 @@ two behaviours*), không soát theo "có chạy không".
 
 ---
 
+### SEC-03 · Hai quyết định hợp lý, ghép lại thành lỗ hổng
+
+**Phát hiện khi chốt đặc tả S-23 (23/09/2026).** Nguyên liệu cho chương bảo mật —
+ví dụ về lỗ hổng **không nằm ở chỗ nào cụ thể** mà nằm ở chỗ hai quyết định gặp nhau.
+
+| Quyết định | Riêng lẻ thì | Nguồn |
+| --- | --- | --- |
+| Mật khẩu ban đầu của SV là MSSV | Hợp lý: SV nhớ được, quản trị viên không phải phát mật khẩu từng người | SEC-02 |
+| S-23 hiện họ tên + MSSV cho GV đối chiếu người thật | Hợp lý: BR-21 | CLAUDE.md §8 |
+
+**Ghép lại:** màn hình S-23 quay về phía **cả lớp** (đặc tả S-23 mục 1). Ai chưa đăng
+nhập lần đầu mà bị hiện MSSV trước lớp thì bất kỳ bạn nào ngồi dưới cũng đăng nhập
+thay được.
+
+**Xử lý.** S-23 che MSSV thành `2100****81` (`shared/utils/studentCode.ts`, có test).
+MSSV đầy đủ chỉ hiện ở S-21 và S-25 — màn hình của riêng GV.
+
+---
+
 ### SEC-02 · Mật khẩu ban đầu bằng MSSV
 
 **Chốt 22/09/2026 khi làm S-13.** Đây là một **đánh đổi có chủ đích**, không phải sơ suất — ghi vào chương bảo mật của báo cáo kèm nguyên văn phần đánh giá rủi ro dưới đây.

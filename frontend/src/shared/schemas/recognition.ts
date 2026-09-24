@@ -1,7 +1,11 @@
 import { z } from 'zod';
-import { OUTCOMES_WITH_STUDENT, RECOGNIZE_OUTCOME } from '@/shared/constants/recognition';
+import {
+  CHALLENGE_TYPE,
+  OUTCOMES_WITH_STUDENT,
+  RECOGNIZE_OUTCOME,
+} from '@/shared/constants/recognition';
 import { attendanceRecordSchema } from './attendance';
-import { idSchema } from './common';
+import { idSchema, isoDateTimeSchema } from './common';
 
 /**
  * POST /sessions/:id/recognize
@@ -11,6 +15,12 @@ import { idSchema } from './common';
 export const recognizeRequestSchema = z.object({
   /** JPEG base64, chat luong ~0.8, canh dai toi da 640px. CLAUDE.md muc 7. */
   imageBase64: z.string().min(1),
+  /**
+   * A.13 — hai pha tren CUNG mot endpoint. Khong co: pha nhan dien. Co: khung
+   * hinh nay thuoc thu thach dang dien ra. Day KHONG phai studentId: FE khong
+   * biet ung vien la ai, chi cam ma thu thach may chu vua cap (CLAUDE.md muc 6).
+   */
+  challengeId: idSchema.optional(),
 });
 
 export type RecognizeRequest = z.infer<typeof recognizeRequestSchema>;
@@ -23,6 +33,31 @@ export const recognizedStudentSchema = z.object({
 });
 
 export type RecognizedStudent = z.infer<typeof recognizedStudentSchema>;
+
+/**
+ * A.13 — ung vien cua thu thach. CHI ho ten va MSSV DA CHE.
+ *
+ * `.strict()`: co them bat ky truong nao (nhat la `studentId`) la parse hong ngay.
+ * De mac dinh thi Zod LANG LE BO truong la, va mot may chu lo `studentId` o day
+ * se khong bao gio bi phat hien o FE.
+ */
+export const challengeCandidateSchema = z
+  .object({
+    fullName: z.string().min(1),
+    maskedCode: z.string().min(1),
+  })
+  .strict();
+
+export const challengeSchema = z
+  .object({
+    challengeId: idSchema,
+    type: z.enum(CHALLENGE_TYPE),
+    expiresAt: isoDateTimeSchema,
+    candidate: challengeCandidateSchema,
+  })
+  .strict();
+
+export type Challenge = z.infer<typeof challengeSchema>;
 
 export const recognizeResponseSchema = z
   .object({
@@ -43,6 +78,8 @@ export const recognizeResponseSchema = z
      * Chi refetch o hai thoi diem: mo man hinh, va dong buoi.
      */
     record: attendanceRecordSchema.nullable(),
+    /** A.13 — chi co khi `outcome = CHALLENGE_PENDING`. */
+    challenge: challengeSchema.nullable(),
   })
   .refine((r) => (r.student !== null) === OUTCOMES_WITH_STUDENT.includes(r.outcome), {
     message: 'Chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh sinh vien',
@@ -55,6 +92,10 @@ export const recognizeResponseSchema = z
   .refine((r) => r.record === null || r.student === null || r.record.studentId === r.student.id, {
     message: 'record.studentId phai trung voi student.id',
     path: ['record'],
+  })
+  .refine((r) => (r.challenge !== null) === (r.outcome === RECOGNIZE_OUTCOME.CHALLENGE_PENDING), {
+    message: 'A.13: chi CHALLENGE_PENDING moi kem thu thach',
+    path: ['challenge'],
   });
 
 export type RecognizeResponse = z.infer<typeof recognizeResponseSchema>;

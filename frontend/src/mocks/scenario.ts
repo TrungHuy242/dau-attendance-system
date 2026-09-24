@@ -1,33 +1,100 @@
-import { RECOGNIZE_OUTCOME, type RecognizeOutcome } from '@/shared/constants/recognition';
+import { CHALLENGE_TTL_MS } from '@/shared/constants/recognition';
 
 /**
- * Bo chuyen kich ban nhan dien — CHI CO O MOI TRUONG DEV (STEP5 muc 5).
- * Man hinh S-23 can thu du 6 outcome ma chua co model AI nao, nen mock cho phep
- * ep ket qua. Luu o localStorage de giu nguyen qua moi lan F5.
+ * Bo chuyen kich ban nhan dien — CHI CO O MOI TRUONG DEV (STEP5 muc 5, S-23 muc 13).
+ * Chua co model AI nao, nen mock cho phep ep ket qua. Luu localStorage de giu qua F5.
+ *
+ * TACH HAI VIEC, co chu dich:
+ * - Kich ban quyet dinh "MO HINH NHIN THAY GI" (mot khuon mat khop SV X, hai
+ *   khuon mat, nguoi khac dung vao giua thu thach...).
+ * - Handler quyet dinh "MAY CHU LAM GI VOI CAI NHIN THAY DO" (tao thu thach, kiem
+ *   danh tinh lien tuc, ghi ban ghi...).
+ * Neu kich ban ep thang outcome thi kiem nguoc "bo kiem danh tinh lien tuc" se
+ * khong co nghia: handler khong con quyet dinh gi de ma bo.
  */
-export const SCENARIO_RANDOM = 'RANDOM';
+export const RECOGNITION_SCENARIO = {
+  RANDOM: 'RANDOM',
+  /** CHALLENGE_PENDING -> ACCEPTED: luong day du. */
+  CHAIN_ACCEPT: 'CHAIN_ACCEPT',
+  /** CHALLENGE_PENDING -> nguoi khac dung vao chop mat -> LIVENESS_FAILED. */
+  CHAIN_IMPOSTOR: 'CHAIN_IMPOSTOR',
+  /** CHALLENGE_PENDING -> het gio -> LIVENESS_FAILED. */
+  CHAIN_TIMEOUT: 'CHAIN_TIMEOUT',
+  ALREADY_RECORDED: 'ALREADY_RECORDED',
+  NO_FACE: 'NO_FACE',
+  MULTIPLE_FACES: 'MULTIPLE_FACES',
+  LOW_CONFIDENCE: 'LOW_CONFIDENCE',
+  NOT_IN_CLASS: 'NOT_IN_CLASS',
+} as const;
 
-export type RecognitionScenario = RecognizeOutcome | typeof SCENARIO_RANDOM;
+export type RecognitionScenario = (typeof RECOGNITION_SCENARIO)[keyof typeof RECOGNITION_SCENARIO];
+
+/** Giu ten cu cho test va widget dang dung. */
+export const SCENARIO_RANDOM = RECOGNITION_SCENARIO.RANDOM;
 
 const STORAGE_KEY = 'dau.mock.recognitionScenario';
 
-/** Ty le mo phong thuc te, theo dung con so o STEP5 muc 5. */
-export const RANDOM_DISTRIBUTION: ReadonlyArray<{ outcome: RecognizeOutcome; weight: number }> = [
-  { outcome: RECOGNIZE_OUTCOME.ACCEPTED, weight: 70 },
-  { outcome: RECOGNIZE_OUTCOME.LOW_CONFIDENCE, weight: 10 },
-  { outcome: RECOGNIZE_OUTCOME.NO_FACE, weight: 10 },
-  { outcome: RECOGNIZE_OUTCOME.LIVENESS_FAILED, weight: 5 },
-  { outcome: RECOGNIZE_OUTCOME.NOT_IN_CLASS, weight: 5 },
+/** Pha 1 — mo hinh nhin thay gi trong khung hinh. */
+export const PERCEPTION = {
+  /** Mot khuon mat, khop mot SV TRONG lop. */
+  MATCH: 'MATCH',
+  /** Mot khuon mat, do tuong dong khong du. */
+  LOW: 'LOW',
+  /** Khong co khuon mat nao (sau khi loai mat nho / lech tam — luat 2). */
+  NONE: 'NONE',
+  /** Nhieu hon mot khuon mat — luat 1. */
+  MULTIPLE: 'MULTIPLE',
+  /** Mot khuon mat, khop mot SV KHONG thuoc lop nay. */
+  OTHER_CLASS: 'OTHER_CLASS',
+} as const;
+
+export type Perception = (typeof PERCEPTION)[keyof typeof PERCEPTION];
+
+/**
+ * Ty le cua che do RANDOM o pha 1. De xuat 24/09/2026, CHO DUYET.
+ *
+ * Giu hinh dang 70/10/10/5/5 cu cua STEP5 muc 5, chi doi mot o: 5% LIVENESS_FAILED
+ * cua pha 1 chuyen thanh MULTIPLE_FACES — vi voi thu tu moi (A.13), liveness chi
+ * con xay ra O PHA 2, trong thu thach. Ty le truot liveness nam o
+ * `CHALLENGE_DISTRIBUTION` ben duoi.
+ */
+export const RANDOM_DISTRIBUTION: ReadonlyArray<{ perception: Perception; weight: number }> = [
+  { perception: PERCEPTION.MATCH, weight: 70 },
+  { perception: PERCEPTION.LOW, weight: 10 },
+  { perception: PERCEPTION.NONE, weight: 10 },
+  { perception: PERCEPTION.MULTIPLE, weight: 5 },
+  { perception: PERCEPTION.OTHER_CLASS, weight: 5 },
+];
+
+/** Pha 2 — trong thu thach, mo hinh nhin thay gi. */
+export const CHALLENGE_PERCEPTION = {
+  /** Van la ung vien ban dau, DA lam dung thu thach. */
+  SAME_DONE: 'SAME_DONE',
+  /** Van la ung vien ban dau, CHUA lam thu thach (khung truoc luc chop mat). */
+  SAME_WAITING: 'SAME_WAITING',
+  /** Khuon mat KHONG con la ung vien ban dau. */
+  OTHER_PERSON: 'OTHER_PERSON',
+} as const;
+
+export type ChallengePerception = (typeof CHALLENGE_PERCEPTION)[keyof typeof CHALLENGE_PERCEPTION];
+
+/** Ty le pha 2 cua che do RANDOM. De xuat, CHO DUYET cung luc voi bang tren. */
+export const CHALLENGE_DISTRIBUTION: ReadonlyArray<{ perception: ChallengePerception; weight: number }> = [
+  { perception: CHALLENGE_PERCEPTION.SAME_DONE, weight: 85 },
+  { perception: CHALLENGE_PERCEPTION.SAME_WAITING, weight: 10 },
+  { perception: CHALLENGE_PERCEPTION.OTHER_PERSON, weight: 5 },
 ];
 
 export const SCENARIO_OPTIONS: ReadonlyArray<{ value: RecognitionScenario; label: string }> = [
-  { value: SCENARIO_RANDOM, label: 'Ngẫu nhiên (70/10/10/5/5)' },
-  { value: RECOGNIZE_OUTCOME.ACCEPTED, label: 'Ép: Đã ghi nhận' },
-  { value: RECOGNIZE_OUTCOME.ALREADY_RECORDED, label: 'Ép: Đã điểm danh trước đó' },
-  { value: RECOGNIZE_OUTCOME.NO_FACE, label: 'Ép: Không thấy khuôn mặt' },
-  { value: RECOGNIZE_OUTCOME.LIVENESS_FAILED, label: 'Ép: Không qua kiểm tra người thật' },
-  { value: RECOGNIZE_OUTCOME.LOW_CONFIDENCE, label: 'Ép: Độ tương đồng thấp' },
-  { value: RECOGNIZE_OUTCOME.NOT_IN_CLASS, label: 'Ép: Không thuộc danh sách lớp' },
+  { value: 'RANDOM', label: 'Ngẫu nhiên (70/10/10/5/5, qua thử thách)' },
+  { value: 'CHAIN_ACCEPT', label: 'Chuỗi: thử thách → Đã ghi nhận' },
+  { value: 'CHAIN_IMPOSTOR', label: 'Chuỗi: thử thách → đổi người → Thất bại' },
+  { value: 'CHAIN_TIMEOUT', label: 'Chuỗi: thử thách → hết giờ' },
+  { value: 'ALREADY_RECORDED', label: 'Ép: Đã điểm danh trước đó' },
+  { value: 'NO_FACE', label: 'Ép: Không thấy khuôn mặt' },
+  { value: 'MULTIPLE_FACES', label: 'Ép: Nhiều khuôn mặt' },
+  { value: 'LOW_CONFIDENCE', label: 'Ép: Độ tương đồng thấp' },
+  { value: 'NOT_IN_CLASS', label: 'Ép: Không thuộc danh sách lớp' },
 ];
 
 /**
@@ -163,23 +230,53 @@ export function setScenario(value: RecognitionScenario): void {
   }
 }
 
-/** Rut mot outcome theo ty le 70/10/10/5/5. */
-export function drawRandomOutcome(): RecognizeOutcome {
-  const total = RANDOM_DISTRIBUTION.reduce((sum, d) => sum + d.weight, 0);
-  let roll = Math.random() * total;
-  for (const { outcome, weight } of RANDOM_DISTRIBUTION) {
-    roll -= weight;
-    if (roll <= 0) return outcome;
+function rutTheoTrongSo<T>(bang: ReadonlyArray<{ weight: number } & T>): T {
+  const tong = bang.reduce((t, d) => t + d.weight, 0);
+  let tung = Math.random() * tong;
+  for (const dong of bang) {
+    tung -= dong.weight;
+    if (tung <= 0) return dong;
   }
-  return RECOGNIZE_OUTCOME.ACCEPTED;
+  return bang[0]!;
+}
+
+/** Rut mot "cai nhin thay" pha 1 theo ty le RANDOM_DISTRIBUTION. */
+export function drawRandomPerception(): Perception {
+  return rutTheoTrongSo(RANDOM_DISTRIBUTION).perception;
 }
 
 /**
- * Outcome cho mot luot nhan dien.
- * ALREADY_RECORDED khong nam trong bang ty le vi no khong phai ket qua cua model —
- * no xay ra khi SV duoc nhan dung nhung da co ban ghi trong buoi (BR-05).
- * Vi the che do RANDOM van cham toi duoc no mot cach tu nhien.
+ * Pha 1: mo hinh nhin thay gi. ALREADY_RECORDED va cac chuoi CHAIN_* deu la MATCH —
+ * viec "da diem danh roi" hay "phai qua thu thach" la may chu quyet, khong phai model.
  */
-export function resolveOutcome(scenario: RecognitionScenario): RecognizeOutcome {
-  return scenario === SCENARIO_RANDOM ? drawRandomOutcome() : scenario;
+export function perceptionForScan(scenario: RecognitionScenario): Perception {
+  switch (scenario) {
+    case 'NO_FACE':
+      return PERCEPTION.NONE;
+    case 'MULTIPLE_FACES':
+      return PERCEPTION.MULTIPLE;
+    case 'LOW_CONFIDENCE':
+      return PERCEPTION.LOW;
+    case 'NOT_IN_CLASS':
+      return PERCEPTION.OTHER_CLASS;
+    case 'RANDOM':
+      return drawRandomPerception();
+    default:
+      return PERCEPTION.MATCH;
+  }
+}
+
+/** Pha 2: trong thu thach, mo hinh nhin thay gi. */
+export function perceptionForChallenge(scenario: RecognitionScenario): ChallengePerception {
+  if (scenario === 'CHAIN_IMPOSTOR') return CHALLENGE_PERCEPTION.OTHER_PERSON;
+  if (scenario === 'RANDOM') return rutTheoTrongSo(CHALLENGE_DISTRIBUTION).perception;
+  return CHALLENGE_PERCEPTION.SAME_DONE;
+}
+
+/**
+ * Thoi han thu thach. CHAIN_TIMEOUT cho han 1ms — lan gui tiep theo (it nhat 150ms
+ * sau, A.9) chac chan da qua han. May chu van kiem han THAT; kich ban chi rut ngan no.
+ */
+export function challengeTtlMs(scenario: RecognitionScenario): number {
+  return scenario === 'CHAIN_TIMEOUT' ? 1 : CHALLENGE_TTL_MS;
 }
