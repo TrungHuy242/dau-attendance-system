@@ -31,7 +31,14 @@ import {
   findStudent,
   recomputeSessionStats,
 } from '../db';
-import { getScenario, recognizeDelayMs, resolveOutcome } from '../scenario';
+import {
+  ENROLLMENT_SCENARIO,
+  getEnrollmentScenario,
+  getScenario,
+  recognizeDelayMs,
+  resolveOutcome,
+  type EnrollmentScenario,
+} from '../scenario';
 import { guard, guardClassScope, guardSessionScope } from '../session';
 import {
   businessRuleViolation,
@@ -122,6 +129,57 @@ function moKhoangTuThoiDiemBat(sessionId: string, moc: string): number {
     dem += 1;
   }
   return dem;
+}
+
+/** UC-14 — duoi nguong nay coi la anh chua dat, khong tao ho so cho xac nhan. */
+const NGUONG_CHAT_LUONG = 0.65;
+
+/**
+ * RBAC 4.2 — GV chi dang ky cho SV thuoc lop minh DANG phu trach.
+ * Tra 403 ca khi SV ton tai o lop khac: khong phan biet "khong co" voi "khong
+ * phai cua ban" o day thi GV do duoc SV nao ton tai trong truong.
+ */
+function guardStudentScope(lecturerId: string, studentId: string): Response | null {
+  if (!findFaceProfile(studentId)) return notFound('Không tìm thấy hồ sơ sinh viên.');
+  const cuaMinh = db.classSections.some(
+    (c) => c.lecturerId === lecturerId && (db.enrollments.get(c.id) ?? []).includes(studentId),
+  );
+  return cuaMinh
+    ? null
+    : errorResponse(API_ERROR_CODE.FORBIDDEN, 'Sinh viên này không thuộc lớp bạn phụ trách.');
+}
+
+/**
+ * BR-20 — canh bao trung. `sameClass` PHAI DUNG SU THAT, khong phai dong xu.
+ *
+ * Truoc day `sameClass` ngau nhien va doc lap voi SV duoc chon, nen co the tra
+ * `sameClass: true` kem ho ten cua mot SV lop KHAC — lo dung thu BR-20 va
+ * RBAC 4.2 cam. Gio "cung lop" nghia la mot SV ACTIVE that su hoc chung lop.
+ */
+function canhBaoTrung(kichBan: EnrollmentScenario, studentId: string) {
+  const coTrung =
+    kichBan === ENROLLMENT_SCENARIO.DUPLICATE_SAME_CLASS ||
+    kichBan === ENROLLMENT_SCENARIO.DUPLICATE_OTHER_CLASS ||
+    (kichBan === ENROLLMENT_SCENARIO.RANDOM && Math.random() < 0.25);
+  if (!coTrung) return null;
+
+  const muonCungLop =
+    kichBan === ENROLLMENT_SCENARIO.DUPLICATE_SAME_CLASS ||
+    (kichBan === ENROLLMENT_SCENARIO.RANDOM && Math.random() < 0.5);
+
+  const cacLop = db.classSections.filter((c) => (db.enrollments.get(c.id) ?? []).includes(studentId));
+  const banCungLop = new Set(cacLop.flatMap((c) => db.enrollments.get(c.id) ?? []));
+  banCungLop.delete(studentId);
+
+  const trung = muonCungLop
+    ? db.faceProfiles.find((p) => banCungLop.has(p.studentId) && p.status === FACE_PROFILE_STATUS.ACTIVE)
+    : undefined;
+
+  const similarity = Number((0.86 + Math.random() * 0.1).toFixed(3));
+  return trung
+    ? { similarity, sameClass: true, studentCode: trung.studentCode, fullName: trung.fullName }
+    : // Ngoai lop — hoac khong tim duoc ai cung lop: an danh tinh.
+      { similarity, sameClass: false, studentCode: null, fullName: null };
 }
 
 export const lecturerHandlers = [
@@ -748,7 +806,13 @@ export const lecturerHandlers = [
 
   // --- Dang ky khuon mat (UC-14, UC-18) ---
 
-  /** POST /enrollment/capture — BR-18 anh chi tu webcam; BR-20 canh bao trung ho so. */
+  /**
+   * POST /enrollment/capture — UC-14 buoc 4-5, BR-18: anh chi tu webcam.
+   *
+   * Thu tu kiem la thu tu cua UC-14: pham vi (tien dieu kien) -> dong y (buoc 2
+   * "SV chua dong y -> chan") -> trang thai ho so -> moi xu ly anh. SV chua dong y
+   * thi TUYET DOI khong nhan anh: o he thong that, nhan anh la da tao embedding.
+   */
   http.post('*/api/enrollment/capture', async ({ request }) => {
     await mockDelay();
     const g = guard(request, [ROLE.LECTURER]);
@@ -759,35 +823,73 @@ export const lecturerHandlers = [
       return validationError('Thiếu sinh viên hoặc khung hình.');
     }
 
-    const profile = findFaceProfile(body.studentId);
-    if (!profile) return notFound('Không tìm thấy hồ sơ sinh viên.');
+    const phamVi = guardStudentScope(g.user.id, body.studentId);
+    if (phamVi) return phamVi;
 
-    const quality = Number((0.55 + Math.random() * 0.42).toFixed(2));
+    const profile = findFaceProfile(body.studentId)!;
 
-    // BR-20 — thinh thoang bao trung de man hinh co ca de thu.
-    const duplicate = Math.random() < 0.25;
-    const sameClass = Math.random() < 0.5;
-    const other = db.students.find((s) => s.id !== body.studentId)!;
+    if (!profile.hasConsent) {
+      return businessRuleViolation(
+        'BR-11: sinh viên chưa có bản ghi đồng ý tham gia. Không chụp ảnh, không tạo hồ sơ.',
+      );
+    }
+    /**
+     * Ho so bi quan tri vien VO HIEU HOA vi su co (BR-13). GV dang ky lai o day
+     * la vuot qua quyet dinh do. Duong dung: quan tri vien xoa ho so (ve
+     * NOT_ENROLLED) roi GV moi dang ky lai.
+     */
+    if (profile.status === FACE_PROFILE_STATUS.DISABLED) {
+      return businessRuleViolation(
+        'Hồ sơ đang bị quản trị viên vô hiệu hóa. Liên hệ quản trị viên trước khi đăng ký lại.',
+      );
+    }
+
+    const kichBan = getEnrollmentScenario();
+    const quality =
+      kichBan === ENROLLMENT_SCENARIO.LOW_QUALITY
+        ? 0.52
+        : kichBan === ENROLLMENT_SCENARIO.RANDOM
+          ? Number((0.55 + Math.random() * 0.42).toFixed(2))
+          : 0.91;
+    const dat = quality >= NGUONG_CHAT_LUONG;
+
+    if (!dat) {
+      /**
+       * Anh truot thi XOA ca anh dat truoc do (neu co). Xac nhan phai gan voi
+       * lan chup GAN NHAT — nguoi dang dung truoc camera bay gio co the khong con
+       * la nguoi cua lan chup cu.
+       */
+      db.pendingCaptures.delete(profile.studentId);
+      return HttpResponse.json({
+        quality,
+        message: 'Ảnh chưa đạt: thiếu sáng hoặc mặt nghiêng. Mời sinh viên nhìn thẳng rồi chụp lại.',
+        duplicateWarning: null,
+      });
+    }
+
+    const moc = bayGio();
+    db.pendingCaptures.set(profile.studentId, {
+      quality,
+      capturedAt: moc,
+      capturedById: g.user.id,
+    });
+    /**
+     * Lan dau (hoac ho so cu da bi thay): chuyen PENDING. Dang ACTIVE thi GIU
+     * NGUYEN — UC-18: ho so cu chi doi trang thai khi ho so moi duoc xac nhan.
+     */
+    if (profile.status !== FACE_PROFILE_STATUS.ACTIVE) {
+      profile.status = FACE_PROFILE_STATUS.PENDING;
+      profile.updatedAt = moc;
+    }
 
     return HttpResponse.json({
       quality,
-      message:
-        quality < 0.65
-          ? 'Ảnh chưa đạt: thiếu sáng hoặc mặt nghiêng. Mời sinh viên nhìn thẳng.'
-          : 'Ảnh đạt yêu cầu. Đối chiếu thẻ sinh viên rồi bấm xác nhận.',
-      duplicateWarning: duplicate
-        ? {
-            similarity: Number((0.86 + Math.random() * 0.1).toFixed(3)),
-            sameClass,
-            // RBAC 4.2 — GV khong duoc xem SV lop khac, nen ngoai lop thi an danh tinh.
-            studentCode: sameClass ? other.studentCode : null,
-            fullName: sameClass ? other.fullName : null,
-          }
-        : null,
+      message: 'Ảnh đạt yêu cầu. Đối chiếu thẻ sinh viên rồi bấm xác nhận.',
+      duplicateWarning: canhBaoTrung(kichBan, profile.studentId),
     });
   }),
 
-  /** POST /enrollment/confirm — BR-11 dong y, BR-14 doi chieu the sinh vien. */
+  /** POST /enrollment/confirm — UC-14 buoc 6. BR-11 dong y, BR-14 doi chieu the + chup truc tiep. */
   http.post('*/api/enrollment/confirm', async ({ request }) => {
     await mockDelay();
     const g = guard(request, [ROLE.LECTURER]);
@@ -796,14 +898,16 @@ export const lecturerHandlers = [
     const body = await readJson<{ studentId?: string; identityVerified?: boolean }>(request);
     if (!body?.studentId) return validationError('Chưa chọn sinh viên.');
 
+    const phamVi = guardStudentScope(g.user.id, body.studentId);
+    if (phamVi) return phamVi;
+
     if (body.identityVerified !== true) {
       return businessRuleViolation(
         'BR-14: phải xác nhận đã đối chiếu thẻ sinh viên trước khi kích hoạt hồ sơ.',
       );
     }
 
-    const profile = findFaceProfile(body.studentId);
-    if (!profile) return notFound('Không tìm thấy hồ sơ sinh viên.');
+    const profile = findFaceProfile(body.studentId)!;
 
     if (!profile.hasConsent) {
       return businessRuleViolation(
@@ -811,10 +915,23 @@ export const lecturerHandlers = [
       );
     }
 
+    /**
+     * BR-14 — chi ACTIVE sau khi GV xac nhan mot lan chup TRUC TIEP dat yeu cau.
+     *
+     * Ho so PENDING co san trong seed KHONG du: chup cach day nhieu ngay, nguoi
+     * dung truoc mat GV hom nay chua chac la nguoi do. Phai chup lai.
+     */
+    if (!db.pendingCaptures.has(profile.studentId)) {
+      return businessRuleViolation(
+        'BR-14: chưa có ảnh đạt yêu cầu được chụp trực tiếp. Chụp ảnh sinh viên rồi mới xác nhận.',
+      );
+    }
+
     profile.status = FACE_PROFILE_STATUS.ACTIVE;
     profile.version += 1;
     profile.verifiedByName = g.user.fullName;
-    profile.updatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+    profile.updatedAt = bayGio();
+    db.pendingCaptures.delete(profile.studentId);
 
     audit(
       g.user,

@@ -57,6 +57,13 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 | [ ] | `S-22_4_loi-409-lop-da-co-buoi-mo.png` | 409 — BR-02 |
 | [ ] | `S-22_5_mo-buoi-thanh-cong.png` · `S-22_6_buoi-moi-hien-o-S-21.png` | Mở xong chuyển sang S-23; quay lại thấy buổi mới |
 | [ ] | `S-22_7_dang-tai.png` · `S-22_8_rong-chua-co-lop.png` · `S-22_9_loi.png` | Ba trạng thái còn lại |
+| [ ] | `S-29_1_chua-chon-sinh-vien.png` | Đăng ký khuôn mặt — người cần đăng ký lên đầu bảng |
+| [ ] | `S-29_2_camera-dang-chay.png` | Webcam GIẢ của Chromium (hình tròn xanh) — không phải camera thật |
+| [ ] | `S-29_3_anh-dat.png` · `S-29_4_da-kich-hoat.png` | Chụp đạt → tick đối chiếu → kích hoạt |
+| [ ] | `S-29_5_anh-khong-dat.png` | Ảnh không đạt, nút xác nhận khóa |
+| [ ] | `S-29_6_trung-cung-lop.png` · `S-29_7_trung-lop-khac.png` | BR-20 — cùng lớp có tên; lớp khác ẩn tên và nói vì sao |
+| [ ] | `S-29_8` · `S-29_9` · `S-29_10` | Ba lỗi camera: bị từ chối, không có camera, đang bận |
+| [ ] | `S-29_11_dang-tai.png` · `S-29_12_loi.png` · `S-29_13_rong-chua-co-lop.png` | Ba trạng thái dữ liệu còn lại |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.
@@ -172,6 +179,32 @@ Test kiểm được **endpoint**, không kiểm được **liên kết giữa h
 
 ---
 
+### TOOL-01 · Công cụ soát thiết kế tự động bắt được lỗi mà test và mắt người bỏ qua
+
+**Phát hiện 23/09/2026 khi chạy `hallmark audit` trên S-21/S-22.** Nguyên liệu cho
+**chương công nghệ** — ví dụ cụ thể về giá trị của công cụ soát thiết kế tự động.
+
+**Lỗi.** Màn hình S-22 có hai điều khiển cùng nhãn **"Hủy"**: đường dẫn trên đầu
+trang (về trang chi tiết lớp) và nút dưới form (gọi `navigate(-1)`, lùi một bước
+trong lịch sử trình duyệt). Cùng một chữ, hai hành vi. Người gõ thẳng địa chỉ rồi
+bấm nút dưới form sẽ bị đẩy **ra khỏi ứng dụng**.
+
+**Vì sao các lớp kiểm chứng khác đều bỏ qua.**
+
+| Lớp | Vì sao không bắt được |
+| --- | --- |
+| Test tự động (208 test) | Chỉ test hàm logic, không test giao diện (CLAUDE.md mục 2) |
+| Ảnh chụp Playwright | Hai nút đều hiện đúng, bấm đều chạy — ảnh tĩnh không cho thấy chúng đi đâu |
+| Type check, lint | Hai lời gọi `navigate` đều hợp lệ về kiểu |
+
+**Công cụ bắt được vì nó soát theo một danh mục anti-pattern có tên** (*same label,
+two behaviours*), không soát theo "có chạy không".
+
+**Đã sửa.** Đường dẫn trên đầu gọi **tên nơi đến**; cả hai về cùng một đích; bỏ
+`navigate(-1)`.
+
+---
+
 ### SEC-02 · Mật khẩu ban đầu bằng MSSV
 
 **Chốt 22/09/2026 khi làm S-13.** Đây là một **đánh đổi có chủ đích**, không phải sơ suất — ghi vào chương bảo mật của báo cáo kèm nguyên văn phần đánh giá rủi ro dưới đây.
@@ -283,6 +316,15 @@ lỗi.
 - [x] ~~`LoginPage` `width: 420` là px rời~~ — xong 21/09/2026, đổi sang hằng `CARD_WIDTH`
 - [ ] **Bước 10:** `StyleguidePage` đang vào bundle production dù route bị chặn — chuyển sang `React.lazy` cùng lúc tách chunk theo route
 - [ ] **Khi menu có divider/submenu:** lọc item không có `key` trước khi `map` trong `AppShell`
+- [ ] **Test chập chờn `UC-01: sai mat khau tra 401...`** — đỏ MỘT lần ngày 24/09/2026
+      với `TypeError: Body is unusable: Body has already been read` trong lượt chạy
+      toàn bộ (237 test, 6 file song song). Chạy riêng 3/3 xanh, chạy toàn bộ lần
+      hai xanh. Đã loại trừ: không có `Response` dùng chung ở cấp module trong mock.
+      Chưa tìm ra nguyên nhân. Nếu đỏ lại, ghi thời điểm và file nào chạy cùng lúc.
+- [ ] **`AppShell` ở màn hẹp (≤ 414px):** nút mở menu ☰ nằm đè lên tiêu đề trang
+      (thấy ở `S-29_14_mobile-375.png` — tiêu đề bị cắt thành "…ng ký khuôn mặt").
+      Lỗi của layout dùng chung, có từ trước S-29; phát hiện 24/09/2026 khi đo
+      bề rộng điện thoại cho audit. Chưa sửa vì ngoài phạm vi bước đang làm.
 - [x] ~~**Bước 6:** đưa `/change-password` vào trong layout theo role~~ — xong 21/09/2026 (S-02)
 - [ ] **Tuần 8:** nhúng Inter + JetBrains Mono vào `public/` thay vì tải từ Google Fonts.
       Lý do: hôm demo mạng trường chập chờn thì font không tải được, giao diện nhảy

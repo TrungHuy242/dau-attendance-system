@@ -20,6 +20,7 @@ import { Placeholder } from '@/shared/components/Placeholder';
 import { StyleguidePage } from '@/features/dev/pages/StyleguidePage';
 import { ClassDetailPage } from '@/features/lecturer/pages/ClassDetailPage';
 import { ClassSectionListPage } from '@/features/lecturer/pages/ClassSectionListPage';
+import { EnrollmentPage } from '@/features/lecturer/pages/EnrollmentPage';
 import { OpenSessionPage } from '@/features/lecturer/pages/OpenSessionPage';
 
 // Chi ton tai o moi truong dev. Vite loai bo nhanh nay khoi ban build production.
@@ -78,7 +79,7 @@ export const router = createBrowserRouter([
               { path: 'session/:sessionId/recognition', element: <Placeholder title="Phiên nhận diện (S-23)" /> },
               { path: 'session/:sessionId/review', element: <Placeholder title="Đóng & xác nhận buổi (S-25)" /> },
               { path: 'presence', element: <Placeholder title="Timeline ra/vào (S-27)" /> },
-              { path: 'enrollment', element: <Placeholder title="Đăng ký khuôn mặt (S-29)" /> },
+              { path: 'enrollment', element: <EnrollmentPage /> },
               { path: 'camera-config', element: <Placeholder title="Cấu hình camera (S-30)" /> },
               { path: 'reports', element: <Placeholder title="Thống kê & báo cáo (S-31)" /> },
             ],

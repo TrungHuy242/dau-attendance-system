@@ -222,6 +222,10 @@ Bắt buộc:
 Khi xong một nhóm màn hình, chạy hallmark ở chế độ `audit` trên nhóm đó và báo lại
 điểm số. Sửa những mục dưới 3 điểm trước khi commit.
 
+Stamp Hallmark chỉ áp cho file trang (`pages/`), không áp cho component dùng chung
+trong `shared/components/` — component dùng chung không thuộc về một trang nào.
+Audit báo major ở đây thì bỏ qua, ghi rõ lý do trong báo cáo audit. (Chốt 24/09/2026.)
+
 ---
 
 ## 12. Test phải đi đúng đường màn hình đi

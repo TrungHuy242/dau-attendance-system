@@ -147,3 +147,63 @@ export const OPEN_SESSION_LABEL = {
   errorTitle: 'Không tải được danh sách lớp',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
+
+/** S-29 — Dang ky khuon mat (UC-14, UC-18). */
+export const ENROLLMENT_LABEL = {
+  pageTitle: 'Đăng ký khuôn mặt',
+  pageDescription: 'Giám sát sinh viên đăng ký lần đầu hoặc đăng ký lại',
+
+  classSection: 'Lớp học phần',
+  classSectionPlaceholder: 'Chọn lớp học phần',
+  pickClassHint: 'Chọn một lớp để xem danh sách sinh viên.',
+
+  studentCode: 'MSSV',
+  fullName: 'Họ và tên',
+  faceStatus: 'Hồ sơ khuôn mặt',
+  consent: 'Đồng ý',
+  consentYes: 'Đã đồng ý',
+  consentNo: 'Chưa đồng ý',
+
+  enroll: 'Đăng ký',
+  reEnroll: 'Đăng ký lại',
+  selected: 'Đang chọn',
+  blockedNoConsent: 'Chưa đồng ý (BR-11)',
+  blockedDisabled: 'Liên hệ quản trị viên',
+
+  pickStudentTitle: 'Chưa chọn sinh viên',
+  pickStudentHint: 'Chọn một sinh viên ở danh sách để bắt đầu.',
+
+  /** BR-14 — ba buoc, dung thu tu cua UC-14. */
+  steps: 'Đối chiếu thẻ sinh viên với người trước camera · Chụp · Xác nhận',
+
+  capture: 'Chụp ảnh',
+  recapture: 'Chụp lại',
+  qualityPass: (q: string) => `Ảnh đạt yêu cầu · chất lượng ${q}`,
+  qualityFail: (q: string) => `Ảnh chưa đạt · chất lượng ${q}`,
+
+  dupTitle: 'Khuôn mặt rất giống một hồ sơ đã có',
+  dupSameClass: (ten: string, mssv: string, sim: string) =>
+    `Giống hồ sơ của ${ten} (${mssv}), cùng lớp, độ tương đồng ${sim}. Kiểm tra kỹ thẻ sinh viên trước khi xác nhận.`,
+  /** RBAC 4.2 — GV khong duoc xem SV lop khac, nen noi ro VI SAO khong co ten. */
+  dupOtherClass: (sim: string) =>
+    `Giống hồ sơ của một sinh viên ở lớp khác, độ tương đồng ${sim}. Không hiển thị danh tính vì bạn không phụ trách lớp đó. Kiểm tra kỹ thẻ sinh viên trước khi xác nhận.`,
+
+  verifyCheckbox: (ten: string, mssv: string) =>
+    `Tôi đã đối chiếu người đứng trước camera với thẻ sinh viên của ${ten} (${mssv}).`,
+  confirm: 'Xác nhận kích hoạt',
+  confirmNeedCapture: 'Chụp một ảnh đạt yêu cầu trước khi xác nhận.',
+
+  doneTitle: (ten: string) => `Đã kích hoạt hồ sơ khuôn mặt cho ${ten}`,
+  doneHint: 'Sinh viên có thể điểm danh bằng khuôn mặt từ buổi tiếp theo.',
+  pickAnother: 'Chọn sinh viên khác',
+
+  noClassTitle: 'Bạn chưa được phân công lớp nào',
+  noClassDesc: 'Không có sinh viên nào để đăng ký khuôn mặt.',
+  studentsEmpty: 'Lớp chưa có sinh viên nào.',
+  errorTitle: 'Không tải được dữ liệu',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+
+  /** CLAUDE.md muc 8 + BR-18 — noi thang ra, khong de GV tim nut tai anh len. */
+  noUploadNote:
+    'Ảnh chỉ được chụp trực tiếp qua webcam khi có giảng viên giám sát. Hệ thống không nhận ảnh tải lên (BR-18).',
+} as const;

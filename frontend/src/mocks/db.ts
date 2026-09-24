@@ -81,6 +81,26 @@ export interface MockDb {
    * khong don duoc. Dung loai loi da sua o buoc 6 (tra studentId theo vi tri).
    */
   studentIdOfUser: Map<string, string>;
+  /**
+   * Anh DAT YEU CAU vua chup, dang cho GV xac nhan. Khoa la `studentId`.
+   *
+   * BR-14: ho so chi ACTIVE sau khi GV xac nhan mot lan chup TRUC TIEP. Khong co
+   * muc nao o day thi `confirm` tu choi — truoc day `confirm` kich hoat duoc ca
+   * khi chua he chup, tuc la kich hoat mot ho so khong co khuon mat nao.
+   *
+   * Tach rieng khoi `faceProfile.status` vi UC-18: dang ky LAI cho SV dang ACTIVE
+   * thi ho so cu phai giu nguyen ACTIVE cho toi khi ho so moi duoc xac nhan,
+   * "khong ghi de im lang". Chi mot truong status thi khong bieu dien duoc ca hai.
+   *
+   * KHONG luu anh. Chi luu diem chat luong va ai chup, luc nao (BR-13).
+   */
+  pendingCaptures: Map<string, PendingCapture>;
+}
+
+export interface PendingCapture {
+  quality: number;
+  capturedAt: string;
+  capturedById: string;
 }
 
 export interface ImportPreviewState {
@@ -114,6 +134,7 @@ export function createDb(): MockDb {
     tokenVersions: new Map(),
     importPreviews: new Map(),
     studentIdOfUser: new Map(studentIdOfUser),
+    pendingCaptures: new Map(),
   };
 }
 
@@ -138,6 +159,7 @@ const CAC_MAP = [
   'tokenVersions',
   'importPreviews',
   'studentIdOfUser',
+  'pendingCaptures',
 ] as const;
 
 /** Chi luu o DEV. O ban production ca lop mock da bi loai bo, nhung van chan cho chac. */

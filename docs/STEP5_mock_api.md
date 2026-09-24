@@ -352,6 +352,47 @@ khẩu tạm mở DevTools gọi thẳng API vẫn phải bị từ chối (CLAU
 *"ẩn nút trên UI không phải là phân quyền"*). Chỗ chặn thật nằm trong `guard()`
 của lớp mock, chạy trước mọi handler.
 
+### A.12 Đăng ký khuôn mặt — `capture` / `confirm` đi đúng máy trạng thái UC-14 (24/09/2026)
+
+Mock trước đây để lọt năm chỗ, đều trái với quy tắc **đã chốt**:
+
+| # | Lỗ hổng cũ | Quy tắc bị vi phạm |
+| --- | --- | --- |
+| 1 | `confirm` kích hoạt được khi **chưa chụp lần nào** | BR-14 — chỉ `ACTIVE` sau khi GV xác nhận một lần chụp trực tiếp |
+| 2 | Ảnh **không đạt** vẫn xác nhận được | UC-14 ngoại lệ — chất lượng không đạt thì không tạo hồ sơ `ACTIVE` |
+| 3 | `capture` nhận ảnh của SV **chưa đồng ý** | UC-14 bước 2 — chặn *trước* khi chụp. Ở hệ thống thật, nhận ảnh là đã tạo embedding |
+| 4 | Không kiểm phạm vi — GV bất kỳ chụp/kích hoạt SV bất kỳ | RBAC 4.2 — 🔸 SV lớp phụ trách |
+| 5 | Cảnh báo trùng BR-20 gán `sameClass` **ngẫu nhiên, độc lập** với SV được chọn | BR-20 + RBAC 4.2 — có thể trả `sameClass: true` kèm tên SV **lớp khác** |
+
+**Máy trạng thái sau khi sửa.**
+
+| Trạng thái hồ sơ | `capture` đạt | `capture` không đạt | `confirm` |
+| --- | --- | --- | --- |
+| `NOT_ENROLLED`, `REPLACED` | → `PENDING`, ghi ảnh chờ | giữ nguyên, **xóa** ảnh chờ | cần ảnh chờ |
+| `PENDING` | giữ `PENDING`, ghi ảnh chờ mới | **xóa** ảnh chờ | cần ảnh chờ |
+| `ACTIVE` (UC-18) | **giữ `ACTIVE`**, ghi ảnh chờ | xóa ảnh chờ | `ACTIVE`, `version + 1` |
+| `DISABLED` | **422** | 422 | — |
+| chưa đồng ý | **422** (BR-11) | 422 | 422 |
+
+"Ảnh chờ" nằm ở `db.pendingCaptures` (khóa `studentId`), **chỉ** lưu điểm chất lượng,
+ai chụp, lúc nào — **không lưu ảnh** (BR-13).
+
+**Ba quyết định nằm ngoài chữ của quy tắc, cần người làm đồ án duyệt:**
+
+1. **`DISABLED` chặn đăng ký lại.** Quản trị viên vô hiệu hóa vì sự cố (BR-13); để GV
+   đăng ký lại ngay là vượt qua quyết định đó. Đường đúng: quản trị viên xóa hồ sơ
+   (về `NOT_ENROLLED`) rồi GV mới đăng ký.
+2. **Hồ sơ `PENDING` có sẵn trong seed vẫn phải chụp lại.** Chụp cách đây nhiều ngày,
+   người đứng trước GV hôm nay chưa chắc là người đó — xác nhận phải gắn với một lần
+   chụp GV vừa giám sát.
+3. **Ảnh trượt sau một ảnh đạt thì xóa ảnh đạt cũ.** Cùng lý do: xác nhận gắn với lần
+   chụp **gần nhất**.
+
+**Kịch bản ép được** (widget dev, chỉ ở DEV): đạt · không đạt · trùng cùng lớp ·
+trùng lớp khác · ngẫu nhiên.
+
+---
+
 ### A.10 Endpoint mới — `GET /class-sections/:id/sessions` (23/09/2026)
 
 Lịch sử buổi điểm danh của **một lớp**, sắp xếp **mới nhất trước**. Trả mảng `Session[]`.

@@ -6,6 +6,7 @@ import {
   adminOverviewSchema,
   auditLogSchema,
   classSectionSchema,
+  enrollmentCaptureResponseSchema,
   faceProfileSchema,
   importCommitResponseSchema,
   importPreviewResponseSchema,
@@ -17,7 +18,14 @@ import { z } from 'zod';
 import { handlers } from '../handlers';
 import { resetDb } from '../db';
 import { MOCK_DELAY_MAX_MS, MOCK_DELAY_MIN_MS } from '../utils';
-import { RANDOM_DISTRIBUTION, SCENARIO_RANDOM, drawRandomOutcome, setScenario } from '../scenario';
+import {
+  ENROLLMENT_SCENARIO,
+  RANDOM_DISTRIBUTION,
+  SCENARIO_RANDOM,
+  drawRandomOutcome,
+  setEnrollmentScenario,
+  setScenario,
+} from '../scenario';
 import {
   CLASS_40_ID,
   CLASS_63_ID,
@@ -42,6 +50,8 @@ afterAll(() => server.close());
 beforeEach(() => {
   resetDb();
   setScenario(SCENARIO_RANDOM);
+  // Kich ban chup la trang thai cap module — khong dat lai thi ca test truoc ro sang ca sau.
+  setEnrollmentScenario(ENROLLMENT_SCENARIO.RANDOM);
 });
 
 const api = (path: string, init?: RequestInit) => fetch(`${BASE}/api${path}`, init);
@@ -2208,4 +2218,201 @@ describe('A.11 — bat/tat theo doi ra/vao giua buoi', () => {
     expect(((await res.json()) as { code: string }).code).toBe('BUSINESS_RULE_VIOLATION');
     expect(khoangCua(buoiId)).toHaveLength(0);
   }, 60_000);
+});
+
+/**
+ * S-29 — Dang ky khuon mat (UC-14, UC-18, BR-11, BR-14, BR-18, BR-20, RBAC 4.2).
+ * Moi id sinh vien deu lay TU PHAN HOI cua endpoint danh sach, khong doc db
+ * (CLAUDE.md muc 12).
+ */
+describe('S-29 — Dang ky khuon mat', () => {
+  type HoSo = { studentId: string; studentCode: string; status: string; hasConsent: boolean; version: number };
+
+  /** Duong man hinh di: lop cua minh -> ho so cua lop do. */
+  async function hoSoCuaLop(token: string) {
+    const lopRes = await api('/lecturer/class-sections', withToken(token));
+    const cacLop = (await lopRes.json()) as { id: string }[];
+    const tatCa: (HoSo & { classId: string })[] = [];
+    for (const lop of cacLop) {
+      const res = await api(`/face-profiles?classSectionId=${lop.id}&pageSize=200`, withToken(token));
+      const { items } = paginatedSchema(faceProfileSchema).parse(await res.json());
+      tatCa.push(...items.map((p) => ({ ...p, classId: lop.id })));
+    }
+    return tatCa;
+  }
+
+  const chup = (token: string, studentId: string) =>
+    api(
+      '/enrollment/capture',
+      withToken(token, {
+        method: 'POST',
+        body: JSON.stringify({ studentId, imageBase64: 'data:image/jpeg;base64,/9j/fake' }),
+      }),
+    );
+
+  const xacNhan = (token: string, studentId: string, identityVerified = true) =>
+    api(
+      '/enrollment/confirm',
+      withToken(token, { method: 'POST', body: JSON.stringify({ studentId, identityVerified }) }),
+    );
+
+  it('S-29: di dung duong — lop -> ho so -> chup -> xac nhan -> ACTIVE', async () => {
+    setEnrollmentScenario(ENROLLMENT_SCENARIO.PASS);
+    const { accessToken } = await login(GV_MAIN);
+    const sv = (await hoSoCuaLop(accessToken)).find((p) => p.status === 'NOT_ENROLLED' && p.hasConsent);
+    expect(sv, 'seed can mot SV NOT_ENROLLED da dong y trong lop GV_MAIN').toBeTruthy();
+
+    const c = await chup(accessToken, sv!.studentId);
+    expect(c.status).toBe(200);
+    const ketQua = enrollmentCaptureResponseSchema.parse(await c.json());
+    expect(ketQua.quality).toBeGreaterThanOrEqual(0.65);
+
+    // UC-14 buoc 5 — anh dat thi ho so sang PENDING, doc lai qua endpoint danh sach.
+    const sauChup = (await hoSoCuaLop(accessToken)).find((p) => p.studentId === sv!.studentId)!;
+    expect(sauChup.status).toBe('PENDING');
+
+    const x = await xacNhan(accessToken, sv!.studentId);
+    expect(x.status).toBe(200);
+    const hoSo = faceProfileSchema.parse(await x.json());
+    expect(hoSo.status).toBe('ACTIVE');
+    expect(hoSo.verifiedByName).toBeTruthy();
+  }, 60_000);
+
+  it('BR-14: xac nhan khi CHUA chup lan nao -> 422, ho so khong doi', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const sv = (await hoSoCuaLop(accessToken)).find((p) => p.status === 'NOT_ENROLLED' && p.hasConsent)!;
+
+    const res = await xacNhan(accessToken, sv.studentId);
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { message: string }).message).toContain('BR-14');
+
+    const sau = (await hoSoCuaLop(accessToken)).find((p) => p.studentId === sv.studentId)!;
+    expect(sau.status).toBe('NOT_ENROLLED');
+  }, 60_000);
+
+  it('BR-14: ho so PENDING co san trong seed van phai chup lai moi xac nhan duoc', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const sv = (await hoSoCuaLop(accessToken)).find((p) => p.status === 'PENDING' && p.hasConsent);
+    expect(sv, 'seed can mot SV PENDING trong lop GV_MAIN').toBeTruthy();
+    expect((await xacNhan(accessToken, sv!.studentId)).status).toBe(422);
+  }, 60_000);
+
+  it('UC-14: anh KHONG DAT -> khong sang PENDING, xac nhan bi tu choi', async () => {
+    setEnrollmentScenario(ENROLLMENT_SCENARIO.LOW_QUALITY);
+    const { accessToken } = await login(GV_MAIN);
+    const sv = (await hoSoCuaLop(accessToken)).find((p) => p.status === 'NOT_ENROLLED' && p.hasConsent)!;
+
+    const c = await chup(accessToken, sv.studentId);
+    expect(c.status).toBe(200);
+    expect(enrollmentCaptureResponseSchema.parse(await c.json()).quality).toBeLessThan(0.65);
+
+    const sau = (await hoSoCuaLop(accessToken)).find((p) => p.studentId === sv.studentId)!;
+    expect(sau.status).toBe('NOT_ENROLLED');
+    expect((await xacNhan(accessToken, sv.studentId)).status).toBe(422);
+  }, 60_000);
+
+  it('BR-14: anh truot SAU mot anh dat -> xoa anh dat cu, khong xac nhan duoc nua', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const sv = (await hoSoCuaLop(accessToken)).find((p) => p.status === 'NOT_ENROLLED' && p.hasConsent)!;
+
+    setEnrollmentScenario(ENROLLMENT_SCENARIO.PASS);
+    await chup(accessToken, sv.studentId);
+    setEnrollmentScenario(ENROLLMENT_SCENARIO.LOW_QUALITY);
+    await chup(accessToken, sv.studentId);
+
+    // Xac nhan phai gan voi lan chup GAN NHAT — nguoi truoc camera co the da doi.
+    expect((await xacNhan(accessToken, sv.studentId)).status).toBe(422);
+  }, 60_000);
+
+  it('BR-11: SV chua dong y -> KHONG nhan anh (422), ho so khong doi', async () => {
+    setEnrollmentScenario(ENROLLMENT_SCENARIO.PASS);
+    const { accessToken } = await login(GV_MAIN);
+    const sv = (await hoSoCuaLop(accessToken)).find((p) => !p.hasConsent);
+    expect(sv, 'seed can mot SV chua dong y trong lop GV_MAIN').toBeTruthy();
+
+    const res = await chup(accessToken, sv!.studentId);
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { message: string }).message).toContain('BR-11');
+
+    const sau = (await hoSoCuaLop(accessToken)).find((p) => p.studentId === sv!.studentId)!;
+    expect(sau.status).toBe(sv!.status);
+  }, 60_000);
+
+  it('BR-13: ho so DISABLED -> GV khong dang ky lai duoc (422)', async () => {
+    setEnrollmentScenario(ENROLLMENT_SCENARIO.PASS);
+    const { accessToken } = await login(GV_MAIN);
+    const sv = (await hoSoCuaLop(accessToken)).find((p) => p.status === 'DISABLED');
+    expect(sv, 'seed can mot SV DISABLED trong lop GV_MAIN').toBeTruthy();
+    expect((await chup(accessToken, sv!.studentId)).status).toBe(422);
+  }, 60_000);
+
+  it('RBAC 4.2: GV chup/xac nhan SV lop KHONG phu trach -> 403', async () => {
+    setEnrollmentScenario(ENROLLMENT_SCENARIO.PASS);
+    /**
+     * Trong seed, moi SV cua GV_OTHER deu cung hoc mot lop cua GV_MAIN, nen dao
+     * vai: GV_OTHER thu dang ky mot SV CHI thuoc lop cua GV_MAIN. Ca hai danh
+     * sach deu lay qua API cua chinh nguoi do, khong doc db.
+     */
+    const { accessToken: tokenKhac } = await login(GV_OTHER);
+    const idCuaKhac = new Set((await hoSoCuaLop(tokenKhac)).map((p) => p.studentId));
+    const { accessToken: tokenChinh } = await login(GV_MAIN);
+    const svNgoaiPhamVi = (await hoSoCuaLop(tokenChinh)).find(
+      (p) => !idCuaKhac.has(p.studentId) && p.hasConsent,
+    );
+    expect(svNgoaiPhamVi, 'can mot SV chi thuoc lop cua GV_MAIN').toBeTruthy();
+
+    const { accessToken } = await login(GV_OTHER);
+    expect((await chup(accessToken, svNgoaiPhamVi!.studentId)).status).toBe(403);
+    expect((await xacNhan(accessToken, svNgoaiPhamVi!.studentId)).status).toBe(403);
+  }, 60_000);
+
+  it('BR-20: trung CUNG LOP — nguoi duoc neu ten THAT SU hoc cung lop', async () => {
+    setEnrollmentScenario(ENROLLMENT_SCENARIO.DUPLICATE_SAME_CLASS);
+    const { accessToken } = await login(GV_MAIN);
+    const hoSo = await hoSoCuaLop(accessToken);
+    const sv = hoSo.find((p) => p.status === 'NOT_ENROLLED' && p.hasConsent)!;
+
+    const kq = enrollmentCaptureResponseSchema.parse(await (await chup(accessToken, sv.studentId)).json());
+    const trung = kq.duplicateWarning!;
+    expect(trung.sameClass).toBe(true);
+    // Doi chieu voi danh sach lop cua chinh SV do, lay qua API.
+    const cungLop = new Set(hoSo.filter((p) => p.classId === sv.classId).map((p) => p.studentCode));
+    expect(cungLop.has(trung.studentCode!), `${trung.studentCode} khong hoc cung lop`).toBe(true);
+    expect(trung.studentCode).not.toBe(sv.studentCode);
+  }, 60_000);
+
+  it('BR-20 + RBAC 4.2: trung LOP KHAC — khong lo MSSV, khong lo ho ten', async () => {
+    setEnrollmentScenario(ENROLLMENT_SCENARIO.DUPLICATE_OTHER_CLASS);
+    const { accessToken } = await login(GV_MAIN);
+    const sv = (await hoSoCuaLop(accessToken)).find((p) => p.status === 'NOT_ENROLLED' && p.hasConsent)!;
+
+    const kq = enrollmentCaptureResponseSchema.parse(await (await chup(accessToken, sv.studentId)).json());
+    expect(kq.duplicateWarning!.sameClass).toBe(false);
+    expect(kq.duplicateWarning!.studentCode).toBeNull();
+    expect(kq.duplicateWarning!.fullName).toBeNull();
+  }, 60_000);
+
+  it('UC-18: dang ky LAI SV dang ACTIVE — ho so cu giu ACTIVE toi luc xac nhan, roi len version', async () => {
+    setEnrollmentScenario(ENROLLMENT_SCENARIO.PASS);
+    const { accessToken } = await login(GV_MAIN);
+    const sv = (await hoSoCuaLop(accessToken)).find((p) => p.status === 'ACTIVE')!;
+
+    await chup(accessToken, sv.studentId);
+    // "Khong ghi de im lang" — chua xac nhan thi ho so cu van dung.
+    const giua = (await hoSoCuaLop(accessToken)).find((p) => p.studentId === sv.studentId)!;
+    expect(giua.status).toBe('ACTIVE');
+    expect(giua.version).toBe(sv.version);
+
+    const hoSo = faceProfileSchema.parse(await (await xacNhan(accessToken, sv.studentId)).json());
+    expect(hoSo.status).toBe('ACTIVE');
+    expect(hoSo.version).toBe(sv.version + 1);
+  }, 60_000);
+
+  it('BR-18: khong co endpoint nao nhan tep tai len cho ho so khuon mat', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    for (const duong of ['/enrollment/upload', '/face-profiles/upload', '/enrollment/image']) {
+      const res = await api(duong, withToken(accessToken, { method: 'POST', body: '{}' })).catch(() => null);
+      if (res) expect([200, 201, 204], duong).not.toContain(res.status);
+    }
+  });
 });

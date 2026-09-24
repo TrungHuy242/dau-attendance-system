@@ -21,10 +21,12 @@ export function useClassStudents(classSectionId: string) {
   });
 }
 
-export function useClassFaceProfiles(classSectionId: string) {
+/** `enabled` — cung ly do nhu `useClassSessions`: khong hoi khi chua biet lop co phai cua minh. */
+export function useClassFaceProfiles(classSectionId: string, enabled = true) {
   return useScopedQuery<FaceProfile[]>({
     queryKey: lecturerKeys.classFaceProfiles(classSectionId),
     queryFn: () => fetchClassFaceProfiles(classSectionId),
+    enabled,
   });
 }
 

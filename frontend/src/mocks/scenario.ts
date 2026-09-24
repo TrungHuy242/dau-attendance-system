@@ -81,6 +81,57 @@ export function recognizeDelayMs(): number {
 }
 
 /**
+ * Kich ban cho `POST /enrollment/capture` (S-29).
+ *
+ * Truoc day ket qua chup la NGAU NHIEN hoan toan: 25% bao trung, va co `sameClass`
+ * cung tung dong xu — doc lap voi SV duoc chon. Man hinh khong the chup lai dung
+ * mot trang thai, va test khong the khang dinh gi. Gio ep duoc tung ca.
+ */
+export const ENROLLMENT_SCENARIO = {
+  RANDOM: 'RANDOM',
+  PASS: 'PASS',
+  LOW_QUALITY: 'LOW_QUALITY',
+  DUPLICATE_SAME_CLASS: 'DUPLICATE_SAME_CLASS',
+  DUPLICATE_OTHER_CLASS: 'DUPLICATE_OTHER_CLASS',
+} as const;
+
+export type EnrollmentScenario = (typeof ENROLLMENT_SCENARIO)[keyof typeof ENROLLMENT_SCENARIO];
+
+export const ENROLLMENT_SCENARIO_OPTIONS: ReadonlyArray<{ value: EnrollmentScenario; label: string }> = [
+  { value: 'RANDOM', label: 'Ngẫu nhiên' },
+  { value: 'PASS', label: 'Ép: Ảnh đạt, không trùng' },
+  { value: 'LOW_QUALITY', label: 'Ép: Ảnh không đạt' },
+  { value: 'DUPLICATE_SAME_CLASS', label: 'Ép: Trùng SV cùng lớp' },
+  { value: 'DUPLICATE_OTHER_CLASS', label: 'Ép: Trùng SV lớp khác' },
+];
+
+const ENROLLMENT_KEY = 'dau.mock.enrollmentScenario';
+let currentEnrollment: EnrollmentScenario | null = null;
+
+export function getEnrollmentScenario(): EnrollmentScenario {
+  if (currentEnrollment) return currentEnrollment;
+  try {
+    const raw = localStorage.getItem(ENROLLMENT_KEY);
+    if (raw && ENROLLMENT_SCENARIO_OPTIONS.some((o) => o.value === raw)) {
+      currentEnrollment = raw as EnrollmentScenario;
+      return currentEnrollment;
+    }
+  } catch {
+    /* khong co localStorage — dung mac dinh */
+  }
+  return ENROLLMENT_SCENARIO.RANDOM;
+}
+
+export function setEnrollmentScenario(value: EnrollmentScenario): void {
+  currentEnrollment = value;
+  try {
+    localStorage.setItem(ENROLLMENT_KEY, value);
+  } catch {
+    /* khong co localStorage — van giu trong bo nho */
+  }
+}
+
+/**
  * Nguon chan ly la bien trong bo nho; localStorage chi de giu qua moi lan F5.
  * Nho vay ham nay chay duoc ca o moi truong test (node, khong co localStorage).
  */
