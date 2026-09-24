@@ -80,6 +80,21 @@ trước và không nhận yêu cầu sửa nào.
 
 ---
 
+## Giả định của S-23 chờ PoC xác nhận
+
+Ghi 24/09/2026. S-23 chạy trọn vòng trên **mock** — mọi kết quả nhận diện là do kịch bản
+ép ra. Bốn giả định dưới đây là về **model thật**, chưa ai kiểm. PoC (tuần 7, webcam thật)
+phải xác nhận hoặc bác bỏ từng cái. Sai cái nào thì sửa đúng phần ghi ở cột cuối.
+
+| # | Giả định | Vì sao quan trọng | Nếu SAI thì sửa |
+|---|---|---|---|
+| G1 | **Nhịp 3 khung/giây đủ bắt một cái chớp mắt.** Chớp mắt kéo dài ~100–400 ms; khung cách nhau ≥ 334 ms, lại chỉ một request một lúc nên nhịp thực còn thấp hơn. | Chớp mắt lọt giữa hai khung → server trả `CHALLENGE_PENDING` mãi → hết giờ → `LIVENESS_FAILED` cho một SV thật. | **A.13 pha 2**: đổi `imageBase64` thành một **chuỗi khung ngắn** (`frames: string[]`, ví dụ 5–8 khung liên tiếp) cho riêng khung có `challengeId`; hoặc nới trần 3 khung/giây **chỉ trong pha CHALLENGE** (CLAUDE.md §7 phải ghi ngoại lệ). Có thể phải tăng `CHALLENGE_TTL_MS`. |
+| G2 | **Độ trễ `recognize` thật đủ thấp** (mock đang 150 ms). Phát hiện mặt + embedding + liveness trên CPU có thể 300–1500 ms. | Một request một lúc → trễ 1 s nghĩa là nhịp thực ≤ 1 khung/giây: làm G1 tệ hơn, thử thách 5 s chỉ còn 3–4 khung, hàng người đi chậm. | **A.13**: `expiresAt` phải tính theo độ trễ đo được (dùng trường `latencyMs` đã có) chứ không cố định 5 s. **A.9**: bỏ giả định "nhịp riêng 150 ms". Reducer: thời gian giữ banner và `CHALLENGE_GRACE_MS` phải xem lại. `TIMEOUT_NHAN_DIEN_MS` (8 s) có thể quá ngắn. |
+| G3 | **Phát hiện `MULTIPLE_FACES` và lọc `CENTER_ZONE` hoạt động như mô tả.** Detector trả đủ hộp mặt, "mặt lớn nhất trong vùng trung tâm" chọn đúng người đứng trước máy. | Trong lớp, **các bạn đứng xếp hàng phía sau luôn lọt vào khung**. Luật 1 hiểu theo chữ ("nhiều hơn một khuôn mặt") thì gần như mọi khung đều thành `MULTIPLE_FACES` và không ai điểm danh được. | **A.13 / đặc tả mục 5**: định nghĩa lại `MULTIPLE_FACES` = **từ hai mặt trở lên NẰM TRONG `CENTER_ZONE`** (hoặc vượt ngưỡng kích thước), không phải "trong cả khung". Tỷ lệ `CENTER_ZONE` (hiện 50% × 70%) phải chỉnh theo khoảng cách đứng thật. Cân nhắc trả kèm hộp mặt trong phản hồi ở chế độ dev để soi. |
+| G4 | **Đo được `TURN_LEFT` / `TURN_RIGHT` bằng landmark** (ước lượng góc quay đầu từ 5 điểm mốc ở ảnh 640 px). | Landmark 5 điểm đo góc quay kém chính xác ở độ phân giải thấp; và phải chốt **trái của ai**: SV thấy ảnh lật gương, còn server nhận khung **chưa lật**. | **A.13 `CHALLENGE_TYPE`**: bỏ `TURN_LEFT`/`TURN_RIGHT`, chỉ giữ `BLINK` (hoặc thay bằng thử thách khác); nếu giữ thì A.13 phải ghi rõ quy ước: "trái" là **trái của sinh viên** = bên PHẢI của khung hình chưa lật. |
+
+---
+
 ## Chờ văn bản của trường
 
 ### BR-09 `[XM]` — ca biên 20.0% chẵn

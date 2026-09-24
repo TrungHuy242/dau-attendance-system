@@ -98,15 +98,23 @@ Kết quả ghi đè `frontend/public/templates/mau-import-sinh-vien.xlsx`. Ch�
 
 Đang chạy hoàn toàn trên lớp API giả lập (MSW) — chưa nối backend thật.
 
-| Phần | Tình trạng |
-|---|---|
-| Khung ứng dụng, phân quyền, hệ thiết kế | Xong |
-| Xác thực: đăng nhập, đổi mật khẩu, làm mới phiên | Xong |
-| Quản trị: tài khoản, lớp học phần, phân công giảng viên, hồ sơ khuôn mặt, import sinh viên | Xong |
-| Quản trị: nhật ký thao tác, tổng quan | Chưa làm |
-| Giảng viên: danh sách lớp phụ trách | Xong |
-| Giảng viên: buổi điểm danh, nhận diện, ra/vào, báo cáo | Chưa làm |
-| Sinh viên | Chưa làm |
+**14 / 21 màn hình xong, 7 màn hình còn lại** (cập nhật 24/09/2026).
+
+"Xong" nghĩa là: build sạch, test xanh, ảnh chụp đủ trạng thái đã qua duyệt mắt của
+người làm đồ án (CLAUDE.md mục 10).
+
+| Khối | Màn hình | Tình trạng |
+|---|---|---|
+| Xác thực | S-01 Đăng nhập · S-02 Đổi mật khẩu | Xong |
+| Quản trị | S-10 Tổng quan · S-11 Tài khoản · S-12 Lớp học phần · S-13 Import sinh viên · S-14 Phân công giảng viên · S-15 Hồ sơ khuôn mặt · S-16 Nhật ký thao tác | Xong |
+| Giảng viên | S-20 Lớp phụ trách · S-21 Chi tiết lớp · S-22 Mở buổi · S-23 Phiên nhận diện · S-29 Đăng ký khuôn mặt | Xong |
+| Giảng viên | **S-25 Đóng & xác nhận buổi** | Đang làm |
+| Giảng viên | S-27 Timeline ra/vào · S-30 Cấu hình camera · S-31 Thống kê & báo cáo | Chưa làm |
+| Sinh viên | S-40 Trang chính · S-41 Lịch sử điểm danh · S-42 Chi tiết buổi | Chưa làm |
+
+S-23 chạy được trọn vòng trên webcam giả và kịch bản ép kết quả, nhưng dựa trên bốn giả
+định về model **chưa được PoC xác nhận** — xem mục "Giả định của S-23 chờ PoC xác nhận"
+trong `TODO.md`.
 
 Việc còn nợ được ghi trong [`TODO.md`](../TODO.md) ở thư mục gốc của kho mã.
 
