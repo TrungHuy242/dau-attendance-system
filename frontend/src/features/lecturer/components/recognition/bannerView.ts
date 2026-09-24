@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { PHASE, type MachineState } from '@/shared/utils/recognitionMachine';
+import { PHASE, isConnectionLost, type MachineState } from '@/shared/utils/recognitionMachine';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 
 /**
@@ -22,7 +22,8 @@ export type BannerIcon =
   | 'success'
   | 'already'
   | 'paused'
-  | 'locked';
+  | 'locked'
+  | 'offline';
 
 export interface BannerView {
   tone: BannerTone;
@@ -48,6 +49,15 @@ export function bannerView(m: MachineState): BannerView {
       return view('neutral', 'locked', L.bannerLocked);
     case PHASE.PAUSED:
       return view('neutral', 'paused', L.bannerPaused);
+  }
+  /**
+   * Mat ket noi dung SAU LOCKED va PAUSED — dang tam dung thi khong gui gi, bao
+   * mat mang luc do la bao dieu khong ai hoi. Dung TRUOC moi trang thai con lai:
+   * dang mat mang thi ket qua cu tren banner khong con dang tin.
+   */
+  if (isConnectionLost(m)) return view('warning', 'offline', L.bannerOffline);
+
+  switch (m.phase) {
     case PHASE.SUCCESS:
       return m.success
         ? view('success', 'success', L.bannerAccepted, m.success.fullName, m.success.maskedCode)

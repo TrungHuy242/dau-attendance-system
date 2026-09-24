@@ -72,6 +72,21 @@ export const FEEDBACK_HOLD_MS: Record<FeedbackOutcome, number> = {
 /** "5 luot gan nhat" — luon hien, khong tu mat (CLAUDE.md muc 8). */
 export const RECENT_LIMIT = 5;
 
+/**
+ * Mat mang — dac ta muc 11. KHONG ban banner loi moi khung: 1-2 lan loi lien tiep
+ * la im lang. Tu lan thu 3 moi hien "Mat ket noi, dang thu lai" va gian nhip
+ * 1s -> 2s -> 4s, tran 8s. Co mot phan hoi hop le la ve nhip thuong ngay.
+ */
+export const LOI_TRUOC_KHI_BAO = 3;
+export const GIAN_NHIP_DAU_MS = 1000;
+export const GIAN_NHIP_TRAN_MS = 8000;
+
+/** Thoi gian cho sau `soLoi` lan loi mang lien tiep. Duoi nguong thi 0 (nhip thuong). */
+export function backoffMs(soLoi: number): number {
+  if (soLoi < LOI_TRUOC_KHI_BAO) return 0;
+  return Math.min(GIAN_NHIP_DAU_MS * 2 ** (soLoi - LOI_TRUOC_KHI_BAO), GIAN_NHIP_TRAN_MS);
+}
+
 export interface RecentEntry {
   fullName: string;
   maskedCode: string;
@@ -100,6 +115,10 @@ export interface MachineState {
   } | null;
   success: { fullName: string; maskedCode: string; until: number } | null;
   recent: RecentEntry[];
+  /** So lan LOI MANG lien tiep. Ve 0 khi co mot phan hoi hop le. */
+  consecutiveErrors: number;
+  /** Chua duoc gui lai truoc moc nay (gian nhip). null = nhip thuong. */
+  retryAt: number | null;
 }
 
 export type MachineEvent =
@@ -107,7 +126,13 @@ export type MachineEvent =
   | { type: 'PAUSE'; reason: PauseReason; at: number }
   | { type: 'FRAME_SENT'; at: number }
   | { type: 'RESPONSE'; response: RecognizeResponse; at: number }
-  | { type: 'REQUEST_FAILED'; at: number }
+  /**
+   * NETWORK: khong co phan hoi, het gio, 5xx — tinh vao gian nhip.
+   * REJECTED: may chu tu choi (4xx, vd. ma thu thach het hieu luc) — KHONG phai mat
+   * mang nen khong gian nhip, nhung phai bo thu thach: gui lai dung ma do se bi tu
+   * choi mai cho toi khi het gio.
+   */
+  | { type: 'REQUEST_FAILED'; at: number; reason: 'NETWORK' | 'REJECTED' }
   | { type: 'SESSION_CLOSED'; at: number }
   | { type: 'TICK'; at: number };
 
@@ -121,6 +146,8 @@ export function createInitialState(): MachineState {
     feedback: null,
     success: null,
     recent: [],
+    consecutiveErrors: 0,
+    retryAt: null,
   };
 }
 
@@ -135,7 +162,14 @@ export function canSendFrame(state: MachineState, now: number): boolean {
   if (!PHA_DUOC_GUI.has(state.phase)) return false;
   if (state.inFlight) return false;
   if (state.lastSentAt !== null && now - state.lastSentAt < MIN_FRAME_INTERVAL_MS) return false;
+  // Dang gian nhip vi mat mang.
+  if (state.retryAt !== null && now < state.retryAt) return false;
   return true;
+}
+
+/** Hien "Mat ket noi, dang thu lai" — tu lan loi mang thu 3 lien tiep. */
+export function isConnectionLost(state: MachineState): boolean {
+  return state.consecutiveErrors >= LOI_TRUOC_KHI_BAO;
 }
 
 /** Than request cho khung ke tiep: co `challengeId` khi dang trong thu thach. */
@@ -230,6 +264,7 @@ export function recognitionReducer(s: MachineState, e: MachineEvent): MachineSta
     return e.type === 'RESPONSE' || e.type === 'REQUEST_FAILED' ? { ...s, inFlight: false } : s;
   }
 
+
   switch (e.type) {
     case 'SESSION_CLOSED':
       return { ...s, phase: PHASE.LOCKED, pauseReason: null, inFlight: false, challenge: null, feedback: null, success: null };
@@ -251,11 +286,21 @@ export function recognitionReducer(s: MachineState, e: MachineEvent): MachineSta
       if (!canSendFrame(s, e.at)) return s;
       return { ...s, inFlight: true, lastSentAt: e.at };
 
-    case 'REQUEST_FAILED':
-      return { ...s, inFlight: false };
+    case 'REQUEST_FAILED': {
+      if (e.reason === 'REJECTED') {
+        // Khong phai mat mang: khong dem, khong gian nhip. Bo thu thach neu dang co.
+        return s.phase === PHASE.CHALLENGE
+          ? { ...s, inFlight: false, phase: PHASE.SCANNING, challenge: null }
+          : { ...s, inFlight: false };
+      }
+      const soLoi = s.consecutiveErrors + 1;
+      const cho = backoffMs(soLoi);
+      return { ...s, inFlight: false, consecutiveErrors: soLoi, retryAt: cho > 0 ? e.at + cho : null };
+    }
 
     case 'RESPONSE': {
-      const daNhan = { ...s, inFlight: false };
+      // Co phan hoi hop le = mang da ve: ve nhip thuong NGAY.
+      const daNhan = { ...s, inFlight: false, consecutiveErrors: 0, retryAt: null };
       if (s.phase === PHASE.PAUSED) {
         // Ket qua ve muon sau khi da tam dung. Ghi nhan la su that da xay ra o may chu:
         // dua vao "5 luot gan nhat", nhung KHONG doi pha.

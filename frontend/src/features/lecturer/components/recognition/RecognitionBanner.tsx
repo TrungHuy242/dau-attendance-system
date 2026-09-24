@@ -3,6 +3,7 @@ import {
   ArrowLeftOutlined,
   ArrowRightOutlined,
   CheckCircleFilled,
+  DisconnectOutlined,
   ClockCircleOutlined,
   ExclamationCircleOutlined,
   EyeOutlined,
@@ -55,6 +56,7 @@ const BIEU_TUONG: Record<BannerIcon, ComponentType<{ style?: React.CSSProperties
   already: ClockCircleOutlined,
   paused: PauseCircleOutlined,
   locked: LockOutlined,
+  offline: DisconnectOutlined,
 };
 
 export function RecognitionBanner({ view }: { view: BannerView }) {
@@ -63,6 +65,11 @@ export function RecognitionBanner({ view }: { view: BannerView }) {
   const coBieuTuong = laTrangThaiNguoi(view.tone) ? CO_LON : CO_VUA;
   const chu = { fontSize: CO_VUA, lineHeight: LINE_HEIGHT.heading };
   const ten = { fontSize: CO_LON };
+  /**
+   * Mot CUM khong duoc xuong dong o giua: "Da diem / danh", "quay dau / sang trai"
+   * doc tu 2 m kho hon han. Chi cho ngat o cho tu nhien (dau cham giua, gach ngang).
+   */
+  const cum = { whiteSpace: 'nowrap' } as const;
 
   return (
     <Flex
@@ -85,19 +92,19 @@ export function RecognitionBanner({ view }: { view: BannerView }) {
       <Typography.Text style={chu}>
         {view.tone === 'main' && view.name ? (
           <>
-            {L.bannerGreeting} <strong style={ten}>{view.name}</strong> — {view.text}
+            {L.bannerGreeting} <strong style={ten}>{view.name}</strong> — <span style={cum}>{view.text}</span>
           </>
         ) : view.tone === 'success' && view.name ? (
           <>
             <strong style={ten}>{view.name}</strong>
             {' · '}
-            <span style={{ fontFamily: FONT.mono }}>{view.maskedCode}</span>
+            <span style={{ fontFamily: FONT.mono, ...cum }}>{view.maskedCode}</span>
             {' · '}
-            {view.text}
+            <span style={cum}>{view.text}</span>
           </>
         ) : view.tone === 'info' && view.name ? (
           <>
-            <strong>{view.name}</strong> {view.text}
+            <strong>{view.name}</strong> <span style={cum}>{view.text}</span>
           </>
         ) : (
           view.text

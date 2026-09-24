@@ -101,6 +101,23 @@ async function ganMocKiemThu(worker: SetupWorker): Promise<void> {
           ),
         );
       },
+      /**
+       * MAT MANG THAT (S-23 muc 11): request khong nhan duoc phan hoi nao — khac
+       * voi mot ma 5xx. `thoi()` la "co mang lai".
+       */
+      matMang(duong: string) {
+        worker.use(...khop(duong).map((mau) => http.all(mau, () => HttpResponse.error())));
+      },
+      /**
+       * Tra `body` DUNG MOT LAN roi ve binh thuong (`once`). De gia lap token het
+       * han giua chung: lan dau 401, interceptor lam moi token, lan gui lai thanh cong.
+       */
+      traMotLan(duong: string, body: GiaTriJson, status: number) {
+        // DUNG MOT mau (duong chinh xac), khong phai hai nhu `khop()`: hai handler
+        // `once` thi request dau tieu mot cai, lan gui lai sau khi lam moi token dung
+        // cai thu hai va lai nhan loi — khong con la "mot lan" nua.
+        worker.use(http.all(`*/api${duong}`, () => HttpResponse.json(body, { status }), { once: true }));
+      },
       /** Ep mot duong tra ve dung `body` — de chup trang thai RONG. */
       tra(duong: string, body: GiaTriJson, status = 200) {
         worker.use(...khop(duong).map((mau) => http.all(mau, () => HttpResponse.json(body, { status }))));

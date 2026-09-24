@@ -102,6 +102,20 @@ describe('Banner S-23 — bang dac ta muc 7', () => {
     });
   });
 
+  it('MAT KET NOI (tu lan loi thu 3): canh bao "Mat ket noi, dang thu lai"', () => {
+    const s: MachineState = { ...coSo(), consecutiveErrors: 3, retryAt: 0 };
+    expect(bannerView(s)).toMatchObject({ tone: 'warning', icon: 'offline', text: 'Mất kết nối, đang thử lại' });
+  });
+
+  it('1-2 lan loi: KHONG hien banner mat ket noi', () => {
+    expect(bannerView({ ...coSo(), consecutiveErrors: 2 }).text).toBe('Mời bạn tiếp theo đứng vào khung');
+  });
+
+  it('dang tam dung thi van la "Dang tam dung", du dang mat mang', () => {
+    const s: MachineState = { ...createInitialState(), consecutiveErrors: 5 };
+    expect(bannerView(s).text).toBe('Đang tạm dừng');
+  });
+
   it('khong trang thai nao de lo MSSV day du ra banner', () => {
     const cac = [
       coSo(),

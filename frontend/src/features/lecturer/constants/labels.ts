@@ -230,6 +230,7 @@ export const RECOGNITION_LABEL = {
   bannerAlready: (gio: string) => `đã điểm danh lúc ${gio}`,
   bannerPaused: 'Đang tạm dừng',
   bannerLocked: 'Buổi điểm danh đã kết thúc',
+  bannerOffline: 'Mất kết nối, đang thử lại',
 
   recentTitle: '5 lượt gần nhất',
   recentEmpty: 'Chưa có ai',

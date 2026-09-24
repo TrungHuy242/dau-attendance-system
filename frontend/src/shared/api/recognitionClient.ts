@@ -91,8 +91,18 @@ export function useRecognitionLoop({ sessionId, captureBase64, onResponse }: Opt
           if (daRoi || ctrl.signal.aborted || axios.isCancel(err)) return;
           const { dispatch: d } = useRecognitionStore.getState();
           // Buoi bi dong tu noi khac (dac ta muc 11) -> LOCKED.
-          if (maLoi(err) === API_ERROR_CODE.SESSION_CLOSED) d({ type: 'SESSION_CLOSED', at: Date.now() });
-          else d({ type: 'REQUEST_FAILED', at: Date.now() });
+          if (maLoi(err) === API_ERROR_CODE.SESSION_CLOSED) {
+            d({ type: 'SESSION_CLOSED', at: Date.now() });
+            return;
+          }
+          /**
+           * Mat mang = khong co phan hoi (rot mang, het gio) hoac 5xx. 4xx la may chu
+           * TU CHOI — mang van tot, khong duoc gian nhip vi no. 401 da duoc interceptor
+           * xu ly truoc khi toi day (lam moi token roi gui lai).
+           */
+          const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+          const matMang = status === undefined || status >= 500;
+          d({ type: 'REQUEST_FAILED', at: Date.now(), reason: matMang ? 'NETWORK' : 'REJECTED' });
         })
         .finally(() => {
           if (dangBay === ctrl) dangBay = null;

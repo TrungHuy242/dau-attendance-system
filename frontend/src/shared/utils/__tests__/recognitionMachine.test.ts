@@ -8,7 +8,9 @@ import {
   PHASE,
   RECENT_LIMIT,
   SUCCESS_LOCK_MS,
+  backoffMs,
   canSendFrame,
+  isConnectionLost,
   createInitialState,
   nextRequest,
   recognitionReducer as r,
@@ -229,7 +231,7 @@ describe('Vong gui khung — CLAUDE.md muc 7', () => {
   });
 
   it('request loi cung giai phong vong lap — khong ket vinh vien o inFlight', () => {
-    const s = chay(dangQuet(), { type: 'FRAME_SENT', at: T0 }, { type: 'REQUEST_FAILED', at: T0 + 100 });
+    const s = chay(dangQuet(), { type: 'FRAME_SENT', at: T0 }, { type: 'REQUEST_FAILED', at: T0 + 100, reason: 'NETWORK' });
     expect(s.inFlight).toBe(false);
     expect(canSendFrame(s, T0 + 1000)).toBe(true);
   });
@@ -298,5 +300,76 @@ describe('5 luot gan nhat — CLAUDE.md muc 8', () => {
     s = r(s, { type: 'RESPONSE', response: daGhiNhan(), at: T0 + 600 });
     expect(s.phase).toBe(PHASE.PAUSED);
     expect(s.recent[0]?.fullName).toBe(SV.fullName);
+  });
+});
+
+describe('Mat mang — gian nhip va phuc hoi (dac ta muc 11)', () => {
+  const loiMang = (s: MachineState, at: number) =>
+    chay(s, { type: 'FRAME_SENT', at }, { type: 'REQUEST_FAILED', at: at + 50, reason: 'NETWORK' });
+
+  it('bang gian nhip: duoi 3 lan = 0; roi 1s -> 2s -> 4s -> 8s, tran 8s', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 20].map(backoffMs)).toEqual([0, 0, 1000, 2000, 4000, 8000, 8000, 8000]);
+  });
+
+  it('1-2 lan loi: IM LANG — khong bao mat ket noi, van nhip thuong', () => {
+    let s = loiMang(dangQuet(), T0);
+    s = loiMang(s, T0 + 1000);
+    expect(isConnectionLost(s)).toBe(false);
+    expect(s.retryAt).toBeNull();
+    expect(canSendFrame(s, T0 + 1050 + MIN_FRAME_INTERVAL_MS)).toBe(true);
+  });
+
+  it('lan loi thu 3: bao mat ket noi, cho 1 giay moi gui lai', () => {
+    let s = dangQuet();
+    for (const t of [0, 1000, 2000]) s = loiMang(s, T0 + t);
+    const moc = T0 + 2050;
+    expect(isConnectionLost(s)).toBe(true);
+    expect(canSendFrame(s, moc + 999)).toBe(false);
+    expect(canSendFrame(s, moc + 1000)).toBe(true);
+  });
+
+  it('cac lan tiep theo gian dan 2s, 4s, 8s va dung o 8s', () => {
+    let s = dangQuet();
+    let t = T0;
+    const cho: number[] = [];
+    for (let i = 1; i <= 7; i += 1) {
+      s = loiMang(s, t);
+      cho.push(s.retryAt === null ? 0 : s.retryAt - (t + 50));
+      t = (s.retryAt ?? t + 50) + MIN_FRAME_INTERVAL_MS;
+    }
+    expect(cho).toEqual([0, 0, 1000, 2000, 4000, 8000, 8000]);
+  });
+
+  it('PHUC HOI: mot phan hoi hop le la ve nhip thuong NGAY va tat bao', () => {
+    let s = dangQuet();
+    for (const t of [0, 1000, 2000, 4000]) s = loiMang(s, T0 + t);
+    expect(isConnectionLost(s)).toBe(true);
+    s = chay(s, { type: 'FRAME_SENT', at: T0 + 9000 }, { type: 'RESPONSE', response: phanHoi('NO_FACE'), at: T0 + 9100 });
+    expect(isConnectionLost(s)).toBe(false);
+    expect(s.consecutiveErrors).toBe(0);
+    expect(s.retryAt).toBeNull();
+    expect(canSendFrame(s, T0 + 9000 + MIN_FRAME_INTERVAL_MS)).toBe(true);
+  });
+
+  it('BI TU CHOI (4xx) KHONG phai mat mang: khong dem, khong gian nhip', () => {
+    let s = dangQuet();
+    for (const t of [0, 1000, 2000, 3000]) {
+      s = chay(s, { type: 'FRAME_SENT', at: T0 + t }, { type: 'REQUEST_FAILED', at: T0 + t + 50, reason: 'REJECTED' });
+    }
+    expect(s.consecutiveErrors).toBe(0);
+    expect(isConnectionLost(s)).toBe(false);
+  });
+
+  it('bi tu choi giua thu thach: BO thu thach — gui lai dung ma do se bi tu choi mai', () => {
+    let s = r(dangThuThach(), { type: 'FRAME_SENT', at: T0 + 500 });
+    s = r(s, { type: 'REQUEST_FAILED', at: T0 + 550, reason: 'REJECTED' });
+    expect(s.phase).toBe(PHASE.SCANNING);
+    expect(nextRequest(s)).toEqual({});
+  });
+
+  it('mat mang giua thu thach: GIU thu thach (mang ve kip thi van lam tiep duoc)', () => {
+    let s = r(dangThuThach(), { type: 'FRAME_SENT', at: T0 + 500 });
+    s = r(s, { type: 'REQUEST_FAILED', at: T0 + 550, reason: 'NETWORK' });
+    expect(s.phase).toBe(PHASE.CHALLENGE);
   });
 });
