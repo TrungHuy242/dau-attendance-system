@@ -81,6 +81,9 @@ export const CLASS_DETAIL_LABEL = {
   presenceOn: 'Bật',
   presenceOff: 'Tắt',
   lecturerName: 'Giảng viên mở buổi',
+  /** Loi vao S-25 tu lich su buoi. */
+  reviewSession: 'Xác nhận buổi',
+  viewSession: 'Xem kết quả',
   sessionsEmpty: 'Lớp chưa có buổi điểm danh nào.',
   sessionsEmptyHint: 'Mở buổi đầu tiên để bắt đầu ghi nhận chuyên cần.',
   sessionsError: 'Không tải được lịch sử buổi điểm danh',
@@ -265,6 +268,92 @@ export const RECOGNITION_LABEL = {
 
   lockedHint: 'Buổi này không còn mở, camera không bật. Rà soát và xác nhận ở màn hình xác nhận buổi.',
   goReview: 'Sang màn hình xác nhận buổi',
+  errorTitle: 'Không tải được buổi điểm danh',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+} as const;
+
+/** S-25 — Dong & xac nhan buoi (UC-11, UC-12). Noi voi GIANG VIEN, man hinh rieng. */
+export const REVIEW_LABEL = {
+  pageTitle: (code: string) => `Xác nhận buổi · ${code}`,
+  backToClass: 'Chi tiết lớp',
+  openedAt: 'Mở lúc',
+  periods: 'Số tiết',
+
+  present: 'Có mặt',
+  absent: 'Vắng',
+  byFace: 'Khuôn mặt',
+  byManual: 'Thủ công',
+
+  // --- Buoi con MO ---
+  openTitle: 'Buổi vẫn đang mở',
+  openDesc: 'Kết thúc phiên nhận diện trước khi xác nhận. Bảng dưới đây là kết quả tạm thời.',
+  goRecognition: 'Về phiên nhận diện',
+  end: 'Kết thúc phiên',
+
+  // --- Buoi DA DONG, chua xac nhan ---
+  closedTitle: 'Rà soát và nhập số tiết vắng',
+  closedDesc:
+    'Số tiết vắng điền sẵn: vắng = đủ số tiết của buổi, có mặt = 0. Sinh viên đến muộn hay về sớm: bạn tự nhập số tiết (BR-08). Hệ thống không tự quy đổi thời lượng có mặt thành số tiết vắng.',
+  excusedHint: 'Vắng có phép vẫn tính vào tổng tiết vắng và vào ngưỡng (BR-10).',
+  manual: 'Điểm danh thủ công',
+  manualHint: 'Sinh viên đến muộn sau khi kết thúc phiên',
+  manualStudentPlaceholder: 'Chọn sinh viên đang vắng',
+  confirm: 'Xác nhận buổi',
+  confirmTitle: 'Xác nhận kết quả buổi này?',
+  confirmSummary: 'Kết quả sẽ được chốt:',
+  confirmAfter: 'Sau khi xác nhận, mọi thay đổi đều bắt buộc có lý do và được lưu lịch sử (BR-07).',
+  confirmFailTitle: 'Chưa xác nhận được buổi',
+  confirmDone: 'Đã xác nhận buổi',
+  totalAbsentPeriods: 'Tổng số tiết vắng',
+
+  // --- Buoi DA XAC NHAN ---
+  confirmedTitle: (luc: string) => `Buổi đã được xác nhận lúc ${luc}`,
+  confirmedDesc: 'Mọi lần sửa đều bắt buộc có lý do, lưu người sửa và thời điểm (BR-07).',
+
+  // --- Cot bang ---
+  studentCode: 'MSSV',
+  fullName: 'Họ và tên',
+  status: 'Trạng thái',
+  source: 'Nguồn',
+  recordedAt: 'Ghi nhận lúc',
+  presence: 'Có mặt (ước tính)',
+  presenceValue: (phut: number) => `~${phut} phút`,
+  absentPeriods: 'Số tiết vắng',
+  excused: 'Có phép',
+  excusedYes: 'Có phép',
+  actions: '',
+  edit: 'Sửa',
+  history: 'Lịch sử',
+  corrected: 'Đã sửa',
+  notRecorded: 'Chưa ghi nhận',
+
+  // --- Modal sua ---
+  editTitle: (ten: string) => `Sửa kết quả · ${ten}`,
+  editHint: 'Buổi đã xác nhận. Lý do, người sửa và thời điểm sẽ được lưu vào lịch sử (BR-07).',
+  editToManual: 'Chuyển sang Có mặt: bản ghi sẽ mang nhãn "Thủ công", lý do là lý do bạn nhập dưới đây.',
+  editNoChange: 'Chưa thay đổi trường nào.',
+  editOk: 'Lưu thay đổi',
+  editDone: 'Đã lưu thay đổi',
+  editFailTitle: 'Chưa lưu được thay đổi',
+
+  // --- Lich su ---
+  historyTitle: (ten: string) => `Lịch sử thay đổi · ${ten}`,
+  historyEmpty: 'Bản ghi này chưa được sửa lần nào.',
+  historyError: 'Không tải được lịch sử thay đổi',
+  historyBy: (ten: string) => `bởi ${ten}`,
+  historyReason: 'Lý do',
+  fieldLabel: {
+    status: 'Trạng thái',
+    source: 'Nguồn',
+    absentPeriods: 'Số tiết vắng',
+    excused: 'Có phép',
+  } as Record<string, string>,
+  valueNone: 'Chưa điểm danh',
+  valueYes: 'Có',
+  valueNo: 'Không',
+
+  empty: 'Buổi này chưa có sinh viên nào.',
+  emptyHint: 'Danh sách sinh viên do quản trị viên nhập từ file Excel.',
   errorTitle: 'Không tải được buổi điểm danh',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;

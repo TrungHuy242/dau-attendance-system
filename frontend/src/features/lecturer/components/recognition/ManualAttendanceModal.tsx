@@ -8,11 +8,17 @@ import { RECOGNITION_LABEL as L } from '../../constants/labels';
 
 interface Props {
   open: boolean;
-  /** Chi SV CHUA diem danh — diem danh lai nguoi da co ban ghi la viec cua S-25. */
+  /** Chi SV CHUA diem danh — sua nguoi da co ban ghi la viec cua S-25 (Sua sau xac nhan). */
   candidates: AttendanceRecord[];
   /** SV chon san khi mo tu danh sach ben phai (muc 10). */
   initialStudentId: string | null;
   submitting: boolean;
+  /**
+   * S-25 la man hinh RIENG cua GV (khong quay ve phia lop) nen hien MSSV day du.
+   * Mac dinh che — S-23 la man hinh cong khai.
+   */
+  fullCode?: boolean;
+  studentPlaceholder?: string;
   onSubmit: (v: { studentId: string; manualReason: ManualReason; reasonNote: string }) => void;
   onCancel: () => void;
 }
@@ -28,7 +34,16 @@ const NGUYEN_NHAN = (Object.keys(MANUAL_REASON_LABEL) as ManualReason[]).map((k)
  *
  * Noi goi dat `key` theo lan mo, nen `initialStudentId` doc lai moi lan mo.
  */
-export function ManualAttendanceModal({ open, candidates, initialStudentId, submitting, onSubmit, onCancel }: Props) {
+export function ManualAttendanceModal({
+  open,
+  candidates,
+  initialStudentId,
+  submitting,
+  fullCode = false,
+  studentPlaceholder = L.manualStudentPlaceholder,
+  onSubmit,
+  onCancel,
+}: Props) {
   const [studentId, setStudentId] = useState<string | null>(initialStudentId);
 
   return (
@@ -51,13 +66,13 @@ export function ManualAttendanceModal({ open, candidates, initialStudentId, subm
           <Select
             showSearch
             value={studentId ?? undefined}
-            placeholder={L.manualStudentPlaceholder}
+            placeholder={studentPlaceholder}
             optionFilterProp="label"
             onChange={(v: string) => setStudentId(v)}
-            // Modal nay do GV dung — nhung man hinh dang quay ve phia lop, nen van che MSSV.
+            // O S-23 man hinh dang quay ve phia lop, nen van che MSSV.
             options={candidates.map((r) => ({
               value: r.studentId,
-              label: `${r.fullName} · ${maskStudentCode(r.studentCode)}`,
+              label: `${r.fullName} · ${fullCode ? r.studentCode : maskStudentCode(r.studentCode)}`,
             }))}
           />
         </Form.Item>

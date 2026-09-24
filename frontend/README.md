@@ -108,7 +108,7 @@ người làm đồ án (CLAUDE.md mục 10).
 | Xác thực | S-01 Đăng nhập · S-02 Đổi mật khẩu | Xong |
 | Quản trị | S-10 Tổng quan · S-11 Tài khoản · S-12 Lớp học phần · S-13 Import sinh viên · S-14 Phân công giảng viên · S-15 Hồ sơ khuôn mặt · S-16 Nhật ký thao tác | Xong |
 | Giảng viên | S-20 Lớp phụ trách · S-21 Chi tiết lớp · S-22 Mở buổi · S-23 Phiên nhận diện · S-29 Đăng ký khuôn mặt | Xong |
-| Giảng viên | **S-25 Đóng & xác nhận buổi** | Đang làm |
+| Giảng viên | **S-25 Đóng & xác nhận buổi** | Logic xong, ảnh đã chụp — chờ duyệt mắt |
 | Giảng viên | S-27 Timeline ra/vào · S-30 Cấu hình camera · S-31 Thống kê & báo cáo | Chưa làm |
 | Sinh viên | S-40 Trang chính · S-41 Lịch sử điểm danh · S-42 Chi tiết buổi | Chưa làm |
 

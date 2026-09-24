@@ -3,6 +3,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { MANUAL_REASON } from '@/shared/constants/attendance';
 import {
   adminOverviewSchema,
+  attendanceChangeSchema,
+  attendanceRecordSchema,
   auditLogSchema,
   classSectionSchema,
   enrollmentCaptureResponseSchema,
@@ -32,6 +34,7 @@ import {
   CLASS_88_ID,
   ROOM_PRESENCE_ID,
   SESSION_OPEN_ID,
+  SESSION_CLOSED_ID,
   SESSION_MANUAL_HIGH_ID,
   studentIdOfUser,
   studentUsers,
@@ -2562,5 +2565,189 @@ describe('S-29 — Dang ky khuon mat', () => {
       const res = await api(duong, withToken(accessToken, { method: 'POST', body: '{}' })).catch(() => null);
       if (res) expect([200, 201, 204], duong).not.toContain(res.status);
     }
+  });
+});
+
+describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
+  type Rec = z.infer<typeof attendanceRecordSchema>;
+  const docBang = async (token: string, sessionId: string): Promise<Rec[]> => {
+    const res = await api(`/sessions/${sessionId}/attendance`, withToken(token));
+    return z.array(attendanceRecordSchema).parse(await res.json());
+  };
+  const xacNhan = (token: string, sessionId: string, records: unknown[]) =>
+    api(`/sessions/${sessionId}/confirm`, withToken(token, { method: 'POST', body: JSON.stringify({ records }) }));
+  const sua = (token: string, recordId: string, body: Record<string, unknown>) =>
+    api(`/attendance/${recordId}`, withToken(token, { method: 'PATCH', body: JSON.stringify(body) }));
+  /** Du lieu dien san cua man hinh: vang -> du so tiet, co mat -> 0. */
+  const dienSan = (bang: Rec[], periods: number) =>
+    bang.map((r) => ({
+      studentId: r.studentId,
+      absentPeriods: r.status === 'ABSENT' ? periods : 0,
+      excused: false,
+    }));
+  const soTiet = (sessionId: string) => db.sessions.find((s) => s.id === sessionId)!.periods;
+
+  /**
+   * CLAUDE.md muc 12 — di DUNG duong man hinh di: danh sach buoi cua lop -> id tu
+   * phan hoi -> bang diem danh -> xac nhan bang chinh cac dong do -> sua mot ban
+   * ghi lay id tu bang -> lich su bang chinh id do. Khong doc id nao tu `db`.
+   */
+  it('duong man hinh: S-21 -> S-25 xac nhan -> sua -> lich su', async () => {
+    const { accessToken } = await login(GV_MAIN);
+
+    const dsRes = await api(`/class-sections/${CLASS_88_ID}/sessions`, withToken(accessToken));
+    const ds = z.array(sessionSchema).parse(await dsRes.json());
+    const buoi = ds.find((s) => s.status === 'CLOSED');
+    expect(buoi, 'lop 88 phai co mot buoi CLOSED de demo S-25').toBeDefined();
+
+    const bang = await docBang(accessToken, buoi!.id);
+    expect(bang.length).toBe(buoi!.stats.total);
+    const vang = bang.find((r) => r.status === 'ABSENT');
+    expect(vang, 'buoi demo phai co it nhat mot SV vang').toBeDefined();
+
+    const res = await xacNhan(accessToken, buoi!.id, dienSan(bang, buoi!.periods));
+    expect(res.status).toBe(200);
+    expect(sessionSchema.parse(await res.json()).status).toBe('CONFIRMED');
+
+    // Doc lai qua endpoint, khong qua db: so tiet vang da duoc ghi dung.
+    const sau = await docBang(accessToken, buoi!.id);
+    expect(sau.find((r) => r.id === vang!.id)!.absentPeriods).toBe(buoi!.periods);
+
+    // Sua sau xac nhan: vang -> co mat, id lay tu bang vua doc.
+    const suaRes = await sua(accessToken, vang!.id, {
+      status: 'PRESENT',
+      absentPeriods: 0,
+      reason: 'Sinh viên có mặt, camera không nhận ra',
+    });
+    expect(suaRes.status).toBe(200);
+    const moi = attendanceRecordSchema.parse(await suaRes.json());
+    expect(moi.status).toBe('PRESENT');
+    // Co mat ma khong co nguon la trai CLAUDE.md muc 8 -> thanh THU CONG.
+    expect(moi.source).toBe('MANUAL');
+    expect(moi.manualReason).toBe(MANUAL_REASON.MANUAL_CHOICE);
+    expect(moi.hasCorrections).toBe(true);
+
+    const lsRes = await api(`/attendance/${moi.id}/changes`, withToken(accessToken));
+    const ls = z.array(attendanceChangeSchema).parse(await lsRes.json());
+    expect(ls.map((c) => c.field).sort()).toEqual(['absentPeriods', 'source', 'status']);
+    expect(ls.every((c) => c.reason === 'Sinh viên có mặt, camera không nhận ra')).toBe(true);
+    expect(ls.find((c) => c.field === 'status')).toMatchObject({ oldValue: 'ABSENT', newValue: 'PRESENT' });
+  });
+
+  it('UC-11: gui THIEU mot SV -> 400, buoi van CLOSED', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
+    const res = await xacNhan(accessToken, SESSION_CLOSED_ID, dienSan(bang, soTiet(SESSION_CLOSED_ID)).slice(1));
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { message: string }).message).toMatch(/thiếu 1/);
+    expect(db.sessions.find((s) => s.id === SESSION_CLOSED_ID)!.status).toBe('CLOSED');
+  });
+
+  it('UC-11: SV khong thuoc buoi, hoac mot SV hai dong -> 400', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
+    const du = dienSan(bang, soTiet(SESSION_CLOSED_ID));
+
+    const la = await xacNhan(accessToken, SESSION_CLOSED_ID, [
+      ...du,
+      { studentId: 'st-khong-co', absentPeriods: 0, excused: false },
+    ]);
+    expect(la.status).toBe(400);
+
+    const trung = await xacNhan(accessToken, SESSION_CLOSED_ID, [...du, du[0]]);
+    expect(trung.status).toBe(400);
+  });
+
+  it('BR-08: so tiet vang vuot so tiet cua buoi -> 422, KHONG ghi dong nao', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
+    const periods = soTiet(SESSION_CLOSED_ID);
+    const rows = dienSan(bang, periods);
+    rows[rows.length - 1] = { ...rows[rows.length - 1]!, absentPeriods: periods + 1 };
+
+    const res = await xacNhan(accessToken, SESSION_CLOSED_ID, rows);
+    expect(res.status).toBe(422);
+    const sau = await docBang(accessToken, SESSION_CLOSED_ID);
+    expect(sau.map((r) => r.absentPeriods)).toEqual(bang.map((r) => r.absentPeriods));
+  });
+
+  it('chi xac nhan buoi CLOSED: OPEN -> 409, CONFIRMED -> 409', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const mo = await docBang(accessToken, SESSION_OPEN_ID);
+    expect((await xacNhan(accessToken, SESSION_OPEN_ID, dienSan(mo, soTiet(SESSION_OPEN_ID)))).status).toBe(409);
+
+    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
+    const rows = dienSan(bang, soTiet(SESSION_CLOSED_ID));
+    expect((await xacNhan(accessToken, SESSION_CLOSED_ID, rows)).status).toBe(200);
+    expect((await xacNhan(accessToken, SESSION_CLOSED_ID, rows)).status).toBe(409);
+  });
+
+  it('RBAC: GV khong phu trach -> 403 o xac nhan, sua va lich su', async () => {
+    const chu = await login(GV_MAIN);
+    const bang = await docBang(chu.accessToken, SESSION_CLOSED_ID);
+    const { accessToken } = await login(GV_OTHER);
+
+    const rows = dienSan(bang, soTiet(SESSION_CLOSED_ID));
+    expect((await xacNhan(accessToken, SESSION_CLOSED_ID, rows)).status).toBe(403);
+    expect((await sua(accessToken, bang[0]!.id, { excused: true, reason: 'Thử sửa lớp khác' })).status).toBe(403);
+    expect((await api(`/attendance/${bang[0]!.id}/changes`, withToken(accessToken))).status).toBe(403);
+  });
+
+  it('Co mat -> Vang: GIU nguon cu (dau vet he thong da ghi roi GV sua lai)', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
+    const mat = bang.find((r) => r.source === 'FACE');
+    expect(mat).toBeDefined();
+
+    const res = await sua(accessToken, mat!.id, { status: 'ABSENT', reason: 'Nhận nhầm người, đối chiếu lại' });
+    const moi = attendanceRecordSchema.parse(await res.json());
+    expect(moi.status).toBe('ABSENT');
+    expect(moi.source).toBe('FACE');
+  });
+
+  it('PATCH bi tu choi o absentPeriods thi status CUNG khong bi ghi', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
+    const vang = bang.find((r) => r.status === 'ABSENT')!;
+
+    const res = await sua(accessToken, vang.id, { status: 'PRESENT', absentPeriods: 99, reason: 'Sửa sai số tiết' });
+    expect(res.status).toBe(422);
+    const sau = (await docBang(accessToken, SESSION_CLOSED_ID)).find((r) => r.id === vang.id)!;
+    expect(sau.status).toBe('ABSENT');
+    expect(sau.source).toBeNull();
+    const ls = await api(`/attendance/${vang.id}/changes`, withToken(accessToken));
+    expect(await ls.json()).toEqual([]);
+  });
+
+  it('PATCH trang thai la -> 400', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
+    const res = await sua(accessToken, bang[0]!.id, { status: 'LATE', reason: 'Trạng thái không có' });
+    expect(res.status).toBe(400);
+  });
+
+  it('diem danh thu cong: CLOSED van duoc (SV den muon), CONFIRMED thi 409', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
+    const vang = bang.filter((r) => r.status === 'ABSENT');
+    expect(vang.length).toBeGreaterThanOrEqual(2);
+    const thuCong = (studentId: string) =>
+      api(
+        `/sessions/${SESSION_CLOSED_ID}/attendance/manual`,
+        withToken(accessToken, {
+          method: 'POST',
+          body: JSON.stringify({
+            studentId,
+            manualReason: MANUAL_REASON.MANUAL_CHOICE,
+            reasonNote: 'Đến muộn sau khi kết thúc',
+          }),
+        }),
+      );
+
+    expect((await thuCong(vang[0]!.studentId)).status).toBe(200);
+
+    const bang2 = await docBang(accessToken, SESSION_CLOSED_ID);
+    expect((await xacNhan(accessToken, SESSION_CLOSED_ID, dienSan(bang2, soTiet(SESSION_CLOSED_ID)))).status).toBe(200);
+    expect((await thuCong(vang[1]!.studentId)).status).toBe(409);
   });
 });

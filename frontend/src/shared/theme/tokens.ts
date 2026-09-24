@@ -160,6 +160,15 @@ export const SESSION_TONE = {
   CONFIRMED: TONE.success,
 } as const satisfies Record<string, StatusTone>;
 
+/**
+ * Trạng thái điểm danh của một sinh viên trong một buổi.
+ * Vắng dùng dải ấm — đúng chỗ dải ấm được dành riêng (CLAUDE.md mục 11).
+ */
+export const ATTENDANCE_STATUS_TONE = {
+  PRESENT: TONE.success,
+  ABSENT: TONE.error,
+} as const satisfies Record<string, StatusTone>;
+
 /** Mức cảnh báo ngưỡng vắng. Hệ thống chỉ cảnh báo, không tự quy đổi ra số tiết vắng. */
 export const ABSENCE_LEVEL = {
   SAFE: 'SAFE',

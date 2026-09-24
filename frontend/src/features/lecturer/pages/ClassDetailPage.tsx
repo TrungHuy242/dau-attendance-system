@@ -183,6 +183,22 @@ function TabBuoiDiemDanh({ classSectionId }: { classSectionId: string }) {
       ),
     },
     { title: L.lecturerName, dataIndex: 'lecturerName', key: 'lecturerName' },
+    {
+      title: '',
+      key: 'actions',
+      // Loi vao S-25. Buoi dang mo thi di tu dai bang tren dau trang, khong lap lai o day.
+      render: (_, row) =>
+        row.status === SESSION_STATUS.OPEN ? null : (
+          <Button
+            type="link"
+            size="small"
+            style={{ paddingInline: 0 }}
+            onClick={() => navigate(`/lecturer/session/${row.id}/review`)}
+          >
+            {row.status === SESSION_STATUS.CLOSED ? L.reviewSession : L.viewSession}
+          </Button>
+        ),
+    },
   ];
 
   if (isError) {

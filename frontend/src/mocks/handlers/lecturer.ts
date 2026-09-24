@@ -435,6 +435,24 @@ export const lecturerHandlers = [
 
     if (!body?.records?.length) return validationError('Chưa có dữ liệu để xác nhận.');
 
+    /**
+     * Phai DU CA DANH SACH cua buoi — moi SV dung mot dong, khong thieu, khong la.
+     *
+     * Truoc day SV nao khong co trong danh sach gui len thi bi BO QUA, giu nguyen
+     * absentPeriods = 0: mot SV vang ca buoi ma GV quen nhap van duoc xac nhan "vang
+     * 0 tiet", va khong ai duoc bao. UC-11 la xac nhan CA buoi, nen thieu la loi.
+     */
+    const cuaBuoi = new Set(db.attendance.filter((r) => r.sessionId === sessionId).map((r) => r.studentId));
+    const guiLen = body.records.map((r) => r.studentId);
+    const thieu = [...cuaBuoi].filter((id) => !guiLen.includes(id)).length;
+    const la = guiLen.filter((id) => !cuaBuoi.has(id)).length;
+    const trung = guiLen.length - new Set(guiLen).size;
+    if (thieu > 0 || la > 0 || trung > 0) {
+      return validationError(
+        `Danh sách xác nhận phải đủ mỗi sinh viên của buổi đúng một dòng (thiếu ${thieu}, không thuộc buổi ${la}, trùng ${trung}).`,
+      );
+    }
+
     for (const row of body.records) {
       if (!Number.isInteger(row.absentPeriods)) {
         return businessRuleViolation('BR-08: số tiết vắng phải là số nguyên, không có nửa tiết.');
@@ -449,8 +467,7 @@ export const lecturerHandlers = [
     for (const row of body.records) {
       const record = db.attendance.find(
         (r) => r.sessionId === sessionId && r.studentId === row.studentId,
-      );
-      if (!record) continue;
+      )!;
       record.absentPeriods = row.absentPeriods;
       record.excused = row.excused;
     }
@@ -489,22 +506,44 @@ export const lecturerHandlers = [
     }
 
     const session = findSession(record.sessionId)!;
-    const changes: Array<{ field: string; oldValue: string; newValue: string }> = [];
+    const changes: Array<{ field: string; oldValue: string | null; newValue: string }> = [];
+
+    // Kiem HET truoc khi ghi bat cu truong nao: bi tu choi thi ban ghi phai nguyen ven.
+    if (
+      body.status !== undefined &&
+      body.status !== ATTENDANCE_STATUS.PRESENT &&
+      body.status !== ATTENDANCE_STATUS.ABSENT
+    ) {
+      return validationError('Trạng thái không hợp lệ.', { status: 'Chỉ Có mặt hoặc Vắng' });
+    }
+    if (
+      body.absentPeriods !== undefined &&
+      (!Number.isInteger(body.absentPeriods) || body.absentPeriods < 0 || body.absentPeriods > session.periods)
+    ) {
+      return businessRuleViolation(`BR-08: số tiết vắng phải là số nguyên từ 0 đến ${session.periods}.`);
+    }
 
     if (body.status !== undefined && body.status !== record.status) {
       changes.push({ field: 'status', oldValue: record.status, newValue: body.status });
       record.status = body.status;
+      /**
+       * Vang -> Co mat ma chua co nguon: danh dau THU CONG, ly do la ly do cua lan sua.
+       * Khong lam vay thi bang hien mot nguoi "co mat" ma khong co nguon — trai
+       * CLAUDE.md muc 8 (nguon Thu cong / Khuon mat phai ro).
+       * Co mat -> Vang thi GIU nguon cu: do la dau vet "he thong da ghi nhan roi GV sua
+       * lai" — dung ca nguy hiem nhat cua file 01 (AI nhan nham A thanh B).
+       */
+      if (body.status === ATTENDANCE_STATUS.PRESENT && record.source === null) {
+        changes.push({ field: 'source', oldValue: null, newValue: ATTENDANCE_SOURCE.MANUAL });
+        record.source = ATTENDANCE_SOURCE.MANUAL;
+        record.manualReason = MANUAL_REASON.MANUAL_CHOICE;
+        record.reasonNote = body.reason!.trim();
+        record.similarityScore = null;
+        record.livenessPassed = null;
+        record.recordedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+      }
     }
     if (body.absentPeriods !== undefined && body.absentPeriods !== record.absentPeriods) {
-      if (
-        !Number.isInteger(body.absentPeriods) ||
-        body.absentPeriods < 0 ||
-        body.absentPeriods > session.periods
-      ) {
-        return businessRuleViolation(
-          `BR-08: số tiết vắng phải là số nguyên từ 0 đến ${session.periods}.`,
-        );
-      }
       changes.push({
         field: 'absentPeriods',
         oldValue: String(record.absentPeriods),
@@ -523,6 +562,8 @@ export const lecturerHandlers = [
 
     if (changes.length === 0) return validationError('Chưa thay đổi trường nào.');
 
+    // MOT moc thoi gian cho ca lan sua — de lich su gom dung cac dong cua cung mot lan.
+    const luc = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
     for (const c of changes) {
       db.attendanceChanges.push({
         id: `chg-${db.attendanceChanges.length + 1}`,
@@ -532,7 +573,7 @@ export const lecturerHandlers = [
         newValue: c.newValue,
         reason: body.reason!.trim(),
         changedByName: g.user.fullName,
-        changedAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
+        changedAt: luc,
       });
     }
     record.hasCorrections = true;

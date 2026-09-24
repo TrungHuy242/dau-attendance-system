@@ -74,6 +74,16 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 | [ ] | `S-23_t01` … `S-23_t11` | ĐỦ 11 dòng bảng đặc tả mục 7 (t06a/t06b: quay trái / quay phải) |
 | [ ] | `S-23_e01_loi-camera.png` · `S-23_e02_mat-ket-noi.png` | Lỗi camera → tạm dừng; mất kết nối sau 3 lần lỗi |
 | [ ] | `S-23_e03_bi-dong-tu-noi-khac.png` · `S-23_e04_danh-sach-thu-cong-dang-mo.png` | Buổi bị đóng từ nơi khác → LOCKED; danh sách chọn SV trong modal |
+| [ ] | `S-25_01_da-dong-co-du-lieu.png` | Buổi đã đóng — số tiết vắng điền sẵn, MSSV đầy đủ |
+| [ ] | `S-25_02_gv-nhap-so-tiet-va-co-phep.png` | GV nhập 1 tiết cho SV đến muộn, tick Có phép |
+| [ ] | `S-25_03_modal-thu-cong-mssv-day-du.png` · `S-25_04_sau-thu-cong-nhan-thu-cong.png` | Thủ công SV đến muộn; nhãn Thủ công + nguyên nhân · lý do |
+| [ ] | `S-25_05_hop-thoai-xac-nhan.png` · `S-25_06_da-xac-nhan.png` | Hộp thoại tóm tắt con số; chế độ đã xác nhận |
+| [ ] | `S-25_07_modal-sua-bat-buoc-ly-do.png` · `S-25_08_lich-su-thay-doi.png` | Sửa sau xác nhận (ReasonModal); lịch sử gom theo lần sửa |
+| [ ] | `S-25_09_dang-tai.png` · `S-25_10_loi.png` · `S-25_11_rong.png` | Ba trạng thái còn lại |
+| [ ] | `S-25_12_loi-khi-xac-nhan.png` | Máy chủ từ chối xác nhận — thông điệp máy chủ, vẫn ở chế độ đóng |
+| [ ] | `S-25_13_buoi-dang-mo.png` · `S-25_14_sau-ket-thuc-sang-che-do-dong.png` | Buổi còn mở → kết thúc ngay tại S-25 |
+| [ ] | `S-25_15_da-xac-nhan-co-ra-vao.png` · `S-25_16_nhieu-thu-cong-kem-nguyen-nhan.png` · `S-25_17_loc-chi-dong-vang.png` | Cột "Có mặt (ước tính)"; nhiều thủ công; lọc Vắng |
+| [ ] | `S-21_8_loi-vao-S-25.png` | S-21 thêm lối vào S-25 từ lịch sử buổi |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.
