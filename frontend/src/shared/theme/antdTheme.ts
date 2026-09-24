@@ -2,6 +2,12 @@ import type { ThemeConfig } from 'antd';
 import { FONT, FONT_SIZE, LINE_HEIGHT, PALETTE, RADIUS, SHADOW, SPACE } from './tokens';
 
 /**
+ * Chieu cao thanh tieu de cua layout. Lo ra thanh hang so vi S-23 can tinh "mot
+ * khung nhin tru header" — chep so 56 sang do la hai noi phai nho cung doi.
+ */
+export const HEADER_HEIGHT = 56;
+
+/**
  * Nạp token vào Ant Design v5. Nguồn chân lý là `design.md` cùng thư mục.
  * Component không được viết mã màu hay px rời — mọi giá trị đi qua đây.
  */
@@ -66,7 +72,7 @@ export const antdTheme: ThemeConfig = {
       bodyBg: PALETTE.bgLayout,
       headerBg: PALETTE.bgContainer,
       siderBg: PALETTE.bgContainer,
-      headerHeight: 56,
+      headerHeight: HEADER_HEIGHT,
       headerPadding: `0 ${SPACE.base}px`,
     },
     Menu: {

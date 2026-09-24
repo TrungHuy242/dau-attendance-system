@@ -235,8 +235,13 @@ export function recognitionReducer(s: MachineState, e: MachineEvent): MachineSta
       return { ...s, phase: PHASE.LOCKED, pauseReason: null, inFlight: false, challenge: null, feedback: null, success: null };
 
     case 'PAUSE':
-      // Request dang bay se bi lop vong lap huy (AbortController); coi nhu da xong.
-      return { ...s, phase: PHASE.PAUSED, pauseReason: e.reason, inFlight: false, challenge: null, feedback: null, success: null };
+      /**
+       * `inFlight` GIU NGUYEN. Tam dung KHONG huy request dang bay: may chu co the
+       * da ghi nhan, va phan hoi ve muon van phai vao "5 luot gan nhat" va vao bang.
+       * Dat lai `inFlight = false` o day thi GV bam Tiep tuc ngay la reducer cho gui
+       * request thu hai trong khi request cu con bay — vo luat mot-request-mot-luc.
+       */
+      return { ...s, phase: PHASE.PAUSED, pauseReason: e.reason, challenge: null, feedback: null, success: null };
 
     case 'RESUME':
       return s.phase === PHASE.PAUSED ? { ...veScanning(s), pauseReason: null } : s;

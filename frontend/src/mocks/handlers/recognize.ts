@@ -9,12 +9,15 @@ import {
   type RecognizeOutcome,
 } from '@/shared/constants/recognition';
 import type { AttendanceRecord, Challenge, RecognizeResponse } from '@/shared/schemas';
+import { CENTER_ZONE } from '@/shared/constants/camera';
+import { isFaceInZone } from '@/shared/utils/camera';
 import { maskStudentCode } from '@/shared/utils/studentCode';
 import { db, findSession, recomputeSessionStats, type ChallengeState } from '../db';
 import {
   CHALLENGE_PERCEPTION,
   PERCEPTION,
   challengeTtlMs,
+  faceBoxForScan,
   getScenario,
   perceptionForChallenge,
   perceptionForScan,
@@ -185,7 +188,13 @@ export const recognizeHandlers = [
     if (thay === PERCEPTION.MULTIPLE) {
       return HttpResponse.json(phanHoi(RECOGNIZE_OUTCOME.MULTIPLE_FACES, batDau, { message: 'Nhiều khuôn mặt trong khung.' }));
     }
-    // Luat 2 — mat nho / lech tam da bi loai; khong con mat nao.
+    /**
+     * Luat 2 — chi xet khuon mat LON NHAT va NAM TRONG VUNG TRUNG TAM. Loc TRUOC khi
+     * so khop, bang CUNG hang so `CENTER_ZONE` ma S-23 dung de ve khung huong dan.
+     */
+    if (thay !== PERCEPTION.NONE && !isFaceInZone(faceBoxForScan(kichBan), CENTER_ZONE)) {
+      return HttpResponse.json(phanHoi(RECOGNIZE_OUTCOME.NO_FACE, batDau, { message: 'Không thấy khuôn mặt.' }));
+    }
     if (thay === PERCEPTION.NONE) {
       return HttpResponse.json(phanHoi(RECOGNIZE_OUTCOME.NO_FACE, batDau, { message: 'Không thấy khuôn mặt.' }));
     }

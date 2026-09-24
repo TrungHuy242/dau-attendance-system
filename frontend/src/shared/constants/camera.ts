@@ -26,6 +26,23 @@ export const CAMERA_ERROR = {
 export type CameraErrorKind = (typeof CAMERA_ERROR)[keyof typeof CAMERA_ERROR];
 
 /**
+ * VUNG TRUNG TAM — dac ta S-23 muc 5, luat 2. MOT hang so, DUNG CHUNG:
+ * - FE ve khung huong dan theo no (S-23),
+ * - may chu (mock) loc khuon mat theo no truoc khi so khop.
+ * Lech nhau thi SV dung dung khung huong dan ma van bi bao NO_FACE, va khong ai
+ * hieu tai sao.
+ *
+ * Ty le theo KHUNG HINH (0..1), khong theo pixel man hinh. Can giua ca hai chieu,
+ * nen DOI XUNG theo chieu ngang: lat guong (x -> 1 - x) khong lam lech vung.
+ */
+export const CENTER_ZONE = {
+  widthRatio: 0.5,
+  heightRatio: 0.7,
+} as const;
+
+export type CenterZone = typeof CENTER_ZONE;
+
+/**
  * Tieu de + huong dan cho tung ly do. Huong dan phai la viec NGUOI DUNG LAM DUOC,
  * khong phai ten loi cua trinh duyet — "NotReadableError" khong giup ai ca.
  */

@@ -1,0 +1,41 @@
+import { z } from 'zod';
+import { axiosClient } from '@/shared/api/axiosClient';
+import {
+  attendanceRecordSchema,
+  sessionSchema,
+  type AttendanceRecord,
+  type ManualAttendanceRequest,
+  type Session,
+} from '@/shared/schemas';
+
+/** GET /sessions/:id */
+export async function fetchSession(sessionId: string): Promise<Session> {
+  const res = await axiosClient.get(`/sessions/${sessionId}`);
+  return sessionSchema.parse(res.data);
+}
+
+/** GET /sessions/:id/attendance */
+export async function fetchSessionAttendance(sessionId: string): Promise<AttendanceRecord[]> {
+  const res = await axiosClient.get(`/sessions/${sessionId}/attendance`);
+  return z.array(attendanceRecordSchema).parse(res.data);
+}
+
+/**
+ * POST /sessions/:id/attendance/manual — UC-10, BR-06: bat buoc nguyen nhan + ly do.
+ *
+ * Day la CHO DUY NHAT FE gui `studentId`, va la dung: GV chon nguoi bang tay, co ly
+ * do, co Audit Log. Duong nhan dien tu dong thi KHONG BAO GIO gui (CLAUDE.md muc 6).
+ */
+export async function recordManualAttendance(
+  sessionId: string,
+  body: ManualAttendanceRequest,
+): Promise<AttendanceRecord> {
+  const res = await axiosClient.post(`/sessions/${sessionId}/attendance/manual`, body);
+  return attendanceRecordSchema.parse(res.data);
+}
+
+/** POST /sessions/:id/close — "Ket thuc phien" o S-23 (chot 24/09/2026). */
+export async function closeSession(sessionId: string): Promise<Session> {
+  const res = await axiosClient.post(`/sessions/${sessionId}/close`);
+  return sessionSchema.parse(res.data);
+}

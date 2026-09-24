@@ -1,4 +1,5 @@
 import { CHALLENGE_TTL_MS } from '@/shared/constants/recognition';
+import type { Rect } from '@/shared/utils/camera';
 
 /**
  * Bo chuyen kich ban nhan dien — CHI CO O MOI TRUONG DEV (STEP5 muc 5, S-23 muc 13).
@@ -25,6 +26,8 @@ export const RECOGNITION_SCENARIO = {
   MULTIPLE_FACES: 'MULTIPLE_FACES',
   LOW_CONFIDENCE: 'LOW_CONFIDENCE',
   NOT_IN_CLASS: 'NOT_IN_CLASS',
+  /** Mot khuon mat khop SV trong lop nhung LECH TAM — luat 2 loai truoc khi so khop. */
+  OFF_CENTER: 'OFF_CENTER',
 } as const;
 
 export type RecognitionScenario = (typeof RECOGNITION_SCENARIO)[keyof typeof RECOGNITION_SCENARIO];
@@ -95,6 +98,7 @@ export const SCENARIO_OPTIONS: ReadonlyArray<{ value: RecognitionScenario; label
   { value: 'MULTIPLE_FACES', label: 'Ép: Nhiều khuôn mặt' },
   { value: 'LOW_CONFIDENCE', label: 'Ép: Độ tương đồng thấp' },
   { value: 'NOT_IN_CLASS', label: 'Ép: Không thuộc danh sách lớp' },
+  { value: 'OFF_CENTER', label: 'Ép: Mặt đứng lệch khỏi khung' },
 ];
 
 /**
@@ -264,6 +268,17 @@ export function perceptionForScan(scenario: RecognitionScenario): Perception {
     default:
       return PERCEPTION.MATCH;
   }
+}
+
+/**
+ * Vi tri khuon mat LON NHAT trong khung (chuan hoa 0..1). Mock khong co anh that,
+ * nen "vi tri" do kich ban quyet: binh thuong o giua, OFF_CENTER dat sat mep trai.
+ * Handler loc bang `isFaceInZone(hop, CENTER_ZONE)` — CUNG hang so FE dung de ve.
+ */
+export function faceBoxForScan(scenario: RecognitionScenario): Rect {
+  return scenario === 'OFF_CENTER'
+    ? { x: 0.02, y: 0.35, width: 0.12, height: 0.18 }
+    : { x: 0.42, y: 0.3, width: 0.16, height: 0.24 };
 }
 
 /** Pha 2: trong thu thach, mo hinh nhin thay gi. */

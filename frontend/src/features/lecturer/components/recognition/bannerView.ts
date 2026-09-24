@@ -1,0 +1,91 @@
+import dayjs from 'dayjs';
+import { PHASE, type MachineState } from '@/shared/utils/recognitionMachine';
+import { RECOGNITION_LABEL as L } from '../../constants/labels';
+
+/**
+ * Trang thai may -> noi dung banner. HAM THUAN, test bang Vitest dung tung dong
+ * cua bang dac ta S-23 muc 7. Component chi ve, khong tu quyet cau chu hay tone.
+ */
+
+/** Tone cua dac ta muc 7. `info` = trung tinh (CLAUDE.md muc 8), KHONG xanh nhu thanh cong. */
+export type BannerTone = 'neutral' | 'warning' | 'error' | 'main' | 'success' | 'info';
+
+export type BannerIcon =
+  | 'idle'
+  | 'multiple'
+  | 'low'
+  | 'notInClass'
+  | 'blink'
+  | 'turnLeft'
+  | 'turnRight'
+  | 'liveness'
+  | 'success'
+  | 'already'
+  | 'paused'
+  | 'locked';
+
+export interface BannerView {
+  tone: BannerTone;
+  icon: BannerIcon;
+  /** Phan chu DAM (ho ten), neu co. */
+  name: string | null;
+  /** MSSV da che, neu co — chi ACCEPTED. */
+  maskedCode: string | null;
+  text: string;
+}
+
+const view = (tone: BannerTone, icon: BannerIcon, text: string, name: string | null = null, maskedCode: string | null = null): BannerView => ({
+  tone,
+  icon,
+  text,
+  name,
+  maskedCode,
+});
+
+export function bannerView(m: MachineState): BannerView {
+  switch (m.phase) {
+    case PHASE.LOCKED:
+      return view('neutral', 'locked', L.bannerLocked);
+    case PHASE.PAUSED:
+      return view('neutral', 'paused', L.bannerPaused);
+    case PHASE.SUCCESS:
+      return m.success
+        ? view('success', 'success', L.bannerAccepted, m.success.fullName, m.success.maskedCode)
+        : view('neutral', 'idle', L.bannerIdle);
+    case PHASE.CHALLENGE: {
+      if (!m.challenge) return view('neutral', 'idle', L.bannerIdle);
+      const c = m.challenge;
+      if (c.type === 'BLINK') return view('main', 'blink', L.challengeBlink, c.fullName);
+      if (c.type === 'TURN_LEFT') return view('main', 'turnLeft', L.challengeLeft, c.fullName);
+      return view('main', 'turnRight', L.challengeRight, c.fullName);
+    }
+    case PHASE.FEEDBACK: {
+      const f = m.feedback;
+      if (!f) return view('neutral', 'idle', L.bannerIdle);
+      switch (f.outcome) {
+        // NO_FACE KHONG la loi — khong ai dung truoc may la binh thuong (muc 4).
+        case 'NO_FACE':
+          return view('neutral', 'idle', L.bannerIdle);
+        case 'MULTIPLE_FACES':
+          return view('warning', 'multiple', L.bannerMultiple);
+        case 'LOW_CONFIDENCE':
+          return view('warning', 'low', L.bannerLow);
+        // KHONG noi ten nguoi duoc nhan ra o lop khac — RBAC 4.2 (muc 7).
+        case 'NOT_IN_CLASS':
+          return view('error', 'notInClass', L.bannerNotInClass);
+        case 'LIVENESS_FAILED':
+          return view('warning', 'liveness', L.bannerLiveness);
+        case 'ALREADY_RECORDED':
+          return view(
+            'info',
+            'already',
+            L.bannerAlready(f.recordedAt ? dayjs(f.recordedAt).format('HH:mm') : '—'),
+            f.fullName,
+          );
+      }
+      return view('neutral', 'idle', L.bannerIdle);
+    }
+    default:
+      return view('neutral', 'idle', L.bannerIdle);
+  }
+}

@@ -234,6 +234,17 @@ describe('Vong gui khung — CLAUDE.md muc 7', () => {
     expect(canSendFrame(s, T0 + 1000)).toBe(true);
   });
 
+  it('tam dung roi tiep tuc NGAY khi request cu con bay: van KHONG gui request thu hai', () => {
+    let s = r(dangQuet(), { type: 'FRAME_SENT', at: T0 });
+    s = r(s, { type: 'PAUSE', reason: PAUSE_REASON.USER, at: T0 + 50 });
+    s = r(s, { type: 'RESUME', at: T0 + 100 });
+    expect(s.phase).toBe(PHASE.SCANNING);
+    expect(canSendFrame(s, T0 + 5000)).toBe(false);
+    // Phan hoi cu ve thi moi duoc gui tiep.
+    s = r(s, { type: 'RESPONSE', response: phanHoi('NO_FACE'), at: T0 + 400 });
+    expect(canSendFrame(s, T0 + 5000)).toBe(true);
+  });
+
   it('PAUSED khong gui khung nao', () => {
     const s = r(dangQuet(), { type: 'PAUSE', reason: PAUSE_REASON.USER, at: T0 });
     expect(canSendFrame(s, T0 + 60_000)).toBe(false);

@@ -211,3 +211,59 @@ export const ENROLLMENT_LABEL = {
   noUploadNote:
     'Ảnh chỉ được chụp trực tiếp qua webcam khi có giảng viên giám sát. Hệ thống không nhận ảnh tải lên (BR-18).',
 } as const;
+
+/**
+ * S-23 — Phien nhan dien. Banner noi voi SINH VIEN, xung "ban" (dac ta muc 7).
+ * Ngan, doc duoc trong mot cai liec, tu khoang cach 1,5-2 m.
+ */
+export const RECOGNITION_LABEL = {
+  bannerIdle: 'Mời bạn tiếp theo đứng vào khung',
+  bannerMultiple: 'Mỗi lượt một bạn thôi nhé',
+  bannerLow: 'Chưa nhận ra bạn — nhìn thẳng vào camera',
+  bannerNotInClass: 'Bạn không có trong danh sách lớp này. Gặp giảng viên nhé',
+  bannerGreeting: 'Chào',
+  challengeBlink: 'hãy chớp mắt',
+  challengeLeft: 'quay đầu sang trái',
+  challengeRight: 'quay đầu sang phải',
+  bannerLiveness: 'Chưa xác minh được. Thử lại nhé',
+  bannerAccepted: 'Đã điểm danh',
+  bannerAlready: (gio: string) => `đã điểm danh lúc ${gio}`,
+  bannerPaused: 'Đang tạm dừng',
+  bannerLocked: 'Buổi điểm danh đã kết thúc',
+
+  recentTitle: '5 lượt gần nhất',
+  recentEmpty: 'Chưa có ai',
+
+  attended: 'Đã điểm danh',
+  notYet: 'Chưa điểm danh',
+  sourceFace: 'Khuôn mặt',
+  sourceManual: 'Thủ công',
+  /** Bam vao mot SV chua diem danh la mo luon modal thu cong (muc 10). */
+  pickToManual: 'Bấm vào tên để điểm danh thủ công',
+
+  pause: 'Tạm dừng',
+  resume: 'Tiếp tục',
+  spaceHint: 'Phím Space',
+  manual: 'Điểm danh thủ công',
+  soundOn: 'Âm thanh: bật',
+  soundOff: 'Âm thanh: tắt',
+  end: 'Kết thúc phiên',
+
+  manualTitle: 'Điểm danh thủ công',
+  manualStudent: 'Sinh viên',
+  manualStudentPlaceholder: 'Chọn sinh viên chưa điểm danh',
+  manualReasonLabel: 'Nguyên nhân',
+  manualHint: 'Bắt buộc chọn nguyên nhân và nhập lý do (BR-06). Bản ghi sẽ mang nhãn "Thủ công".',
+  manualOk: 'Ghi nhận',
+
+  /** Nguyen van, chot 24/09/2026. */
+  endTitle: 'Kết thúc phiên nhận diện?',
+  endContent:
+    'Sau khi kết thúc, camera dừng nhận diện. Sinh viên đến muộn sẽ được điểm danh thủ công ở màn hình xác nhận buổi.',
+  endOk: 'Kết thúc phiên',
+
+  lockedHint: 'Buổi này không còn mở, camera không bật. Rà soát và xác nhận ở màn hình xác nhận buổi.',
+  goReview: 'Sang màn hình xác nhận buổi',
+  errorTitle: 'Không tải được buổi điểm danh',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+} as const;

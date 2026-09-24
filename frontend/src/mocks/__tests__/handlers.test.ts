@@ -237,6 +237,7 @@ describe('POST /sessions/:id/recognize — hai pha: so khop -> thu thach -> ghi 
     ['CHAIN_ACCEPT', 'CHALLENGE_PENDING'],
     ['CHAIN_IMPOSTOR', 'CHALLENGE_PENDING'],
     ['CHAIN_TIMEOUT', 'CHALLENGE_PENDING'],
+    ['OFF_CENTER', 'NO_FACE'],
   ] as const)('pha 1 — kich ban %s tra %s, dung hop dong', async (kichBan, mongDoi) => {
     setScenario(kichBan);
     const { accessToken } = await login(GV_MAIN);
@@ -366,6 +367,23 @@ describe('POST /sessions/:id/recognize — hai pha: so khop -> thu thach -> ghi 
     expect(res.status).toBe(422);
     expect(soBanGhi()).toBe(truocA);
     expect(soBanGhi(buoiKhac)).toBe(truocB);
+  });
+
+  /**
+   * Luat 2 — mat khop SV trong lop nhung LECH TAM: phai bi loai TRUOC khi so khop,
+   * tuc la khong mo thu thach, khong lo ten ung vien. Loc bang CENTER_ZONE — cung
+   * hang so S-23 dung de ve khung huong dan.
+   */
+  it('luat 2: mat LECH TAM bi loai truoc khi so khop — NO_FACE, khong thu thach, khong ten', async () => {
+    setScenario('OFF_CENTER');
+    const { accessToken } = await login(GV_MAIN);
+    const soThuThachTruoc = db.challenges.size;
+
+    const parsed = recognizeResponseSchema.parse((await goi(accessToken, {})).body);
+    expect(parsed.outcome).toBe('NO_FACE');
+    expect(parsed.challenge).toBeNull();
+    expect(parsed.student).toBeNull();
+    expect(db.challenges.size).toBe(soThuThachTruoc);
   });
 
   it('luat 1: MULTIPLE_FACES khong so khop — khong danh tinh, khong thu thach, khong diem', async () => {

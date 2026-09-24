@@ -59,3 +59,12 @@ export function invalidateScoped(...keys: readonly ScopedKey[]): Promise<void> {
 export function getScopedData<T>(key: ScopedKey): T | undefined {
   return queryClient.getQueryData<T>(key);
 }
+
+/**
+ * Ghi thang vao cache, KHONG goi mang. Dung cho vong nhan dien S-23: ban ghi vua
+ * tao den trong phan hoi `recognize` (Phu luc A.8) nen chen thang vao bang, thay
+ * vi refetch ca bang toi 3 lan/giay.
+ */
+export function setScopedData<T>(key: ScopedKey, updater: (old: T | undefined) => T | undefined): void {
+  queryClient.setQueryData<T>(key, updater);
+}

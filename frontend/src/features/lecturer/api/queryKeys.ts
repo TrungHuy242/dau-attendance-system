@@ -26,4 +26,13 @@ export const lecturerKeys = {
   /** S-21 — lich su buoi diem danh cua mot lop (Phu luc A.10). */
   classSessions: (classSectionId: string) =>
     scopedKey(['lecturer', 'class-sections', classSectionId, 'sessions']),
+
+  /** S-23 — thong tin mot buoi. */
+  session: (sessionId: string) => scopedKey(['lecturer', 'sessions', sessionId]),
+  /**
+   * S-23 — bang diem danh cua mot buoi. Vong nhan dien CHEN THANG ban ghi vao day
+   * bang `setQueryData` (Phu luc A.8), chi refetch luc mo man hinh va luc dong buoi.
+   */
+  sessionAttendance: (sessionId: string) =>
+    scopedKey(['lecturer', 'sessions', sessionId, 'attendance']),
 } as const;

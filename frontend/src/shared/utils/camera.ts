@@ -49,3 +49,70 @@ export function classifyCameraError(error: unknown, isSecureContext: boolean): C
       return CAMERA_ERROR.UNKNOWN;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Hinh hoc vung trung tam — dac ta S-23 muc 5 luat 2. Dung chung FE va mock.
+// ---------------------------------------------------------------------------
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Bien cua vung trung tam, theo ty le khung hinh (0..1). Can giua ca hai chieu. */
+export function zoneBounds(zone: { widthRatio: number; heightRatio: number }) {
+  const left = (1 - zone.widthRatio) / 2;
+  const top = (1 - zone.heightRatio) / 2;
+  return { left, top, right: left + zone.widthRatio, bottom: top + zone.heightRatio };
+}
+
+/**
+ * Khuon mat (hop chuan hoa 0..1 theo khung hinh) co nam trong vung trung tam
+ * khong — xet TAM cua khuon mat. Dung o phia may chu (mock) de loc truoc khi so khop.
+ */
+export function isFaceInZone(face: Rect, zone: { widthRatio: number; heightRatio: number }): boolean {
+  const b = zoneBounds(zone);
+  const cx = face.x + face.width / 2;
+  const cy = face.y + face.height / 2;
+  return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom;
+}
+
+/**
+ * Phan ANH THAT trong mot the `object-fit: contain` — khong phai ca the.
+ *
+ * `contain` de lai dai trong (hai ben neu video rong hon hop, tren duoi neu cao
+ * hon). Ve khung huong dan theo kich thuoc THE la lech dung bang be rong dai trong.
+ * Bai hoc tu vu objectFit o S-29.
+ */
+export function containedMediaRect(box: Size, media: Size): Rect {
+  if (box.width <= 0 || box.height <= 0 || media.width <= 0 || media.height <= 0) {
+    return { x: 0, y: 0, width: 0, height: 0 };
+  }
+  const tiLe = Math.min(box.width / media.width, box.height / media.height);
+  const width = media.width * tiLe;
+  const height = media.height * tiLe;
+  return { x: (box.width - width) / 2, y: (box.height - height) / 2, width, height };
+}
+
+/** Khung huong dan tinh bang PIXEL trong the video, dat dung tren phan anh that. */
+export function guideRectOnScreen(
+  box: Size,
+  media: Size,
+  zone: { widthRatio: number; heightRatio: number },
+): Rect {
+  const anh = containedMediaRect(box, media);
+  const b = zoneBounds(zone);
+  return {
+    x: anh.x + b.left * anh.width,
+    y: anh.y + b.top * anh.height,
+    width: zone.widthRatio * anh.width,
+    height: zone.heightRatio * anh.height,
+  };
+}

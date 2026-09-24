@@ -22,6 +22,7 @@ import { ClassDetailPage } from '@/features/lecturer/pages/ClassDetailPage';
 import { ClassSectionListPage } from '@/features/lecturer/pages/ClassSectionListPage';
 import { EnrollmentPage } from '@/features/lecturer/pages/EnrollmentPage';
 import { OpenSessionPage } from '@/features/lecturer/pages/OpenSessionPage';
+import { RecognitionPage } from '@/features/lecturer/pages/RecognitionPage';
 
 // Chi ton tai o moi truong dev. Vite loai bo nhanh nay khoi ban build production.
 const devRoutes = import.meta.env.DEV
@@ -76,7 +77,7 @@ export const router = createBrowserRouter([
               { index: true, element: <ClassSectionListPage /> },
               { path: 'classes/:classId', element: <ClassDetailPage /> },
               { path: 'session', element: <OpenSessionPage /> },
-              { path: 'session/:sessionId/recognition', element: <Placeholder title="Phiên nhận diện (S-23)" /> },
+              { path: 'session/:sessionId/recognition', element: <RecognitionPage /> },
               { path: 'session/:sessionId/review', element: <Placeholder title="Đóng & xác nhận buổi (S-25)" /> },
               { path: 'presence', element: <Placeholder title="Timeline ra/vào (S-27)" /> },
               { path: 'enrollment', element: <EnrollmentPage /> },

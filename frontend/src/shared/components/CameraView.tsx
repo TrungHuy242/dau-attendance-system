@@ -1,11 +1,32 @@
+import { useEffect, useRef, useState } from 'react';
 import { Button, Flex, Spin, Typography } from 'antd';
 import { CameraOutlined, ReloadOutlined } from '@ant-design/icons';
-import { CAMERA_ERROR_TEXT, CAMERA_TEXT } from '@/shared/constants/camera';
+import { CAMERA_ERROR_TEXT, CAMERA_TEXT, type CenterZone } from '@/shared/constants/camera';
 import type { CameraHandle } from '@/shared/hooks/useCamera';
-import { FONT_SIZE, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
+import { PALETTE, RADIUS, SPACE, FONT_SIZE } from '@/shared/theme/tokens';
+import { guideRectOnScreen, type Rect } from '@/shared/utils/camera';
 
 /** Khung 4:3, rong toi da bang hang so nay — cung tien le `CARD_WIDTH` cua LoginPage. */
 const KHUNG_RONG = 480;
+/** Net khung huong dan — hairline gap doi, du thay tren nen video ma khong la "vien day". */
+const NET_KHUNG = 2;
+
+interface Props {
+  camera: CameraHandle;
+  /**
+   * Lat guong NHU CAMERA SELFIE — S-23, noi SV nhin chinh minh (dac ta muc 3).
+   * S-29 KHONG lat: GV doi chieu mat voi anh the, ma anh the khong lat.
+   * Chi lat PHAN HIEN THI; khung gui may chu van la khung goc (xem useCamera).
+   */
+  mirror?: boolean;
+  /**
+   * Ve khung huong dan dung bang vung trung tam may chu dung de loc (S-23 muc 5
+   * luat 2). Truyen CHINH hang so `CENTER_ZONE`, khong tu dat so.
+   */
+  guideZone?: CenterZone;
+  maxWidth?: number;
+  aspectRatio?: string;
+}
 
 /**
  * Khung camera dung chung cho S-29 va S-23.
@@ -13,20 +34,53 @@ const KHUNG_RONG = 480;
  * The <video> LUON duoc render, ke ca khi dang xin quyen hay dang loi — chi an
  * di. `useCamera` gan stream vao `videoRef` ngay khi `getUserMedia` tra ve; neu
  * luc do the video chua ton tai thi stream mat cho gan va man hinh den mai.
- *
- * KHONG lat guong. GV doi chieu mat nguoi voi anh tren the sinh vien, ma anh
- * the thi khong lat — xem mot ban lat nguoc la lam kho chinh viec doi chieu.
  */
-export function CameraView({ camera }: { camera: CameraHandle }) {
+export function CameraView({ camera, mirror = false, guideZone, maxWidth = KHUNG_RONG, aspectRatio = '4 / 3' }: Props) {
   const { videoRef, state, retry } = camera;
+  const hopRef = useRef<HTMLDivElement | null>(null);
+  const [khung, setKhung] = useState<Rect | null>(null);
+
+  /**
+   * Tinh khung huong dan theo ANH THAT sau `object-fit: contain`, khong theo the
+   * video: contain de lai dai trong, ve theo the la lech dung bang be rong dai do.
+   * Tinh lai khi hop doi kich thuoc HOAC video doi do phan giai.
+   */
+  useEffect(() => {
+    if (!guideZone) return;
+    const hop = hopRef.current;
+    const video = videoRef.current;
+    if (!hop || !video) return;
+
+    const tinh = () => {
+      if (video.videoWidth === 0) return setKhung(null);
+      setKhung(
+        guideRectOnScreen(
+          { width: hop.clientWidth, height: hop.clientHeight },
+          { width: video.videoWidth, height: video.videoHeight },
+          guideZone,
+        ),
+      );
+    };
+    const ro = new ResizeObserver(tinh);
+    ro.observe(hop);
+    video.addEventListener('loadedmetadata', tinh);
+    video.addEventListener('resize', tinh);
+    tinh();
+    return () => {
+      ro.disconnect();
+      video.removeEventListener('loadedmetadata', tinh);
+      video.removeEventListener('resize', tinh);
+    };
+  }, [guideZone, videoRef, state.kind]);
 
   return (
     <div
+      ref={hopRef}
       style={{
         position: 'relative',
         width: '100%',
-        maxWidth: KHUNG_RONG,
-        aspectRatio: '4 / 3',
+        maxWidth,
+        aspectRatio,
         background: PALETTE.bgMuted,
         border: `1px solid ${PALETTE.border}`,
         borderRadius: RADIUS.lg,
@@ -49,9 +103,31 @@ export function CameraView({ camera }: { camera: CameraHandle }) {
            * Lo ra nho anh xem truoc cua S-29. Thay gi thi gui dung cai do.
            */
           objectFit: 'contain',
+          transform: mirror ? 'scaleX(-1)' : undefined,
           display: state.kind === 'active' ? 'block' : 'none',
         }}
       />
+
+      {/*
+        Khung huong dan. Vung trung tam DOI XUNG ngang, va dai trong cua `contain`
+        cung doi xung, nen lat guong video KHONG can lat khung.
+      */}
+      {guideZone && khung && state.kind === 'active' ? (
+        <div
+          data-testid="khung-huong-dan"
+          aria-hidden
+          style={{
+            position: 'absolute',
+            left: khung.x,
+            top: khung.y,
+            width: khung.width,
+            height: khung.height,
+            border: `${NET_KHUNG}px dashed ${PALETTE.bgContainer}`,
+            borderRadius: RADIUS.lg,
+            pointerEvents: 'none',
+          }}
+        />
+      ) : null}
 
       {state.kind === 'requesting' ? (
         <Flex vertical align="center" justify="center" gap={SPACE.sm} style={{ position: 'absolute', inset: 0 }}>

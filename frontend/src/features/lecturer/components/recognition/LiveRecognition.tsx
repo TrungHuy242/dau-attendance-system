@@ -1,0 +1,56 @@
+import { useCallback, useEffect } from 'react';
+import { useRecognitionLoop } from '@/shared/api/recognitionClient';
+import { CameraView } from '@/shared/components/CameraView';
+import { CENTER_ZONE } from '@/shared/constants/camera';
+import { useCamera } from '@/shared/hooks/useCamera';
+import type { RecognizeResponse } from '@/shared/schemas';
+import { useRecognitionStore } from '@/shared/stores/recognitionStore';
+import { PAUSE_REASON, PHASE } from '@/shared/utils/recognitionMachine';
+
+/** Khung camera S-23 — rong hon S-29 vi day la trung tam man hinh, xem tu 1,5-2 m. */
+const KHUNG_CAMERA = 960;
+
+interface Props {
+  sessionId: string;
+  onResponse: (r: RecognizeResponse) => void;
+}
+
+/**
+ * Phan "song" cua S-23: camera + vong nhan dien. Tach rieng de trang cha chi can
+ * THOI render component nay la camera tat va request dang bay bi huy (khi buoi bi
+ * khoa, khi roi trang) — khong phai nho tat tung thu.
+ */
+export function LiveRecognition({ sessionId, onResponse }: Props) {
+  const camera = useCamera();
+  const dispatch = useRecognitionStore((s) => s.dispatch);
+  const phase = useRecognitionStore((s) => s.machine.phase);
+  const pauseReason = useRecognitionStore((s) => s.machine.pauseReason);
+
+  // Camera san sang lan dau (hoac vua hoi phuc sau loi) -> bat dau quet.
+  // Tam dung do GV, do tab an, do modal thu cong thi KHONG tu chay lai.
+  useEffect(() => {
+    if (camera.state.kind === 'active' && phase === PHASE.PAUSED &&
+        (pauseReason === PAUSE_REASON.INITIAL || pauseReason === PAUSE_REASON.CAMERA)) {
+      dispatch({ type: 'RESUME', at: Date.now() });
+    }
+    if (camera.state.kind === 'error' && phase !== PHASE.LOCKED) {
+      dispatch({ type: 'PAUSE', reason: PAUSE_REASON.CAMERA, at: Date.now() });
+    }
+  }, [camera.state.kind, phase, pauseReason, dispatch]);
+
+  // Tab bi an -> PAUSED, dung gui khung. Hien lai thi GV phai bam Tiep tuc (muc 4).
+  useEffect(() => {
+    const khiDoi = () => {
+      if (document.visibilityState === 'hidden') {
+        dispatch({ type: 'PAUSE', reason: PAUSE_REASON.HIDDEN, at: Date.now() });
+      }
+    };
+    document.addEventListener('visibilitychange', khiDoi);
+    return () => document.removeEventListener('visibilitychange', khiDoi);
+  }, [dispatch]);
+
+  const captureBase64 = useCallback(() => camera.captureBase64(), [camera]);
+  useRecognitionLoop({ sessionId, captureBase64, onResponse });
+
+  return <CameraView camera={camera} mirror guideZone={CENTER_ZONE} maxWidth={KHUNG_CAMERA} aspectRatio="16 / 9" />;
+}

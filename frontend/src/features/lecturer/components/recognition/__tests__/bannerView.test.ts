@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import {
+  PHASE,
+  PAUSE_REASON,
+  createInitialState,
+  type MachineState,
+} from '@/shared/utils/recognitionMachine';
+import { bannerView } from '../bannerView';
+
+/**
+ * Tung dong cua bang dac ta S-23 muc 7: dung cau chu, dung tone.
+ * Phu: noi dung banner. KHONG phu: cach ve (co chu, mau) — phan do xem anh chup.
+ */
+const coSo = (): MachineState => ({ ...createInitialState(), phase: PHASE.SCANNING, pauseReason: null });
+
+const phanHoi = (outcome: NonNullable<MachineState['feedback']>['outcome'], them: Partial<NonNullable<MachineState['feedback']>> = {}): MachineState => ({
+  ...coSo(),
+  phase: PHASE.FEEDBACK,
+  feedback: { outcome, until: 0, fullName: null, recordedAt: null, ...them },
+});
+
+const thuThach = (type: 'BLINK' | 'TURN_LEFT' | 'TURN_RIGHT'): MachineState => ({
+  ...coSo(),
+  phase: PHASE.CHALLENGE,
+  challenge: { challengeId: 'ch-1', type, deadline: 0, fullName: 'Nguyễn Tuấn Kiệt', maskedCode: '2100****81' },
+});
+
+describe('Banner S-23 — bang dac ta muc 7', () => {
+  it('SCANNING, khong co ai: trung tinh, "Moi ban tiep theo dung vao khung"', () => {
+    expect(bannerView(coSo())).toMatchObject({ tone: 'neutral', text: 'Mời bạn tiếp theo đứng vào khung' });
+  });
+
+  it('NO_FACE: KHONG la banner loi — cung cau trung tinh nhu dang quet', () => {
+    expect(bannerView(phanHoi('NO_FACE'))).toMatchObject({ tone: 'neutral', text: 'Mời bạn tiếp theo đứng vào khung' });
+  });
+
+  it('MULTIPLE_FACES: canh bao', () => {
+    expect(bannerView(phanHoi('MULTIPLE_FACES'))).toMatchObject({ tone: 'warning', text: 'Mỗi lượt một bạn thôi nhé' });
+  });
+
+  it('LOW_CONFIDENCE: canh bao', () => {
+    expect(bannerView(phanHoi('LOW_CONFIDENCE'))).toMatchObject({
+      tone: 'warning',
+      text: 'Chưa nhận ra bạn — nhìn thẳng vào camera',
+    });
+  });
+
+  it('NOT_IN_CLASS: loi, va KHONG co ten ai', () => {
+    const v = bannerView(phanHoi('NOT_IN_CLASS'));
+    expect(v).toMatchObject({ tone: 'error', text: 'Bạn không có trong danh sách lớp này. Gặp giảng viên nhé' });
+    expect(v.name).toBeNull();
+  });
+
+  it.each([
+    ['BLINK', 'hãy chớp mắt'],
+    ['TURN_LEFT', 'quay đầu sang trái'],
+    ['TURN_RIGHT', 'quay đầu sang phải'],
+  ] as const)('CHALLENGE_PENDING + %s: tone chinh, "Chao {ho ten} — %s"', (type, cau) => {
+    expect(bannerView(thuThach(type))).toMatchObject({ tone: 'main', name: 'Nguyễn Tuấn Kiệt', text: cau });
+  });
+
+  it('LIVENESS_FAILED: canh bao', () => {
+    expect(bannerView(phanHoi('LIVENESS_FAILED'))).toMatchObject({ tone: 'warning', text: 'Chưa xác minh được. Thử lại nhé' });
+  });
+
+  it('ACCEPTED: thanh cong, ho ten + MSSV DA CHE', () => {
+    const s: MachineState = {
+      ...coSo(),
+      phase: PHASE.SUCCESS,
+      success: { fullName: 'Nguyễn Tuấn Kiệt', maskedCode: '2100****81', until: 0 },
+    };
+    expect(bannerView(s)).toMatchObject({
+      tone: 'success',
+      icon: 'success',
+      name: 'Nguyễn Tuấn Kiệt',
+      maskedCode: '2100****81',
+      text: 'Đã điểm danh',
+    });
+  });
+
+  it('ALREADY_RECORDED: tone INFO (trung tinh), KHONG phai thanh cong, co gio HH:mm', () => {
+    const v = bannerView(
+      phanHoi('ALREADY_RECORDED', { fullName: 'Nguyễn Tuấn Kiệt', recordedAt: '2026-09-24T01:05:00+00:00' }),
+    );
+    expect(v.tone).toBe('info');
+    expect(v.tone).not.toBe('success');
+    expect(v.name).toBe('Nguyễn Tuấn Kiệt');
+    expect(v.text).toMatch(/^đã điểm danh lúc \d{2}:\d{2}$/);
+  });
+
+  it('PAUSED: trung tinh "Dang tam dung", bat ke ly do', () => {
+    for (const ly of Object.values(PAUSE_REASON)) {
+      const s: MachineState = { ...createInitialState(), pauseReason: ly };
+      expect(bannerView(s)).toMatchObject({ tone: 'neutral', text: 'Đang tạm dừng' });
+    }
+  });
+
+  it('LOCKED: trung tinh "Buoi diem danh da ket thuc"', () => {
+    expect(bannerView({ ...coSo(), phase: PHASE.LOCKED })).toMatchObject({
+      tone: 'neutral',
+      text: 'Buổi điểm danh đã kết thúc',
+    });
+  });
+
+  it('khong trang thai nao de lo MSSV day du ra banner', () => {
+    const cac = [
+      coSo(),
+      phanHoi('ALREADY_RECORDED', { fullName: 'A', recordedAt: null }),
+      thuThach('BLINK'),
+      { ...coSo(), phase: PHASE.SUCCESS, success: { fullName: 'A', maskedCode: '2100****81', until: 0 } } as MachineState,
+    ];
+    for (const s of cac) {
+      expect(JSON.stringify(bannerView(s))).not.toMatch(/\d{10}/);
+    }
+  });
+});

@@ -85,20 +85,10 @@ export function useCamera() {
 
   const retry = useCallback(() => setLanThu((n) => n + 1), []);
 
-  /**
-   * Chup mot khung: JPEG, chat luong ~0.8, canh dai <= 640px.
-   *
-   * Tra CA HAI dang tu CUNG MOT canvas: `base64` de gui may chu (hop dong
-   * `imageBase64`), `blob` de lam anh xem truoc bang object URL (S-29). Cung mot
-   * lan ve nen anh GV nhin thay chinh la anh di vao ho so — khong phai hai khung
-   * hinh cach nhau vai mili giay.
-   *
-   * Tra `null` neu camera chua san sang (video chua co kich thuoc).
-   */
-  const captureFrame = useCallback(async (): Promise<CapturedFrame | null> => {
+  /** Ve khung hien tai len mot canvas TAM (canh dai <= 640px). Canvas khong duoc giu lai. */
+  const veKhung = useCallback((): HTMLCanvasElement | null => {
     const video = videoRef.current;
     if (!video || state.kind !== 'active' || video.videoWidth === 0) return null;
-
     const { width, height } = fitWithinEdge(video.videoWidth, video.videoHeight, CAMERA_MAX_EDGE);
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -106,15 +96,34 @@ export function useCamera() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     ctx.drawImage(video, 0, 0, width, height);
+    return canvas;
+  }, [state.kind]);
 
+  /**
+   * Chup mot khung, tra CA base64 (gui may chu) lan Blob (anh xem truoc S-29) tu
+   * CUNG MOT lan ve — anh GV thay chinh la anh vao ho so.
+   */
+  const captureFrame = useCallback(async (): Promise<CapturedFrame | null> => {
+    const canvas = veKhung();
+    if (!canvas) return null;
     const base64 = canvas.toDataURL('image/jpeg', CAMERA_JPEG_QUALITY);
     const blob = await new Promise<Blob | null>((xong) =>
       canvas.toBlob(xong, 'image/jpeg', CAMERA_JPEG_QUALITY),
     );
     return blob ? { base64, blob } : null;
-  }, [state.kind]);
+  }, [veKhung]);
 
-  return { videoRef, state, retry, captureFrame };
+  /**
+   * Chi lay base64 — cho vong nhan dien S-23 (toi 3 lan/giay). Khong tao Blob:
+   * khong ai xem anh, tao ra roi bo la lang phi. Canvas lat guong bang CSS KHONG
+   * anh huong: `drawImage` doc tu the video, ra khung hinh goc chua lat.
+   */
+  const captureBase64 = useCallback((): string | null => {
+    const canvas = veKhung();
+    return canvas ? canvas.toDataURL('image/jpeg', CAMERA_JPEG_QUALITY) : null;
+  }, [veKhung]);
+
+  return { videoRef, state, retry, captureFrame, captureBase64 };
 }
 
 export type CameraHandle = ReturnType<typeof useCamera>;
