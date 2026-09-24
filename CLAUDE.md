@@ -132,6 +132,12 @@ API_ERROR_CODE =
 - Xử lý đủ các trường hợp: người dùng từ chối quyền, không có thiết bị, thiết bị đang bị app khác chiếm.
 - Dev chạy HTTPS qua mkcert, vì `getUserMedia` chỉ hoạt động trên `localhost` hoặc HTTPS.
 - **Không lưu ảnh xuống đĩa hay localStorage ở phía FE.**
+- **Ngoại lệ duy nhất — ảnh xem trước ở S-29** (chốt 24/09/2026): embedding tạo từ
+  khung hình đã chụp, không phải hình trực tiếp, nên GV phải xem được đúng khung đó
+  mới xác minh được thứ đi vào hồ sơ (BR-14). Chỉ giữ dưới dạng **object URL trong
+  bộ nhớ**; **thu hồi ngay** khi xác nhận, hủy, chụp lại, hoặc rời trang. Không
+  localStorage, không sessionStorage, không gửi lại lên máy chủ. Xem
+  `shared/utils/previewUrl.ts`.
 
 ---
 

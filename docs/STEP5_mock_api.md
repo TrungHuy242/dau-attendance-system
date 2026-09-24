@@ -377,7 +377,7 @@ Mock trước đây để lọt năm chỗ, đều trái với quy tắc **đã 
 "Ảnh chờ" nằm ở `db.pendingCaptures` (khóa `studentId`), **chỉ** lưu điểm chất lượng,
 ai chụp, lúc nào — **không lưu ảnh** (BR-13).
 
-**Ba quyết định nằm ngoài chữ của quy tắc, cần người làm đồ án duyệt:**
+**Ba quyết định nằm ngoài chữ của quy tắc — ĐÃ DUYỆT 24/09/2026:**
 
 1. **`DISABLED` chặn đăng ký lại.** Quản trị viên vô hiệu hóa vì sự cố (BR-13); để GV
    đăng ký lại ngay là vượt qua quyết định đó. Đường đúng: quản trị viên xóa hồ sơ

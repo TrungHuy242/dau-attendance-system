@@ -42,7 +42,13 @@ export function CameraView({ camera }: { camera: CameraHandle }) {
         style={{
           width: '100%',
           height: '100%',
-          objectFit: 'cover',
+          /**
+           * `contain`, KHONG `cover`. `cover` cat hai mep cua khung 16:9 cho vua
+           * hop 4:3, trong khi anh gui len may chu la NGUYEN khung — nguoi dung o
+           * mep khong hien tren hinh truc tiep nhung van nam trong anh gui di.
+           * Lo ra nho anh xem truoc cua S-29. Thay gi thi gui dung cai do.
+           */
+          objectFit: 'contain',
           display: state.kind === 'active' ? 'block' : 'none',
         }}
       />

@@ -188,8 +188,12 @@ export const ENROLLMENT_LABEL = {
   dupOtherClass: (sim: string) =>
     `Giống hồ sơ của một sinh viên ở lớp khác, độ tương đồng ${sim}. Không hiển thị danh tính vì bạn không phụ trách lớp đó. Kiểm tra kỹ thẻ sinh viên trước khi xác nhận.`,
 
+  /** BR-14 — xac minh CA anh se vao ho so, khong chi nguoi dang dung truoc may. */
   verifyCheckbox: (ten: string, mssv: string) =>
-    `Tôi đã đối chiếu người đứng trước camera với thẻ sinh viên của ${ten} (${mssv}).`,
+    `Tôi đã đối chiếu ảnh vừa chụp và người đứng trước camera với thẻ sinh viên của ${ten} (${mssv}).`,
+  previewCaption: 'Ảnh vừa chụp — đây là ảnh sẽ đi vào hồ sơ',
+  previewAlt: (ten: string) => `Ảnh vừa chụp của ${ten}`,
+  cancel: 'Hủy',
   confirm: 'Xác nhận kích hoạt',
   confirmNeedCapture: 'Chụp một ảnh đạt yêu cầu trước khi xác nhận.',
 

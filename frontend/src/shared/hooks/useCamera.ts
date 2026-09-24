@@ -6,6 +6,11 @@ import {
 } from '@/shared/constants/camera';
 import { classifyCameraError, fitWithinEdge } from '@/shared/utils/camera';
 
+export interface CapturedFrame {
+  base64: string;
+  blob: Blob;
+}
+
 export type CameraState =
   | { kind: 'requesting' }
   | { kind: 'active' }
@@ -81,10 +86,16 @@ export function useCamera() {
   const retry = useCallback(() => setLanThu((n) => n + 1), []);
 
   /**
-   * Chup mot khung: JPEG base64, chat luong ~0.8, canh dai <= 640px.
+   * Chup mot khung: JPEG, chat luong ~0.8, canh dai <= 640px.
+   *
+   * Tra CA HAI dang tu CUNG MOT canvas: `base64` de gui may chu (hop dong
+   * `imageBase64`), `blob` de lam anh xem truoc bang object URL (S-29). Cung mot
+   * lan ve nen anh GV nhin thay chinh la anh di vao ho so — khong phai hai khung
+   * hinh cach nhau vai mili giay.
+   *
    * Tra `null` neu camera chua san sang (video chua co kich thuoc).
    */
-  const captureFrame = useCallback((): string | null => {
+  const captureFrame = useCallback(async (): Promise<CapturedFrame | null> => {
     const video = videoRef.current;
     if (!video || state.kind !== 'active' || video.videoWidth === 0) return null;
 
@@ -95,7 +106,12 @@ export function useCamera() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     ctx.drawImage(video, 0, 0, width, height);
-    return canvas.toDataURL('image/jpeg', CAMERA_JPEG_QUALITY);
+
+    const base64 = canvas.toDataURL('image/jpeg', CAMERA_JPEG_QUALITY);
+    const blob = await new Promise<Blob | null>((xong) =>
+      canvas.toBlob(xong, 'image/jpeg', CAMERA_JPEG_QUALITY),
+    );
+    return blob ? { base64, blob } : null;
   }, [state.kind]);
 
   return { videoRef, state, retry, captureFrame };

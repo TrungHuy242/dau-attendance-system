@@ -5,11 +5,15 @@ import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { invalidateScoped, useScopedMutation } from '@/shared/api/scopedQuery';
 import { CameraView } from '@/shared/components/CameraView';
 import { useCamera } from '@/shared/hooks/useCamera';
+import { usePreviewUrl } from '@/shared/hooks/usePreviewUrl';
 import type { EnrollmentCaptureResponse, FaceProfile } from '@/shared/schemas';
-import { FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
+import { FONT, FONT_SIZE, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
 import { captureEnrollment, confirmEnrollment } from '../api/enrollmentApi';
 import { lecturerKeys } from '../api/queryKeys';
 import { ENROLLMENT_LABEL as L } from '../constants/labels';
+
+/** Anh xem truoc nho hon khung camera — de GV thay ro day la anh TINH, khong phai hinh truc tiep. */
+const KHUNG_XEM_TRUOC = 240;
 
 /** Phai khop nguong cua may chu. Chi dung de chon tone hien thi, may chu moi quyet dinh. */
 const NGUONG_CHAT_LUONG = 0.65;
@@ -31,6 +35,11 @@ interface Props {
  */
 export function EnrollmentPanel({ classSectionId, profile, onDone }: Props) {
   const camera = useCamera();
+  /**
+   * Anh xem truoc = DUNG khung hinh da gui len may chu. Bon duong thu hoi:
+   * chup lai (`set` tu thu hoi anh cu), xac nhan, Huy, roi trang (hook tu don).
+   */
+  const xemTruoc = usePreviewUrl();
   const [ketQua, setKetQua] = useState<EnrollmentCaptureResponse | null>(null);
   const [daDoiChieu, setDaDoiChieu] = useState(false);
   const [daKichHoat, setDaKichHoat] = useState(false);
@@ -69,6 +78,8 @@ export function EnrollmentPanel({ classSectionId, profile, onDone }: Props) {
   const xacNhan = useScopedMutation<FaceProfile, unknown, void>({
     mutationFn: () => confirmEnrollment(profile.studentId),
     onSuccess: async () => {
+      // Duong 2/4 — xac nhan xong, anh khong con viec gi o phia FE.
+      xemTruoc.clear();
       setDaKichHoat(true);
       await invalidateScoped(lecturerKeys.classFaceProfiles(classSectionId));
     },
@@ -80,10 +91,18 @@ export function EnrollmentPanel({ classSectionId, profile, onDone }: Props) {
     [classSectionId],
   );
 
-  const bamChup = () => {
-    const anh = camera.captureFrame();
-    if (!anh) return;
-    chup.mutate(anh, { onSettled: () => chup.reset() });
+  const bamChup = async () => {
+    const khung = await camera.captureFrame();
+    if (!khung) return;
+    // Duong 1/4 — chup lai: `set` thu hoi object URL cua lan chup truoc.
+    xemTruoc.set(khung.blob);
+    chup.mutate(khung.base64, { onSettled: () => chup.reset() });
+  };
+
+  const bamHuy = () => {
+    // Duong 3/4 — huy.
+    xemTruoc.clear();
+    onDone();
   };
 
   const anhDat = ketQua !== null && ketQua.quality >= NGUONG_CHAT_LUONG;
@@ -115,6 +134,31 @@ export function EnrollmentPanel({ classSectionId, profile, onDone }: Props) {
       </div>
 
       <CameraView camera={camera} />
+
+      {/*
+        BR-14 — GV phai xac minh THU DI VAO HO SO, tuc la khung hinh da chup,
+        khong chi nguoi dang dung truoc camera.
+      */}
+      {xemTruoc.url ? (
+        <figure style={{ margin: 0 }}>
+          <img
+            src={xemTruoc.url}
+            alt={L.previewAlt(profile.fullName)}
+            style={{
+              display: 'block',
+              width: '100%',
+              maxWidth: KHUNG_XEM_TRUOC,
+              border: `1px solid ${PALETTE.border}`,
+              borderRadius: RADIUS.lg,
+            }}
+          />
+          <figcaption style={{ marginTop: SPACE.xs }}>
+            <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
+              {L.previewCaption}
+            </Typography.Text>
+          </figcaption>
+        </figure>
+      ) : null}
 
       <div>
         <Button
@@ -178,6 +222,9 @@ export function EnrollmentPanel({ classSectionId, profile, onDone }: Props) {
           onClick={() => xacNhan.mutate()}
         >
           {L.confirm}
+        </Button>
+        <Button style={{ marginLeft: SPACE.sm }} onClick={bamHuy}>
+          {L.cancel}
         </Button>
         {!anhDat ? (
           <Typography.Text type="secondary" style={{ marginLeft: SPACE.sm, fontSize: FONT_SIZE.sm }}>

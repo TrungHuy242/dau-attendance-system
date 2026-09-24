@@ -20,6 +20,14 @@ Dung:
 Vi du:
     python tools/kiem_nguoc.py frontend/src/mocks/handlers/admin.ts \\
         "if (ban.usedAt !== null) {" "if (false) {" -t "xac nhan HAI LAN"
+
+Kiem ngoai Vitest (vd. mot script Playwright chay tren dev server dang bat):
+    python tools/kiem_nguoc.py <file> <cu> <moi> --lenh "node duong/dan/kiem.mjs" --doi 3
+
+`--lenh` phai tra ma thoat khac 0 khi phat hien loi. `--doi` cho dev server nap
+lai file vua pha (HMR) truoc khi chay lenh. Them 24/09/2026: mot lan kiem nguoc
+viet tay bang `trap` cua bash da KHOI PHUC HONG vi `git checkout` chay sai thu muc
+- cong cu nay khoi phuc bang cach ghi lai noi dung goc, khong phu thuoc thu muc.
 """
 
 from __future__ import annotations
@@ -28,7 +36,9 @@ import argparse
 import io
 import shutil
 import subprocess
+import shlex
 import sys
+import time
 from pathlib import Path
 
 # Console Windows mac dinh la cp1252, khong in duoc ky tu Unicode cua vitest
@@ -70,6 +80,8 @@ def main() -> int:
     ap.add_argument("cu", help="chuoi can thay (phai xuat hien dung 1 lan)")
     ap.add_argument("moi", help="chuoi thay the")
     ap.add_argument("-t", "--loc", default=None, help="loc ten test (vitest -t)")
+    ap.add_argument("--lenh", default=None, help="lenh kiem thay cho vitest; ma thoat khac 0 = phat hien loi")
+    ap.add_argument("--doi", type=float, default=0, help="so giay cho truoc khi chay lenh (cho HMR)")
     tham_so = ap.parse_args()
 
     duong_dan = GOC / tham_so.file
@@ -94,14 +106,22 @@ def main() -> int:
         io.open(duong_dan, "w", encoding="utf-8").write(goc_noi_dung.replace(tham_so.cu, tham_so.moi))
         print(f"Da pha: {tham_so.file}")
 
-        lenh = ["npx", "vitest", "run"]
-        if tham_so.loc:
-            lenh += ["-t", tham_so.loc]
-        kq = chay(lenh, FE)
+        if tham_so.doi:
+            time.sleep(tham_so.doi)
 
-        dau_ra = (kq.stdout or "") + (kq.stderr or "")
-        dong = [d for d in dau_ra.splitlines() if "Tests " in d or "×" in d]
-        print("\n".join(dong[:12]) or "(khong doc duoc ket qua)")
+        if tham_so.lenh:
+            kq = chay(shlex.split(tham_so.lenh, posix=True), GOC)
+            dau_ra = (kq.stdout or "") + (kq.stderr or "")
+            print("\n".join(dau_ra.strip().splitlines()[-15:]) or "(khong co dau ra)")
+        else:
+            lenh = ["npx", "vitest", "run"]
+            if tham_so.loc:
+                lenh += ["-t", tham_so.loc]
+            kq = chay(lenh, FE)
+
+            dau_ra = (kq.stdout or "") + (kq.stderr or "")
+            dong = [d for d in dau_ra.splitlines() if "Tests " in d or "×" in d]
+            print("\n".join(dong[:12]) or "(khong doc duoc ket qua)")
 
         if kq.returncode == 0:
             print("\nTEST VAN XANH — test nay KHONG bat duoc loi vua tao ra.")
