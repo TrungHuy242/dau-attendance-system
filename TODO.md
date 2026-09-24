@@ -84,6 +84,8 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 | [ ] | `S-25_13_buoi-dang-mo.png` · `S-25_14_sau-ket-thuc-sang-che-do-dong.png` | Buổi còn mở → kết thúc ngay tại S-25 |
 | [ ] | `S-25_15_da-xac-nhan-co-ra-vao.png` · `S-25_16_nhieu-thu-cong-kem-nguyen-nhan.png` · `S-25_17_loc-chi-dong-vang.png` | Cột "Có mặt (ước tính)"; nhiều thủ công; lọc Vắng |
 | [ ] | `S-21_8_loi-vao-S-25.png` | S-21 thêm lối vào S-25 từ lịch sử buổi |
+| [ ] | `S-25_18_modal-vi-sao-sua.png` · `S-25_19_lich-su-nhan-nham-nguoi.png` | A.14: Có mặt (Khuôn mặt) → Vắng hỏi "Vì sao sửa?"; lịch sử có dòng riêng |
+| [ ] | *Chụp lại 25/09* — S-21_1, S-21_2, toàn bộ S-23, S-25, S-29 | Alert info nền trung tính + vạch trái; nhãn Có mặt tone trung tính |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.

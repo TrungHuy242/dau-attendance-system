@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Alert, Form, Input, Modal, Select } from 'antd';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { ReactNode } from 'react';
@@ -32,6 +32,8 @@ interface ReasonModalProps {
   /** Có danh sách nguyên nhân thì bắt buộc chọn một mục */
   categoryOptions?: CategoryOption[];
   categoryLabel?: string;
+  /** Mac dinh "Chon {nhan}" — nhan dang cau hoi ("Vi sao sua?") thi truyen rieng. */
+  categoryPlaceholder?: string;
   /**
    * Truong phu rieng cua tung thao tac, ve phia TREN o ly do.
    * VD: o nhap nguong vang moi, o go lai MSSV de xac nhan xoa.
@@ -63,6 +65,7 @@ export function ReasonModal({
   hint,
   categoryOptions,
   categoryLabel = 'Nguyên nhân',
+  categoryPlaceholder,
   extra,
   okText = 'Xác nhận',
   okDisabled = false,
@@ -83,11 +86,20 @@ export function ReasonModal({
     [requireCategory],
   );
 
-  const { control, handleSubmit, reset, formState } = useForm<ReasonFormValues>({
+  const { control, handleSubmit, reset } = useForm<ReasonFormValues>({
     resolver: zodResolver(schema),
     mode: 'onChange',
     defaultValues: { category: undefined, reason: '' },
   });
+
+  /**
+   * Hop le tinh tren GIA TRI HIEN TAI moi lan ve, khong dua vao `formState.isValid`:
+   * noi goi co the bat/tat o nguyen nhan giua chung (S-25: doi trang thai lam hien
+   * cau hoi "Vi sao sua?"), va `isValid` chi tinh lai khi mot truong doi — nut
+   * xac nhan se mo sai cho toi lan go phim tiep theo.
+   */
+  const giaTri = useWatch({ control });
+  const hopLe = schema.safeParse(giaTri).success;
 
   const close = () => {
     reset();
@@ -106,7 +118,7 @@ export function ReasonModal({
       okText={okText}
       cancelText="Hủy"
       // Chặn xác nhận khi chưa nhập đủ — đây là ràng buộc nghiệp vụ, không phải trang trí.
-      okButtonProps={{ danger, disabled: !formState.isValid || okDisabled }}
+      okButtonProps={{ danger, disabled: !hopLe || okDisabled }}
       confirmLoading={confirmLoading}
       onOk={submit}
       onCancel={close}
@@ -132,7 +144,7 @@ export function ReasonModal({
               >
                 <Select
                   {...field}
-                  placeholder={`Chọn ${categoryLabel.toLowerCase()}`}
+                  placeholder={categoryPlaceholder ?? `Chọn ${categoryLabel.toLowerCase()}`}
                   options={categoryOptions}
                   allowClear
                 />

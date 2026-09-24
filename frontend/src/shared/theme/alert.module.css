@@ -1,0 +1,8 @@
+/*
+ * Alert info: nen trung tinh + vach trai mau info (chot 25/09/2026, audit S-25).
+ * Mau va do day KHONG viet o day — di vao qua bien CSS ma `alertConfig` trong
+ * antdTheme.ts gan tu token. File nay chi noi "vach nam o dau".
+ */
+.edge:global(.ant-alert-info) {
+  border-inline-start: var(--dau-alert-edge-width) solid var(--dau-alert-info-edge);
+}

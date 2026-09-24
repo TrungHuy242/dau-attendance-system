@@ -303,7 +303,6 @@ export const REVIEW_LABEL = {
   confirmSummary: 'Kết quả sẽ được chốt:',
   confirmAfter: 'Sau khi xác nhận, mọi thay đổi đều bắt buộc có lý do và được lưu lịch sử (BR-07).',
   confirmFailTitle: 'Chưa xác nhận được buổi',
-  confirmDone: 'Đã xác nhận buổi',
   totalAbsentPeriods: 'Tổng số tiết vắng',
 
   // --- Buoi DA XAC NHAN ---
@@ -316,8 +315,16 @@ export const REVIEW_LABEL = {
   status: 'Trạng thái',
   source: 'Nguồn',
   recordedAt: 'Ghi nhận lúc',
-  presence: 'Có mặt (ước tính)',
+  /** BR-29 — "uoc tinh" nam ngay trong tieu de cot, khong bao gio tach roi con so. */
+  presence: 'Thời lượng có mặt (ước tính)',
   presenceValue: (phut: number) => `~${phut} phút`,
+  presenceCorrected: (n: number) => `${n} sự kiện đã hiệu chỉnh`,
+  presenceNone: 'Không ghi nhận ra/vào',
+  presenceError: 'Không tải được thời lượng ước tính.',
+  presenceRetry: 'Thử lại',
+  /** BR-24 — chi la can cu cho GV doc, khong dien san so tiet vang. */
+  presenceHint:
+    'Thời lượng có mặt chỉ là căn cứ để bạn đọc. Hệ thống không dùng nó để điền số tiết vắng (BR-24).',
   absentPeriods: 'Số tiết vắng',
   excused: 'Có phép',
   excusedYes: 'Có phép',
@@ -330,7 +337,13 @@ export const REVIEW_LABEL = {
   // --- Modal sua ---
   editTitle: (ten: string) => `Sửa kết quả · ${ten}`,
   editHint: 'Buổi đã xác nhận. Lý do, người sửa và thời điểm sẽ được lưu vào lịch sử (BR-07).',
-  editToManual: 'Chuyển sang Có mặt: bản ghi sẽ mang nhãn "Thủ công", lý do là lý do bạn nhập dưới đây.',
+  editToManual:
+    'Chuyển sang Có mặt: bản ghi sẽ mang nhãn "Thủ công" với nguyên nhân bạn chọn, như điểm danh thủ công (BR-06).',
+  editManualReasonLabel: 'Nguyên nhân',
+  editFaceHint:
+    'Bản ghi này do hệ thống nhận diện ghi. Chọn vì sao sửa — "Hệ thống nhận nhầm người" được thống kê riêng là ca nhận nhầm.',
+  editFaceKindLabel: 'Vì sao sửa?',
+  editFaceKindPlaceholder: 'Chọn vì sao sửa',
   editNoChange: 'Chưa thay đổi trường nào.',
   editOk: 'Lưu thay đổi',
   editDone: 'Đã lưu thay đổi',
@@ -342,11 +355,13 @@ export const REVIEW_LABEL = {
   historyError: 'Không tải được lịch sử thay đổi',
   historyBy: (ten: string) => `bởi ${ten}`,
   historyReason: 'Lý do',
+  historyFaceKind: 'Vì sao sửa',
   fieldLabel: {
     status: 'Trạng thái',
     source: 'Nguồn',
     absentPeriods: 'Số tiết vắng',
     excused: 'Có phép',
+    manualReason: 'Nguyên nhân',
   } as Record<string, string>,
   valueNone: 'Chưa điểm danh',
   valueYes: 'Có',

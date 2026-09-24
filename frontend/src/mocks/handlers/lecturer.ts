@@ -2,9 +2,11 @@ import { HttpResponse, http } from 'msw';
 import {
   ATTENDANCE_SOURCE,
   ATTENDANCE_STATUS,
+  FACE_CORRECTION_KIND,
   FACE_PROFILE_STATUS,
   MANUAL_REASON,
   SESSION_STATUS,
+  type FaceCorrectionKind,
   type ManualReason,
 } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
@@ -12,10 +14,10 @@ import { INTERVAL_CLOSED_BY, type IntervalClosedBy } from '@/shared/constants/pr
 import { ROLE } from '@/shared/constants/roles';
 import type {
   AttendanceRecord,
+  PresenceSummary,
   Session,
   SessionPresenceResponse,
 } from '@/shared/schemas';
-import { presenceSummary } from '../data';
 import {
   appendAuditLog,
   db,
@@ -41,6 +43,37 @@ import {
 } from '../utils';
 
 const MIN_REASON = 5;
+
+/**
+ * BR-29 — thoi luong co mat UOC TINH va so su kien da hieu chinh, TINH TU DB cua
+ * dung buoi do. Truoc day handler tra mot mang tinh san luc nap seed: GV hieu
+ * chinh mot su kien xong thi `correctedEventCount` van dung yen, va buoi nao co
+ * su kien cung nhan chung mot bang tong ket.
+ * Khoang con mo (buoi chua dong) tinh toi thoi diem hien tai.
+ */
+function tongKetRaVao(sessionId: string): PresenceSummary[] {
+  const khoang = db.presenceIntervals.filter((i) => i.sessionId === sessionId);
+  const suKien = db.presenceEvents.filter((e) => e.sessionId === sessionId);
+  const ids = new Set<string>([
+    ...khoang.map((i) => i.studentId),
+    ...suKien.flatMap((e) => (e.studentId ? [e.studentId] : [])),
+  ]);
+  const bayGio = Date.now();
+  return [...ids].map((studentId) => {
+    const giay = khoang
+      .filter((i) => i.studentId === studentId)
+      .reduce(
+        (tong, i) => tong + (i.durationSeconds ?? Math.max(0, (bayGio - Date.parse(i.startedAt)) / 1000)),
+        0,
+      );
+    return {
+      studentId,
+      presenceMinutes: Math.round(giay / 60),
+      correctedEventCount: suKien.filter((e) => e.studentId === studentId && e.corrected).length,
+      isEstimated: true,
+    };
+  });
+}
 
 const audit = (
   user: { fullName: string; role: 'ADMIN' | 'LECTURER' | 'STUDENT' },
@@ -496,6 +529,8 @@ export const lecturerHandlers = [
       status?: AttendanceRecord['status'];
       absentPeriods?: number;
       excused?: boolean;
+      manualReason?: string;
+      faceCorrectionKind?: string;
       reason?: string;
     }>(request);
 
@@ -506,7 +541,12 @@ export const lecturerHandlers = [
     }
 
     const session = findSession(record.sessionId)!;
-    const changes: Array<{ field: string; oldValue: string | null; newValue: string }> = [];
+    const changes: Array<{
+      field: string;
+      oldValue: string | null;
+      newValue: string;
+      faceCorrectionKind?: FaceCorrectionKind;
+    }> = [];
 
     // Kiem HET truoc khi ghi bat cu truong nao: bi tu choi thi ban ghi phai nguyen ven.
     if (
@@ -523,20 +563,60 @@ export const lecturerHandlers = [
       return businessRuleViolation(`BR-08: số tiết vắng phải là số nguyên từ 0 đến ${session.periods}.`);
     }
 
-    if (body.status !== undefined && body.status !== record.status) {
-      changes.push({ field: 'status', oldValue: record.status, newValue: body.status });
-      record.status = body.status;
+    /**
+     * Phu luc A.14 — hai ca can them mot lua chon co cau truc, ngoai chu ly do.
+     * Moi truong CHI hop le dung ca cua no; gui o ca khac la 400, khong lang le bo
+     * qua — khong de mot con so FA bi bia cho ban ghi khong phai khuon mat.
+     */
+    const doiTrangThai = body.status !== undefined && body.status !== record.status;
+    const thanhThuCong = doiTrangThai && body.status === ATTENDANCE_STATUS.PRESENT && record.source === null;
+    const suaKhuonMat =
+      doiTrangThai && body.status === ATTENDANCE_STATUS.ABSENT && record.source === ATTENDANCE_SOURCE.FACE;
+
+    const laNguyenNhan = (v: unknown): v is ManualReason =>
+      Object.values(MANUAL_REASON).includes(v as ManualReason);
+    const laLoaiSuaMat = (v: unknown): v is FaceCorrectionKind =>
+      Object.values(FACE_CORRECTION_KIND).includes(v as FaceCorrectionKind);
+
+    if (thanhThuCong && !laNguyenNhan(body.manualReason)) {
+      return validationError('Chuyển sang Có mặt phải chọn nguyên nhân điểm danh thủ công.', {
+        manualReason: 'Chọn một trong 6 nguyên nhân',
+      });
+    }
+    if (!thanhThuCong && body.manualReason !== undefined) {
+      return validationError('Nguyên nhân thủ công chỉ dùng khi chuyển bản ghi chưa có nguồn sang Có mặt.', {
+        manualReason: 'Không áp dụng cho lần sửa này',
+      });
+    }
+    if (suaKhuonMat && !laLoaiSuaMat(body.faceCorrectionKind)) {
+      return validationError('Sửa bản ghi khuôn mặt sang Vắng phải chọn vì sao sửa.', {
+        faceCorrectionKind: 'Chọn một trong 3 lựa chọn',
+      });
+    }
+    if (!suaKhuonMat && body.faceCorrectionKind !== undefined) {
+      return validationError('"Vì sao sửa" chỉ dùng khi chuyển bản ghi khuôn mặt từ Có mặt sang Vắng.', {
+        faceCorrectionKind: 'Không áp dụng cho lần sửa này',
+      });
+    }
+
+    if (doiTrangThai) {
+      changes.push({
+        field: 'status',
+        oldValue: record.status,
+        newValue: body.status!,
+        // Chi dong `status` mang loai sua — dem FA theo dong nay, khong dem trung.
+        ...(suaKhuonMat ? { faceCorrectionKind: body.faceCorrectionKind as FaceCorrectionKind } : {}),
+      });
+      record.status = body.status!;
       /**
-       * Vang -> Co mat ma chua co nguon: danh dau THU CONG, ly do la ly do cua lan sua.
-       * Khong lam vay thi bang hien mot nguoi "co mat" ma khong co nguon — trai
-       * CLAUDE.md muc 8 (nguon Thu cong / Khuon mat phai ro).
-       * Co mat -> Vang thi GIU nguon cu: do la dau vet "he thong da ghi nhan roi GV sua
-       * lai" — dung ca nguy hiem nhat cua file 01 (AI nhan nham A thanh B).
+       * Vang -> Co mat ma chua co nguon: thanh THU CONG voi DUNG nguyen nhan GV chon.
+       * Co mat -> Vang thi GIU nguon cu: dau vet "he thong da ghi nhan roi GV sua lai".
        */
-      if (body.status === ATTENDANCE_STATUS.PRESENT && record.source === null) {
+      if (thanhThuCong && laNguyenNhan(body.manualReason)) {
         changes.push({ field: 'source', oldValue: null, newValue: ATTENDANCE_SOURCE.MANUAL });
+        changes.push({ field: 'manualReason', oldValue: null, newValue: body.manualReason });
         record.source = ATTENDANCE_SOURCE.MANUAL;
-        record.manualReason = MANUAL_REASON.MANUAL_CHOICE;
+        record.manualReason = body.manualReason;
         record.reasonNote = body.reason!.trim();
         record.similarityScore = null;
         record.livenessPassed = null;
@@ -572,6 +652,7 @@ export const lecturerHandlers = [
         oldValue: c.oldValue,
         newValue: c.newValue,
         reason: body.reason!.trim(),
+        faceCorrectionKind: c.faceCorrectionKind ?? null,
         changedByName: g.user.fullName,
         changedAt: luc,
       });
@@ -676,8 +757,7 @@ export const lecturerHandlers = [
     const body: SessionPresenceResponse = {
       events: db.presenceEvents.filter((e) => e.sessionId === sessionId),
       intervals: db.presenceIntervals.filter((i) => i.sessionId === sessionId),
-      // Summary chi co y nghia khi buoi that su co su kien theo doi.
-      summary: db.presenceEvents.some((e) => e.sessionId === sessionId) ? presenceSummary : [],
+      summary: tongKetRaVao(sessionId),
       unidentifiedTrackCount: db.presenceEvents.some((e) => e.sessionId === sessionId)
         ? db.unidentifiedTrackCount
         : 0,

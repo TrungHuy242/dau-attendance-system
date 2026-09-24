@@ -56,6 +56,28 @@ export const MANUAL_REASON_LABEL: Record<ManualReason, string> = {
   MANUAL_CHOICE: 'Giảng viên chủ động chọn',
 };
 
+/**
+ * Vi sao GV sua mot ban ghi KHUON MAT tu Co mat -> Vang. Phu luc A.14 (25/09/2026).
+ *
+ * Luu thanh TRUONG RIENG tren AttendanceChange, khong chi nam trong chu ly do:
+ * MISIDENTIFIED la ca he thong chap nhan nham nguoi (FA thuc dia, file 01 muc 6.4)
+ * — ca nguy hiem nhat, ty le thu cong khong bat duoc. Day la nguon so lieu duy
+ * nhat cho no o lop B (`faceFalseAcceptCount` trong bao cao).
+ */
+export const FACE_CORRECTION_KIND = {
+  MISIDENTIFIED: 'MISIDENTIFIED',
+  LEFT_AFTER_CHECKIN: 'LEFT_AFTER_CHECKIN',
+  OTHER: 'OTHER',
+} as const;
+
+export type FaceCorrectionKind = (typeof FACE_CORRECTION_KIND)[keyof typeof FACE_CORRECTION_KIND];
+
+export const FACE_CORRECTION_KIND_LABEL: Record<FaceCorrectionKind, string> = {
+  MISIDENTIFIED: 'Hệ thống nhận nhầm người',
+  LEFT_AFTER_CHECKIN: 'Sinh viên rời lớp sau khi điểm danh',
+  OTHER: 'Lý do khác',
+};
+
 export const SESSION_STATUS = {
   OPEN: 'OPEN',
   CLOSED: 'CLOSED',

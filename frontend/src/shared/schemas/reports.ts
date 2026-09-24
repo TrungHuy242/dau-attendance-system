@@ -52,6 +52,14 @@ export const attendanceReportSummarySchema = z.object({
   manualStudentSessions: z.number().int().nonnegative(),
   manualRatePercent: z.number().min(0).max(100),
   manualByReason: z.record(z.enum(MANUAL_REASON), z.number().int().nonnegative()),
+
+  /**
+   * Phu luc A.14 — so lan GV sua ban ghi KHUON MAT tu Co mat -> Vang voi ly do
+   * "He thong nhan nham nguoi". Ca FA thuc dia (file 01 muc 6.4): ty le thu cong
+   * khong bat duoc no, day la nguon so lieu duy nhat o lop B.
+   * CHI la so GV phat hien — ca nhan nham ma GV khong phat hien khong nam o day.
+   */
+  faceFalseAcceptCount: z.number().int().nonnegative(),
 });
 
 export type AttendanceReportSummary = z.infer<typeof attendanceReportSummarySchema>;

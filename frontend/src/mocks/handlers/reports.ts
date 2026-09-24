@@ -2,6 +2,7 @@ import { HttpResponse, http } from 'msw';
 import {
   ATTENDANCE_SOURCE,
   ATTENDANCE_STATUS,
+  FACE_CORRECTION_KIND,
   MANUAL_REASON,
   SESSION_STATUS,
   type ManualReason,
@@ -85,6 +86,21 @@ function buildReport(classSectionId: string): AttendanceReportResponse {
     {} as Record<ManualReason, number>,
   );
 
+  /**
+   * Phu luc A.14 — ca he thong NHAN NHAM NGUOI (FA thuc dia, file 01 muc 6.4) ma GV
+   * phat hien va sua. Dem theo dong `status` mang MISIDENTIFIED — moi lan sua mot dong,
+   * khong dem trung cac truong khac cua cung lan sua.
+   */
+  const recordIdsInScope = new Set(
+    db.attendance.filter((r) => confirmedIds.has(r.sessionId)).map((r) => r.id),
+  );
+  const faceFalseAcceptCount = db.attendanceChanges.filter(
+    (c) =>
+      recordIdsInScope.has(c.recordId) &&
+      c.field === 'status' &&
+      c.faceCorrectionKind === FACE_CORRECTION_KIND.MISIDENTIFIED,
+  ).length;
+
   return {
     summary: {
       classSectionCode: cls.code,
@@ -98,6 +114,7 @@ function buildReport(classSectionId: string): AttendanceReportResponse {
         ? Number(((manualRows.length / participating.length) * 100).toFixed(2))
         : 0,
       manualByReason,
+      faceFalseAcceptCount,
     },
     rows,
   };

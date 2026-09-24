@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   ATTENDANCE_SOURCE,
   ATTENDANCE_STATUS,
+  FACE_CORRECTION_KIND,
   MANUAL_REASON,
 } from '@/shared/constants/attendance';
 import { idSchema, isoDateTimeSchema, reasonSchema } from './common';
@@ -55,12 +56,21 @@ export type ManualAttendanceRequest = z.infer<typeof manualAttendanceRequestSche
 /**
  * PATCH /attendance/:recordId — BR-07.
  * Thieu `reason` thi backend tra 422. Phai sua it nhat mot truong.
+ *
+ * Hai truong di kem, Phu luc A.14 — moi truong CHI hop le trong dung mot ca, ca
+ * khac gui len thi 400 (khong de FE bia so FA cho ban ghi khong phai khuon mat):
+ * - `manualReason`: BAT BUOC khi Vang -> Co mat ma ban ghi chua co nguon. Ban ghi
+ *   thanh Thu cong voi dung nguyen nhan GV chon — khong tu gan MANUAL_CHOICE, vi
+ *   tu gan lam lech `manualByReason` cua NFR-01.
+ * - `faceCorrectionKind`: BAT BUOC khi Co mat -> Vang ma nguon la FACE.
  */
 export const patchAttendanceRequestSchema = z
   .object({
     status: z.enum(ATTENDANCE_STATUS).optional(),
     absentPeriods: z.number().int().min(0).optional(),
     excused: z.boolean().optional(),
+    manualReason: z.enum(MANUAL_REASON).optional(),
+    faceCorrectionKind: z.enum(FACE_CORRECTION_KIND).optional(),
     reason: reasonSchema,
   })
   .refine(
@@ -78,6 +88,11 @@ export const attendanceChangeSchema = z.object({
   oldValue: z.string().nullable(),
   newValue: z.string().nullable(),
   reason: z.string().min(1),
+  /**
+   * Phu luc A.14 — chi co tren dong `status` cua lan sua Co mat -> Vang voi ban ghi
+   * FACE. Con lai null. La nguon dem `faceFalseAcceptCount`.
+   */
+  faceCorrectionKind: z.enum(FACE_CORRECTION_KIND).nullable(),
   changedByName: z.string().min(1),
   changedAt: isoDateTimeSchema,
 });

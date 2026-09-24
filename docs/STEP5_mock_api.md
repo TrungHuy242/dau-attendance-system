@@ -352,6 +352,59 @@ khẩu tạm mở DevTools gọi thẳng API vẫn phải bị từ chối (CLAU
 *"ẩn nút trên UI không phải là phân quyền"*). Chỗ chặn thật nằm trong `guard()`
 của lớp mock, chạy trước mọi handler.
 
+### A.14 S-25 — xác nhận và sửa sau xác nhận (25/09/2026)
+
+Nguồn: phản hồi duyệt S-25, 25/09/2026.
+
+**1. `POST /sessions/:id/confirm` — phải đủ cả danh sách buổi** `[CHỐT]`
+
+`records` phải có **mỗi SV của buổi đúng một dòng**. Thiếu, lạ (không thuộc buổi) hay trùng
+→ `400 VALIDATION_ERROR`, thông điệp nêu số thiếu / lạ / trùng. Trước đây SV thiếu bị bỏ
+qua và giữ `absentPeriods = 0` — SV vắng mà GV quên nhập vẫn được chốt "vắng 0 tiết".
+
+**2. `PATCH /attendance/:recordId` — hai trường mới, mỗi trường chỉ hợp lệ đúng một ca** `[CHỐT]`
+
+```ts
+PatchAttendanceRequest {
+  status?, absentPeriods?, excused?, reason,
+  manualReason?: ManualReason,              // mới
+  faceCorrectionKind?: FaceCorrectionKind,  // mới
+}
+FACE_CORRECTION_KIND = 'MISIDENTIFIED' | 'LEFT_AFTER_CHECKIN' | 'OTHER'
+```
+
+| Ca | Bắt buộc | Kết quả |
+|---|---|---|
+| `ABSENT → PRESENT`, bản ghi chưa có nguồn | `manualReason` (1 trong 6) | `source = MANUAL`, `manualReason` = đúng giá trị GV chọn, `reasonNote` = lý do |
+| `PRESENT → ABSENT`, `source = FACE` | `faceCorrectionKind` | Giữ `source = FACE` (dấu vết hệ thống đã ghi rồi GV sửa lại) |
+| Mọi ca khác | — | Gửi một trong hai trường trên → `400` |
+
+- **Không tự gán `MANUAL_CHOICE`.** Tự gán làm lệch `manualByReason` của NFR-01.
+- Gửi trường ở sai ca bị **từ chối**, không lặng lẽ bỏ qua: không để một con số FA được
+  bịa cho bản ghi không phải khuôn mặt.
+- Kiểm hết rồi mới ghi: bị từ chối thì bản ghi nguyên vẹn, không có dòng lịch sử nào.
+
+**3. `AttendanceChange.faceCorrectionKind`** — `FaceCorrectionKind | null`. Chỉ có trên
+dòng `field = 'status'` của lần sửa `PRESENT → ABSENT` với bản ghi `FACE`; mọi dòng khác
+`null`. Lưu thành **trường riêng**, không chỉ nằm trong chữ lý do. Các dòng của cùng một
+lần sửa mang **cùng một `changedAt`**. Lần sửa thành thủ công ghi thêm dòng
+`field = 'manualReason'` (`null → <giá trị>`).
+
+**4. `AttendanceReportSummary.faceFalseAcceptCount`** — số dòng `status` mang
+`MISIDENTIFIED` của các bản ghi trong phạm vi báo cáo (buổi đã xác nhận).
+
+- Lý do: "nhận nhầm người" là ca FA thực địa (file 01 mục 6.4) — ca nguy hiểm nhất, tỷ lệ
+  thủ công không bắt được. Đây là nguồn số liệu duy nhất cho nó ở lớp B.
+- **Chỉ là số GV phát hiện.** Ca nhận nhầm mà GV không phát hiện không nằm ở đây — báo
+  cáo đánh giá phải ghi rõ giới hạn này.
+
+**5. `GET /sessions/:id/presence` — `summary` tính từ dữ liệu của đúng buổi đó**
+
+Mock cũ trả một bảng tổng kết tính sẵn lúc nạp seed: hiệu chỉnh sự kiện xong thì
+`correctedEventCount` đứng yên. Giờ tính lại mỗi lần gọi từ `events` và `intervals` của
+buổi; khoảng còn mở tính tới thời điểm gọi. S-25 đọc cột "Thời lượng có mặt (ước tính)"
+từ đây (BR-29), **không** dùng để điền sẵn số tiết vắng (BR-24).
+
 ### A.13 `POST /sessions/:id/recognize` — hai pha: so khớp → thử thách → ghi nhận (24/09/2026)
 
 Nguồn: `docs/S23_spec.md` mục 6 (chốt 23/09/2026). **Thay thế** cách gộp liveness và so

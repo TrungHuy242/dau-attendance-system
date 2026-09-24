@@ -6,7 +6,7 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/vi';
 import type { PropsWithChildren } from 'react';
 import { queryClient } from '@/shared/api/queryClient';
-import { antdTheme } from '@/shared/theme/antdTheme';
+import { alertConfig, antdTheme } from '@/shared/theme/antdTheme';
 
 dayjs.locale('vi');
 
@@ -26,7 +26,7 @@ const ScenarioSwitch = import.meta.env.DEV
 export function Providers({ children }: PropsWithChildren) {
   return (
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider locale={viVN} theme={antdTheme}>
+      <ConfigProvider locale={viVN} theme={antdTheme} alert={alertConfig}>
         <AntdApp>
           {children}
           {ScenarioSwitch ? (

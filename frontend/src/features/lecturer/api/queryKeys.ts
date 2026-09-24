@@ -35,6 +35,8 @@ export const lecturerKeys = {
    */
   sessionAttendance: (sessionId: string) =>
     scopedKey(['lecturer', 'sessions', sessionId, 'attendance']),
+  /** S-25, S-27 — su kien, khoang va tong ket ra/vao cua mot buoi. */
+  sessionPresence: (sessionId: string) => scopedKey(['lecturer', 'sessions', sessionId, 'presence']),
   /** S-25 — lich su sua mot ban ghi (BR-07). */
   attendanceChanges: (recordId: string) => scopedKey(['lecturer', 'attendance', recordId, 'changes']),
 } as const;

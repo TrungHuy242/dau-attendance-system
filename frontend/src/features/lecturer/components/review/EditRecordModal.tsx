@@ -1,24 +1,49 @@
 import { useState } from 'react';
 import { Alert, Checkbox, Form, InputNumber, Radio, Typography } from 'antd';
 import { ReasonModal } from '@/shared/components/ReasonModal';
-import { ATTENDANCE_STATUS, ATTENDANCE_STATUS_LABEL, type AttendanceStatus } from '@/shared/constants/attendance';
-import type { AttendanceRecord } from '@/shared/schemas';
+import {
+  ATTENDANCE_STATUS_LABEL,
+  FACE_CORRECTION_KIND_LABEL,
+  MANUAL_REASON_LABEL,
+  type AttendanceStatus,
+} from '@/shared/constants/attendance';
+import type { AttendanceRecord, PatchAttendanceRequest } from '@/shared/schemas';
 import { FONT, SPACE } from '@/shared/theme/tokens';
-import type { AttendancePatch } from '../../api/reviewApi';
 import { REVIEW_LABEL as L } from '../../constants/labels';
-import { buildAttendancePatch, hasDraftChanges, normalizeDraft, prefillAbsentPeriods, type RecordDraft } from './reviewLogic';
+import {
+  CORRECTION_PROMPT,
+  buildAttendancePatch,
+  correctionPrompt,
+  hasDraftChanges,
+  normalizeDraft,
+  prefillAbsentPeriods,
+  type RecordDraft,
+} from './reviewLogic';
 
 interface Props {
   record: AttendanceRecord;
   periods: number;
   submitting: boolean;
-  onSubmit: (patch: AttendancePatch) => void;
+  onSubmit: (patch: PatchAttendanceRequest) => void;
   onCancel: () => void;
 }
+
+const lamLuaChon = (nhan: Record<string, string>) =>
+  Object.entries(nhan).map(([value, label]) => ({ value, label }));
+
+const NGUYEN_NHAN = lamLuaChon(MANUAL_REASON_LABEL);
+const VI_SAO_SUA = lamLuaChon(FACE_CORRECTION_KIND_LABEL);
 
 /**
  * Sua ket qua SAU KHI buoi da xac nhan — UC-12, BR-07. Dung ReasonModal: ly do bat
  * buoc, toi thieu 5 ky tu. Chi gui truong da doi; khong doi gi thi khoa nut Luu.
+ *
+ * Hai ca hoi them MOT lua chon co cau truc (Phu luc A.14), dung o "nguyen nhan"
+ * cua ReasonModal:
+ * - Vang -> Co mat, ban ghi chua co nguon: 1 trong 6 MANUAL_REASON, nhu diem danh
+ *   thu cong. Khong tu gan MANUAL_CHOICE — lam lech `manualByReason` cua NFR-01.
+ * - Co mat -> Vang, nguon Khuon mat: "Vi sao sua?" — 3 lua chon. "Nhan nham nguoi"
+ *   la ca FA thuc dia, duoc dem rieng.
  *
  * Noi goi dat `key` theo ban ghi dang sua, nen nhap lieu doc lai moi lan mo.
  */
@@ -31,8 +56,9 @@ export function EditRecordModal({ record, periods, submitting, onSubmit, onCance
   const doi = (moi: Partial<RecordDraft>) => setNhap((cu) => normalizeDraft({ ...cu, ...moi }));
 
   const khongDoi = !hasDraftChanges(record, nhap);
-  // Vang -> co mat ma chua co nguon: may chu danh dau Thu cong (xem handler PATCH).
-  const thanhThuCong = nhap.status === ATTENDANCE_STATUS.PRESENT && record.source === null;
+  const hoi = correctionPrompt(record, nhap);
+  const laThuCong = hoi === CORRECTION_PROMPT.MANUAL_REASON;
+  const laSuaMat = hoi === CORRECTION_PROMPT.FACE_CORRECTION;
 
   return (
     <ReasonModal
@@ -42,9 +68,12 @@ export function EditRecordModal({ record, periods, submitting, onSubmit, onCance
       okText={L.editOk}
       okDisabled={khongDoi}
       confirmLoading={submitting}
+      categoryOptions={laThuCong ? NGUYEN_NHAN : laSuaMat ? VI_SAO_SUA : undefined}
+      categoryLabel={laSuaMat ? L.editFaceKindLabel : L.editManualReasonLabel}
+      categoryPlaceholder={laSuaMat ? L.editFaceKindPlaceholder : undefined}
       onCancel={onCancel}
-      onSubmit={({ reason }) => {
-        const patch = buildAttendancePatch(record, nhap, reason);
+      onSubmit={({ reason, category }) => {
+        const patch = buildAttendancePatch(record, nhap, reason, category);
         if (patch) onSubmit(patch);
       }}
       extra={
@@ -64,8 +93,13 @@ export function EditRecordModal({ record, periods, submitting, onSubmit, onCance
               }}
             />
           </Form.Item>
-          {thanhThuCong ? (
-            <Alert type="info" showIcon message={L.editToManual} style={{ marginBottom: SPACE.base }} />
+          {hoi ? (
+            <Alert
+              type="info"
+              showIcon
+              message={laThuCong ? L.editToManual : L.editFaceHint}
+              style={{ marginBottom: SPACE.base }}
+            />
           ) : null}
           <Form.Item label={`${L.absentPeriods} (0–${periods})`}>
             <InputNumber

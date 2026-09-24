@@ -28,10 +28,12 @@ import type { AttendanceRecord, Session } from '@/shared/schemas';
 import { FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { ClosedReview } from '../components/review/ClosedReview';
 import { ConfirmedReview } from '../components/review/ConfirmedReview';
+import type { PresenceView } from '../components/review/PresenceCell';
 import { baseColumns, mono } from '../components/review/reviewColumns';
 import { summarize } from '../components/review/reviewLogic';
 import { RECOGNITION_LABEL, REVIEW_LABEL as L } from '../constants/labels';
 import { useCloseSession, useSession, useSessionAttendance } from '../hooks/useRecognitionSession';
+import { useSessionPresence } from '../hooks/useReviewSession';
 
 /** Mot cap nhan/gia tri o dong phu — nhan lui mot bac, gia tri giu mau chu chinh (nhu S-21). */
 const NhanGiaTri = ({ nhan, children }: { nhan: string; children: ReactNode }) => (
@@ -60,7 +62,7 @@ function DongPhu({ session, records }: { session: Session; records: AttendanceRe
 }
 
 /** Buoi con MO: chua xac nhan duoc. Hai loi ra — quay lai nhan dien, hoac ket thuc tai day. */
-function OpenReview({ session, records }: { session: Session; records: AttendanceRecord[] }) {
+function OpenReview({ session, records, presence }: { session: Session; records: AttendanceRecord[]; presence: PresenceView }) {
   const navigate = useNavigate();
   const { message } = App.useApp();
   const [hoi, setHoi] = useState(false);
@@ -84,7 +86,7 @@ function OpenReview({ session, records }: { session: Session; records: Attendanc
           </Flex>
         }
       />
-      <DataTable<AttendanceRecord> rowKey="id" columns={baseColumns(session)} dataSource={records} pageSize={false} />
+      <DataTable<AttendanceRecord> rowKey="id" columns={baseColumns(session, presence)} dataSource={records} pageSize={false} />
       {/* Cung cau chu da chot 24/09/2026 voi nut Ket thuc phien o S-23. */}
       <ConfirmDialog
         open={hoi}
@@ -112,6 +114,13 @@ export function ReviewSessionPage() {
   const navigate = useNavigate();
   const buoi = useSession(sessionId);
   const bang = useSessionAttendance(sessionId);
+  // Chi hoi khi buoi co bat theo doi ra/vao (BR-25) — khong bat thi khong co cot nay.
+  const raVao = useSessionPresence(sessionId, buoi.data?.presenceTrackingEnabled ?? false);
+  const presence: PresenceView = {
+    byStudent: raVao.data ? new Map(raVao.data.summary.map((s) => [s.studentId, s])) : undefined,
+    isPending: raVao.isPending,
+    isError: raVao.isError,
+  };
 
   const quayLai = (
     <Button
@@ -161,6 +170,24 @@ export function ReviewSessionPage() {
         description={<DongPhu session={session} records={records} />}
       />
 
+      {session.presenceTrackingEnabled && records.length > 0 ? (
+        <Flex gap={SPACE.sm} align="center" wrap style={{ marginBottom: SPACE.base }}>
+          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
+            {L.presenceHint}
+          </Typography.Text>
+          {raVao.isError ? (
+            <>
+              <Typography.Text type="danger" style={{ fontSize: FONT_SIZE.sm }}>
+                {L.presenceError}
+              </Typography.Text>
+              <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => void raVao.refetch()}>
+                {L.presenceRetry}
+              </Button>
+            </>
+          ) : null}
+        </Flex>
+      ) : null}
+
       {records.length === 0 ? (
         <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
           <EmptyState description={L.empty} />
@@ -169,12 +196,12 @@ export function ReviewSessionPage() {
           </Typography.Text>
         </Flex>
       ) : session.status === SESSION_STATUS.OPEN ? (
-        <OpenReview session={session} records={records} />
+        <OpenReview session={session} records={records} presence={presence} />
       ) : session.status === SESSION_STATUS.CLOSED ? (
         // `key` theo buoi: doi buoi thi dung lai form tu dau, khong mang so lieu buoi cu sang.
-        <ClosedReview key={session.id} session={session} records={records} />
+        <ClosedReview key={session.id} session={session} records={records} presence={presence} />
       ) : (
-        <ConfirmedReview session={session} records={records} />
+        <ConfirmedReview session={session} records={records} presence={presence} />
       )}
     </>
   );

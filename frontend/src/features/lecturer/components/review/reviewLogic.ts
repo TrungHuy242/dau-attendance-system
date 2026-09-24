@@ -3,11 +3,19 @@ import {
   ATTENDANCE_SOURCE_LABEL,
   ATTENDANCE_STATUS,
   ATTENDANCE_STATUS_LABEL,
+  FACE_CORRECTION_KIND_LABEL,
+  MANUAL_REASON_LABEL,
   type AttendanceSource,
   type AttendanceStatus,
+  type FaceCorrectionKind,
+  type ManualReason,
 } from '@/shared/constants/attendance';
-import type { AttendanceChange, AttendanceRecord, ConfirmSessionRecord } from '@/shared/schemas';
-import type { AttendancePatch } from '../../api/reviewApi';
+import type {
+  AttendanceChange,
+  AttendanceRecord,
+  ConfirmSessionRecord,
+  PatchAttendanceRequest,
+} from '@/shared/schemas';
 import { REVIEW_LABEL as L } from '../../constants/labels';
 
 /**
@@ -70,14 +78,52 @@ export function buildAttendancePatch(
   record: AttendanceRecord,
   draft: RecordDraft,
   reason: string,
-): AttendancePatch | null {
+  /** Lua chon co cau truc cua `correctionPrompt` — nguyen nhan thu cong hoac vi sao sua. */
+  category?: string,
+): PatchAttendanceRequest | null {
   if (!hasDraftChanges(record, draft)) return null;
-  const patch: AttendancePatch = { reason };
+  const patch: PatchAttendanceRequest = { reason };
   if (draft.status !== record.status) patch.status = draft.status;
   if (draft.absentPeriods !== record.absentPeriods) patch.absentPeriods = draft.absentPeriods;
   if (draft.excused !== record.excused) patch.excused = draft.excused;
+
+  const hoi = correctionPrompt(record, draft);
+  if (hoi === CORRECTION_PROMPT.MANUAL_REASON) {
+    if (!laNguyenNhan(category)) return null;
+    patch.manualReason = category;
+  }
+  if (hoi === CORRECTION_PROMPT.FACE_CORRECTION) {
+    if (!laLoaiSuaMat(category)) return null;
+    patch.faceCorrectionKind = category;
+  }
   return patch;
 }
+
+/**
+ * Hai ca lan sua can them MOT lua chon co cau truc, ngoai chu ly do (Phu luc A.14).
+ * Chi de phan biet trong FE — khong phai chuoi cua may chu.
+ */
+export const CORRECTION_PROMPT = {
+  /** Vang -> Co mat, ban ghi chua co nguon: chon 1 trong 6 MANUAL_REASON. */
+  MANUAL_REASON: 'MANUAL_REASON',
+  /** Co mat -> Vang, nguon FACE: "Vi sao sua?" — 3 lua chon. */
+  FACE_CORRECTION: 'FACE_CORRECTION',
+} as const;
+
+export type CorrectionPrompt = (typeof CORRECTION_PROMPT)[keyof typeof CORRECTION_PROMPT];
+
+export function correctionPrompt(record: AttendanceRecord, draft: RecordDraft): CorrectionPrompt | null {
+  if (draft.status === record.status) return null;
+  if (draft.status === ATTENDANCE_STATUS.PRESENT && record.source === null) return CORRECTION_PROMPT.MANUAL_REASON;
+  if (draft.status === ATTENDANCE_STATUS.ABSENT && record.source === ATTENDANCE_SOURCE.FACE) {
+    return CORRECTION_PROMPT.FACE_CORRECTION;
+  }
+  return null;
+}
+
+const laNguyenNhan = (v: string | undefined): v is ManualReason => v !== undefined && v in MANUAL_REASON_LABEL;
+const laLoaiSuaMat = (v: string | undefined): v is FaceCorrectionKind =>
+  v !== undefined && v in FACE_CORRECTION_KIND_LABEL;
 
 export const hasDraftChanges = (record: AttendanceRecord, draft: RecordDraft) =>
   draft.status !== record.status ||
@@ -98,6 +144,7 @@ export function formatChangeValue(field: string, value: string | null): string {
   if (field === 'status' && laStatus(value)) return ATTENDANCE_STATUS_LABEL[value];
   if (field === 'source' && laSource(value)) return ATTENDANCE_SOURCE_LABEL[value];
   if (field === 'excused') return value === 'true' ? L.valueYes : L.valueNo;
+  if (field === 'manualReason' && laNguyenNhan(value)) return MANUAL_REASON_LABEL[value];
   return value;
 }
 
@@ -106,6 +153,8 @@ export interface ChangeGroup {
   changedAt: string;
   changedByName: string;
   reason: string;
+  /** Vi sao sua ban ghi khuon mat, neu lan sua nay co. */
+  faceCorrectionKind: FaceCorrectionKind | null;
   changes: AttendanceChange[];
 }
 
@@ -120,8 +169,16 @@ export function groupChanges(changes: AttendanceChange[]): ChangeGroup[] {
     const cuoi = nhom[nhom.length - 1];
     if (cuoi && cuoi.changedAt === c.changedAt && cuoi.changedByName === c.changedByName && cuoi.reason === c.reason) {
       cuoi.changes.push(c);
+      cuoi.faceCorrectionKind ??= c.faceCorrectionKind;
     } else {
-      nhom.push({ key: c.id, changedAt: c.changedAt, changedByName: c.changedByName, reason: c.reason, changes: [c] });
+      nhom.push({
+        key: c.id,
+        changedAt: c.changedAt,
+        changedByName: c.changedByName,
+        reason: c.reason,
+        faceCorrectionKind: c.faceCorrectionKind,
+        changes: [c],
+      });
     }
   }
   return nhom.reverse();

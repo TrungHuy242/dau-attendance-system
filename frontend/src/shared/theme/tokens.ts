@@ -100,6 +100,15 @@ export const SPACE = {
 } as const;
 
 /**
+ * Nét viền. `hairline` dựng mọi bề mặt; `edge` là vạch nhấn bên trái của Alert info —
+ * chỗ duy nhất được dày hơn hairline, thay cho việc tô nền cả khối bằng màu chính.
+ */
+export const STROKE = {
+  hairline: 1,
+  edge: 3,
+} as const;
+
+/**
  * Đổ bóng. Cobalt cấm dùng bóng tạo chiều sâu — chiều sâu đến từ hairline 1px.
  * Chỉ 3 giá trị, dùng đúng chỗ đã nêu trong design.md mục 4.
  */
@@ -162,10 +171,12 @@ export const SESSION_TONE = {
 
 /**
  * Trạng thái điểm danh của một sinh viên trong một buổi.
- * Vắng dùng dải ấm — đúng chỗ dải ấm được dành riêng (CLAUDE.md mục 11).
+ * Trong bảng điểm danh, NGOẠI LỆ mới cần nổi bật: Có mặt là trạng thái thường —
+ * tone trung tính; chỉ Vắng mang màu (dải ấm, đúng chỗ được dành riêng — CLAUDE.md
+ * mục 11). Chốt 25/09/2026: 83 nhãn xanh làm 5 dòng vắng chìm mất.
  */
 export const ATTENDANCE_STATUS_TONE = {
-  PRESENT: TONE.success,
+  PRESENT: TONE.slate,
   ABSENT: TONE.error,
 } as const satisfies Record<string, StatusTone>;
 

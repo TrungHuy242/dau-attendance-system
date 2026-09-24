@@ -6,6 +6,7 @@ import { ATTENDANCE_STATUS_LABEL, type AttendanceStatus } from '@/shared/constan
 import type { AttendanceRecord, Session } from '@/shared/schemas';
 import { FONT } from '@/shared/theme/tokens';
 import { REVIEW_LABEL as L } from '../../constants/labels';
+import { PresenceCell, type PresenceView } from './PresenceCell';
 import { SOURCE_CELL_WIDTH, SourceCell } from './SourceCell';
 
 export const mono = (value: string | number) => (
@@ -18,7 +19,7 @@ export const gachNgang = <Typography.Text type="secondary">—</Typography.Text>
  * Cot chung cho ca ba che do (dang mo / da dong / da xac nhan).
  * MSSV DAY DU — khac S-23: day la man hinh rieng cua GV (S23_spec muc 2 chi che o S-23).
  */
-export function baseColumns(session: Session): ColumnsType<AttendanceRecord> {
+export function baseColumns(session: Session, presence: PresenceView): ColumnsType<AttendanceRecord> {
   const cot: ColumnsType<AttendanceRecord> = [
     {
       title: L.studentCode,
@@ -61,14 +62,17 @@ export function baseColumns(session: Session): ColumnsType<AttendanceRecord> {
     },
   ];
 
-  // "uoc tinh" nam ngay trong tieu de cot — CLAUDE.md muc 8.
+  /**
+   * CHI khi buoi co bat theo doi ra/vao. Doc tu `summary` cua endpoint ra/vao (BR-29:
+   * kem so su kien da hieu chinh), khong tu `record.presenceMinutes` — truong do
+   * khong mang so hieu chinh. "uoc tinh" nam ngay trong tieu de cot (CLAUDE.md muc 8).
+   */
   if (session.presenceTrackingEnabled) {
     cot.push({
       title: L.presence,
-      dataIndex: 'presenceMinutes',
-      key: 'presenceMinutes',
+      key: 'presence',
       align: 'right',
-      render: (v: number | null) => (v === null ? gachNgang : mono(L.presenceValue(v))),
+      render: (_, r) => <PresenceCell studentId={r.studentId} view={presence} />,
     });
   }
   return cot;

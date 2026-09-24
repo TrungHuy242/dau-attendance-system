@@ -11,25 +11,27 @@ import { REVIEW_LABEL as L } from '../../constants/labels';
 import { useUpdateAttendance } from '../../hooks/useReviewSession';
 import { ChangeHistoryDrawer } from './ChangeHistoryDrawer';
 import { EditRecordModal } from './EditRecordModal';
-import { baseColumns, gachNgang, mono } from './reviewColumns';
+import type { PresenceView } from './PresenceCell';
+import { baseColumns, mono } from './reviewColumns';
 
 interface Props {
   session: Session;
   records: AttendanceRecord[];
+  presence: PresenceView;
 }
 
 /**
  * Buoi DA XAC NHAN — UC-12. Chi doc; moi thay doi di qua "Sua" (ReasonModal, BR-07)
  * va de lai dau vet o "Lich su".
  */
-export function ConfirmedReview({ session, records }: Props) {
+export function ConfirmedReview({ session, records, presence }: Props) {
   const { message } = App.useApp();
   const [dangSua, setDangSua] = useState<AttendanceRecord | null>(null);
   const [xemLichSu, setXemLichSu] = useState<AttendanceRecord | null>(null);
   const capNhat = useUpdateAttendance(session.id);
 
   const columns: ColumnsType<AttendanceRecord> = [
-    ...baseColumns(session),
+    ...baseColumns(session, presence),
     {
       title: L.absentPeriods,
       dataIndex: 'absentPeriods',
@@ -41,7 +43,8 @@ export function ConfirmedReview({ session, records }: Props) {
       title: L.excused,
       dataIndex: 'excused',
       key: 'excused',
-      render: (v: boolean) => (v ? L.excusedYes : gachNgang),
+      // Chi hien khi co phep; dong khong phep de trong (ngoai le moi can noi len).
+      render: (v: boolean) => (v ? L.excusedYes : null),
     },
     {
       title: L.actions,

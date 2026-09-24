@@ -22,12 +22,14 @@ import { useManualAttendance } from '../../hooks/useRecognitionSession';
 import { useConfirmSession } from '../../hooks/useReviewSession';
 import { ManualAttendanceModal } from '../recognition/ManualAttendanceModal';
 import { ConfirmSummary } from './ConfirmSummary';
+import type { PresenceView } from './PresenceCell';
 import { baseColumns, gachNgang, mono } from './reviewColumns';
 import { defaultConfirmRows, totalAbsentPeriods } from './reviewLogic';
 
 interface Props {
   session: Session;
   records: AttendanceRecord[];
+  presence: PresenceView;
 }
 
 /**
@@ -37,7 +39,7 @@ interface Props {
  * Form chi giu SO TIET VANG va CO PHEP. Trang thai + nguon la du lieu cua may chu,
  * nam trong cache Query — khong nhan ban vao form (CLAUDE.md muc 8).
  */
-export function ClosedReview({ session, records }: Props) {
+export function ClosedReview({ session, records, presence }: Props) {
   const { message } = App.useApp();
   const schema = useMemo(() => makeConfirmSessionRequestSchema(session.periods), [session.periods]);
   const { control, handleSubmit, setValue } = useForm<ConfirmSessionRequest>({
@@ -59,7 +61,7 @@ export function ClosedReview({ session, records }: Props) {
     setThuCong((cu) => ({ lan: (cu?.lan ?? 0) + 1, studentId }));
 
   const columns: ColumnsType<AttendanceRecord> = [
-    ...baseColumns(session),
+    ...baseColumns(session, presence),
     {
       title: L.absentPeriods,
       key: 'absentPeriods',
@@ -105,12 +107,14 @@ export function ClosedReview({ session, records }: Props) {
             control={control}
             name={`records.${i}.excused`}
             render={({ field }) => (
+              // Nhan chi hien khi DA danh dau — dong khong phep de trong, de dong co phep noi len.
               <Checkbox
                 checked={field.value}
                 disabled={(rows[i]?.absentPeriods ?? 0) === 0}
+                aria-label={`${L.excused} · ${r.fullName}`}
                 onChange={(e) => field.onChange(e.target.checked)}
               >
-                {L.excusedYes}
+                {field.value ? L.excusedYes : null}
               </Checkbox>
             )}
           />
@@ -205,10 +209,8 @@ export function ClosedReview({ session, records }: Props) {
         onConfirm={() => {
           if (!choGui) return;
           xacNhan.mutate(choGui, {
-            onSuccess: () => {
-              setChoGui(null);
-              message.success(L.confirmDone);
-            },
+            // Khong bao noi: trang tu chuyen sang che do da xac nhan, Alert o dau bang da noi dieu do.
+            onSuccess: () => setChoGui(null),
             onError: (e) => {
               setChoGui(null);
               setLoi(apiErrorMessage(e));

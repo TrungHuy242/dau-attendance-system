@@ -5,6 +5,7 @@ import {
   adminOverviewSchema,
   attendanceChangeSchema,
   attendanceRecordSchema,
+  attendanceReportResponseSchema,
   auditLogSchema,
   classSectionSchema,
   enrollmentCaptureResponseSchema,
@@ -13,6 +14,7 @@ import {
   importPreviewResponseSchema,
   paginatedSchema,
   recognizeResponseSchema,
+  sessionPresenceResponseSchema,
   sessionSchema,
 } from '@/shared/schemas';
 import { z } from 'zod';
@@ -36,6 +38,7 @@ import {
   SESSION_OPEN_ID,
   SESSION_CLOSED_ID,
   SESSION_MANUAL_HIGH_ID,
+  SESSION_PRESENCE_ID,
   studentIdOfUser,
   studentUsers,
 } from '../data';
@@ -2617,19 +2620,22 @@ describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
     const suaRes = await sua(accessToken, vang!.id, {
       status: 'PRESENT',
       absentPeriods: 0,
+      manualReason: MANUAL_REASON.CAMERA_ERROR,
       reason: 'Sinh viên có mặt, camera không nhận ra',
     });
     expect(suaRes.status).toBe(200);
     const moi = attendanceRecordSchema.parse(await suaRes.json());
     expect(moi.status).toBe('PRESENT');
-    // Co mat ma khong co nguon la trai CLAUDE.md muc 8 -> thanh THU CONG.
+    // Co mat ma khong co nguon la trai CLAUDE.md muc 8 -> thanh THU CONG, voi DUNG
+    // nguyen nhan GV chon (A.14) — khong tu gan MANUAL_CHOICE.
     expect(moi.source).toBe('MANUAL');
-    expect(moi.manualReason).toBe(MANUAL_REASON.MANUAL_CHOICE);
+    expect(moi.manualReason).toBe(MANUAL_REASON.CAMERA_ERROR);
     expect(moi.hasCorrections).toBe(true);
 
     const lsRes = await api(`/attendance/${moi.id}/changes`, withToken(accessToken));
     const ls = z.array(attendanceChangeSchema).parse(await lsRes.json());
-    expect(ls.map((c) => c.field).sort()).toEqual(['absentPeriods', 'source', 'status']);
+    expect(ls.map((c) => c.field).sort()).toEqual(['absentPeriods', 'manualReason', 'source', 'status']);
+    expect(ls.every((c) => c.faceCorrectionKind === null)).toBe(true);
     expect(ls.every((c) => c.reason === 'Sinh viên có mặt, camera không nhận ra')).toBe(true);
     expect(ls.find((c) => c.field === 'status')).toMatchObject({ oldValue: 'ABSENT', newValue: 'PRESENT' });
   });
@@ -2699,7 +2705,11 @@ describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
     const mat = bang.find((r) => r.source === 'FACE');
     expect(mat).toBeDefined();
 
-    const res = await sua(accessToken, mat!.id, { status: 'ABSENT', reason: 'Nhận nhầm người, đối chiếu lại' });
+    const res = await sua(accessToken, mat!.id, {
+      status: 'ABSENT',
+      faceCorrectionKind: 'LEFT_AFTER_CHECKIN',
+      reason: 'Rời lớp sau khi điểm danh, đối chiếu lại',
+    });
     const moi = attendanceRecordSchema.parse(await res.json());
     expect(moi.status).toBe('ABSENT');
     expect(moi.source).toBe('FACE');
@@ -2710,7 +2720,12 @@ describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
     const bang = await docBang(accessToken, SESSION_CLOSED_ID);
     const vang = bang.find((r) => r.status === 'ABSENT')!;
 
-    const res = await sua(accessToken, vang.id, { status: 'PRESENT', absentPeriods: 99, reason: 'Sửa sai số tiết' });
+    const res = await sua(accessToken, vang.id, {
+      status: 'PRESENT',
+      absentPeriods: 99,
+      manualReason: MANUAL_REASON.CAMERA_ERROR,
+      reason: 'Sửa sai số tiết',
+    });
     expect(res.status).toBe(422);
     const sau = (await docBang(accessToken, SESSION_CLOSED_ID)).find((r) => r.id === vang.id)!;
     expect(sau.status).toBe('ABSENT');
@@ -2749,5 +2764,150 @@ describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
     const bang2 = await docBang(accessToken, SESSION_CLOSED_ID);
     expect((await xacNhan(accessToken, SESSION_CLOSED_ID, dienSan(bang2, soTiet(SESSION_CLOSED_ID)))).status).toBe(200);
     expect((await thuCong(vang[1]!.studentId)).status).toBe(409);
+  });
+});
+
+describe('Phu luc A.14 — sua sau xac nhan: nguyen nhan thu cong va "Vi sao sua?"', () => {
+  type Rec = z.infer<typeof attendanceRecordSchema>;
+  const docBang = async (token: string, sessionId: string): Promise<Rec[]> => {
+    const res = await api(`/sessions/${sessionId}/attendance`, withToken(token));
+    return z.array(attendanceRecordSchema).parse(await res.json());
+  };
+  const sua = (token: string, recordId: string, body: Record<string, unknown>) =>
+    api(`/attendance/${recordId}`, withToken(token, { method: 'PATCH', body: JSON.stringify(body) }));
+  const lichSu = async (token: string, recordId: string) => {
+    const res = await api(`/attendance/${recordId}/changes`, withToken(token));
+    return z.array(attendanceChangeSchema).parse(await res.json());
+  };
+  const baoCao = async (token: string) => {
+    const res = await api(`/reports/attendance?classSectionId=${CLASS_88_ID}`, withToken(token));
+    return attendanceReportResponseSchema.parse(await res.json()).summary;
+  };
+  /** Buoi DA XAC NHAN cua lop 88, lay tu danh sach buoi — dung duong S-21 -> S-25. */
+  const buoiDaXacNhan = async (token: string) => {
+    const res = await api(`/class-sections/${CLASS_88_ID}/sessions`, withToken(token));
+    const ds = z.array(sessionSchema).parse(await res.json());
+    return ds.find((s) => s.status === 'CONFIRMED')!;
+  };
+
+  it('Vang -> Co mat, chua co nguon, THIEU nguyen nhan -> 400, ban ghi nguyen ven', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
+    const vang = bang.find((r) => r.status === 'ABSENT' && r.source === null)!;
+
+    const res = await sua(accessToken, vang.id, { status: 'PRESENT', reason: 'Có mặt, camera không nhận' });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { details: Record<string, string> }).details.manualReason).toBeTruthy();
+    const sau = (await docBang(accessToken, SESSION_CLOSED_ID)).find((r) => r.id === vang.id)!;
+    expect(sau.status).toBe('ABSENT');
+    expect(sau.source).toBeNull();
+    expect(await lichSu(accessToken, vang.id)).toEqual([]);
+  });
+
+  it('Co mat (FACE) -> Vang, THIEU "Vi sao sua?" -> 400', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const buoi = await buoiDaXacNhan(accessToken);
+    const mat = (await docBang(accessToken, buoi.id)).find((r) => r.source === 'FACE' && r.status === 'PRESENT')!;
+
+    const res = await sua(accessToken, mat.id, { status: 'ABSENT', reason: 'Sửa lại kết quả' });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { details: Record<string, string> }).details.faceCorrectionKind).toBeTruthy();
+  });
+
+  /**
+   * Duong man hinh (muc 12): danh sach buoi -> bang -> id tu bang -> sua -> lich su
+   * -> bao cao. "Nhan nham nguoi" la TRUONG RIENG tren dong status, va dem dung 1.
+   */
+  it('MISIDENTIFIED: luu tren dong status, faceFalseAcceptCount tang dung 1', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = await baoCao(accessToken);
+    const buoi = await buoiDaXacNhan(accessToken);
+    const mat = (await docBang(accessToken, buoi.id)).find((r) => r.source === 'FACE' && r.status === 'PRESENT')!;
+
+    const res = await sua(accessToken, mat.id, {
+      status: 'ABSENT',
+      absentPeriods: buoi.periods,
+      faceCorrectionKind: 'MISIDENTIFIED',
+      reason: 'Hệ thống ghi nhận sinh viên khác, đối chiếu ảnh thẻ',
+    });
+    expect(res.status).toBe(200);
+    // Giu nguon FACE — dau vet he thong da ghi roi GV sua lai.
+    expect(attendanceRecordSchema.parse(await res.json()).source).toBe('FACE');
+
+    const ls = await lichSu(accessToken, mat.id);
+    const dongStatus = ls.find((c) => c.field === 'status')!;
+    expect(dongStatus.faceCorrectionKind).toBe('MISIDENTIFIED');
+    // Chi dong status mang loai sua — dong so tiet khong, de khong dem trung.
+    expect(ls.filter((c) => c.faceCorrectionKind !== null)).toHaveLength(1);
+
+    const sau = await baoCao(accessToken);
+    expect(sau.faceFalseAcceptCount).toBe(truoc.faceFalseAcceptCount + 1);
+  });
+
+  it('Loai sua KHAC "nhan nham" khong vao faceFalseAcceptCount', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = await baoCao(accessToken);
+    const buoi = await buoiDaXacNhan(accessToken);
+    const mat = (await docBang(accessToken, buoi.id)).find((r) => r.source === 'FACE' && r.status === 'PRESENT')!;
+
+    await sua(accessToken, mat.id, {
+      status: 'ABSENT',
+      faceCorrectionKind: 'LEFT_AFTER_CHECKIN',
+      reason: 'Rời lớp sau tiết 1',
+    });
+    expect((await baoCao(accessToken)).faceFalseAcceptCount).toBe(truoc.faceFalseAcceptCount);
+  });
+
+  it('gui truong KHONG thuoc ca cua no -> 400 (khong de bia so FA)', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const buoi = await buoiDaXacNhan(accessToken);
+    const bang = await docBang(accessToken, buoi.id);
+    const mat = bang.find((r) => r.source === 'FACE' && r.status === 'PRESENT')!;
+    const thuCong = bang.find((r) => r.source === 'MANUAL' && r.status === 'PRESENT')!;
+
+    // "Vi sao sua" tren lan sua chi doi co phep.
+    expect(
+      (await sua(accessToken, mat.id, { excused: true, faceCorrectionKind: 'MISIDENTIFIED', reason: 'Thử bịa số' })).status,
+    ).toBe(400);
+    // "Vi sao sua" tren ban ghi THU CONG Co mat -> Vang.
+    expect(
+      (await sua(accessToken, thuCong.id, { status: 'ABSENT', faceCorrectionKind: 'MISIDENTIFIED', reason: 'Thử bịa số' }))
+        .status,
+    ).toBe(400);
+    // Nguyen nhan thu cong tren ban ghi da co nguon.
+    expect(
+      (await sua(accessToken, mat.id, { absentPeriods: 1, manualReason: 'CAMERA_ERROR', reason: 'Đến muộn một tiết' })).status,
+    ).toBe(400);
+  });
+});
+
+describe('BR-29 — tong ket ra/vao tinh tu db, theo dung buoi', () => {
+  it('hieu chinh mot su kien -> correctedEventCount cua SV do tang', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const doc = async () => {
+      const res = await api(`/sessions/${SESSION_PRESENCE_ID}/presence`, withToken(accessToken));
+      return sessionPresenceResponseSchema.parse(await res.json());
+    };
+    const truoc = await doc();
+    const suKien = truoc.events.find((e) => e.studentId !== null && !e.corrected)!;
+    const dem = (r: typeof truoc) => r.summary.find((s) => s.studentId === suKien.studentId)!.correctedEventCount;
+    const demTruoc = dem(truoc);
+
+    const res = await api(
+      `/presence-events/${suKien.id}`,
+      withToken(accessToken, {
+        method: 'PATCH',
+        body: JSON.stringify({ occurredAt: suKien.occurredAt, reason: 'Đối chiếu lại giờ vào' }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(dem(await doc())).toBe(demTruoc + 1);
+    expect((await doc()).summary.every((s) => s.isEstimated)).toBe(true);
+  });
+
+  it('buoi khong co su kien ra/vao -> summary rong', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api(`/sessions/${SESSION_CLOSED_ID}/presence`, withToken(accessToken));
+    expect(sessionPresenceResponseSchema.parse(await res.json()).summary).toEqual([]);
   });
 });

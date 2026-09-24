@@ -3,6 +3,7 @@ import { ArrowRightOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { FACE_CORRECTION_KIND_LABEL } from '@/shared/constants/attendance';
 import type { AttendanceRecord } from '@/shared/schemas';
 import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { REVIEW_LABEL as L } from '../../constants/labels';
@@ -59,6 +60,13 @@ function LanSua({ g }: { g: ChangeGroup }) {
           <ArrowRightOutlined aria-hidden /> <Typography.Text>{formatChangeValue(c.field, c.newValue)}</Typography.Text>
         </span>
       ))}
+      {/* Truong co cau truc (Phu luc A.14), khong chi nam trong chu ly do. */}
+      {g.faceCorrectionKind ? (
+        <span>
+          <Typography.Text strong>{L.historyFaceKind}:</Typography.Text>{' '}
+          {FACE_CORRECTION_KIND_LABEL[g.faceCorrectionKind]}
+        </span>
+      ) : null}
       <Typography.Text type="secondary">
         {L.historyReason}: “{g.reason}”
       </Typography.Text>

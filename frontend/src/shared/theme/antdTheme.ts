@@ -1,5 +1,8 @@
+import type { CSSProperties } from 'react';
 import type { ThemeConfig } from 'antd';
-import { FONT, FONT_SIZE, LINE_HEIGHT, PALETTE, RADIUS, SHADOW, SPACE } from './tokens';
+import type { AlertConfig } from 'antd/es/config-provider/context';
+import alertStyles from './alert.module.css';
+import { FONT, FONT_SIZE, LINE_HEIGHT, PALETTE, RADIUS, SHADOW, SPACE, STROKE } from './tokens';
 
 /**
  * Chieu cao thanh tieu de cua layout. Lo ra thanh hang so vi S-23 can tinh "mot
@@ -116,5 +119,27 @@ export const antdTheme: ThemeConfig = {
     Modal: { contentBg: PALETTE.bgContainer, headerBg: PALETTE.bgContainer },
     Tooltip: { colorBgSpotlight: PALETTE.textPrimary },
     Statistic: { contentFontSize: FONT_SIZE.xxl },
+    /**
+     * Alert info: nen TRUNG TINH, vien hairline — khong to ca khoi bang mau chinh
+     * (ngan sach accent < 5%, design.md muc 2.3). Mau info chi con o icon va vach
+     * trai, xem `alertConfig` ben duoi. Chot 25/09/2026 sau audit S-25.
+     */
+    Alert: {
+      colorInfoBg: PALETTE.bgContainer,
+      colorInfoBorder: PALETTE.border,
+    },
   },
+};
+
+/**
+ * Vach trai mau info cho Alert info — AntD khong co token cho vien mot canh, nen
+ * gan class qua ConfigProvider (providers.tsx) va dua mau/do day vao bang bien CSS.
+ * Class chi bat `.ant-alert-info`; success/warning/error giu nguyen.
+ */
+export const alertConfig: AlertConfig = {
+  className: alertStyles.edge,
+  style: {
+    '--dau-alert-info-edge': PALETTE.accent,
+    '--dau-alert-edge-width': `${STROKE.edge}px`,
+  } as CSSProperties,
 };

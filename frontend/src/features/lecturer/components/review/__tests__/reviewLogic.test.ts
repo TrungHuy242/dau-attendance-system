@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AttendanceChange, AttendanceRecord } from '@/shared/schemas';
 import {
+  CORRECTION_PROMPT,
   buildAttendancePatch,
+  correctionPrompt,
   defaultConfirmRows,
   formatChangeValue,
   groupChanges,
@@ -86,11 +88,44 @@ describe('S-25 — sua sau xac nhan (BR-07)', () => {
       excused: true,
       reason: 'Có giấy phép',
     });
-    expect(buildAttendancePatch(goc, { status: 'PRESENT', absentPeriods: 0, excused: false }, 'Có mặt thật')).toEqual({
+    expect(
+      buildAttendancePatch(goc, { status: 'PRESENT', absentPeriods: 0, excused: false }, 'Có mặt thật', 'CAMERA_ERROR'),
+    ).toEqual({
       status: 'PRESENT',
       absentPeriods: 0,
+      manualReason: 'CAMERA_ERROR',
       reason: 'Có mặt thật',
     });
+  });
+
+  it('A.14: Vang -> Co mat, chua co nguon: THIEU nguyen nhan -> null, KHONG tu gan MANUAL_CHOICE', () => {
+    const nhap = { status: 'PRESENT', absentPeriods: 0, excused: false } as const;
+    expect(correctionPrompt(goc, nhap)).toBe(CORRECTION_PROMPT.MANUAL_REASON);
+    expect(buildAttendancePatch(goc, nhap, 'Có mặt thật')).toBeNull();
+    expect(buildAttendancePatch(goc, nhap, 'Có mặt thật', 'KHONG_CO')).toBeNull();
+  });
+
+  it('A.14: Co mat (FACE) -> Vang: hoi "Vi sao sua?", gui faceCorrectionKind', () => {
+    const mat = banGhi({ status: 'PRESENT', source: 'FACE', similarityScore: 0.9 });
+    const nhap = { status: 'ABSENT', absentPeriods: 4, excused: false } as const;
+    expect(correctionPrompt(mat, nhap)).toBe(CORRECTION_PROMPT.FACE_CORRECTION);
+    expect(buildAttendancePatch(mat, nhap, 'Nhận nhầm người')).toBeNull();
+    expect(buildAttendancePatch(mat, nhap, 'Nhận nhầm người', 'MISIDENTIFIED')).toEqual({
+      status: 'ABSENT',
+      absentPeriods: 4,
+      faceCorrectionKind: 'MISIDENTIFIED',
+      reason: 'Nhận nhầm người',
+    });
+  });
+
+  it('A.14: cac ca khac KHONG hoi gi them', () => {
+    const thuCong = banGhi({ status: 'PRESENT', source: 'MANUAL', manualReason: 'CAMERA_ERROR' });
+    expect(correctionPrompt(thuCong, { status: 'ABSENT', absentPeriods: 4, excused: false })).toBeNull();
+    // Vang nhung da co nguon FACE (lan sua truoc) -> Co mat: khong hoi nguyen nhan thu cong.
+    const vangCoNguon = banGhi({ status: 'ABSENT', source: 'FACE' });
+    expect(correctionPrompt(vangCoNguon, { status: 'PRESENT', absentPeriods: 0, excused: false })).toBeNull();
+    // Chi doi so tiet.
+    expect(correctionPrompt(goc, { status: 'ABSENT', absentPeriods: 2, excused: false })).toBeNull();
   });
 
   it('0 tiet vang thi bo co phep', () => {
@@ -109,6 +144,7 @@ describe('S-25 — doc gia tri lich su', () => {
     ['excused', 'true', 'Có'],
     ['excused', 'false', 'Không'],
     ['absentPeriods', '3', '3'],
+    ['manualReason', 'CAMERA_ERROR', 'Lỗi camera'],
   ] as const)('%s = %s -> %s', (field, value, chu) => {
     expect(formatChangeValue(field, value)).toBe(chu);
   });
@@ -122,6 +158,7 @@ describe('S-25 — gom lich su theo lan sua', () => {
     oldValue: null,
     newValue: 'x',
     reason,
+    faceCorrectionKind: null,
     changedByName: 'GV A',
     changedAt,
   });
@@ -133,6 +170,14 @@ describe('S-25 — gom lich su theo lan sua', () => {
       dong('c3', 'excused', '2026-09-24T02:00:00+00:00', 'Lần hai'),
     ]);
     expect(g.map((x) => x.changes.map((c) => c.id))).toEqual([['c3'], ['c1', 'c2']]);
+  });
+
+  it('loai sua khuon mat noi len muc cua ca lan sua', () => {
+    const g = groupChanges([
+      { ...dong('c1', 'status', '2026-09-24T01:00:00+00:00', 'A'), faceCorrectionKind: 'MISIDENTIFIED' },
+      dong('c2', 'absentPeriods', '2026-09-24T01:00:00+00:00', 'A'),
+    ]);
+    expect(g[0]!.faceCorrectionKind).toBe('MISIDENTIFIED');
   });
 
   it('cung luc nhung KHAC ly do thi tach', () => {
