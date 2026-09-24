@@ -126,6 +126,14 @@ def main() -> int:
             dong = [d for d in dau_ra.splitlines() if "Tests " in d or "×" in d]
             print("\n".join(dong[:12]) or "(khong doc duoc ket qua)")
 
+            # Khong co dong tong ket = vitest KHONG chay xong (loi cu phap, loi nap
+            # file...). Ma thoat khac 0 luc do KHONG chung minh test bat duoc loi.
+            # Truoc 24/09/2026 cong cu tinh truong hop nay la "do dung nhu mong doi".
+            if not any("Tests " in d for d in dong):
+                print("\nKHONG KET LUAN DUOC — vitest khong in dong tong ket. Dau ra cuoi:")
+                print("\n".join(dau_ra.strip().splitlines()[-25:]))
+                return 3
+
         if kq.returncode == 0:
             print("\nTEST VAN XANH — test nay KHONG bat duoc loi vua tao ra.")
             return 1
