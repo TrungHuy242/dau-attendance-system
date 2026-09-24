@@ -61,6 +61,19 @@ export const FONT_SIZE = {
   xxl: 24,
 } as const;
 
+/**
+ * NGOAI LE — bac chu "man hinh cong khai", CHI S-23 duoc dung (design.md muc 3).
+ * S-23 quay ve phia ca lop, nguoi doc dung cach 1,5-2 m; thang 6 bac o tren toi da
+ * 24px khong doc duoc tu khoang cach do. oxlint chan import o moi noi khac.
+ * Gia tri TAM THOI — se chot lai sau khi dung thu cach laptop 2 m.
+ */
+export const FONT_SIZE_PUBLIC = {
+  /** Ho ten + dau tich trong banner ACCEPTED / CHALLENGE_PENDING. */
+  displayLg: 48,
+  /** Cau huong dan tren banner. */
+  displayMd: 32,
+} as const;
+
 export const LINE_HEIGHT = {
   /** Chữ chạy */
   body: 1.5,

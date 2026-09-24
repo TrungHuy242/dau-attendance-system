@@ -189,6 +189,16 @@ Nói với **sinh viên**, xưng "bạn". Ngắn, đọc được trong một c�
 
 Bấm vào một SV trong danh sách "Chưa điểm danh" → mở luôn modal điểm danh thủ công với SV đó đã chọn sẵn.
 
+**Tự tạm dừng và chạy lại khi mở/đóng hộp thoại của GV** (chốt 24/09/2026):
+- Mở modal **điểm danh thủ công** hoặc hộp thoại **kết thúc phiên** → vòng nhận diện
+  tự tạm dừng.
+- Đóng hộp thoại (xong hoặc hủy) → chạy lại, **chỉ khi chính hộp thoại đó đã làm nó
+  dừng**. GV đã bấm Tạm dừng từ trước thì vẫn giữ dừng.
+- Lý do riêng cho hộp thoại kết thúc: nếu vòng lặp còn chạy trong lúc request đóng buổi
+  đang bay, một khung gửi tới đúng lúc máy chủ vừa đóng sẽ nhận 409.
+- Buổi đã khóa: danh sách "Chưa điểm danh" bị khóa hẳn, không còn dòng gợi ý bấm vào tên
+  — điểm danh bù chuyển sang S-25.
+
 ---
 
 ## 11. Lỗi và ngoại lệ

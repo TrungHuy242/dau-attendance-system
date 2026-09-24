@@ -14,20 +14,20 @@ import {
   TeamOutlined,
 } from '@ant-design/icons';
 import type { ComponentType } from 'react';
-import { FONT, FONT_SIZE, LINE_HEIGHT, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
+import { FONT, FONT_SIZE_PUBLIC, LINE_HEIGHT, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 import type { BannerIcon, BannerTone, BannerView } from './bannerView';
 
 /**
- * CO CHU BANNER — MOT cho duy nhat, CHO QUYET DINH.
- *
- * Dac ta S-23 muc 3 doi chu "doc duoc tu 1,5-2 m"; design.md chot thang 6 bac,
- * "khong them", bac lon nhat 24px — qua nho cho 2 m. Tam dung bac lon nhat co san
- * va bao lai; doi o day la doi ca banner.
+ * Co chu banner — bac "man hinh cong khai" cua design.md (chot 24/09/2026, CHI S-23):
+ * - displayLg: ho ten + dau tich trong ACCEPTED / CHALLENGE_PENDING,
+ * - displayMd: cau huong dan.
+ * Doc duoc tu 1,5-2 m (dac ta muc 3). Gia tri tam, se chot sau khi dung thu 2 m.
  */
-const CO_CHU_BANNER = FONT_SIZE.xxl;
-/** Dau tich "chiem phan lon banner" (muc 7) — gap doi co chu, theo cung mot goc. */
-const CO_BIEU_TUONG = CO_CHU_BANNER * 2;
+const { displayLg: CO_LON, displayMd: CO_VUA } = FONT_SIZE_PUBLIC;
+
+/** Hai trang thai "co mot nguoi cu the dang dung truoc may" dung co lon. */
+const laTrangThaiNguoi = (tone: BannerTone) => tone === 'success' || tone === 'main';
 
 const MAU: Record<BannerTone, { bg: string; border: string; icon: string }> = {
   neutral: { bg: PALETTE.bgMuted, border: PALETTE.border, icon: PALETTE.textSecondary },
@@ -60,7 +60,9 @@ const BIEU_TUONG: Record<BannerIcon, ComponentType<{ style?: React.CSSProperties
 export function RecognitionBanner({ view }: { view: BannerView }) {
   const mau = MAU[view.tone];
   const Icon = BIEU_TUONG[view.icon];
-  const chu = { fontSize: CO_CHU_BANNER, lineHeight: LINE_HEIGHT.heading };
+  const coBieuTuong = laTrangThaiNguoi(view.tone) ? CO_LON : CO_VUA;
+  const chu = { fontSize: CO_VUA, lineHeight: LINE_HEIGHT.heading };
+  const ten = { fontSize: CO_LON };
 
   return (
     <Flex
@@ -73,19 +75,21 @@ export function RecognitionBanner({ view }: { view: BannerView }) {
         border: `1px solid ${mau.border}`,
         borderRadius: RADIUS.lg,
         padding: SPACE.lg,
-        minHeight: CO_BIEU_TUONG + SPACE.lg * 2,
+        // Chieu cao CO DINH theo co lon nhat: banner doi trang thai lien tuc, doi cao
+        // theo no thi ca man hinh nhay len xuong moi lan.
+        minHeight: CO_LON * LINE_HEIGHT.heading + SPACE.lg * 2,
       }}
     >
-      <Icon style={{ fontSize: CO_BIEU_TUONG, color: mau.icon, flexShrink: 0 }} />
+      <Icon style={{ fontSize: coBieuTuong, color: mau.icon, flexShrink: 0 }} />
 
       <Typography.Text style={chu}>
         {view.tone === 'main' && view.name ? (
           <>
-            {L.bannerGreeting} <strong>{view.name}</strong> — {view.text}
+            {L.bannerGreeting} <strong style={ten}>{view.name}</strong> — {view.text}
           </>
         ) : view.tone === 'success' && view.name ? (
           <>
-            <strong>{view.name}</strong>
+            <strong style={ten}>{view.name}</strong>
             {' · '}
             <span style={{ fontFamily: FONT.mono }}>{view.maskedCode}</span>
             {' · '}

@@ -28,6 +28,13 @@
               "useQueries"
             ],
             "message": "Dung useScopedQuery / useScopedMutation / invalidateScoped tu @/shared/api/scopedQuery. Khoa cache phai mang user.id, neu khong nguoi dang nhap sau doc trung du lieu nguoi truoc (SEC-01 trong TODO.md)."
+          },
+          {
+            "name": "@/shared/theme/tokens",
+            "importNames": [
+              "FONT_SIZE_PUBLIC"
+            ],
+            "message": "FONT_SIZE_PUBLIC chi danh cho S-23 (man hinh cong khai, doc tu 1,5-2 m). Man hinh khac dung FONT_SIZE — design.md muc 3."
           }
         ]
       }
@@ -40,6 +47,33 @@
       ],
       "rules": {
         "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "src/features/lecturer/components/recognition/**",
+        "src/features/lecturer/pages/RecognitionPage.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@tanstack/react-query",
+                "importNames": [
+                  "useQuery",
+                  "useMutation",
+                  "useQueryClient",
+                  "useSuspenseQuery",
+                  "useInfiniteQuery",
+                  "useQueries"
+                ],
+                "message": "Dung useScopedQuery / useScopedMutation / invalidateScoped tu @/shared/api/scopedQuery. Khoa cache phai mang user.id, neu khong nguoi dang nhap sau doc trung du lieu nguoi truoc (SEC-01 trong TODO.md)."
+              }
+            ]
+          }
+        ]
       }
     }
   ]

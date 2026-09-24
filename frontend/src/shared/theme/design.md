@@ -108,6 +108,23 @@ Gọi Google Fonts CSS2 API **cho từng trọng lượng**, kiểm khối `@fon
 
 Cao dòng: 1.5 cho chữ chạy, 1.35 cho tiêu đề.
 
+### Ngoại lệ — bậc chữ "màn hình công khai" (CHỈ S-23)
+
+Thêm 24/09/2026. **Chỉ màn hình S-23 (Phiên nhận diện) được dùng**, và oxlint chặn
+import `FONT_SIZE_PUBLIC` ở mọi nơi khác.
+
+**Lý do:** S-23 là màn hình duy nhất quay về phía cả lớp — laptop đặt hướng màn hình về
+sinh viên, người đọc đứng cách **1,5–2 m** (đặc tả S-23 mục 1, mục 3). Thang 6 bậc ở trên
+dựng cho người ngồi trước máy; bậc lớn nhất 24px không đọc được từ 2 m.
+
+| Token | px | Dùng ở đâu |
+|---|---|---|
+| `displayLg` | 48 | Họ tên và dấu tích trong banner `ACCEPTED` / `CHALLENGE_PENDING` |
+| `displayMd` | 32 | Câu hướng dẫn trên banner (chớp mắt, đứng vào khung, mỗi lượt một bạn…) |
+
+**Giá trị tạm thời** — điểm khởi đầu. Người làm đồ án sẽ đứng thử cách laptop 2 m rồi
+chốt lại. Đổi giá trị chỉ cần sửa một chỗ trong `tokens.ts`.
+
 ---
 
 ## 4. Bo góc · Đổ bóng · Khoảng cách
