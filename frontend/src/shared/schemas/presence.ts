@@ -5,6 +5,7 @@ import {
   PRESENCE_EVENT_ORIGIN,
   PRESENCE_EVENT_TYPE,
 } from '@/shared/constants/presence';
+import { validateLine } from '@/shared/utils/virtualLine';
 import { idSchema, isoDateTimeSchema, reasonSchema } from './common';
 
 /**
@@ -133,9 +134,26 @@ export const roomCameraConfigSchema = z.object({
 
 export type RoomCameraConfig = z.infer<typeof roomCameraConfigSchema>;
 
-export const updateRoomCameraConfigRequestSchema = roomCameraConfigSchema.omit({
-  roomId: true,
-  createdBy: true,
-});
+/**
+ * PUT /rooms/:roomId/camera-config — chat hon ban doc (Phu luc A.15, 25/09/2026).
+ * `roomId` lay tu duong dan, `createdBy` do may chu gan — body khong dat duoc hai
+ * truong do (truoc day mock trai `...body` len sau, nen body ghi de duoc `createdBy`).
+ *
+ * Loi cua vach tra ve MA (`TOO_SHORT`, `TOO_STEEP`), khong tra cau chu: man hinh
+ * tu dich ra nhan tieng Viet, may chu va FE dung chung mot dinh nghia "vach hop le".
+ */
+export const updateRoomCameraConfigRequestSchema = z
+  .object({
+    cameraSource: z.string().trim().min(1).max(500),
+    linePoints: z.tuple([linePointSchema, linePointSchema]),
+    insideSide: z.enum(INSIDE_SIDE),
+    /** UC-25 — null = tat canh bao. Tran 240 phut: lon hon mot buoi 5 tiet la vo nghia. */
+    awayAlertMinutes: z.number().int().min(1).max(240).nullable(),
+  })
+  .strict()
+  .superRefine((v, ctx) => {
+    const loi = validateLine(v.linePoints);
+    if (loi) ctx.addIssue({ code: 'custom', message: loi, path: ['linePoints'] });
+  });
 
 export type UpdateRoomCameraConfigRequest = z.infer<typeof updateRoomCameraConfigRequestSchema>;

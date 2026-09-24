@@ -86,11 +86,33 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 | [ ] | `S-21_8_loi-vao-S-25.png` | S-21 thêm lối vào S-25 từ lịch sử buổi |
 | [ ] | `S-25_18_modal-vi-sao-sua.png` · `S-25_19_lich-su-nhan-nham-nguoi.png` | A.14: Có mặt (Khuôn mặt) → Vắng hỏi "Vì sao sửa?"; lịch sử có dòng riêng |
 | [ ] | *Chụp lại 25/09* — S-21_1, S-21_2, toàn bộ S-23, S-25, S-29 | Alert info nền trung tính + vạch trái; nhãn Có mặt tone trung tính |
+| [ ] | `S-30_1_chua-chon-phong.png` · `S-30_2_dang-tai.png` · `S-30_3_loi.png` | Cấu hình camera — chưa chọn phòng, đang tải, lỗi |
+| [ ] | `S-30_4_co-du-lieu.png` · `S-30_5_doi-phia-trong.png` | room-A305: vạch, phía trong, cảnh báo 15 phút; đổi phía → mũi tên lật |
+| [ ] | `S-30_6_vach-qua-doc.png` · `S-30_7_luu-that-bai.png` | Vạch dốc > 45°: đứt nét + chữ lỗi; lưu thất bại giữ nguyên vạch |
+| [ ] | `S-30_8_rong-phong-moi.png` · `S-30_9_ve-vach-phong-moi.png` · `S-30_10_sau-khi-tao.png` | Phòng chưa có cấu hình → vẽ → tạo → F5 vẫn còn |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.
 
 ---
+
+## Câu hỏi mở của S-30 (25/09/2026)
+
+Dựng S-30 trên hợp đồng hiện có; năm chỗ hợp đồng chưa trả lời, đã làm theo giả định ghi dưới đây.
+
+1. **Không có ảnh từ camera để vẽ vạch lên.** Khung vẽ là nền trung tính có lưới 10%.
+   GV không nhìn thấy khung cửa thật nên chỉ đặt vạch ước chừng. Đề xuất
+   `GET /rooms/:roomId/camera-snapshot` trả **một** khung JPEG, không lưu (BR-26 vẫn giữ:
+   không lưu frame). Cần duyệt vì đây là endpoint trả hình ảnh.
+2. **Không có danh sách phòng.** S-30 nhập mã phòng bằng tay (như S-22). Đề xuất
+   `GET /rooms` → `{ roomId, name, hasCameraConfig }[]`.
+3. **Vạch dốc > 45° bị chặn** vì `insideSide` chỉ có ABOVE/BELOW (Phụ lục A.15). Nếu PoC-03
+   cho thấy phải đặt camera nghiêng, đổi sang phía theo chiều vạch.
+4. **Sửa cấu hình phòng khi đang có buổi bật theo dõi ở phòng đó.** Mock hiện cho phép;
+   vạch đổi giữa buổi làm sự kiện trước/sau không cùng chuẩn. Chặn (409) hay chỉ cảnh báo?
+5. **`cameraSource` có thể chứa mật khẩu** (`rtsp://user:pass@…`). Màn hình chỉ nhắc
+   "không ghi mật khẩu vào đây". Backend thật nên tách thông tin đăng nhập camera khỏi
+   trường này và không trả nó về FE.
 
 ## Giả định của S-23 chờ PoC xác nhận
 

@@ -372,3 +372,62 @@ export const REVIEW_LABEL = {
   errorTitle: 'Không tải được buổi điểm danh',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
+
+/** S-30 — Cau hinh camera & vach ao (UC-20, file 02 muc 3.2). */
+export const CAMERA_CONFIG_LABEL = {
+  pageTitle: 'Cấu hình camera & vạch ảo',
+  pageDescription:
+    'Mỗi phòng một camera hướng ra cửa. Vạch ảo quyết định khi nào hệ thống ghi sinh viên vào hay ra phòng.',
+
+  roomId: 'Mã phòng',
+  roomIdPlaceholder: 'Ví dụ: room-A305',
+  open: 'Mở cấu hình',
+  pickTitle: 'Chưa chọn phòng',
+  pickHint:
+    'Nhập mã phòng để xem hoặc tạo cấu hình. Đây là mã bạn chọn khi mở buổi có theo dõi ra/vào (S-22).',
+
+  newTitle: (phong: string) => `Phòng ${phong} chưa có cấu hình`,
+  newDesc:
+    'Vẽ vạch ảo và lưu để tạo mới. Chưa có cấu hình thì chưa mở được buổi có theo dõi ra/vào ở phòng này.',
+
+  lineLabel: 'Vạch ảo',
+  editorLabel: 'Khung vẽ vạch ảo',
+  editorHint:
+    'Kéo hai đầu mút A, B cho vạch nằm ngang khung cửa. Hoặc bấm Tab vào một đầu mút rồi dùng phím mũi tên (giữ Shift để đi nhanh).',
+  handleLabel: (ten: string, x: number, y: number) =>
+    `Đầu mút ${ten}, x ${x.toFixed(2)}, y ${y.toFixed(2)}. Dùng phím mũi tên để di chuyển.`,
+  insideRegion: 'Trong phòng',
+  outsideRegion: 'Ngoài phòng',
+  enterArrow: 'Vào',
+  lineError: {
+    TOO_SHORT: 'Vạch quá ngắn — kéo dài ít nhất 15% khung hình để một bước chân không cắt vạch hai lần.',
+    TOO_STEEP:
+      'Vạch dốc quá 45 độ — "phía trên / phía dưới" không còn xác định được. Đặt camera để khung cửa nằm ngang trong hình.',
+  } as Record<string, string>,
+
+  cameraSource: 'Nguồn camera',
+  cameraSourcePlaceholder: 'rtsp://… hoặc số thiết bị, ví dụ 0',
+  cameraSourceHint: 'Địa chỉ luồng camera hướng cửa mà máy chủ đọc. Không ghi mật khẩu vào đây.',
+  cameraSourceRequired: 'Nhập nguồn camera',
+
+  insideSide: 'Phía trong phòng',
+  insideSideHint: 'Mũi tên "Vào" trên khung vẽ chỉ về phía này. Cắt vạch theo chiều mũi tên là VÀO, ngược lại là RA.',
+
+  awayAlert: 'Cảnh báo rời phòng',
+  awayAlertHint: 'Nhắc bạn khi một sinh viên ra khỏi phòng quá số phút này (UC-25). Chỉ là nhắc, không tự ghi vắng.',
+  awayAlertOff: 'Đang tắt',
+  awayAlertInvalid: 'Từ 1 đến 240 phút',
+  minutes: 'phút',
+
+  noticeBr27: 'Dán thông báo "Phòng có theo dõi ra/vào" tại cửa trước khi bật theo dõi (BR-27).',
+  noticeBr26: 'Hệ thống không lưu hình ảnh hay video — chỉ lưu sự kiện vào/ra và thời điểm (BR-26).',
+
+  save: 'Lưu cấu hình',
+  create: 'Tạo cấu hình',
+  saved: (phong: string) => `Đã lưu cấu hình phòng ${phong}`,
+  saveFailed: 'Chưa lưu được cấu hình',
+  createdBy: (ten: string) => `Cấu hình lần cuối bởi ${ten}`,
+
+  errorTitle: 'Không tải được cấu hình phòng',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+} as const;

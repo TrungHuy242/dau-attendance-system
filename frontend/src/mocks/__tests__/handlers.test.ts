@@ -14,6 +14,7 @@ import {
   importPreviewResponseSchema,
   paginatedSchema,
   recognizeResponseSchema,
+  roomCameraConfigSchema,
   sessionPresenceResponseSchema,
   sessionSchema,
 } from '@/shared/schemas';
@@ -2909,5 +2910,105 @@ describe('BR-29 — tong ket ra/vao tinh tu db, theo dung buoi', () => {
     const { accessToken } = await login(GV_MAIN);
     const res = await api(`/sessions/${SESSION_CLOSED_ID}/presence`, withToken(accessToken));
     expect(sessionPresenceResponseSchema.parse(await res.json()).summary).toEqual([]);
+  });
+});
+
+describe('S-30 — GET/PUT /rooms/:roomId/camera-config (UC-20, Phu luc A.15)', () => {
+  const doc = (token: string, roomId: string) => api(`/rooms/${roomId}/camera-config`, withToken(token));
+  const ghi = (token: string, roomId: string, body: unknown) =>
+    api(`/rooms/${roomId}/camera-config`, withToken(token, { method: 'PUT', body: JSON.stringify(body) }));
+  const hopLe = {
+    cameraSource: 'rtsp://192.168.1.60:8554/door',
+    linePoints: [
+      { x: 0.1, y: 0.6 },
+      { x: 0.9, y: 0.55 },
+    ],
+    insideSide: 'BELOW',
+    awayAlertMinutes: null,
+  };
+
+  /**
+   * CLAUDE.md muc 12 — duong man hinh: buoi co theo doi ra/vao mang `roomId` trong
+   * danh sach buoi cua lop -> lay dung roomId do -> doc cau hinh phong. Khong lay
+   * roomId tu `db` hay hang so seed.
+   */
+  it('duong man hinh: danh sach buoi -> roomId tu phan hoi -> cau hinh phong', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const ds = await api(`/class-sections/${CLASS_40_ID}/sessions`, withToken(accessToken));
+    const buoi = z.array(sessionSchema).parse(await ds.json()).find((s) => s.roomId !== null);
+    expect(buoi, 'lop 40 phai co buoi bat ra/vao').toBeDefined();
+
+    const res = await doc(accessToken, buoi!.roomId!);
+    expect(res.status).toBe(200);
+    const cfg = roomCameraConfigSchema.parse(await res.json());
+    expect(cfg.roomId).toBe(buoi!.roomId);
+  });
+
+  it('phong chua co cau hinh -> 404 (trang thai RONG cua man hinh, khong phai loi)', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    expect((await doc(accessToken, 'room-B101')).status).toBe(404);
+  });
+
+  it('A.11 + UC-20: tao cau hinh xong moi mo duoc buoi co ra/vao o phong do', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const moBuoi = () =>
+      api(
+        '/sessions',
+        withToken(accessToken, {
+          method: 'POST',
+          body: JSON.stringify({ classSectionId: CLASS_88_ID, periods: 3, presenceTrackingEnabled: true, roomId: 'room-B101' }),
+        }),
+      );
+    expect((await moBuoi()).status).toBe(422);
+
+    const res = await ghi(accessToken, 'room-B101', hopLe);
+    expect(res.status).toBe(200);
+    const cfg = roomCameraConfigSchema.parse(await res.json());
+    // createdBy do MAY CHU gan tu nguoi dang nhap, khong tu body.
+    expect(cfg.createdBy).toBe(db.users.find((u) => u.email === GV_MAIN)!.fullName);
+    expect((await doc(accessToken, 'room-B101')).status).toBe(200);
+    expect((await moBuoi()).status).toBe(201);
+  });
+
+  it('body KHONG ghi de duoc createdBy hay roomId (.strict -> 400)', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await ghi(accessToken, 'room-B101', { ...hopLe, createdBy: 'Người khác', roomId: 'room-X' });
+    expect(res.status).toBe(400);
+    expect((await doc(accessToken, 'room-B101')).status).toBe(404);
+  });
+
+  it.each([
+    ['vach qua ngan', { linePoints: [{ x: 0.5, y: 0.5 }, { x: 0.55, y: 0.5 }] }, 'linePoints', 'TOO_SHORT'],
+    ['vach doc hon 45 do', { linePoints: [{ x: 0.5, y: 0.1 }, { x: 0.52, y: 0.9 }] }, 'linePoints', 'TOO_STEEP'],
+    ['toa do ngoai 0..1', { linePoints: [{ x: -0.1, y: 0.5 }, { x: 0.9, y: 0.5 }] }, 'linePoints', null],
+    ['thieu nguon camera', { cameraSource: '   ' }, 'cameraSource', null],
+    ['phia trong la', { insideSide: 'LEFT' }, 'insideSide', null],
+    ['canh bao 0 phut', { awayAlertMinutes: 0 }, 'awayAlertMinutes', null],
+    ['canh bao le phut', { awayAlertMinutes: 2.5 }, 'awayAlertMinutes', null],
+  ] as const)('%s -> 400 kem loi o `%s`', async (_ten, sai, truong, ma) => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await ghi(accessToken, 'room-B101', { ...hopLe, ...sai });
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { details: Record<string, string> };
+    expect(body.details[truong]).toBeTruthy();
+    if (ma) expect(body.details[truong]).toBe(ma);
+  });
+
+  it('ghi de phong da co: giu roomId tu duong dan, ghi Audit Log', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = db.auditLogs.length;
+    const res = await ghi(accessToken, ROOM_PRESENCE_ID, { ...hopLe, awayAlertMinutes: 20 });
+    expect(res.status).toBe(200);
+    const cfg = roomCameraConfigSchema.parse(await (await doc(accessToken, ROOM_PRESENCE_ID)).json());
+    expect(cfg).toMatchObject({ roomId: ROOM_PRESENCE_ID, awayAlertMinutes: 20, insideSide: 'BELOW' });
+    expect(db.auditLogs.length).toBe(truoc + 1);
+  });
+
+  it('RBAC: Admin doc duoc nhung KHONG ghi; Sinh vien khong doc', async () => {
+    const admin = await login(ADMIN);
+    expect((await doc(admin.accessToken, ROOM_PRESENCE_ID)).status).toBe(200);
+    expect((await ghi(admin.accessToken, ROOM_PRESENCE_ID, hopLe)).status).toBe(403);
+    const sv = await login(SV);
+    expect((await doc(sv.accessToken, ROOM_PRESENCE_ID)).status).toBe(403);
   });
 });

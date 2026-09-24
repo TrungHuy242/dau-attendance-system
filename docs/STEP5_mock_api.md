@@ -352,6 +352,33 @@ khẩu tạm mở DevTools gọi thẳng API vẫn phải bị từ chối (CLAU
 *"ẩn nút trên UI không phải là phân quyền"*). Chỗ chặn thật nằm trong `guard()`
 của lớp mock, chạy trước mọi handler.
 
+### A.15 `PUT /rooms/:roomId/camera-config` — kiểm dữ liệu, máy chủ gán `createdBy` (25/09/2026)
+
+Nguồn: dựng S-30. Endpoint đã có từ mục 3; mock cũ nhận mọi body và trải `...body` **sau**
+`createdBy`, nên body ghi đè được cả `createdBy` lẫn `roomId`.
+
+**Body — `.strict()`:** chỉ `cameraSource`, `linePoints`, `insideSide`, `awayAlertMinutes`.
+Trường lạ (kể cả `roomId`, `createdBy`) → `400`. `roomId` lấy từ đường dẫn, `createdBy`
+từ người đăng nhập.
+
+| Trường | Ràng buộc | Mã lỗi trong `details` |
+|---|---|---|
+| `cameraSource` | chuỗi, trim, 1–500 ký tự | `cameraSource` |
+| `linePoints` | 2 điểm, `x, y ∈ [0, 1]`, dài ≥ 0.15 khung, **không dốc quá 45°** | `linePoints` = `TOO_SHORT` / `TOO_STEEP` |
+| `insideSide` | `ABOVE` \| `BELOW` | `insideSide` |
+| `awayAlertMinutes` | số nguyên 1–240 hoặc `null` (tắt) | `awayAlertMinutes` |
+
+- **Vì sao chặn vạch dốc quá 45°.** `insideSide` chỉ có `ABOVE/BELOW`; vạch gần thẳng
+  đứng thì "trên/dưới" không còn nghĩa — hai phía của nó là trái/phải. `[ĐX]` Nếu phòng
+  thật có camera đặt nghiêng khiến khung cửa đứng dọc trong hình, cần đổi hợp đồng sang
+  phía theo **chiều của vạch** (`LEFT_OF_AB` / `RIGHT_OF_AB`) — chờ PoC-03.
+- `MIN_LINE_LENGTH = 0.15` là giá trị khởi điểm, chỉnh sau PoC-03.
+- Định nghĩa "vạch hợp lệ" nằm **một chỗ** (`shared/utils/virtualLine.ts`), FE và mock
+  dùng chung — cùng lối với `CENTER_ZONE` của S-23.
+- `ADMIN` đọc được (`GET`), **không** ghi (`PUT` → 403). `STUDENT` → 403 cả hai.
+- `GET` phòng chưa có cấu hình → `404`; S-30 coi đó là trạng thái **rỗng** (form mặc
+  định để tạo mới), không phải lỗi.
+
 ### A.14 S-25 — xác nhận và sửa sau xác nhận (25/09/2026)
 
 Nguồn: phản hồi duyệt S-25, 25/09/2026.

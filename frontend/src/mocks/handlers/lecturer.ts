@@ -12,11 +12,13 @@ import {
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { INTERVAL_CLOSED_BY, type IntervalClosedBy } from '@/shared/constants/presence';
 import { ROLE } from '@/shared/constants/roles';
-import type {
-  AttendanceRecord,
-  PresenceSummary,
-  Session,
-  SessionPresenceResponse,
+import {
+  updateRoomCameraConfigRequestSchema,
+  type AttendanceRecord,
+  type PresenceSummary,
+  type RoomCameraConfig,
+  type Session,
+  type SessionPresenceResponse,
 } from '@/shared/schemas';
 import {
   appendAuditLog,
@@ -968,18 +970,32 @@ export const lecturerHandlers = [
     return config ? HttpResponse.json(config) : notFound('Phòng này chưa có cấu hình camera.');
   }),
 
+  /**
+   * PUT /rooms/:roomId/camera-config — UC-20. Kiem bang CHINH schema ma form dung
+   * (Phu luc A.15): vach qua ngan / qua doc, tham so ngoai khoang, truong la -> 400.
+   * Ban ghi dung TUONG MINH tu du lieu da kiem — truoc day `...body` trai sau cung
+   * nen body ghi de duoc `createdBy` va ca `roomId`.
+   */
   http.put('*/api/rooms/:roomId/camera-config', async ({ request, params }) => {
     await mockDelay();
     const g = guard(request, [ROLE.LECTURER]);
     if (!g.ok) return g.response;
 
-    const body = await readJson<Record<string, unknown>>(request);
-    if (!body) return validationError('Thiếu dữ liệu cấu hình.');
+    const roomId = String(params.roomId).trim();
+    if (!roomId) return validationError('Thiếu mã phòng.', { roomId: 'Bắt buộc' });
 
-    const roomId = String(params.roomId);
+    const parsed = updateRoomCameraConfigRequestSchema.safeParse(await readJson<unknown>(request));
+    if (!parsed.success) {
+      const details: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? 'body');
+        details[key] ??= issue.message;
+      }
+      return validationError('Cấu hình camera không hợp lệ.', details);
+    }
+
+    const next: RoomCameraConfig = { roomId, ...parsed.data, createdBy: g.user.fullName };
     const index = db.roomCameraConfigs.findIndex((c) => c.roomId === roomId);
-    const next = { roomId, createdBy: g.user.fullName, ...body } as (typeof db.roomCameraConfigs)[number];
-
     if (index >= 0) db.roomCameraConfigs[index] = next;
     else db.roomCameraConfigs.push(next);
 
