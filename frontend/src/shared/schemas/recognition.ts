@@ -25,7 +25,11 @@ export const recognizeRequestSchema = z.object({
 
 export type RecognizeRequest = z.infer<typeof recognizeRequestSchema>;
 
-/** BR-21 — moi luot ACCEPTED phai hien ho ten + MSSV vai giay de GV doi chieu nguoi that. */
+/**
+ * BR-21 — moi luot ACCEPTED phai hien ho ten + MSSV DA CHE tren S-23 de GV doi chieu
+ * nguoi that; MSSV day du chi o S-21, S-25 (SEC-03). May chu van tra MSSV day du — FE
+ * la noi che, vi GV dang nhap duoc xem, con man hinh cong khai thi khong.
+ */
 export const recognizedStudentSchema = z.object({
   id: idSchema,
   studentCode: z.string().min(1),

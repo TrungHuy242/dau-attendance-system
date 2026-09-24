@@ -152,8 +152,9 @@ API_ERROR_CODE =
 - Điểm danh thủ công bắt buộc chọn nguyên nhân + nhập lý do. Hiển thị rõ nhãn nguồn `Thủ công` khác với `Khuôn mặt`.
 - Sửa kết quả sau khi buổi đã xác nhận: bắt buộc lý do, hiển thị lịch sử thay đổi.
 - Màn hình hồ sơ khuôn mặt **chỉ hiện trạng thái**. Không có ảnh, không có embedding, không có nút tải ảnh lên.
-- Mỗi lượt nhận diện thành công phải hiện **họ tên + MSSV** để GV đối chiếu người
-  thật. Cụ thể (chốt 23/09/2026):
+- Mỗi lượt nhận diện thành công phải hiện **họ tên + MSSV đã che trên S-23; MSSV đầy
+  đủ ở S-21, S-25** để GV đối chiếu người thật (sửa 24/09/2026 theo đặc tả S-23 mục 2:
+  màn hình S-23 quay về phía cả lớp, xem SEC-03). Cụ thể (chốt 23/09/2026):
   - **Banner lớn**: xếp hàng, **mỗi người tối thiểu 3 giây**, không đè lên nhau.
   - **Danh sách "5 lượt gần nhất"** luôn hiện bên cạnh, **không tự mất**.
   - Hai thứ bù cho nhau: banner để đối chiếu người đang đứng trước camera, danh

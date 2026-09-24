@@ -335,6 +335,11 @@ lỗi.
 - [x] ~~`LoginPage` `width: 420` là px rời~~ — xong 21/09/2026, đổi sang hằng `CARD_WIDTH`
 - [ ] **Bước 10:** `StyleguidePage` đang vào bundle production dù route bị chặn — chuyển sang `React.lazy` cùng lúc tách chunk theo route
 - [ ] **Khi menu có divider/submenu:** lọc item không có `key` trước khi `map` trong `AppShell`
+- [x] **Ảnh xem trước S-29 — đường 3 (Hủy) được HAI cơ chế cùng che** (chấp nhận
+      24/09/2026). Hủy gọi `clear()` rồi `onDone()`; `onDone()` làm panel unmount và
+      hook `usePreviewUrl` tự thu hồi (đường 4). Kiểm ngược bỏ `clear()` ở Hủy thì
+      kiểm tra Playwright VẪN XANH — không phải lỗi, mà là kiểm tra không tách riêng
+      được đường 3. Phải phá cả hai cơ chế cùng lúc mới đỏ.
 - [ ] **Test chập chờn `UC-01: sai mat khau tra 401...`** — đỏ MỘT lần ngày 24/09/2026
       với `TypeError: Body is unusable: Body has already been read` trong lượt chạy
       toàn bộ (237 test, 6 file song song). Chạy riêng 3/3 xanh, chạy toàn bộ lần

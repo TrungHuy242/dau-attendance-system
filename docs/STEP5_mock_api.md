@@ -402,7 +402,7 @@ challenge: {
 5. `challengeId` **dùng một lần**, **gắn với một buổi**. Dùng của buổi khác → **422**.
 6. `challenge !== null` **đúng bằng** `outcome === CHALLENGE_PENDING`.
 
-**Ba điểm đặc tả chưa nói, mock đã chọn — CHỜ DUYỆT:**
+**Ba điểm đặc tả chưa nói, mock đã chọn — ĐÃ DUYỆT 24/09/2026** (cùng hai điểm về che MSSV ≤ 2 ký tự và thời gian giữ banner ở reducer):
 
 | # | Chỗ trống | Mock đang làm | Lý do |
 | --- | --- | --- | --- |

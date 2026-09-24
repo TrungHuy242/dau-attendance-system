@@ -324,5 +324,5 @@ Tỷ lệ thủ công = Số lượt SV–buổi cần xác nhận thủ công
 | BR-18 | [CHỐT] | SV không được tải ảnh lên để tạo/kích hoạt hồ sơ khuôn mặt |
 | BR-19 | [CHỐT] | Mỗi lượt SV–buổi được tính tối đa một lần trong Tỷ lệ thủ công; điểm danh thủ công bắt buộc chọn nguyên nhân |
 | BR-20 | [ĐX] | Khi đăng ký, nếu embedding mới quá giống hồ sơ `ACTIVE` của SV khác → cảnh báo GV, không tự kích hoạt |
-| BR-21 | [ĐX] | Mỗi lượt ACCEPT hiển thị họ tên + MSSV trong vài giây để GV đối chiếu người đang đứng trước camera |
+| BR-21 | [ĐX] | Mỗi lượt ACCEPT hiển thị họ tên + MSSV **đã che** (`2100****81`) trong vài giây để GV đối chiếu người đang đứng trước camera. MSSV đầy đủ chỉ ở S-21, S-25 — màn hình nhận diện quay về phía cả lớp (sửa 24/09/2026, SEC-03) |
 | BR-22 | [ĐX] | Chạy liveness cả lúc đăng ký, không chỉ lúc điểm danh |
