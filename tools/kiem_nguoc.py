@@ -117,7 +117,11 @@ def main() -> int:
             dau_ra = (kq.stdout or "") + (kq.stderr or "")
             print("\n".join(dau_ra.strip().splitlines()[-15:]) or "(khong co dau ra)")
         else:
-            lenh = ["npx", "vitest", "run"]
+            # Chay vitest THANG bang node, KHONG qua `npx`: tren Windows `npx` la file
+            # .cmd, chay qua cmd.exe, va dau `|` trong bo loc `-t "a|b"` (khong co
+            # khoang trang nen khong duoc boc ngoac kep) bi hieu thanh ONG DAN.
+            # Da gap 24/09/2026: bo loc "recognize|S-23" chay lenh "S-23".
+            lenh = ["node", str(FE / "node_modules" / "vitest" / "vitest.mjs"), "run"]
             if tham_so.loc:
                 lenh += ["-t", tham_so.loc]
             kq = chay(lenh, FE)
