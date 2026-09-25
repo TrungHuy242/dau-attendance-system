@@ -189,8 +189,12 @@ export const ABSENCE_LEVEL = {
 
 export type AbsenceLevel = (typeof ABSENCE_LEVEL)[keyof typeof ABSENCE_LEVEL];
 
+/**
+ * Chi NGOAI LE moi noi len (chot 25/09/2026, cung nguyen tac voi nhan Co mat):
+ * Trong nguong la trang thai thuong -> trung tinh; Gan / Vuot nguong mang mau.
+ */
 export const ABSENCE_TONE = {
-  SAFE: TONE.success,
+  SAFE: TONE.slate,
   NEAR: TONE.warning,
   OVER: TONE.error,
 } as const satisfies Record<AbsenceLevel, StatusTone>;

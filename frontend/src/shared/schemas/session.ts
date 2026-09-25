@@ -60,6 +60,11 @@ export type CreateSessionRequest = z.infer<typeof createSessionRequestSchema>;
 /** PATCH /sessions/:id/presence-tracking — UC-21, Phu luc A.3 muc 12. */
 export const togglePresenceTrackingRequestSchema = z.object({
   enabled: z.boolean(),
+  /**
+   * Phu luc A.11 — bat giua buoi ma buoi chua co phong thi gui kem phong (da cau
+   * hinh vach ao). Tat thi bo qua: `roomId` cua buoi GIU NGUYEN.
+   */
+  roomId: idSchema.nullable().optional(),
 });
 
 export type TogglePresenceTrackingRequest = z.infer<typeof togglePresenceTrackingRequestSchema>;

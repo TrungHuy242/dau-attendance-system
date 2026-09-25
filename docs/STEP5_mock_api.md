@@ -387,8 +387,11 @@ MyClassSummary {
 - Lấy **đúng dòng của SV** từ cùng hàm tính báo cáo GV (`buildReport`) — công thức %
   vắng chỉ nằm một chỗ; test kiểm hai phía khớp nhau.
 - Chỉ tính buổi **đã xác nhận** (BR-08). BR-09: chỉ cảnh báo.
-- `absenceLevel = NEAR` khi `absencePercent ≥ 75% ngưỡng` `[ĐX]` (ngưỡng 20% → từ 15%);
-  `OVER` theo đúng `exceedsThreshold`. Đổi khi có quy chế.
+- `absenceLevel = OVER` theo đúng `exceedsThreshold`.
+- `[ĐX]` **Mức "Gần ngưỡng" = từ 75% ngưỡng** (ngưỡng 20% → từ 15%). Con số 75% là đề
+  xuất của FE, **chờ quy chế đào tạo**; đổi ở `ABSENCE_NEAR_RATIO` (`mocks/handlers/reports.ts`)
+  và backend thật khi có văn bản.
+- Nhãn "Trong ngưỡng" dùng tone **trung tính** (chốt 25/09/2026): chỉ Gần / Vượt ngưỡng mang màu.
 
 **2. `GET /me/attendance`** — `session` thêm `classSectionId` (lọc theo lớp bằng id).
 
@@ -644,7 +647,9 @@ quãng đó là bịa theo chiều ngược lại.
 đang mở; ghi là "đóng buổi học" thì nhật ký nói sai về việc đã xảy ra. Cùng một
 nguyên tắc với hai mục trên — hệ thống chỉ được ghi đúng thứ nó quan sát được.
 
-**`roomId` trong `PATCH`.** Body nhận thêm `roomId?: string | null`. Bật giữa buổi
+**`roomId` trong `PATCH`.** Body nhận thêm `roomId?: string | null` (schema FE
+`togglePresenceTrackingRequestSchema` bổ sung trường này ngày 25/09/2026, khi dựng công tắc
+UC-21 ở S-27). Bật giữa buổi
 vẫn phải giữ đúng bất biến *theo dõi bật ⇒ phòng đã cấu hình vạch ảo*, nhưng buổi
 có thể đã được mở mà không chọn phòng — không cho gửi kèm thì **UC-21 (Must)** trở
 thành không dùng được. Khi **tắt**, `roomId` của buổi **giữ nguyên**: các khoảng đã

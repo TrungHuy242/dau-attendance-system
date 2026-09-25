@@ -74,22 +74,23 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 | [ ] | `S-23_t01` … `S-23_t11` | ĐỦ 11 dòng bảng đặc tả mục 7 (t06a/t06b: quay trái / quay phải) |
 | [ ] | `S-23_e01_loi-camera.png` · `S-23_e02_mat-ket-noi.png` | Lỗi camera → tạm dừng; mất kết nối sau 3 lần lỗi |
 | [ ] | `S-23_e03_bi-dong-tu-noi-khac.png` · `S-23_e04_danh-sach-thu-cong-dang-mo.png` | Buổi bị đóng từ nơi khác → LOCKED; danh sách chọn SV trong modal |
-| [ ] | `S-25_01_da-dong-co-du-lieu.png` | Buổi đã đóng — số tiết vắng điền sẵn, MSSV đầy đủ |
-| [ ] | `S-25_02_gv-nhap-so-tiet-va-co-phep.png` | GV nhập 1 tiết cho SV đến muộn, tick Có phép |
-| [ ] | `S-25_03_modal-thu-cong-mssv-day-du.png` · `S-25_04_sau-thu-cong-nhan-thu-cong.png` | Thủ công SV đến muộn; nhãn Thủ công + nguyên nhân · lý do |
-| [ ] | `S-25_05_hop-thoai-xac-nhan.png` · `S-25_06_da-xac-nhan.png` | Hộp thoại tóm tắt con số; chế độ đã xác nhận |
-| [ ] | `S-25_07_modal-sua-bat-buoc-ly-do.png` · `S-25_08_lich-su-thay-doi.png` | Sửa sau xác nhận (ReasonModal); lịch sử gom theo lần sửa |
-| [ ] | `S-25_09_dang-tai.png` · `S-25_10_loi.png` · `S-25_11_rong.png` | Ba trạng thái còn lại |
-| [ ] | `S-25_12_loi-khi-xac-nhan.png` | Máy chủ từ chối xác nhận — thông điệp máy chủ, vẫn ở chế độ đóng |
-| [ ] | `S-25_13_buoi-dang-mo.png` · `S-25_14_sau-ket-thuc-sang-che-do-dong.png` | Buổi còn mở → kết thúc ngay tại S-25 |
-| [ ] | `S-25_15_da-xac-nhan-co-ra-vao.png` · `S-25_16_nhieu-thu-cong-kem-nguyen-nhan.png` · `S-25_17_loc-chi-dong-vang.png` | Cột "Có mặt (ước tính)"; nhiều thủ công; lọc Vắng |
-| [ ] | `S-21_8_loi-vao-S-25.png` | S-21 thêm lối vào S-25 từ lịch sử buổi |
-| [ ] | `S-25_18_modal-vi-sao-sua.png` · `S-25_19_lich-su-nhan-nham-nguoi.png` | A.14: Có mặt (Khuôn mặt) → Vắng hỏi "Vì sao sửa?"; lịch sử có dòng riêng |
-| [ ] | *Chụp lại 25/09* — S-21_1, S-21_2, toàn bộ S-23, S-25, S-29 | Alert info nền trung tính + vạch trái; nhãn Có mặt tone trung tính |
-| [ ] | `S-30_1_chua-chon-phong.png` · `S-30_2_dang-tai.png` · `S-30_3_loi.png` | Cấu hình camera — chưa chọn phòng, đang tải, lỗi |
-| [ ] | `S-30_4_co-du-lieu.png` · `S-30_5_doi-phia-trong.png` | room-A305: vạch, phía trong, cảnh báo 15 phút; đổi phía → mũi tên lật |
-| [ ] | `S-30_6_vach-qua-doc.png` · `S-30_7_luu-that-bai.png` | Vạch dốc > 45°: đứt nét + chữ lỗi; lưu thất bại giữ nguyên vạch |
-| [ ] | `S-30_8_rong-phong-moi.png` · `S-30_9_ve-vach-phong-moi.png` · `S-30_10_sau-khi-tao.png` | Phòng chưa có cấu hình → vẽ → tạo → F5 vẫn còn |
+| [x] | `S-25_01_da-dong-co-du-lieu.png` | Buổi đã đóng — số tiết vắng điền sẵn, MSSV đầy đủ |
+| [x] | `S-25_02_gv-nhap-so-tiet-va-co-phep.png` | GV nhập 1 tiết cho SV đến muộn, tick Có phép |
+| [x] | `S-25_03_modal-thu-cong-mssv-day-du.png` · `S-25_04_sau-thu-cong-nhan-thu-cong.png` | Thủ công SV đến muộn; nhãn Thủ công + nguyên nhân · lý do |
+| [x] | `S-25_05_hop-thoai-xac-nhan.png` · `S-25_06_da-xac-nhan.png` | Hộp thoại tóm tắt con số; chế độ đã xác nhận |
+| [x] | `S-25_07_modal-sua-bat-buoc-ly-do.png` · `S-25_08_lich-su-thay-doi.png` | Sửa sau xác nhận (ReasonModal); lịch sử gom theo lần sửa |
+| [x] | `S-25_09_dang-tai.png` · `S-25_10_loi.png` · `S-25_11_rong.png` | Ba trạng thái còn lại |
+| [x] | `S-25_12_loi-khi-xac-nhan.png` | Máy chủ từ chối xác nhận — thông điệp máy chủ, vẫn ở chế độ đóng |
+| [x] | `S-25_13_buoi-dang-mo.png` · `S-25_14_sau-ket-thuc-sang-che-do-dong.png` | Buổi còn mở → kết thúc ngay tại S-25 |
+| [x] | `S-25_15_da-xac-nhan-co-ra-vao.png` · `S-25_16_nhieu-thu-cong-kem-nguyen-nhan.png` · `S-25_17_loc-chi-dong-vang.png` | Cột "Có mặt (ước tính)"; nhiều thủ công; lọc Vắng |
+| [x] | `S-21_8_loi-vao-S-25.png` | S-21 thêm lối vào S-25 từ lịch sử buổi |
+| [x] | `S-25_18_modal-vi-sao-sua.png` · `S-25_19_lich-su-nhan-nham-nguoi.png` | A.14: Có mặt (Khuôn mặt) → Vắng hỏi "Vì sao sửa?"; lịch sử có dòng riêng |
+| [x] | *Chụp lại 25/09* — S-21_1, S-21_2, toàn bộ S-23, S-25, S-29 | Alert info nền trung tính + vạch trái; nhãn Có mặt tone trung tính |
+| [x] | `S-27_*` · `S-31_*` · `S-40_*` · `S-41_*` · `S-42_*` | Năm màn chế độ tăng tốc — đã duyệt mắt 25/09/2026 |
+| [x] | `S-30_1_chua-chon-phong.png` · `S-30_2_dang-tai.png` · `S-30_3_loi.png` | Cấu hình camera — chưa chọn phòng, đang tải, lỗi |
+| [x] | `S-30_4_co-du-lieu.png` · `S-30_5_doi-phia-trong.png` | room-A305: vạch, phía trong, cảnh báo 15 phút; đổi phía → mũi tên lật |
+| [x] | `S-30_6_vach-qua-doc.png` · `S-30_7_luu-that-bai.png` | Vạch dốc > 45°: đứt nét + chữ lỗi; lưu thất bại giữ nguyên vạch |
+| [x] | `S-30_8_rong-phong-moi.png` · `S-30_9_ve-vach-phong-moi.png` · `S-30_10_sau-khi-tao.png` | Phòng chưa có cấu hình → vẽ → tạo → F5 vẫn còn |
 
 Ba ảnh còn lại của S-20 (`_2_rong`, `_3_dang-tai`, `_4_loi`) đã đưa xem ở các lượt
 trước và không nhận yêu cầu sửa nào.

@@ -13,8 +13,10 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
+import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { EventsTable } from '../components/presence/EventsTable';
 import { PresenceTimeline } from '../components/presence/PresenceTimeline';
+import { TrackingSwitch } from '../components/presence/TrackingSwitch';
 import { PRESENCE_LABEL as L } from '../constants/labels';
 import { useClassSessions } from '../hooks/useClassDetail';
 import { useMyClassSections } from '../hooks/useMyClassSections';
@@ -42,13 +44,22 @@ function NoiDungBuoi({ sessionId }: { sessionId: string }) {
     );
   }
   if (buoi.isPending || raVao.isPending) return <Skeleton active paragraph={{ rows: 10 }} />;
+
+  // UC-21 — buoi dang mo co cong tac bat/tat giua buoi, ke ca khi chua co su kien nao.
+  const congTac = buoi.data.status === SESSION_STATUS.OPEN ? <TrackingSwitch session={buoi.data} /> : null;
   if (raVao.data.events.length === 0 && raVao.data.intervals.length === 0) {
-    return <EmptyState description={L.empty} />;
+    return (
+      <Flex vertical gap={SPACE.lg}>
+        {congTac}
+        <EmptyState description={L.empty} />
+      </Flex>
+    );
   }
 
   const ten = new Map((bang.data ?? []).map((r) => [r.studentId, { code: r.studentCode, name: r.fullName }]));
   return (
     <Flex vertical gap={SPACE.lg}>
+      {congTac}
       <Card size="small" title={L.timelineTitle}>
         <Flex vertical gap={SPACE.sm}>
           <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
@@ -80,7 +91,10 @@ export function PresencePage() {
   const buoiId = params.get('sessionId');
   const cacLop = useMyClassSections();
   const cacBuoi = useClassSessions(lop, lop !== '');
-  const coTheoDoi = (cacBuoi.data ?? []).filter((s) => s.presenceTrackingEnabled);
+  // Buoi co bat theo doi, CONG buoi dang mo (de bat giua buoi — UC-21).
+  const coTheoDoi = (cacBuoi.data ?? []).filter(
+    (s) => s.presenceTrackingEnabled || s.status === SESSION_STATUS.OPEN,
+  );
 
   return (
     <>
@@ -105,7 +119,10 @@ export function PresencePage() {
             notFoundContent={L.noTrackedSession}
             onChange={(v: string) => setParams({ classSectionId: lop, sessionId: v })}
             style={{ minWidth: LOC_WIDTH }}
-            options={coTheoDoi.map((s) => ({ value: s.id, label: dayjs(s.openedAt).format('HH:mm DD/MM/YYYY') }))}
+            options={coTheoDoi.map((s) => ({
+              value: s.id,
+              label: `${dayjs(s.openedAt).format('HH:mm DD/MM/YYYY')}${s.status === SESSION_STATUS.OPEN ? ` — ${L.openTag}` : ''}`,
+            }))}
           />
         </Form.Item>
       </Form>

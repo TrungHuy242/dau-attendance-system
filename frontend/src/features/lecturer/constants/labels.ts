@@ -489,7 +489,24 @@ export const PRESENCE_LABEL = {
   sessionPlaceholder: 'Chọn buổi',
   noTrackedSession: 'Lớp này chưa có buổi nào bật theo dõi ra/vào',
   pickTitle: 'Chưa chọn buổi',
-  pickHint: 'Chọn lớp rồi chọn một buổi có bật theo dõi ra/vào.',
+  pickHint: 'Chọn lớp rồi chọn một buổi có bật theo dõi ra/vào, hoặc buổi đang mở.',
+  openTag: 'đang mở',
+
+  /** UC-21 — bat/tat giua buoi (Phu luc A.11). */
+  trackingTitle: 'Theo dõi ra/vào trong buổi đang mở',
+  trackingOn: 'Đang bật',
+  trackingOff: 'Đang tắt',
+  trackingRoom: 'Phòng',
+  trackingRoomPlaceholder: 'Chọn phòng đã cấu hình vạch ảo',
+  trackingHint:
+    'Bật: chỉ tính từ lúc bật, không tính ngược về đầu buổi. Tắt: các khoảng đang mở đóng ngay tại lúc tắt (A.11). Nhớ dán thông báo tại cửa (BR-27).',
+  trackingOffTitle: 'Tắt theo dõi ra/vào?',
+  trackingOffContent:
+    'Các khoảng "trong phòng" đang mở sẽ đóng ngay tại thời điểm này. Bật lại sau thì chỉ tính từ lúc bật lại.',
+  trackingOffOk: 'Tắt theo dõi',
+  trackingDoneOn: 'Đã bật theo dõi ra/vào',
+  trackingDoneOff: 'Đã tắt theo dõi ra/vào',
+  trackingFailed: 'Chưa đổi được trạng thái theo dõi',
 
   timelineTitle: 'Timeline',
   estimatedNote:

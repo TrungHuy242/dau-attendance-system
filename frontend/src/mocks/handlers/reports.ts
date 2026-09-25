@@ -183,10 +183,12 @@ export const reportHandlers = [
     const report = buildReport(classSectionId ?? db.classSections.find((c) => c.studentCount > 0)!.id);
 
     // Mock xuat CSV thay vi Excel that — du de thu luong tai file.
-    const header = 'MSSV,Ho ten,So buoi,Co mat,Vang,Tiet vang,Trong do co phep,Ty le %,Vuot nguong';
+    // Co BOM (dong duoi) nen tieu de viet CO DAU duoc — Excel doc dung UTF-8.
+    const header = 'MSSV,Họ tên,Số buổi,Có mặt,Vắng,Tiết vắng,Trong đó có phép,Tỷ lệ %,Vượt ngưỡng';
     const lines = report.rows.map((r) =>
       [
-        r.studentCode,
+        // ="..." de Excel giu MSSV la CHUOI: de tran thi 2100000001 hien thanh 2.1E+09.
+        `="${r.studentCode}"`,
         `"${r.fullName}"`,
         r.sessionsTotal,
         r.presentCount,
