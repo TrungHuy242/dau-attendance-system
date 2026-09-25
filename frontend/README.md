@@ -98,7 +98,8 @@ Kết quả ghi đè `frontend/public/templates/mau-import-sinh-vien.xlsx`. Ch�
 
 Đang chạy hoàn toàn trên lớp API giả lập (MSW) — chưa nối backend thật.
 
-**14 / 21 màn hình xong, 7 màn hình còn lại** (cập nhật 24/09/2026).
+**21 / 21 màn hình đã dựng** (cập nhật 25/09/2026): 14 màn đã qua duyệt mắt, 7 màn
+logic xong + ảnh đã chụp, đang chờ duyệt mắt.
 
 "Xong" nghĩa là: build sạch, test xanh, ảnh chụp đủ trạng thái đã qua duyệt mắt của
 người làm đồ án (CLAUDE.md mục 10).
@@ -108,10 +109,12 @@ người làm đồ án (CLAUDE.md mục 10).
 | Xác thực | S-01 Đăng nhập · S-02 Đổi mật khẩu | Xong |
 | Quản trị | S-10 Tổng quan · S-11 Tài khoản · S-12 Lớp học phần · S-13 Import sinh viên · S-14 Phân công giảng viên · S-15 Hồ sơ khuôn mặt · S-16 Nhật ký thao tác | Xong |
 | Giảng viên | S-20 Lớp phụ trách · S-21 Chi tiết lớp · S-22 Mở buổi · S-23 Phiên nhận diện · S-29 Đăng ký khuôn mặt | Xong |
-| Giảng viên | **S-25 Đóng & xác nhận buổi** | Logic xong, ảnh đã chụp — chờ duyệt mắt |
-| Giảng viên | **S-30 Cấu hình camera & vạch ảo** | Logic xong, ảnh đã chụp — chờ duyệt mắt |
-| Giảng viên | S-27 Timeline ra/vào · S-31 Thống kê & báo cáo | Chưa làm |
-| Sinh viên | S-40 Trang chính · S-41 Lịch sử điểm danh · S-42 Chi tiết buổi | Chưa làm |
+| Giảng viên | S-25 Đóng & xác nhận buổi · S-30 Cấu hình camera & vạch ảo | Logic xong, ảnh đã chụp — chờ duyệt mắt |
+| Giảng viên | S-31 Thống kê & báo cáo *(tối giản: bảng thay biểu đồ)* · S-27 Timeline ra/vào *(tối giản: timeline chỉ xem, sửa sự kiện qua bảng)* | Logic xong, ảnh đã chụp — chờ duyệt mắt |
+| Sinh viên | S-40 Trang chính · S-41 Lịch sử điểm danh · S-42 Chi tiết buổi | Logic xong, ảnh đã chụp — chờ duyệt mắt |
+
+Màn hình cấu hình camera (S-30) chưa có hình camera thật để vẽ vạch lên — cần endpoint
+backend (TODO BE-S30a).
 
 S-23 chạy được trọn vòng trên webcam giả và kịch bản ép kết quả, nhưng dựa trên bốn giả
 định về model **chưa được PoC xác nhận** — xem mục "Giả định của S-23 chờ PoC xác nhận"
