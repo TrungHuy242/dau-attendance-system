@@ -3110,3 +3110,30 @@ describe('S-40 — Trang chinh Sinh vien (Phu luc A.16)', () => {
     expect((await api('/me/sessions/ses-khong-co', withToken(accessToken))).status).toBe(404);
   });
 });
+
+describe('S-41 — Lich su diem danh Sinh vien', () => {
+  /** CLAUDE.md muc 12 — o loc lay lop tu /me/class-sections, roi hoi lich su cua dung lop do. */
+  it('duong man hinh: /me/class-sections -> id tu phan hoi -> /me/attendance?classSectionId', async () => {
+    const { accessToken } = await login(SV);
+    const cacLop = z.array(myClassSummarySchema).parse(await (await api('/me/class-sections', withToken(accessToken))).json());
+    const tatCa = z.array(myAttendanceRowSchema).parse(await (await api('/me/attendance', withToken(accessToken))).json());
+
+    let tong = 0;
+    for (const lop of cacLop) {
+      const res = await api(`/me/attendance?classSectionId=${lop.classSectionId}`, withToken(accessToken));
+      const dong = z.array(myAttendanceRowSchema).parse(await res.json());
+      expect(dong.every((d) => d.session.classSectionId === lop.classSectionId)).toBe(true);
+      // So buoi da xac nhan o S-40 khop so dong CONFIRMED o S-41.
+      expect(dong.filter((d) => d.session.status === 'CONFIRMED').length).toBe(lop.sessionsConfirmed);
+      tong += dong.length;
+    }
+    expect(tong).toBe(tatCa.length);
+  });
+
+  it('chi buoi da ket thuc, va chi cua CHINH SV (khong buoi OPEN, khong ban ghi nguoi khac)', async () => {
+    const { accessToken, user } = await login(SV);
+    const dong = z.array(myAttendanceRowSchema).parse(await (await api('/me/attendance', withToken(accessToken))).json());
+    expect(dong.every((d) => d.session.status !== 'OPEN')).toBe(true);
+    expect(dong.every((d) => d.record.studentId === studentIdOfUser.get(user.id))).toBe(true);
+  });
+});

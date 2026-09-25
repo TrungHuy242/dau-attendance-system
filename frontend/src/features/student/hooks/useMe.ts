@@ -10,10 +10,10 @@ export const useMyClassSections = () =>
   useScopedQuery<MyClassSummary[]>({ queryKey: studentKeys.classSections(), queryFn: fetchMyClassSections });
 
 /** Moi nhat truoc — thu tu do man hinh dung, may chu khong hua thu tu. */
-export const useMyAttendance = () =>
+export const useMyAttendance = (classSectionId?: string) =>
   useScopedQuery<MyAttendanceRow[], Error, MyAttendanceRow[]>({
-    queryKey: studentKeys.attendance(),
-    queryFn: fetchMyAttendance,
+    queryKey: studentKeys.attendance(classSectionId),
+    queryFn: () => fetchMyAttendance(classSectionId),
     select: (rows) => [...rows].sort((a, b) => b.session.openedAt.localeCompare(a.session.openedAt)),
   });
 

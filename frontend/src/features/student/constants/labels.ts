@@ -30,3 +30,24 @@ export const HOME_LABEL = {
   errorTitle: 'Không tải được dữ liệu',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
+
+/** S-41 — Lich su diem danh (UC-16). */
+export const HISTORY_LABEL = {
+  pageTitle: 'Lịch sử điểm danh',
+  pageDescription: 'Các buổi đã kết thúc của bạn, mới nhất trước',
+  classFilter: 'Lớp học phần',
+  allClasses: 'Tất cả lớp',
+  date: 'Buổi',
+  classSection: 'Lớp',
+  periods: 'Số tiết',
+  status: 'Trạng thái',
+  source: 'Nguồn',
+  absentPeriods: 'Tiết vắng',
+  pending: 'Chờ giảng viên xác nhận',
+  excused: 'có phép',
+  notRecorded: 'Chưa ghi nhận',
+  view: 'Chi tiết',
+  empty: 'Chưa có buổi nào đã kết thúc.',
+  emptyFiltered: 'Lớp này chưa có buổi nào đã kết thúc.',
+  pendingHint: 'Số tiết vắng chỉ có sau khi giảng viên xác nhận buổi (BR-08).',
+} as const;

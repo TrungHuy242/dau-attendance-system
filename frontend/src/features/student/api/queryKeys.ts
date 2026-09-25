@@ -4,6 +4,6 @@ import { scopedKey } from '@/shared/api/queryKeys';
 export const studentKeys = {
   faceProfile: () => scopedKey(['student', 'face-profile']),
   classSections: () => scopedKey(['student', 'class-sections']),
-  attendance: () => scopedKey(['student', 'attendance']),
+  attendance: (classSectionId?: string) => scopedKey(['student', 'attendance', classSectionId ?? 'tat-ca']),
   session: (sessionId: string) => scopedKey(['student', 'sessions', sessionId]),
 } as const;

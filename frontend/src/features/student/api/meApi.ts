@@ -33,8 +33,9 @@ export async function fetchMyClassSections(): Promise<MyClassSummary[]> {
   return z.array(myClassSummarySchema).parse(res.data);
 }
 
-export async function fetchMyAttendance(): Promise<MyAttendanceRow[]> {
-  const res = await axiosClient.get('/me/attendance');
+/** `classSectionId` de trong = moi lop. Loc o MAY CHU, cung duong S-41 di. */
+export async function fetchMyAttendance(classSectionId?: string): Promise<MyAttendanceRow[]> {
+  const res = await axiosClient.get('/me/attendance', { params: classSectionId ? { classSectionId } : undefined });
   return z.array(myAttendanceRowSchema).parse(res.data);
 }
 
