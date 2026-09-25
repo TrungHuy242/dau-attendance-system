@@ -10,6 +10,17 @@ export const SESSION_PRESENCE_ID = 'ses-06';
 
 export const ROOM_PRESENCE_ID = 'room-A305';
 
+/**
+ * Danh sach phong — `GET /rooms` (Phu luc A.15). Chi A305 co san cau hinh vach ao;
+ * ba phong con lai de demo "phong chua cau hinh" o S-22 va S-30.
+ */
+export const ROOMS: ReadonlyArray<{ roomId: string; name: string }> = [
+  { roomId: ROOM_PRESENCE_ID, name: 'A305' },
+  { roomId: 'room-B101', name: 'B101' },
+  { roomId: 'room-B102', name: 'B102' },
+  { roomId: 'room-C201', name: 'C201' },
+];
+
 export interface SessionDef {
   id: string;
   classSectionId: string;

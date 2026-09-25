@@ -9,9 +9,7 @@
  * Trang thai: chua chon phong · dang tai · loi + thu lai · RONG (404 = phong chua
  * co cau hinh -> form mac dinh de tao moi) · co du lieu.
  */
-import { useState } from 'react';
-import { Alert, Button, Flex, Form, Input, Skeleton, Typography } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { Alert, Flex, Form, Select, Skeleton, Typography } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -20,6 +18,7 @@ import { FONT_SIZE, PALETTE, RADIUS, SPACE, STROKE } from '@/shared/theme/tokens
 import { CameraConfigForm } from '../components/cameraConfig/CameraConfigForm';
 import { CAMERA_CONFIG_LABEL as L } from '../constants/labels';
 import { useCameraConfig } from '../hooks/useCameraConfig';
+import { useRooms } from '../hooks/useRooms';
 
 /** Khung cho mang dung hinh dang form that: khung ve 16:9 ben trai, cot truong ben phai. */
 function KhungCho() {
@@ -47,19 +46,19 @@ function KhungCho() {
   );
 }
 
+/** Du rong cho "C201 — chua cau hinh" tren mot dong. */
+const ROOM_SELECT_WIDTH = 280;
+
 export function CameraConfigPage() {
   const [params, setParams] = useSearchParams();
   const roomId = params.get('roomId')?.trim() || null;
-  const [nhap, setNhap] = useState(roomId ?? '');
+  const phong = useRooms();
   const cauHinh = useCameraConfig(roomId);
 
-  const mo = () => {
-    const ma = nhap.trim();
-    if (ma) setParams({ roomId: ma });
-  };
-
   let than;
-  if (roomId === null) {
+  if (phong.isError) {
+    than = <ErrorState title={L.roomsError} description={L.errorDescription} onRetry={() => void phong.refetch()} />;
+  } else if (roomId === null) {
     than = (
       <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
         <EmptyState description={L.pickTitle} />
@@ -86,20 +85,20 @@ export function CameraConfigPage() {
   return (
     <>
       <PageHeader title={L.pageTitle} description={L.pageDescription} />
-      <Form layout="inline" onFinish={mo} style={{ marginBottom: SPACE.lg, rowGap: SPACE.sm }}>
+      {/* O CHON phong (Phu luc A.15). Ma phong nam tren duong dan: F5 van giu. */}
+      <Form layout="inline" component="div" style={{ marginBottom: SPACE.lg }}>
         <Form.Item label={L.roomId}>
-          <Input
-            value={nhap}
-            onChange={(e) => setNhap(e.target.value)}
+          <Select
+            value={roomId ?? undefined}
+            onChange={(v: string) => setParams({ roomId: v })}
             placeholder={L.roomIdPlaceholder}
-            allowClear
-            autoComplete="off"
+            loading={phong.isPending}
+            style={{ minWidth: ROOM_SELECT_WIDTH }}
+            options={(phong.data ?? []).map((r) => ({
+              value: r.roomId,
+              label: r.hasCameraConfig ? r.name : `${r.name} — ${L.notConfigured}`,
+            }))}
           />
-        </Form.Item>
-        <Form.Item>
-          <Button htmlType="submit" icon={<SearchOutlined />} disabled={!nhap.trim()}>
-            {L.open}
-          </Button>
         </Form.Item>
       </Form>
       {than}

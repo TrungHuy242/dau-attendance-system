@@ -183,6 +183,18 @@ export function VirtualLineEditor({ value, inside, onChange, invalid }: Props) {
             </g>
           ))}
         </svg>
+        <span
+          style={{
+            position: 'absolute',
+            top: SPACE.sm,
+            left: SPACE.sm,
+            fontSize: FONT_SIZE.xs,
+            color: PALETTE.textTertiary,
+            pointerEvents: 'none',
+          }}
+        >
+          {L.noSnapshot}
+        </span>
         {nhan(tam(vung), L.insideRegion)}
         {nhan(tam(ngoai), L.outsideRegion)}
         {nhan(dau, L.enterArrow)}

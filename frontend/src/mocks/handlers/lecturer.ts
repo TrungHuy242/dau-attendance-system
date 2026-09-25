@@ -34,6 +34,7 @@ import {
   getEnrollmentScenario,
   type EnrollmentScenario,
 } from '../scenario';
+import { ROOMS } from '../data';
 import { guard, guardClassScope, guardSessionScope } from '../session';
 import {
   businessRuleViolation,
@@ -961,6 +962,16 @@ export const lecturerHandlers = [
 
   // --- Cau hinh camera phong hoc (UC-20) ---
 
+  /** GET /rooms — Phu luc A.15. Thay o go ma phong o S-22 va S-30 bang o chon. */
+  http.get('*/api/rooms', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+    return HttpResponse.json(
+      ROOMS.map((r) => ({ ...r, hasCameraConfig: db.roomCameraConfigs.some((c) => c.roomId === r.roomId) })),
+    );
+  }),
+
   http.get('*/api/rooms/:roomId/camera-config', async ({ request, params }) => {
     await mockDelay();
     const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
@@ -982,7 +993,21 @@ export const lecturerHandlers = [
     if (!g.ok) return g.response;
 
     const roomId = String(params.roomId).trim();
-    if (!roomId) return validationError('Thiếu mã phòng.', { roomId: 'Bắt buộc' });
+    if (!ROOMS.some((r) => r.roomId === roomId)) return notFound('Không có phòng này.');
+
+    /**
+     * Phu luc A.15 — dang co buoi BAT theo doi o phong nay thi khong cho doi vach:
+     * su kien truoc va sau luc doi se khong cung mot chuan, thoi luong tinh ra vo nghia.
+     */
+    const dangTheoDoi = db.sessions.find(
+      (s) => s.status === SESSION_STATUS.OPEN && s.presenceTrackingEnabled && s.roomId === roomId,
+    );
+    if (dangTheoDoi) {
+      return errorResponse(
+        API_ERROR_CODE.CONFLICT,
+        `Phòng đang được theo dõi ra/vào trong buổi ${dangTheoDoi.classSectionCode}. Tắt theo dõi hoặc đóng buổi rồi mới sửa cấu hình.`,
+      );
+    }
 
     const parsed = updateRoomCameraConfigRequestSchema.safeParse(await readJson<unknown>(request));
     if (!parsed.success) {

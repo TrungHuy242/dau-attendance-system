@@ -118,8 +118,10 @@ export const OPEN_SESSION_LABEL = {
     'Mặc định tắt (BR-25). Khi bật, hệ thống ghi thời điểm ra/vào để ƯỚC TÍNH thời lượng có mặt — không tự quy đổi thành số tiết vắng.',
 
   roomId: 'Phòng học',
-  roomIdPlaceholder: 'Ví dụ: room-A305',
+  roomIdPlaceholder: 'Chọn phòng học',
   roomIdHint: 'Phòng phải đã được cấu hình vạch ảo ở màn hình Cấu hình camera.',
+  roomNotConfigured: 'chưa cấu hình vạch ảo',
+  roomsError: 'Không tải được danh sách phòng',
   roomIdRequired: 'Chọn phòng học khi bật theo dõi ra/vào',
 
   submit: 'Mở buổi điểm danh',
@@ -379,12 +381,12 @@ export const CAMERA_CONFIG_LABEL = {
   pageDescription:
     'Mỗi phòng một camera hướng ra cửa. Vạch ảo quyết định khi nào hệ thống ghi sinh viên vào hay ra phòng.',
 
-  roomId: 'Mã phòng',
-  roomIdPlaceholder: 'Ví dụ: room-A305',
-  open: 'Mở cấu hình',
+  roomId: 'Phòng',
+  roomIdPlaceholder: 'Chọn phòng học',
+  notConfigured: 'chưa cấu hình',
+  roomsError: 'Không tải được danh sách phòng',
   pickTitle: 'Chưa chọn phòng',
-  pickHint:
-    'Nhập mã phòng để xem hoặc tạo cấu hình. Đây là mã bạn chọn khi mở buổi có theo dõi ra/vào (S-22).',
+  pickHint: 'Chọn một phòng để xem hoặc tạo cấu hình. Phòng chưa cấu hình thì chưa mở được buổi có theo dõi ra/vào (S-22).',
 
   newTitle: (phong: string) => `Phòng ${phong} chưa có cấu hình`,
   newDesc:
@@ -392,6 +394,8 @@ export const CAMERA_CONFIG_LABEL = {
 
   lineLabel: 'Vạch ảo',
   editorLabel: 'Khung vẽ vạch ảo',
+  /** Chot 25/09/2026 — chua co endpoint anh chup camera; xem TODO backend. */
+  noSnapshot: 'Hình camera sẽ hiện khi nối backend.',
   editorHint:
     'Kéo hai đầu mút A, B cho vạch nằm ngang khung cửa. Hoặc bấm Tab vào một đầu mút rồi dùng phím mũi tên (giữ Shift để đi nhanh).',
   handleLabel: (ten: string, x: number, y: number) =>

@@ -113,6 +113,15 @@ export type PresenceEventChange = z.infer<typeof presenceEventChangeSchema>;
 
 // --- Cau hinh camera phong hoc (UC-20) ---
 
+/** GET /rooms — Phu luc A.15. `hasCameraConfig` de S-22 chan chon phong chua ve vach. */
+export const roomSchema = z.object({
+  roomId: idSchema,
+  name: z.string().min(1),
+  hasCameraConfig: z.boolean(),
+});
+
+export type Room = z.infer<typeof roomSchema>;
+
 export const linePointSchema = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),

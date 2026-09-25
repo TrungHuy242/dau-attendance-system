@@ -96,23 +96,14 @@ trước và không nhận yêu cầu sửa nào.
 
 ---
 
-## Câu hỏi mở của S-30 (25/09/2026)
+## Câu hỏi mở của S-30 — đã chốt 25/09/2026
 
-Dựng S-30 trên hợp đồng hiện có; năm chỗ hợp đồng chưa trả lời, đã làm theo giả định ghi dưới đây.
-
-1. **Không có ảnh từ camera để vẽ vạch lên.** Khung vẽ là nền trung tính có lưới 10%.
-   GV không nhìn thấy khung cửa thật nên chỉ đặt vạch ước chừng. Đề xuất
-   `GET /rooms/:roomId/camera-snapshot` trả **một** khung JPEG, không lưu (BR-26 vẫn giữ:
-   không lưu frame). Cần duyệt vì đây là endpoint trả hình ảnh.
-2. **Không có danh sách phòng.** S-30 nhập mã phòng bằng tay (như S-22). Đề xuất
-   `GET /rooms` → `{ roomId, name, hasCameraConfig }[]`.
-3. **Vạch dốc > 45° bị chặn** vì `insideSide` chỉ có ABOVE/BELOW (Phụ lục A.15). Nếu PoC-03
-   cho thấy phải đặt camera nghiêng, đổi sang phía theo chiều vạch.
-4. **Sửa cấu hình phòng khi đang có buổi bật theo dõi ở phòng đó.** Mock hiện cho phép;
-   vạch đổi giữa buổi làm sự kiện trước/sau không cùng chuẩn. Chặn (409) hay chỉ cảnh báo?
-5. **`cameraSource` có thể chứa mật khẩu** (`rtsp://user:pass@…`). Màn hình chỉ nhắc
-   "không ghi mật khẩu vào đây". Backend thật nên tách thông tin đăng nhập camera khỏi
-   trường này và không trả nó về FE.
+1. Ảnh chụp camera: **chưa làm**. Khung vẽ để trống kèm dòng "Hình camera sẽ hiện khi nối
+   backend". Xem BE-S30a.
+2. `GET /rooms`: **đã làm** (Phụ lục A.15), thay ô gõ mã phòng ở S-22 và S-30 bằng ô chọn.
+3. Giới hạn 45°: **giữ** — xem G5 ở bảng giả định chờ PoC bên dưới.
+4. Sửa cấu hình phòng khi đang có buổi theo dõi ở phòng đó: **chặn 409** (Phụ lục A.15).
+5. Tách thông tin đăng nhập camera: xem BE-S30b.
 
 ## Giả định của S-23 chờ PoC xác nhận
 
@@ -126,6 +117,7 @@ phải xác nhận hoặc bác bỏ từng cái. Sai cái nào thì sửa đúng
 | G2 | **Độ trễ `recognize` thật đủ thấp** (mock đang 150 ms). Phát hiện mặt + embedding + liveness trên CPU có thể 300–1500 ms. | Một request một lúc → trễ 1 s nghĩa là nhịp thực ≤ 1 khung/giây: làm G1 tệ hơn, thử thách 5 s chỉ còn 3–4 khung, hàng người đi chậm. | **A.13**: `expiresAt` phải tính theo độ trễ đo được (dùng trường `latencyMs` đã có) chứ không cố định 5 s. **A.9**: bỏ giả định "nhịp riêng 150 ms". Reducer: thời gian giữ banner và `CHALLENGE_GRACE_MS` phải xem lại. `TIMEOUT_NHAN_DIEN_MS` (8 s) có thể quá ngắn. |
 | G3 | **Phát hiện `MULTIPLE_FACES` và lọc `CENTER_ZONE` hoạt động như mô tả.** Detector trả đủ hộp mặt, "mặt lớn nhất trong vùng trung tâm" chọn đúng người đứng trước máy. | Trong lớp, **các bạn đứng xếp hàng phía sau luôn lọt vào khung**. Luật 1 hiểu theo chữ ("nhiều hơn một khuôn mặt") thì gần như mọi khung đều thành `MULTIPLE_FACES` và không ai điểm danh được. | **A.13 / đặc tả mục 5**: định nghĩa lại `MULTIPLE_FACES` = **từ hai mặt trở lên NẰM TRONG `CENTER_ZONE`** (hoặc vượt ngưỡng kích thước), không phải "trong cả khung". Tỷ lệ `CENTER_ZONE` (hiện 50% × 70%) phải chỉnh theo khoảng cách đứng thật. Cân nhắc trả kèm hộp mặt trong phản hồi ở chế độ dev để soi. |
 | G4 | **Đo được `TURN_LEFT` / `TURN_RIGHT` bằng landmark** (ước lượng góc quay đầu từ 5 điểm mốc ở ảnh 640 px). | Landmark 5 điểm đo góc quay kém chính xác ở độ phân giải thấp; và phải chốt **trái của ai**: SV thấy ảnh lật gương, còn server nhận khung **chưa lật**. | **A.13 `CHALLENGE_TYPE`**: bỏ `TURN_LEFT`/`TURN_RIGHT`, chỉ giữ `BLINK` (hoặc thay bằng thử thách khác); nếu giữ thì A.13 phải ghi rõ quy ước: "trái" là **trái của sinh viên** = bên PHẢI của khung hình chưa lật. |
+| G5 | **Khung cửa nằm NGANG trong hình camera** (vạch ảo dốc ≤ 45°). S-30 và mock chặn vạch dốc hơn (Phụ lục A.15). | `insideSide` chỉ có ABOVE/BELOW; vạch gần thẳng đứng thì "trên/dưới" mất nghĩa. | PoC-03 cho thấy phải đặt camera nghiêng → đổi `insideSide` sang phía theo chiều vạch (`LEFT_OF_AB` / `RIGHT_OF_AB`), bỏ chặn 45° trong `shared/utils/virtualLine.ts`. |
 
 ---
 
@@ -353,6 +345,19 @@ trong khoảng **72–100%**.
 ## Việc cho backend
 
 Những thứ **không thể** làm ở frontend, ghi lại để khi viết backend không bỏ sót.
+
+### BE-S30a · Ảnh chụp camera cho màn hình cấu hình vạch ảo
+
+`GET /rooms/:roomId/camera-snapshot` trả **một** khung JPEG để GV đặt vạch đúng khung cửa.
+Ràng buộc bắt buộc: **không lưu ảnh** (BR-26) — chỉ đọc một khung từ luồng rồi trả về,
+không ghi đĩa, không cache; **chỉ GV và Admin**; **chỉ phục vụ lúc cấu hình** (không có
+luồng xem liên tục). FE đang để khung vẽ trống với dòng "Hình camera sẽ hiện khi nối backend".
+
+### BE-S30b · Tách thông tin đăng nhập camera khỏi `cameraSource`
+
+`cameraSource` có thể chứa `rtsp://user:pass@…`. Backend lưu thông tin đăng nhập camera ở
+trường/kho bí mật riêng, **không bao giờ trả về FE**; `cameraSource` trong API chỉ còn địa
+chỉ không kèm mật khẩu. Màn hình S-30 hiện chỉ nhắc "Không ghi mật khẩu vào đây".
 
 ### BE-01 · Khóa tạm tài khoản sau 5 lần đăng nhập sai liên tiếp
 

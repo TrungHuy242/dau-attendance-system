@@ -15,6 +15,7 @@ import {
   paginatedSchema,
   recognizeResponseSchema,
   roomCameraConfigSchema,
+  roomSchema,
   sessionPresenceResponseSchema,
   sessionSchema,
 } from '@/shared/schemas';
@@ -3002,6 +3003,49 @@ describe('S-30 — GET/PUT /rooms/:roomId/camera-config (UC-20, Phu luc A.15)', 
     const cfg = roomCameraConfigSchema.parse(await (await doc(accessToken, ROOM_PRESENCE_ID)).json());
     expect(cfg).toMatchObject({ roomId: ROOM_PRESENCE_ID, awayAlertMinutes: 20, insideSide: 'BELOW' });
     expect(db.auditLogs.length).toBe(truoc + 1);
+  });
+
+  it('GET /rooms: danh sach phong kem co da cau hinh — lay roomId TU DAY roi doc cau hinh', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const res = await api('/rooms', withToken(accessToken));
+    const rooms = z.array(roomSchema).parse(await res.json());
+    const coCauHinh = rooms.find((r) => r.hasCameraConfig)!;
+    const chuaCo = rooms.find((r) => !r.hasCameraConfig)!;
+    expect((await doc(accessToken, coCauHinh.roomId)).status).toBe(200);
+    expect((await doc(accessToken, chuaCo.roomId)).status).toBe(404);
+
+    // Luu cau hinh -> co trong danh sach chuyen sang true.
+    await ghi(accessToken, chuaCo.roomId, hopLe);
+    const sau = z.array(roomSchema).parse(await (await api('/rooms', withToken(accessToken))).json());
+    expect(sau.find((r) => r.roomId === chuaCo.roomId)!.hasCameraConfig).toBe(true);
+  });
+
+  it('PUT phong khong co trong danh sach -> 404', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    expect((await ghi(accessToken, 'room-khong-co', hopLe)).status).toBe(404);
+  });
+
+  it('A.15: phong dang duoc theo doi trong mot buoi OPEN -> 409, cau hinh giu nguyen', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const bat = await api(
+      `/sessions/${SESSION_OPEN_ID}/presence-tracking`,
+      withToken(accessToken, { method: 'PATCH', body: JSON.stringify({ enabled: true, roomId: ROOM_PRESENCE_ID }) }),
+    );
+    expect(bat.status).toBe(200);
+    const truoc = roomCameraConfigSchema.parse(await (await doc(accessToken, ROOM_PRESENCE_ID)).json());
+
+    const res = await ghi(accessToken, ROOM_PRESENCE_ID, hopLe);
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { code: string }).code).toBe('CONFLICT');
+    const sau = roomCameraConfigSchema.parse(await (await doc(accessToken, ROOM_PRESENCE_ID)).json());
+    expect(sau).toEqual(truoc);
+
+    // Tat theo doi -> sua duoc.
+    await api(
+      `/sessions/${SESSION_OPEN_ID}/presence-tracking`,
+      withToken(accessToken, { method: 'PATCH', body: JSON.stringify({ enabled: false }) }),
+    );
+    expect((await ghi(accessToken, ROOM_PRESENCE_ID, hopLe)).status).toBe(200);
   });
 
   it('RBAC: Admin doc duoc nhung KHONG ghi; Sinh vien khong doc', async () => {

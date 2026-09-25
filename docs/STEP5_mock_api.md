@@ -379,6 +379,16 @@ từ người đăng nhập.
 - `GET` phòng chưa có cấu hình → `404`; S-30 coi đó là trạng thái **rỗng** (form mặc
   định để tạo mới), không phải lỗi.
 
+**Bổ sung cùng ngày (chốt 25/09/2026):**
+
+- **`GET /rooms`** → `Room[] = { roomId, name, hasCameraConfig }`. `LECTURER`, `ADMIN`.
+  S-22 và S-30 dùng ô chọn thay ô gõ; S-22 khóa phòng `hasCameraConfig = false`.
+- **`PUT` phòng không có trong danh sách → `404`.**
+- **`PUT` khi phòng đang được theo dõi → `409 CONFLICT`.** "Đang theo dõi" = có buổi
+  `OPEN` với `presenceTrackingEnabled = true` và `roomId` là phòng đó. Đổi vạch giữa buổi
+  làm sự kiện trước và sau không cùng chuẩn. Tắt theo dõi hoặc đóng buổi rồi mới sửa.
+- Ảnh chụp camera và tách mật khẩu camera: việc của backend (TODO BE-S30a, BE-S30b).
+
 ### A.14 S-25 — xác nhận và sửa sau xác nhận (25/09/2026)
 
 Nguồn: phản hồi duyệt S-25, 25/09/2026.

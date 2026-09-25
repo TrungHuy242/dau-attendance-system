@@ -14,7 +14,6 @@ import {
   Card,
   Flex,
   Form,
-  Input,
   InputNumber,
   Select,
   Switch,
@@ -31,10 +30,11 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { createSessionRequestSchema } from '@/shared/schemas';
-import { FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
+import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { OPEN_SESSION_LABEL as L } from '../constants/labels';
 import { useCreateSession } from '../hooks/useCreateSession';
 import { useMyClassSections } from '../hooks/useMyClassSections';
+import { useRooms } from '../hooks/useRooms';
 
 /**
  * `presenceTrackingEnabled` va `roomId` deu co `.default()` trong schema hop dong,
@@ -60,6 +60,7 @@ export function OpenSessionPage() {
 
   const { data: cacLop, isPending, isError, refetch } = useMyClassSections();
   const moBuoi = useCreateSession();
+  const phong = useRooms();
 
   const { control, handleSubmit, reset, setError } = useForm<FormValues>({
     resolver: zodResolver(createSessionRequestSchema),
@@ -267,11 +268,23 @@ export function OpenSessionPage() {
                   help={fieldState.error?.message}
                   extra={L.roomIdHint}
                 >
-                  <Input
-                    {...field}
-                    value={field.value ?? ''}
+                  {/*
+                    O CHON thay o go (Phu luc A.15). Phong chua ve vach ao hien nhung
+                    bi KHOA kem chu giai thich — may chu van chan 422 neu co ai gui len.
+                  */}
+                  <Select
+                    value={field.value ?? undefined}
+                    onChange={(v: string) => field.onChange(v)}
+                    onBlur={field.onBlur}
                     placeholder={L.roomIdPlaceholder}
-                    style={{ fontFamily: FONT.mono }}
+                    loading={phong.isPending}
+                    status={phong.isError ? 'error' : undefined}
+                    notFoundContent={phong.isError ? L.roomsError : undefined}
+                    options={(phong.data ?? []).map((r) => ({
+                      value: r.roomId,
+                      disabled: !r.hasCameraConfig,
+                      label: r.hasCameraConfig ? r.name : `${r.name} — ${L.roomNotConfigured}`,
+                    }))}
                   />
                 </Form.Item>
               )}
