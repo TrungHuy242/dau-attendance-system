@@ -51,3 +51,33 @@ export const HISTORY_LABEL = {
   emptyFiltered: 'Lớp này chưa có buổi nào đã kết thúc.',
   pendingHint: 'Số tiết vắng chỉ có sau khi giảng viên xác nhận buổi (BR-08).',
 } as const;
+
+/** S-42 — Chi tiet mot buoi cua Sinh vien. */
+export const SESSION_DETAIL_LABEL = {
+  back: 'Lịch sử điểm danh',
+  title: (code: string) => `Buổi học · ${code}`,
+  openedAt: 'Mở lúc',
+  periods: 'Số tiết',
+
+  resultTitle: 'Kết quả của bạn',
+  status: 'Trạng thái',
+  source: 'Nguồn',
+  manualReason: 'Nguyên nhân thủ công',
+  recordedAt: 'Ghi nhận lúc',
+  absentPeriods: 'Số tiết vắng',
+  pending: 'Chờ giảng viên xác nhận buổi',
+  excused: 'Có phép',
+  excusedYes: 'Có',
+  excusedNo: 'Không',
+  notRecorded: 'Chưa ghi nhận',
+  corrected: 'Kết quả này đã được giảng viên điều chỉnh sau khi xác nhận buổi.',
+
+  presenceTitle: 'Thời lượng có mặt (ước tính)',
+  presenceValue: (phut: number) => `~${phut} phút`,
+  presenceCorrected: (n: number) => `${n} sự kiện ra/vào đã được giảng viên hiệu chỉnh`,
+  presenceNone: 'Hệ thống không ghi nhận sự kiện ra/vào nào của bạn trong buổi này.',
+  presenceHint: 'Chỉ là ước tính từ camera cửa, không tự quy đổi thành số tiết vắng (BR-24).',
+  noTracking: 'Buổi này không bật theo dõi ra/vào.',
+
+  errorTitle: 'Không tải được buổi học',
+} as const;

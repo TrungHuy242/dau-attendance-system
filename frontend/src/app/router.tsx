@@ -27,6 +27,7 @@ import { ReviewSessionPage } from '@/features/lecturer/pages/ReviewSessionPage';
 import { CameraConfigPage } from '@/features/lecturer/pages/CameraConfigPage';
 import { StudentHomePage } from '@/features/student/pages/StudentHomePage';
 import { HistoryPage } from '@/features/student/pages/HistoryPage';
+import { SessionDetailPage } from '@/features/student/pages/SessionDetailPage';
 
 // Chi ton tai o moi truong dev. Vite loai bo nhanh nay khoi ban build production.
 const devRoutes = import.meta.env.DEV
@@ -101,7 +102,7 @@ export const router = createBrowserRouter([
               { path: 'change-password', element: <ChangePasswordPage /> },
               { index: true, element: <StudentHomePage /> },
               { path: 'history', element: <HistoryPage /> },
-              { path: 'sessions/:sessionId', element: <Placeholder title="Chi tiết buổi (S-42)" /> },
+              { path: 'sessions/:sessionId', element: <SessionDetailPage /> },
             ],
           },
         ],

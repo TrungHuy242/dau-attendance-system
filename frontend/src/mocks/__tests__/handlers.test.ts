@@ -3137,3 +3137,39 @@ describe('S-41 — Lich su diem danh Sinh vien', () => {
     expect(dong.every((d) => d.record.studentId === studentIdOfUser.get(user.id))).toBe(true);
   });
 });
+
+describe('S-42 — Chi tiet buoi Sinh vien (BR-29)', () => {
+  /**
+   * CLAUDE.md muc 12 — tu lich su S-41 lay id buoi, mo chi tiet; buoi bat ra/vao thi
+   * so su kien hieu chinh SV thay phai KHOP voi tong ket GV thay cho dung SV do.
+   */
+  it('duong man hinh: /me/attendance -> id -> /me/sessions/:id; so hieu chinh khop GV', async () => {
+    const sv = await login(SV);
+    const ds = z.array(myAttendanceRowSchema).parse(await (await api('/me/attendance', withToken(sv.accessToken))).json());
+    const gv = await login(GV_MAIN);
+
+    let coRaVao = 0;
+    for (const d of ds) {
+      const ct = mySessionDetailSchema.parse(
+        await (await api(`/me/sessions/${d.session.id}`, withToken(sv.accessToken))).json(),
+      );
+      expect(ct.isEstimated).toBe(true);
+      if (!ct.session.presenceTrackingEnabled) continue;
+      coRaVao += 1;
+      const raVao = sessionPresenceResponseSchema.parse(
+        await (await api(`/sessions/${d.session.id}/presence`, withToken(gv.accessToken))).json(),
+      );
+      const cuaGv = raVao.summary.find((s) => s.studentId === d.record.studentId);
+      expect(ct.correctedEventCount).toBe(cuaGv?.correctedEventCount ?? 0);
+    }
+    expect(coRaVao, 'SV mau phai co it nhat mot buoi bat ra/vao').toBeGreaterThan(0);
+  });
+
+  it('SV KHONG mo duoc buoi cua lop minh khong hoc -> 404 (khong lo buoi ton tai)', async () => {
+    const { accessToken } = await login(SV);
+    const ds = z.array(myAttendanceRowSchema).parse(await (await api('/me/attendance', withToken(accessToken))).json());
+    const cuaMinh = new Set(ds.map((d) => d.session.id));
+    const khac = db.sessions.find((s) => !cuaMinh.has(s.id) && !db.attendance.some((r) => r.sessionId === s.id && r.studentId === 'st-001'));
+    if (khac) expect((await api(`/me/sessions/${khac.id}`, withToken(accessToken))).status).toBe(404);
+  });
+});
