@@ -10,7 +10,13 @@ import {
   type ManualReason,
 } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
-import { INTERVAL_CLOSED_BY, type IntervalClosedBy } from '@/shared/constants/presence';
+import {
+  INTERVAL_CLOSED_BY,
+  PRESENCE_EVENT_ORIGIN,
+  PRESENCE_EVENT_TYPE,
+  type IntervalClosedBy,
+  type PresenceEventType,
+} from '@/shared/constants/presence';
 import { ROLE } from '@/shared/constants/roles';
 import {
   updateRoomCameraConfigRequestSchema,
@@ -46,6 +52,51 @@ import {
 } from '../utils';
 
 const MIN_REASON = 5;
+
+/**
+ * Phu luc A.17 — dung lai cac khoang INSIDE cua MOT SV tu su kien sau khi GV hieu
+ * chinh (file 02 muc 3.3). Moc dau giu nguyen moc dau cu (luc bat dau duoc theo doi);
+ * EXIT dong khoang, ENTER mo khoang moi; con trong phong luc dong buoi thi dong tai
+ * `closedAt` (SESSION_CLOSE), buoi con mo thi de mo.
+ *
+ * Gioi han co y: SV co khoang dong vi TRACKING_OFF thi KHONG dung lai — cac quang tat
+ * theo doi khong suy ra duoc tu su kien, dung lai la bia (A.11). Ghi TODO.
+ */
+function tinhLaiKhoang(sessionId: string, studentId: string): void {
+  const cu = db.presenceIntervals.filter((i) => i.sessionId === sessionId && i.studentId === studentId);
+  if (cu.length === 0 || cu.some((i) => i.closedBy === INTERVAL_CLOSED_BY.TRACKING_OFF)) return;
+  const session = findSession(sessionId)!;
+  const moc = cu.map((i) => i.startedAt).sort()[0]!;
+  const suKien = db.presenceEvents
+    .filter((e) => e.sessionId === sessionId && e.studentId === studentId && Date.parse(e.occurredAt) >= Date.parse(moc))
+    .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
+
+  const moi: typeof cu = [];
+  let batDau: string | null = moc;
+  const dong = (den: string, boi: IntervalClosedBy) => {
+    moi.push({
+      sessionId,
+      studentId,
+      startedAt: batDau!,
+      endedAt: den,
+      durationSeconds: Math.max(0, Math.round((Date.parse(den) - Date.parse(batDau!)) / 1000)),
+      closedBy: boi,
+    });
+    batDau = null;
+  };
+  for (const e of suKien) {
+    if (e.eventType === PRESENCE_EVENT_TYPE.EXIT && batDau) dong(e.occurredAt, INTERVAL_CLOSED_BY.EVENT);
+    else if (e.eventType === PRESENCE_EVENT_TYPE.ENTER && !batDau) batDau = e.occurredAt;
+  }
+  if (batDau) {
+    if (session.closedAt) dong(session.closedAt, INTERVAL_CLOSED_BY.SESSION_CLOSE);
+    else moi.push({ sessionId, studentId, startedAt: batDau, endedAt: null, durationSeconds: null, closedBy: null });
+  }
+  db.presenceIntervals = [
+    ...db.presenceIntervals.filter((i) => !(i.sessionId === sessionId && i.studentId === studentId)),
+    ...moi,
+  ];
+}
 
 /**
  * BR-29 — thoi luong co mat UOC TINH va so su kien da hieu chinh, TINH TU DB cua
@@ -780,32 +831,67 @@ export const lecturerHandlers = [
     if (scope) return scope;
 
     const body = await readJson<{
-      eventType?: 'ENTER' | 'EXIT';
+      eventType?: string;
       occurredAt?: string;
+      studentId?: unknown;
       reason?: string;
     }>(request);
+    // Gan lai danh tinh cho su kien chua ho tro (A.17): tu choi, khong lang le bo qua.
+    if (body && 'studentId' in body) {
+      return validationError('Chưa hỗ trợ gán lại sinh viên cho sự kiện.', { studentId: 'Không áp dụng' });
+    }
 
     if (!body?.reason || body.reason.trim().length < MIN_REASON) {
       return businessRuleViolation('BR-28: hiệu chỉnh sự kiện ra/vào bắt buộc có lý do.');
     }
 
-    const oldType = event.eventType;
-    const oldAt = event.occurredAt;
-    if (body.eventType) event.eventType = body.eventType;
-    if (body.occurredAt) event.occurredAt = body.occurredAt;
-    event.corrected = true;
-    event.origin = 'MANUAL';
+    /**
+     * Phu luc A.17 — kiem HET roi moi ghi. Loai su kien phai la ENTER/EXIT; moc gio
+     * phai nam TRONG buoi (tu luc mo toi luc dong, hoac toi hien tai neu buoi con mo):
+     * mot su kien ngoai buoi la mot su kien bia.
+     */
+    const session = findSession(event.sessionId)!;
+    const loai = body.eventType;
+    if (loai !== undefined && loai !== PRESENCE_EVENT_TYPE.ENTER && loai !== PRESENCE_EVENT_TYPE.EXIT) {
+      return validationError('Loại sự kiện không hợp lệ.', { eventType: 'Chỉ Vào hoặc Ra' });
+    }
+    if (body.occurredAt !== undefined) {
+      const luc = Date.parse(body.occurredAt);
+      const cuoi = session.closedAt ? Date.parse(session.closedAt) : Date.now();
+      if (Number.isNaN(luc) || luc < Date.parse(session.openedAt) || luc > cuoi) {
+        return validationError('Thời điểm phải nằm trong buổi học.', { occurredAt: 'Ngoài thời gian buổi' });
+      }
+    }
+    const doiLoai = loai !== undefined && loai !== event.eventType;
+    const doiGio = body.occurredAt !== undefined && Date.parse(body.occurredAt) !== Date.parse(event.occurredAt);
+    if (!doiLoai && !doiGio) return validationError('Chưa thay đổi trường nào.');
 
-    db.presenceEventChanges.push({
-      id: `pch-${db.presenceEventChanges.length + 1}`,
-      eventId: event.id,
-      field: body.eventType ? 'eventType' : 'occurredAt',
-      oldValue: body.eventType ? oldType : oldAt,
-      newValue: body.eventType ? event.eventType : event.occurredAt,
-      reason: body.reason.trim(),
-      changedByName: g.user.fullName,
-      changedAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
-    });
+    // Moi truong doi MOT dong lich su, cung mot moc gio (BR-28).
+    const bayGioSua = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+    const ghi = (field: string, oldValue: string, newValue: string) =>
+      db.presenceEventChanges.push({
+        id: `pch-${db.presenceEventChanges.length + 1}`,
+        eventId: event.id,
+        field,
+        oldValue,
+        newValue,
+        reason: body.reason!.trim(),
+        changedByName: g.user.fullName,
+        changedAt: bayGioSua,
+      });
+    if (doiLoai) {
+      ghi('eventType', event.eventType, loai!);
+      event.eventType = loai as PresenceEventType;
+    }
+    if (doiGio) {
+      const moi = new Date(Date.parse(body.occurredAt!)).toISOString().replace(/\.\d{3}Z$/, '+00:00');
+      ghi('occurredAt', event.occurredAt, moi);
+      event.occurredAt = moi;
+    }
+    event.corrected = true;
+    event.origin = PRESENCE_EVENT_ORIGIN.MANUAL;
+    // Timeline va thoi luong phai di theo su kien vua sua (Phu luc A.17).
+    if (event.studentId) tinhLaiKhoang(event.sessionId, event.studentId);
 
     audit(g.user, 'PRESENCE_EVENT_UPDATE', 'PresenceEvent', event.id, event.id, body.reason.trim());
     return HttpResponse.json(event);

@@ -14,6 +14,7 @@ import {
   importPreviewResponseSchema,
   paginatedSchema,
   myAttendanceRowSchema,
+  presenceEventChangeSchema,
   myClassSummarySchema,
   mySessionDetailSchema,
   recognizeResponseSchema,
@@ -2902,7 +2903,11 @@ describe('BR-29 — tong ket ra/vao tinh tu db, theo dung buoi', () => {
       `/presence-events/${suKien.id}`,
       withToken(accessToken, {
         method: 'PATCH',
-        body: JSON.stringify({ occurredAt: suKien.occurredAt, reason: 'Đối chiếu lại giờ vào' }),
+        // Phai THAT SU doi (A.17: sua khong doi gi -> 400).
+        body: JSON.stringify({
+          occurredAt: new Date(Date.parse(suKien.occurredAt) + 60_000).toISOString(),
+          reason: 'Đối chiếu lại giờ vào',
+        }),
       }),
     );
     expect(res.status).toBe(200);
@@ -3202,5 +3207,74 @@ describe('S-31 — Thong ke & bao cao Giang vien', () => {
     expect((await api(`/reports/attendance/export?classSectionId=${CLASS_88_ID}`, withToken(khac.accessToken))).status).toBe(403);
     const sv = await login(SV);
     expect((await api(`/reports/attendance?classSectionId=${CLASS_88_ID}`, withToken(sv.accessToken))).status).toBe(403);
+  });
+});
+
+describe('S-27 — Timeline ra/vao (UC-22, UC-23, Phu luc A.17)', () => {
+  const doc = async (token: string, sessionId: string) =>
+    sessionPresenceResponseSchema.parse(await (await api(`/sessions/${sessionId}/presence`, withToken(token))).json());
+  const suaSk = (token: string, id: string, body: Record<string, unknown>) =>
+    api(`/presence-events/${id}`, withToken(token, { method: 'PATCH', body: JSON.stringify(body) }));
+
+  /**
+   * CLAUDE.md muc 12 — danh sach buoi cua lop -> buoi bat ra/vao -> timeline -> id su
+   * kien tu phan hoi -> sua -> timeline doc lai: khoang tinh lai, so hieu chinh tang.
+   */
+  it('duong man hinh: buoi -> timeline -> sua su kien -> khoang va tong ket tinh lai', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const ds = z.array(sessionSchema).parse(await (await api(`/class-sections/${CLASS_40_ID}/sessions`, withToken(accessToken))).json());
+    const buoi = ds.find((s) => s.presenceTrackingEnabled)!;
+    const truoc = await doc(accessToken, buoi.id);
+
+    // Lay mot su kien EXIT co dinh danh, doi thanh muon hon 10 phut -> khoang truoc do dai them ~10 phut.
+    const ra = truoc.events.find((e) => e.eventType === 'EXIT' && e.studentId !== null && !e.corrected)!;
+    const phutTruoc = truoc.summary.find((s) => s.studentId === ra.studentId)!;
+    const muonHon = new Date(Date.parse(ra.occurredAt) + 10 * 60_000).toISOString();
+    const res = await suaSk(accessToken, ra.id, { occurredAt: muonHon, reason: 'Đối chiếu camera, ra muộn hơn 10 phút' });
+    expect(res.status).toBe(200);
+
+    const sau = await doc(accessToken, buoi.id);
+    const phutSau = sau.summary.find((s) => s.studentId === ra.studentId)!;
+    expect(phutSau.correctedEventCount).toBe(phutTruoc.correctedEventCount + 1);
+    expect(phutSau.presenceMinutes).toBe(phutTruoc.presenceMinutes + 10);
+    expect(sau.events.find((e) => e.id === ra.id)).toMatchObject({ corrected: true, origin: 'MANUAL' });
+
+    const ls = z.array(presenceEventChangeSchema).parse(await (await api(`/presence-events/${ra.id}/changes`, withToken(accessToken))).json());
+    expect(ls.map((c) => c.field)).toEqual(['occurredAt']);
+  });
+
+  it('A.17: sua ca loai va gio -> HAI dong lich su', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const truoc = await doc(accessToken, SESSION_PRESENCE_ID);
+    const ev = truoc.events.find((e) => !e.corrected)!;
+    const res = await suaSk(accessToken, ev.id, {
+      eventType: ev.eventType === 'ENTER' ? 'EXIT' : 'ENTER',
+      occurredAt: new Date(Date.parse(ev.occurredAt) + 60_000).toISOString(),
+      reason: 'Sửa cả loại và giờ',
+    });
+    expect(res.status).toBe(200);
+    const ls = z.array(presenceEventChangeSchema).parse(await (await api(`/presence-events/${ev.id}/changes`, withToken(accessToken))).json());
+    expect(ls.map((c) => c.field).sort()).toEqual(['eventType', 'occurredAt']);
+  });
+
+  it.each([
+    ['gio ngoai buoi', { occurredAt: '2020-01-01T00:00:00+00:00' }, 'occurredAt'],
+    ['loai la', { eventType: 'LEFT' }, 'eventType'],
+    ['gan lai sinh vien', { studentId: 'st-002' }, 'studentId'],
+  ] as const)('A.17: %s -> 400, su kien nguyen ven', async (_ten, sai, truong) => {
+    const { accessToken } = await login(GV_MAIN);
+    const ev = (await doc(accessToken, SESSION_PRESENCE_ID)).events[0]!;
+    const res = await suaSk(accessToken, ev.id, { ...sai, reason: 'Thử dữ liệu sai' });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { details: Record<string, string> }).details[truong]).toBeTruthy();
+    expect((await doc(accessToken, SESSION_PRESENCE_ID)).events[0]).toEqual(ev);
+  });
+
+  it('RBAC: GV khong phu trach -> 403 o timeline va o sua su kien', async () => {
+    const chu = await login(GV_MAIN);
+    const ev = (await doc(chu.accessToken, SESSION_PRESENCE_ID)).events[0]!;
+    const { accessToken } = await login(GV_OTHER);
+    expect((await api(`/sessions/${SESSION_PRESENCE_ID}/presence`, withToken(accessToken))).status).toBe(403);
+    expect((await suaSk(accessToken, ev.id, { eventType: 'ENTER', reason: 'Thử lớp khác' })).status).toBe(403);
   });
 });

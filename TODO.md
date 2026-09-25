@@ -346,6 +346,12 @@ trong khoảng **72–100%**.
 
 Những thứ **không thể** làm ở frontend, ghi lại để khi viết backend không bỏ sót.
 
+### BE-S27 · Tính lại timeline khi có quãng tắt theo dõi
+
+Mock tính lại khoảng có mặt sau khi GV hiệu chỉnh sự kiện (Phụ lục A.17), **trừ** SV có
+khoảng đóng vì `TRACKING_OFF`. Backend thật cần lưu các quãng bật/tắt theo dõi của buổi
+để tính lại đúng cả ca này. S-27 bản tối giản chưa có kéo thả trên timeline.
+
 ### BE-S30a · Ảnh chụp camera cho màn hình cấu hình vạch ảo
 
 `GET /rooms/:roomId/camera-snapshot` trả **một** khung JPEG để GV đặt vạch đúng khung cửa.

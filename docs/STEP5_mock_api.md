@@ -352,6 +352,23 @@ khẩu tạm mở DevTools gọi thẳng API vẫn phải bị từ chối (CLAU
 *"ẩn nút trên UI không phải là phân quyền"*). Chỗ chặn thật nằm trong `guard()`
 của lớp mock, chạy trước mọi handler.
 
+### A.17 `PATCH /presence-events/:id` — kiểm dữ liệu và tính lại timeline (25/09/2026)
+
+Nguồn: dựng S-27 (bản tối giản). Mock cũ nhận mọi body, ghi **một** dòng lịch sử kể cả
+khi sửa hai trường, và **không** tính lại khoảng có mặt — sửa sự kiện xong timeline và
+thời lượng vẫn như cũ.
+
+- **Kiểm hết rồi mới ghi:** `eventType ∈ {ENTER, EXIT}`; `occurredAt` hợp lệ và nằm
+  **trong buổi** (từ `openedAt` tới `closedAt`, hoặc tới hiện tại nếu buổi còn mở).
+  Không đổi gì → `400`. Có trường `studentId` (gán lại SV) → `400`, chưa hỗ trợ.
+- **Mỗi trường đổi một dòng** `PresenceEventChange`, cùng một `changedAt` (BR-28).
+- Sự kiện sửa xong: `corrected = true`, `origin = MANUAL`.
+- **Tính lại khoảng INSIDE của SV đó** (file 02 mục 3.3): giữ mốc đầu cũ; `EXIT` đóng
+  khoảng, `ENTER` mở khoảng mới; còn trong phòng lúc đóng buổi thì đóng tại `closedAt`
+  (`SESSION_CLOSE`). `summary` (BR-29) đi theo vì nó tính từ khoảng.
+- **Giới hạn có chủ đích:** SV có khoảng đóng vì `TRACKING_OFF` thì **không** tính lại —
+  quãng tắt theo dõi không suy ra được từ sự kiện, tính lại là bịa (A.11). Xem TODO.
+
 ### A.16 Khối Sinh viên — S-40, S-41, S-42 (25/09/2026)
 
 Nguồn: dựng S-40..S-42 ở chế độ tăng tốc. Mọi mở rộng theo hướng **chặt hơn**; vẫn

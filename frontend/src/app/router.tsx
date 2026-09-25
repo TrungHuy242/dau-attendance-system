@@ -16,7 +16,6 @@ import { AuditLogPage } from '@/features/admin/pages/AuditLogPage';
 import { OverviewPage } from '@/features/admin/pages/OverviewPage';
 import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
-import { Placeholder } from '@/shared/components/Placeholder';
 import { StyleguidePage } from '@/features/dev/pages/StyleguidePage';
 import { ClassDetailPage } from '@/features/lecturer/pages/ClassDetailPage';
 import { ClassSectionListPage } from '@/features/lecturer/pages/ClassSectionListPage';
@@ -26,6 +25,7 @@ import { RecognitionPage } from '@/features/lecturer/pages/RecognitionPage';
 import { ReviewSessionPage } from '@/features/lecturer/pages/ReviewSessionPage';
 import { CameraConfigPage } from '@/features/lecturer/pages/CameraConfigPage';
 import { ReportPage } from '@/features/lecturer/pages/ReportPage';
+import { PresencePage } from '@/features/lecturer/pages/PresencePage';
 import { StudentHomePage } from '@/features/student/pages/StudentHomePage';
 import { HistoryPage } from '@/features/student/pages/HistoryPage';
 import { SessionDetailPage } from '@/features/student/pages/SessionDetailPage';
@@ -85,7 +85,7 @@ export const router = createBrowserRouter([
               { path: 'session', element: <OpenSessionPage /> },
               { path: 'session/:sessionId/recognition', element: <RecognitionPage /> },
               { path: 'session/:sessionId/review', element: <ReviewSessionPage /> },
-              { path: 'presence', element: <Placeholder title="Timeline ra/vào (S-27)" /> },
+              { path: 'presence', element: <PresencePage /> },
               { path: 'enrollment', element: <EnrollmentPage /> },
               { path: 'camera-config', element: <CameraConfigPage /> },
               { path: 'reports', element: <ReportPage /> },

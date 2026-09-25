@@ -478,3 +478,50 @@ export const REPORT_LABEL = {
   errorTitle: 'Không tải được báo cáo',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
+
+/** S-27 — Timeline ra/vao (UC-22, UC-23). Ban toi gian: timeline chi xem, sua o bang. */
+export const PRESENCE_LABEL = {
+  pageTitle: 'Timeline ra/vào',
+  pageDescription: 'Khoảng thời gian sinh viên ở trong phòng, ghi từ camera cửa',
+  classSection: 'Lớp học phần',
+  classPlaceholder: 'Chọn lớp',
+  session: 'Buổi có theo dõi',
+  sessionPlaceholder: 'Chọn buổi',
+  noTrackedSession: 'Lớp này chưa có buổi nào bật theo dõi ra/vào',
+  pickTitle: 'Chưa chọn buổi',
+  pickHint: 'Chọn lớp rồi chọn một buổi có bật theo dõi ra/vào.',
+
+  timelineTitle: 'Timeline',
+  estimatedNote:
+    'Thời lượng là ƯỚC TÍNH từ camera cửa, kèm số sự kiện đã hiệu chỉnh (BR-29). Không tự quy đổi thành số tiết vắng (BR-24).',
+  unidentified: (n: number) =>
+    `${n} lượt đi qua cửa không nhận ra được ai — hệ thống chỉ đếm, không lưu danh tính (BR-23).`,
+  minutes: (phut: number) => `~${phut} phút`,
+  corrected: (n: number) => `${n} hiệu chỉnh`,
+  inside: 'Trong phòng',
+
+  eventsTitle: 'Sự kiện ra/vào',
+  time: 'Thời điểm',
+  student: 'Sinh viên',
+  unknownStudent: 'Không nhận ra',
+  type: 'Loại',
+  origin: 'Nguồn',
+  confidence: 'Độ tin cậy',
+  correctedTag: 'Đã hiệu chỉnh',
+  edit: 'Sửa',
+  history: 'Lịch sử',
+
+  editTitle: 'Hiệu chỉnh sự kiện ra/vào',
+  editHint: 'Mọi hiệu chỉnh lưu giá trị cũ → mới, lý do, người sửa và thời điểm (BR-28). Timeline sẽ được tính lại.',
+  editOk: 'Lưu hiệu chỉnh',
+  editDone: 'Đã lưu hiệu chỉnh',
+  editFailed: 'Chưa lưu được hiệu chỉnh',
+  editNoChange: 'Chưa thay đổi gì.',
+  historyTitle: 'Lịch sử hiệu chỉnh',
+  historyEmpty: 'Sự kiện này chưa được hiệu chỉnh.',
+  fieldLabel: { eventType: 'Loại', occurredAt: 'Thời điểm' } as Record<string, string>,
+
+  empty: 'Buổi này chưa ghi nhận sự kiện ra/vào nào.',
+  errorTitle: 'Không tải được dữ liệu ra/vào',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+} as const;
