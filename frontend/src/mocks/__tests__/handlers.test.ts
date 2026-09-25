@@ -13,6 +13,9 @@ import {
   importCommitResponseSchema,
   importPreviewResponseSchema,
   paginatedSchema,
+  myAttendanceRowSchema,
+  myClassSummarySchema,
+  mySessionDetailSchema,
   recognizeResponseSchema,
   roomCameraConfigSchema,
   roomSchema,
@@ -3054,5 +3057,56 @@ describe('S-30 — GET/PUT /rooms/:roomId/camera-config (UC-20, Phu luc A.15)', 
     expect((await ghi(admin.accessToken, ROOM_PRESENCE_ID, hopLe)).status).toBe(403);
     const sv = await login(SV);
     expect((await doc(sv.accessToken, ROOM_PRESENCE_ID)).status).toBe(403);
+  });
+});
+
+describe('S-40 — Trang chinh Sinh vien (Phu luc A.16)', () => {
+  /** CLAUDE.md muc 12 — "Buoi gan day" -> id tu phan hoi -> chi tiet S-42. */
+  it('duong man hinh: /me/attendance -> session.id tu phan hoi -> /me/sessions/:id', async () => {
+    const { accessToken } = await login(SV);
+    const ds = z.array(myAttendanceRowSchema).parse(await (await api('/me/attendance', withToken(accessToken))).json());
+    expect(ds.length).toBeGreaterThan(0);
+    const dong = ds[0]!;
+
+    const res = await api(`/me/sessions/${dong.session.id}`, withToken(accessToken));
+    expect(res.status).toBe(200);
+    const ct = mySessionDetailSchema.parse(await res.json());
+    expect(ct.record.id).toBe(dong.record.id);
+    expect(ct.session.classSectionId).toBe(dong.session.classSectionId);
+  });
+
+  it('/me/class-sections khop DUNG dong cua SV trong bao cao GV (mot cong thuc)', async () => {
+    const sv = await login(SV);
+    const cacLop = z.array(myClassSummarySchema).parse(await (await api('/me/class-sections', withToken(sv.accessToken))).json());
+    expect(cacLop.length).toBeGreaterThan(0);
+
+    const admin = await login(ADMIN);
+    for (const lop of cacLop) {
+      const bc = attendanceReportResponseSchema.parse(
+        await (await api(`/reports/attendance?classSectionId=${lop.classSectionId}`, withToken(admin.accessToken))).json(),
+      );
+      const dong = bc.rows.find((r) => r.studentId === studentIdOfUser.get(sv.user.id))!;
+      expect(lop.absentPeriods).toBe(dong.absentPeriods);
+      expect(lop.absencePercent).toBe(dong.absencePercent);
+      expect(lop.exceedsThreshold).toBe(dong.exceedsThreshold);
+    }
+  });
+
+  it('muc canh bao: vuot nguong -> OVER, tu 75% nguong -> NEAR', async () => {
+    // SV 2100000081 vang dung 6/30 = 20,0% (bien cua BR-09, xem reports.ts).
+    const { accessToken } = await login('sv.2100000081@dau.edu.vn');
+    const cacLop = z.array(myClassSummarySchema).parse(await (await api('/me/class-sections', withToken(accessToken))).json());
+    for (const l of cacLop) {
+      const mong =
+        l.absencePercent > l.absenceThresholdPercent ? 'OVER' : l.absencePercent >= l.absenceThresholdPercent * 0.75 ? 'NEAR' : 'SAFE';
+      expect(l.absenceLevel, l.code).toBe(mong);
+    }
+  });
+
+  it('RBAC 4.3: GV goi /me/class-sections -> 403; SV mo buoi KHONG co ban ghi cua minh -> 404', async () => {
+    const gv = await login(GV_MAIN);
+    expect((await api('/me/class-sections', withToken(gv.accessToken))).status).toBe(403);
+    const { accessToken } = await login(SV);
+    expect((await api('/me/sessions/ses-khong-co', withToken(accessToken))).status).toBe(404);
   });
 });

@@ -14,3 +14,4 @@ export * from './auditLog';
 export * from './overview';
 export * from './imports';
 export * from './reports';
+export * from './me';

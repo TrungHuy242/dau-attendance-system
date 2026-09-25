@@ -352,6 +352,33 @@ khẩu tạm mở DevTools gọi thẳng API vẫn phải bị từ chối (CLAU
 *"ẩn nút trên UI không phải là phân quyền"*). Chỗ chặn thật nằm trong `guard()`
 của lớp mock, chạy trước mọi handler.
 
+### A.16 Khối Sinh viên — S-40, S-41, S-42 (25/09/2026)
+
+Nguồn: dựng S-40..S-42 ở chế độ tăng tốc. Mọi mở rộng theo hướng **chặt hơn**; vẫn
+không có tham số `studentId` ở bất kỳ endpoint `/me/*` nào (RBAC 4.3).
+
+**1. Mới — `GET /me/class-sections`** → `MyClassSummary[]`
+
+```ts
+MyClassSummary {
+  classSectionId, code, name, totalPeriods, absenceThresholdPercent,
+  sessionsConfirmed, absentPeriods, excusedPeriods, absencePercent,
+  exceedsThreshold, absenceLevel: 'SAFE' | 'NEAR' | 'OVER'
+}
+```
+
+- Lấy **đúng dòng của SV** từ cùng hàm tính báo cáo GV (`buildReport`) — công thức %
+  vắng chỉ nằm một chỗ; test kiểm hai phía khớp nhau.
+- Chỉ tính buổi **đã xác nhận** (BR-08). BR-09: chỉ cảnh báo.
+- `absenceLevel = NEAR` khi `absencePercent ≥ 75% ngưỡng` `[ĐX]` (ngưỡng 20% → từ 15%);
+  `OVER` theo đúng `exceedsThreshold`. Đổi khi có quy chế.
+
+**2. `GET /me/attendance`** — `session` thêm `classSectionId` (lọc theo lớp bằng id).
+
+**3. `GET /me/sessions/:id`** — thêm `correctedEventCount` (BR-29: thời lượng ước tính
+luôn kèm số sự kiện GV đã hiệu chỉnh, của **chính SV đó**). Buổi không có bản ghi của SV
+→ **404** (không lộ buổi có tồn tại hay không).
+
 ### A.15 `PUT /rooms/:roomId/camera-config` — kiểm dữ liệu, máy chủ gán `createdBy` (25/09/2026)
 
 Nguồn: dựng S-30. Endpoint đã có từ mục 3; mock cũ nhận mọi body và trải `...body` **sau**

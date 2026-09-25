@@ -3,6 +3,7 @@ import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { ROLE } from '@/shared/constants/roles';
 import { db, findFaceProfile, findSession } from '../db';
 import { guard, studentIdOf } from '../session';
+import { absenceLevelOf, buildReport } from './reports';
 import { forbidden, mockDelay, notFound, queryParam } from '../utils';
 
 /**
@@ -38,6 +39,8 @@ export const studentHandlers = [
           record: r,
           session: {
             id: session.id,
+            // Phu luc A.16 — de S-41 loc theo lop bang id, khong bang ma lop.
+            classSectionId: session.classSectionId,
             classSectionCode: session.classSectionCode,
             classSectionName: session.classSectionName,
             periods: session.periods,
@@ -74,8 +77,46 @@ export const studentHandlers = [
       record,
       /** BR-29 — luon la UOC TINH, man hinh phai hien kem chu do. */
       presenceMinutes: summary > 0 ? Math.round(summary) : null,
+      // BR-29 — kem so su kien GV da hieu chinh cua CHINH SV nay (Phu luc A.16).
+      correctedEventCount: db.presenceEvents.filter(
+        (e) => e.sessionId === sessionId && e.studentId === studentId && e.corrected,
+      ).length,
       isEstimated: true,
     });
+  }),
+
+  /**
+   * GET /me/class-sections — Phu luc A.16. Chuyen can CUA CHINH SV theo tung lop.
+   * Lay dung dong cua SV tu `buildReport` — cong thuc % vang chi nam MOT cho, man
+   * hinh SV va bao cao GV khong the lech nhau. Chi tinh buoi DA XAC NHAN (BR-08).
+   */
+  http.get('*/api/me/class-sections', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.STUDENT]);
+    if (!g.ok) return g.response;
+
+    const studentId = studentIdOf(g.user);
+    if (!studentId) return forbidden();
+
+    const cacLop = db.classSections.filter((c) => (db.enrollments.get(c.id) ?? []).includes(studentId));
+    return HttpResponse.json(
+      cacLop.map((c) => {
+        const dong = buildReport(c.id).rows.find((r) => r.studentId === studentId)!;
+        return {
+          classSectionId: c.id,
+          code: c.code,
+          name: c.name,
+          totalPeriods: c.totalPeriods,
+          absenceThresholdPercent: c.absenceThresholdPercent,
+          sessionsConfirmed: dong.sessionsTotal,
+          absentPeriods: dong.absentPeriods,
+          excusedPeriods: dong.excusedPeriods,
+          absencePercent: dong.absencePercent,
+          exceedsThreshold: dong.exceedsThreshold,
+          absenceLevel: absenceLevelOf(dong.absencePercent, c.absenceThresholdPercent),
+        };
+      }),
+    );
   }),
 
   /** BR-16/RBAC 4.2 — SV chi xem TRANG THAI ho so cua chinh minh. Khong anh, khong embedding. */

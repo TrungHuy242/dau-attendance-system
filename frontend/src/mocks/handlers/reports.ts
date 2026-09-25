@@ -8,6 +8,7 @@ import {
   type ManualReason,
 } from '@/shared/constants/attendance';
 import { ROLE } from '@/shared/constants/roles';
+import { ABSENCE_LEVEL, type AbsenceLevel } from '@/shared/theme/tokens';
 import type { AttendanceReportResponse, AttendanceReportRow } from '@/shared/schemas';
 import { db, findClassSection } from '../db';
 import { guard, guardClassScope } from '../session';
@@ -25,13 +26,25 @@ import { mockDelay, queryParam, validationError } from '../utils';
  */
 const exceedsThreshold = (percent: number, threshold: number) => percent > threshold;
 
+/**
+ * Phu luc A.16 `[DX]` — "gan nguong" khi da vang tu 75% nguong tro len (nguong 20%
+ * -> tu 15%). Chi la muc nhac som cho SV, KHONG phai ket luan; doi khi co quy che.
+ */
+export const ABSENCE_NEAR_RATIO = 0.75;
+
+export function absenceLevelOf(percent: number, threshold: number): AbsenceLevel {
+  if (exceedsThreshold(percent, threshold)) return ABSENCE_LEVEL.OVER;
+  if (percent >= threshold * ABSENCE_NEAR_RATIO) return ABSENCE_LEVEL.NEAR;
+  return ABSENCE_LEVEL.SAFE;
+}
+
 /** Cac buoi da xac nhan moi co so tiet vang do GV nhap (BR-08). */
 const confirmedSessionsOf = (classSectionId: string) =>
   db.sessions.filter(
     (s) => s.classSectionId === classSectionId && s.status === SESSION_STATUS.CONFIRMED,
   );
 
-function buildReport(classSectionId: string): AttendanceReportResponse {
+export function buildReport(classSectionId: string): AttendanceReportResponse {
   const cls = findClassSection(classSectionId)!;
   const confirmed = confirmedSessionsOf(classSectionId);
   const confirmedIds = new Set(confirmed.map((s) => s.id));
