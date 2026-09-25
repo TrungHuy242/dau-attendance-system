@@ -3173,3 +3173,34 @@ describe('S-42 — Chi tiet buoi Sinh vien (BR-29)', () => {
     if (khac) expect((await api(`/me/sessions/${khac.id}`, withToken(accessToken))).status).toBe(404);
   });
 });
+
+describe('S-31 — Thong ke & bao cao Giang vien', () => {
+  /** CLAUDE.md muc 12 — o chon lop lay tu /lecturer/class-sections, roi bao cao + xuat file cua dung lop. */
+  it('duong man hinh: lop phu trach -> id tu phan hoi -> bao cao + xuat file cung lop', async () => {
+    const { accessToken } = await login(GV_MAIN);
+    const cacLop = z.array(classSectionSchema).parse(await (await api('/lecturer/class-sections', withToken(accessToken))).json());
+    expect(cacLop.length).toBeGreaterThan(0);
+
+    for (const lop of cacLop) {
+      const res = await api(`/reports/attendance?classSectionId=${lop.id}`, withToken(accessToken));
+      expect(res.status).toBe(200);
+      const bc = attendanceReportResponseSchema.parse(await res.json());
+      expect(bc.summary.classSectionCode).toBe(lop.code);
+      expect(bc.rows).toHaveLength(lop.studentCount);
+
+      const xuat = await api(`/reports/attendance/export?classSectionId=${lop.id}`, withToken(accessToken));
+      expect(xuat.status).toBe(200);
+      // Moi dong du lieu (tru tieu de) la mot SV cua lop.
+      const dong = (await xuat.text()).trim().split('\n').slice(1);
+      expect(dong).toHaveLength(lop.studentCount);
+    }
+  });
+
+  it('RBAC: GV xem bao cao lop KHONG phu trach -> 403; SV -> 403', async () => {
+    const khac = await login(GV_OTHER);
+    expect((await api(`/reports/attendance?classSectionId=${CLASS_88_ID}`, withToken(khac.accessToken))).status).toBe(403);
+    expect((await api(`/reports/attendance/export?classSectionId=${CLASS_88_ID}`, withToken(khac.accessToken))).status).toBe(403);
+    const sv = await login(SV);
+    expect((await api(`/reports/attendance?classSectionId=${CLASS_88_ID}`, withToken(sv.accessToken))).status).toBe(403);
+  });
+});

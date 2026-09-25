@@ -435,3 +435,46 @@ export const CAMERA_CONFIG_LABEL = {
   errorTitle: 'Không tải được cấu hình phòng',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
+
+/** S-31 — Thong ke & bao cao (UC-13, A.6.3). */
+export const REPORT_LABEL = {
+  pageTitle: 'Thống kê & báo cáo',
+  pageDescription: 'Chuyên cần theo lớp, tính trên các buổi đã xác nhận',
+  classSection: 'Lớp học phần',
+  classSectionPlaceholder: 'Chọn lớp học phần',
+  pickTitle: 'Chưa chọn lớp',
+  pickHint: 'Chọn một lớp bạn phụ trách để xem thống kê.',
+  export: 'Xuất file',
+  exportFailed: 'Chưa xuất được file',
+
+  manualRate: 'Tỷ lệ thủ công (NFR-01)',
+  manualRateHint: (m: number, t: number) => `${m} / ${t} lượt sinh viên–buổi có tham gia điểm danh`,
+  manualRateNote: '20% là tín hiệu cần phân tích, không tự kết luận.',
+  falseAccept: 'Ca "nhận nhầm người" GV phát hiện',
+  falseAcceptHint: 'Chỉ đếm ca giảng viên phát hiện và sửa. Ca không ai phát hiện không nằm ở đây.',
+  generatedAt: 'Tính lúc',
+
+  byReasonTitle: 'Nguyên nhân điểm danh thủ công',
+  reason: 'Nguyên nhân',
+  count: 'Số lượt',
+
+  rowsTitle: 'Chuyên cần từng sinh viên',
+  rowsHint: (t: number, p: number) =>
+    `Tỷ lệ vắng tính trên tổng ${t} tiết của học phần. Ngưỡng ${p}% chỉ để cảnh báo, hệ thống không kết luận điều kiện dự thi (BR-09). Vắng có phép vẫn tính vào ngưỡng (BR-10).`,
+  studentCode: 'MSSV',
+  fullName: 'Họ và tên',
+  sessions: 'Số buổi',
+  present: 'Có mặt',
+  absent: 'Vắng',
+  absentPeriods: 'Tiết vắng',
+  excused: (n: number) => `${n} có phép`,
+  percent: 'Tỷ lệ vắng',
+  warning: 'Cảnh báo',
+  byFace: 'Khuôn mặt',
+  byManual: 'Thủ công',
+
+  empty: 'Lớp này chưa có buổi nào được xác nhận.',
+  emptyHint: 'Số liệu chỉ có sau khi bạn xác nhận buổi ở màn hình Đóng & xác nhận buổi.',
+  errorTitle: 'Không tải được báo cáo',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+} as const;

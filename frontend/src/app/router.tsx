@@ -25,6 +25,7 @@ import { OpenSessionPage } from '@/features/lecturer/pages/OpenSessionPage';
 import { RecognitionPage } from '@/features/lecturer/pages/RecognitionPage';
 import { ReviewSessionPage } from '@/features/lecturer/pages/ReviewSessionPage';
 import { CameraConfigPage } from '@/features/lecturer/pages/CameraConfigPage';
+import { ReportPage } from '@/features/lecturer/pages/ReportPage';
 import { StudentHomePage } from '@/features/student/pages/StudentHomePage';
 import { HistoryPage } from '@/features/student/pages/HistoryPage';
 import { SessionDetailPage } from '@/features/student/pages/SessionDetailPage';
@@ -87,7 +88,7 @@ export const router = createBrowserRouter([
               { path: 'presence', element: <Placeholder title="Timeline ra/vào (S-27)" /> },
               { path: 'enrollment', element: <EnrollmentPage /> },
               { path: 'camera-config', element: <CameraConfigPage /> },
-              { path: 'reports', element: <Placeholder title="Thống kê & báo cáo (S-31)" /> },
+              { path: 'reports', element: <ReportPage /> },
             ],
           },
         ],
