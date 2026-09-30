@@ -90,9 +90,9 @@ export function UserAdminPage() {
           {row.id === toi?.id ? (
             <Tag
               style={{
-                color: PALETTE.accent,
-                background: PALETTE.accentBg,
-                borderColor: PALETTE.accentBorder,
+                color: PALETTE.primary,
+                background: PALETTE.primaryBg,
+                borderColor: PALETTE.primaryBorder,
                 marginInlineEnd: 0,
               }}
             >

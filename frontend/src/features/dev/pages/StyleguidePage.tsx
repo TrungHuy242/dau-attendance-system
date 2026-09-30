@@ -128,12 +128,12 @@ export function StyleguidePage() {
               <Swatch name="border" value={PALETTE.border} />
             </div>
             <Divider />
-            <Typography.Text strong>Chữ và accent</Typography.Text>
+            <Typography.Text strong>Chữ và màu chính</Typography.Text>
             <div style={{ marginTop: SPACE.sm }}>
               <Swatch name="textPrimary" value={PALETTE.textPrimary} />
               <Swatch name="textSecondary" value={PALETTE.textSecondary} />
               <Swatch name="textTertiary" value={PALETTE.textTertiary} />
-              <Swatch name="accent" value={PALETTE.accent} />
+              <Swatch name="primary (xanh DAU)" value={PALETTE.primary} />
             </div>
             <Divider />
             <Typography.Text strong>Ngữ nghĩa</Typography.Text>

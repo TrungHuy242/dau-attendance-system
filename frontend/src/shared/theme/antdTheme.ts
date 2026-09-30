@@ -21,11 +21,11 @@ export const antdTheme: ThemeConfig = {
     colorSuccess: PALETTE.success,
     colorWarning: PALETTE.warning,
     colorError: PALETTE.error,
-    colorInfo: PALETTE.accent,
-    // Lien ket giu xanh lam (mau thong tin) — tuong minh de khong bi suy theo mau chinh.
-    colorLink: PALETTE.accent,
-    colorLinkHover: PALETTE.accentHover,
-    colorLinkActive: PALETTE.accentActive,
+    // Mot mau xanh duy nhat (30/09/2026): info va lien ket deu la xanh DAU.
+    colorInfo: PALETTE.primary,
+    colorLink: PALETTE.primary,
+    colorLinkHover: PALETTE.primaryHover,
+    colorLinkActive: PALETTE.primaryActive,
 
     colorText: PALETTE.textPrimary,
     colorTextSecondary: PALETTE.textSecondary,
@@ -127,7 +127,7 @@ export const antdTheme: ThemeConfig = {
     Statistic: { contentFontSize: FONT_SIZE.xxl },
     /**
      * Alert info: nen TRUNG TINH, vien hairline — khong to ca khoi bang mau chinh
-     * (ngan sach accent < 5%, design.md muc 2.3). Mau info chi con o icon va vach
+     * (ngan sach mau chinh < 5%, design.md muc 2.3). Mau info chi con o icon va vach
      * trai, xem `alertConfig` ben duoi. Chot 25/09/2026 sau audit S-25.
      */
     Alert: {
@@ -145,7 +145,7 @@ export const antdTheme: ThemeConfig = {
 export const alertConfig: AlertConfig = {
   className: alertStyles.edge,
   style: {
-    '--dau-alert-info-edge': PALETTE.accent,
+    '--dau-alert-info-edge': PALETTE.dauBlue,
     '--dau-alert-edge-width': `${STROKE.edge}px`,
   } as CSSProperties,
 };

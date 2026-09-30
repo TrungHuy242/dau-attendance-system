@@ -34,18 +34,13 @@ export const PALETTE = {
   primaryHover: '#2a74c7',
   /** 8.49:1 voi chu trang. */
   primaryActive: '#084a95',
-  /** Nen muc menu dang chon; chu xanh DAU tren nen nay 5.76:1. */
+  /** Nen muc menu dang chon, nhan "dang mo"; chu xanh DAU tren nen nay 5.76:1. */
   primaryBg: '#e7eff9',
+  /** Vien trang tri (nhan "dang mo", nhan "Ban", banner thu thach S-23) — khong mang chu. */
+  primaryBorder: '#b3cbe9',
 
-  /**
-   * Xanh lam Cobalt — tu 30/09/2026 la mau THONG TIN (info, lien ket, nguon Khuon mat).
-   * CANH BAO: chi cach xanh DAU dE00 = 7.8 — cho quyet dinh co doi khong (TODO).
-   */
-  accent: '#006ddd',
-  accentHover: '#2984f2',
-  accentActive: '#0056b9',
-  accentBg: '#e3f0ff',
-  accentBorder: '#b7d5fe',
+  // Xanh info Cobalt #006ddd DA BO (30/09/2026): chi cach xanh DAU dE00 = 7.8.
+  // He con MOT mau xanh duy nhat — xanh DAU (design.md muc 2.0, 2.3).
 
   success: '#007e46',
   successBg: '#e2f6e8',
@@ -157,7 +152,7 @@ export interface StatusTone {
 }
 
 const TONE = {
-  accent: { color: PALETTE.accent, bg: PALETTE.accentBg, border: PALETTE.accentBorder },
+  primary: { color: PALETTE.primary, bg: PALETTE.primaryBg, border: PALETTE.primaryBorder },
   success: { color: PALETTE.success, bg: PALETTE.successBg, border: PALETTE.successBorder },
   warning: { color: PALETTE.warning, bg: PALETTE.warningBg, border: PALETTE.warningBorder },
   error: { color: PALETTE.error, bg: PALETTE.errorBg, border: PALETTE.errorBorder },
@@ -166,11 +161,12 @@ const TONE = {
 } as const satisfies Record<string, StatusTone>;
 
 /**
- * Nguồn điểm danh. Hai nguồn khác nhau trên 4 kênh: sắc độ, độ sáng,
- * kiểu viền liền/đứt, và icon. Kiểu viền là kênh sống sót khi in đen trắng.
+ * Nguồn điểm danh (design.md mục 5.1, sửa 30/09/2026). "Khuôn mặt" là trường hợp
+ * thường -> TRUNG TÍNH, cùng nguyên tắc với nhãn "Có mặt". Phân biệt với "Thủ công"
+ * KHÔNG dựa vào màu: viền liền/đứt, icon, và dòng nguyên nhân dưới nhãn Thủ công.
  */
 export const SOURCE_TONE = {
-  FACE: { ...TONE.accent, borderStyle: 'solid' },
+  FACE: { ...TONE.slate, borderStyle: 'solid' },
   MANUAL: { ...TONE.violet, bg: PALETTE.bgContainer, borderStyle: 'dashed' },
 } as const satisfies Record<string, StatusTone & { borderStyle: 'solid' | 'dashed' }>;
 
@@ -189,7 +185,8 @@ export const FACE_PROFILE_TONE = {
  * Chỉ `CONFIRMED` mới là trạng thái "xong".
  */
 export const SESSION_TONE = {
-  OPEN: TONE.accent,
+  // "Dang mo" dung xanh DAU (30/09/2026, bo xanh info Cobalt).
+  OPEN: TONE.primary,
   CLOSED: TONE.slate,
   CONFIRMED: TONE.success,
 } as const satisfies Record<string, StatusTone>;

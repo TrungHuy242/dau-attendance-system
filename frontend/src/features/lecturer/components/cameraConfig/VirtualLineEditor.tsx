@@ -72,7 +72,13 @@ export function VirtualLineEditor({ value, inside, onChange, invalid }: Props) {
     return { x: kep(c.x + (c.x - origin.x) * DAY_NHAN), y: kep(c.y + (c.y - origin.y) * DAY_NHAN) };
   };
   const dau = { x: origin.x + dir.x * DAI_MUI_TEN, y: origin.y + dir.y * DAI_MUI_TEN * (VB_W / VB_H) };
-  const mauVach = invalid ? PALETTE.error : PALETTE.accent;
+  /**
+   * Vach TRANG vien TOI 1px (30/09/2026): vach se ve de len HINH CAMERA THAT — nen
+   * sang hay toi deu phai thay. Vach sai: loi mau loi + DUT NET (khong chi doi mau).
+   */
+  const loi = invalid ? PALETTE.error : PALETTE.bgContainer;
+  const vien = PALETTE.textPrimary;
+  const dut = invalid ? '10 6' : undefined;
 
   const nhan = (p: Point, chu: string) => (
     <span
@@ -132,28 +138,46 @@ export function VirtualLineEditor({ value, inside, onChange, invalid }: Props) {
             cau), in den trang van phan biet duoc hai phia (CLAUDE.md muc 11).
           */}
           <polygon points={vung.map((p) => `${sx(p.x)},${sy(p.y)}`).join(' ')} fill={PALETTE.bgContainer} />
-          <line
-            x1={sx(value[0].x)}
-            y1={sy(value[0].y)}
-            x2={sx(value[1].x)}
-            y2={sy(value[1].y)}
-            stroke={mauVach}
-            strokeWidth={NET_VACH}
-            // Vach sai thi DUT NET, khong chi doi mau — in den trang van thay (CLAUDE.md muc 11).
-            strokeDasharray={invalid ? '16 10' : undefined}
-          />
-          <line
-            x1={sx(origin.x)}
-            y1={sy(origin.y)}
-            x2={sx(dau.x)}
-            y2={sy(dau.y)}
-            stroke={PALETTE.textSecondary}
-            strokeWidth={NET_VACH / 2}
-            markerEnd="url(#dau-mui-ten)"
-          />
+          {/* Hai lop: vien toi day hon 2px nam DUOI, loi trang nam TREN -> vien 1px moi ben. */}
+          {[
+            { mau: vien, day: NET_VACH + 2 * STROKE.hairline },
+            { mau: loi, day: NET_VACH },
+          ].map((lop) => (
+            <line
+              key={lop.mau}
+              x1={sx(value[0].x)}
+              y1={sy(value[0].y)}
+              x2={sx(value[1].x)}
+              y2={sy(value[1].y)}
+              stroke={lop.mau}
+              strokeWidth={lop.day}
+              strokeDasharray={dut}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          {/* Mui ten chieu "Vao" — cung kieu trang vien toi. */}
+          {[
+            { mau: vien, day: NET_VACH / 2 + 2 * STROKE.hairline, dau: 'url(#mui-vien)' },
+            { mau: PALETTE.bgContainer, day: NET_VACH / 2, dau: 'url(#mui-loi)' },
+          ].map((lop) => (
+            <line
+              key={lop.dau}
+              x1={sx(origin.x)}
+              y1={sy(origin.y)}
+              x2={sx(dau.x)}
+              y2={sy(dau.y)}
+              stroke={lop.mau}
+              strokeWidth={lop.day}
+              markerEnd={lop.dau}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
           <defs>
-            <marker id="dau-mui-ten" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0,0 L10,5 L0,10 z" fill={PALETTE.textSecondary} />
+            <marker id="mui-vien" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M0,0 L12,6 L0,12 z" fill={vien} />
+            </marker>
+            <marker id="mui-loi" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="4" markerHeight="4" orient="auto">
+              <path d="M1,1.5 L10.5,6 L1,10.5 z" fill={PALETTE.bgContainer} />
             </marker>
           </defs>
           {value.map((p, i) => (
@@ -176,9 +200,10 @@ export function VirtualLineEditor({ value, inside, onChange, invalid }: Props) {
                 cx={sx(p.x)}
                 cy={sy(p.y)}
                 r={TAY_NAM}
-                fill={PALETTE.bgContainer}
-                stroke={mauVach}
-                strokeWidth={NET_VACH}
+                fill={invalid ? PALETTE.error : PALETTE.bgContainer}
+                stroke={vien}
+                strokeWidth={2 * STROKE.hairline}
+                vectorEffect="non-scaling-stroke"
               />
             </g>
           ))}

@@ -34,9 +34,9 @@ const MAU: Record<BannerTone, { bg: string; border: string; icon: string }> = {
   neutral: { bg: PALETTE.bgMuted, border: PALETTE.border, icon: PALETTE.textSecondary },
   warning: { bg: PALETTE.warningBg, border: PALETTE.warningBorder, icon: PALETTE.warning },
   error: { bg: PALETTE.errorBg, border: PALETTE.errorBorder, icon: PALETTE.error },
-  // "Chinh" (thu thach): nen TRANG, chi vien va bieu tuong mang mau accent — accent
-  // khong duoc to nen lon (CLAUDE.md muc 11).
-  main: { bg: PALETTE.bgContainer, border: PALETTE.accentBorder, icon: PALETTE.accent },
+  // "Chinh" (thu thach): nen TRANG, chi vien va bieu tuong mang mau chinh (xanh DAU) —
+  // mau chinh khong duoc to nen lon (CLAUDE.md muc 11).
+  main: { bg: PALETTE.bgContainer, border: PALETTE.primaryBorder, icon: PALETTE.primary },
   success: { bg: PALETTE.successBg, border: PALETTE.successBorder, icon: PALETTE.success },
   // ALREADY_RECORDED: trung tinh, KHONG xanh nhu thanh cong (CLAUDE.md muc 8).
   info: { bg: PALETTE.slateBg, border: PALETTE.slateBorder, icon: PALETTE.slate },

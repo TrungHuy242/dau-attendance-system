@@ -16,7 +16,7 @@ Hallmark chia 4 genre, mỗi genre chỉ xoay trong cụm theme của nó. Brief
 
 **Loại Coral vì lý do nghiệp vụ, không phải thẩm mỹ.** Coral lấy accent đỏ-cam. Ở ứng dụng này toàn bộ dải ấm đã bị ngữ nghĩa chiếm: đỏ = vắng/lỗi/vô hiệu hóa, hổ phách = cảnh báo ngưỡng, lục = hồ sơ hợp lệ. Màu chính đỏ-cam sẽ khiến nút "Xác nhận" và nhãn "Vượt ngưỡng vắng" cùng một họ màu trên cùng một bảng. Cobalt đẩy màu chính sang xanh lam, **giải phóng toàn bộ dải ấm cho trạng thái**.
 
-Cobalt khớp brief: đọc như hạ tầng tốt — điềm tĩnh, chính xác, nhanh; bề mặt dựng bằng hairline 1px thay vì đổ bóng (đúng thứ bảng dày cần); nền lạnh gần trắng không chói trong lớp thiếu sáng; accent dùng dưới 5% diện tích.
+Cobalt khớp brief: đọc như hạ tầng tốt — điềm tĩnh, chính xác, nhanh; bề mặt dựng bằng hairline 1px thay vì đổ bóng (đúng thứ bảng dày cần); nền lạnh gần trắng không chói trong lớp thiếu sáng; màu chính dùng dưới 5% diện tích (từ 30/09/2026 màu chính là xanh DAU, mục 2.0).
 
 ---
 
@@ -42,7 +42,8 @@ trên nền xanh đó.
 | `primary` | `#0a5ab5` | = `dauBlue`, 6.55 chữ trắng trên nút (AA) | **Màu chính:** nút chính, mục menu đang chọn, focus ring, ô chọn/công tắc bật |
 | `primaryHover` | `#2a74c7` | 4.66 với chữ trắng (AA) | Hover nút chính |
 | `primaryActive` | `#084a95` | 8.49 với chữ trắng | Nhấn nút chính |
-| `primaryBg` | `#e7eff9` | chữ `dauBlue` trên nền này 5.76 | Nền mục menu đang chọn |
+| `primaryBg` | `#e7eff9` | chữ `dauBlue` trên nền này 5.76 | Nền mục menu đang chọn, nhãn "đang mở" |
+| `primaryBorder` | `#b3cbe9` | viền trang trí, không mang chữ | Viền nhãn "đang mở", nhãn "Bạn", banner thử thách S-23 |
 
 **Đỏ chỉ còn nằm trong ảnh logo**, không dùng làm mảng màu. Đỏ trạng thái (vắng, lỗi, vô hiệu
 hóa) giữ nguyên `#c51e21` — cách xanh DAU ΔE00 = 44.7, không thể nhầm.
@@ -58,9 +59,11 @@ nền sau logo. Logo đã có tên trường; dòng chữ tên trường chỉ h
 **S-23 (màn hình công khai):** header trung tính, chỉ một vạch `dauBlue` mỏng (`STROKE.brandBar`)
 ở mép trên. Logo chữ trắng không hiện được trên nền sáng nên S-23 hiện tên trường bằng chữ tối.
 
-**Xanh info cũ `#006ddd` — cảnh báo, chưa đổi.** Cách `dauBlue` chỉ ΔE00 = 7.8 (dưới 10): nút
-chính và Alert info / liên kết / nhãn "Khuôn mặt" có thể trông cùng một màu. Chờ quyết định
-(xem TODO).
+**Bỏ hẳn xanh info Cobalt `#006ddd` (30/09/2026).** Nó chỉ cách `dauBlue` ΔE00 = 7.8 — nút chính
+và liên kết / Alert info / nhãn "Khuôn mặt" trông như cùng một màu. Thay bằng:
+- Liên kết, vạch trái Alert info, nhãn "đang mở" (buổi `OPEN`) → **xanh DAU** `#0a5ab5`.
+- Nhãn "Khuôn mặt" → **tone trung tính**, giữ viền liền + icon quét (mục 5.1).
+- Vạch ảo S-30 → **trắng viền tối 1px** (vẽ đè lên hình camera thật, phải nổi trên mọi nền).
 
 ### 2.1 Nền và viền
 
@@ -85,23 +88,13 @@ Không `#fff`, không `#000`. Nền lạnh (hue 250–258) để giảm chói.
 
 Cả 3 cấp đạt WCAG AA (ngưỡng 4.5).
 
-### 2.3 Accent — xanh lam Cobalt (từ 30/09/2026: màu THÔNG TIN, không còn là màu chính)
+### 2.3 Accent — ĐÃ BỎ (30/09/2026)
 
-> Từ 30/09/2026 nút chính, mục menu đang chọn và focus ring dùng `primary` = xanh DAU `#0a5ab5` (mục 2.0).
-> Xanh Cobalt còn lại cho: Alert info, liên kết, nhãn nguồn "Khuôn mặt", buổi đang mở, vạch ảo S-30.
-> **Quá gần xanh DAU (ΔE00 = 7.8)** — chờ quyết định, xem mục 2.0.
+Xanh lam Cobalt `#006ddd` và bốn biến thể (`accentHover`, `accentActive`, `accentBg`,
+`accentBorder`) đã **gỡ khỏi bảng màu**. Màu chính và màu thông tin đều là xanh DAU (mục 2.0).
+Hệ còn **một** màu xanh duy nhất.
 
-| Vai trò | Hex | Tương phản |
-|---|---|---|
-| `accent` | `#006ddd` | 4.86 trên nền · 4.96 với chữ trắng |
-| `accentHover` | `#2984f2` | — |
-| `accentActive` | `#0056b9` | — |
-| `accentBg` | `#e3f0ff` | nền mục menu đang chọn |
-| `accentBorder` | `#b7d5fe` | viền vùng được chọn |
-
-**Ngân sách accent: dưới 5% diện tích màn hình.** Không tô nền lớn bằng màu chính hay màu thông tin. (Trước 30/09/2026: nút chính, focus ring, mục menu đang chọn, liên kết.)
-
-> **Lệch có chủ đích khỏi spec Cobalt.** Spec ghi `oklch(58% 0.20 256)` → `#0076ed`, chỉ đạt **4.28**, dưới ngưỡng AA. Hạ xuống `55%` để đạt **4.86**. Chọn đọc được hơn là trung thành tuyệt đối với spec.
+**Ngân sách màu chính: dưới 5% diện tích màn hình.** Không tô nền lớn bằng màu chính.
 
 ### 2.4 Màu ngữ nghĩa
 
@@ -189,14 +182,16 @@ chốt lại. Đổi giá trị chỉ cần sửa một chỗ trong `tokens.ts`.
 
 ### 5.1 Nguồn điểm danh — `ATTENDANCE_SOURCE`
 
-Yêu cầu: **hai màu phân biệt rõ, không chỉ khác sắc độ**.
+Yêu cầu: **phân biệt rõ mà KHÔNG dựa vào màu** (sửa 30/09/2026).
 
 | Nguồn | Màu | Kiểu Tag | Icon | Chữ |
 |---|---|---|---|---|
-| `FACE` | xanh lam `#006ddd` | **nền đặc** — tô `accentBg`, viền liền | `ScanOutlined` | Khuôn mặt |
-| `MANUAL` | tím `#65389f` | **viền đứt** — nền trắng, `border-style: dashed` | `EditOutlined` | Thủ công |
+| `FACE` | **trung tính** `#656970` | **nền đặc** — tô `slateBg`, **viền liền** | `ScanOutlined` | Khuôn mặt |
+| `MANUAL` | tím `#65389f` | **viền đứt** — nền trắng, `border-style: dashed` | `EditOutlined` | Thủ công + dòng nguyên nhân |
 
-Khác nhau trên **4 kênh** cùng lúc: sắc độ (256° so với 300°), độ sáng (55% so với 45%), **kiểu viền liền/đứt**, và icon. Kiểu viền là kênh duy nhất sống sót hoàn toàn khi in đen trắng.
+"Khuôn mặt" là trường hợp thường → trung tính, cùng nguyên tắc với nhãn "Có mặt": trong bảng
+điểm danh chỉ ngoại lệ mới cần nổi bật. Phân biệt với "Thủ công" bằng **kiểu viền liền/đứt**,
+**icon**, và **dòng nguyên nhân** bên dưới nhãn Thủ công — cả ba sống sót khi in đen trắng.
 
 Tím nằm ngoài dải ấm nên không đụng ngữ nghĩa trạng thái. Lệnh cấm trong brief là "gradient tím", không phải sắc tím.
 
@@ -214,7 +209,7 @@ Tím nằm ngoài dải ấm nên không đụng ngữ nghĩa trạng thái. L�
 
 | Mức | Màu | Icon | Chữ |
 |---|---|---|---|
-| An toàn | lục `#007e46` | `CheckCircleOutlined` | Trong ngưỡng |
+| An toàn | **trung tính** `#656970` (sửa 25/09/2026 — chỉ ngoại lệ mới nổi bật) | `CheckCircleOutlined` | Trong ngưỡng |
 | Gần ngưỡng | hổ phách `#a96100` | `WarningOutlined` | Gần ngưỡng |
 | Vượt ngưỡng | đỏ `#c51e21` | `CloseCircleOutlined` | Vượt ngưỡng |
 
@@ -229,10 +224,10 @@ Hệ thống **không** tự quy đổi ra số tiết vắng — chỉ cảnh b
 | Màu | Độ sáng tương đối |
 |---|---|
 | hổ phách | 18.8% |
-| xanh lam | 16.2% |
 | lục | 15.4% |
 | trung tính | 14.0% |
 | đỏ | 12.9% |
+| xanh DAU (màu chính, 30/09/2026) | 10.7% |
 | tím | 8.1% |
 
 Chênh lệch 12.9% so với 18.8% là **quá nhỏ để phân biệt bằng mắt** sau khi chuyển ảnh sang thang xám. Ép giãn khoảng này ra sẽ phá vỡ tương phản chữ, hoặc làm màu mất ý nghĩa quy ước — đỏ phải ra đỏ.

@@ -5,7 +5,7 @@ export const APP_NAME = 'Hệ thống điểm danh bằng nhận diện khuôn m
 /**
  * Logo trong `src/assets/logo-dau.png` co DOC DUOC tren nen xanh DAU khong.
  * Ban logo chu trang (lay tu header cong truong) -> true: an dong chu ten truong lap lai.
- * File hien tai (30/09/2026) van la ban CHU DO — tren xanh chi 1.05:1 -> false: hien kem
- * ten truong bang chu trang. Thay file xong thi doi thanh true.
+ * 30/09/2026: da thay ban chu trang (634x102) — kiem bang tools/lay_mau_logo.py: 75% pixel
+ * dac la trang #ffffff, nen trong suot, do chi 3.7% (huy hieu). -> true.
  */
-export const LOGO_READABLE_ON_BLUE = false;
+export const LOGO_READABLE_ON_BLUE = true;

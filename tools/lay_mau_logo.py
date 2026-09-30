@@ -35,12 +35,21 @@ def main() -> None:
     print(f'File      : {duong.name}')
     print(f'Kich thuoc: {goc.size[0]} x {goc.size[1]} px, che do {goc.mode}')
     anh = goc.convert('RGBA')
-    px = list(anh.getdata())
+    px = list(anh.get_flattened_data()) if hasattr(anh, 'get_flattened_data') else list(anh.getdata())
     trong = sum(1 for p in px if p[3] < 20)
     print(f'Trong suot: {trong / len(px):.1%} pixel (alpha < 20)')
     w, h = anh.size
     goc_anh = [anh.getpixel(xy) for xy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]]
     print('Mau 4 goc :', ', '.join(f'{hex_(p[:3])} a={p[3]}' for p in goc_anh))
+
+    dac = [p for p in px if p[3] >= 200]
+    trang = [p for p in dac if min(p[:3]) >= 230]
+    print(f'Pixel dac : {len(dac)} ({len(dac) / len(px):.1%} anh)')
+    print(f'Trong do TRANG (R,G,B >= 230): {len(trang)} ({len(trang) / max(1, len(dac)):.0%} so pixel dac)')
+    if dac:
+        nen = Counter((p[0] >> 5, p[1] >> 5, p[2] >> 5) for p in dac).most_common(1)[0][0]
+        vd = [p[:3] for p in dac if (p[0] >> 5, p[1] >> 5, p[2] >> 5) == nen]
+        print(f'Mau dac pho bien nhat: {hex_(tuple(int(median(c)) for c in zip(*vd)))}')
 
     do = [p[:3] for p in px if p[3] >= 200 and la_do(*p[:3])]
     print(f'Pixel do  : {len(do)} ({len(do) / len(px):.1%} anh)')
