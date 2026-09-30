@@ -1,5 +1,46 @@
 # TODO — việc hoãn lại, chưa làm
 
+## Playwright — kết quả báo cáo cũ KHÔNG còn tái lập được (30/09/2026)
+
+Trước 30/09/2026 mọi script Playwright nằm ở **thư mục tạm của phiên làm việc** và đã bị dọn
+mất. Từ 30/09/2026 bộ kiểm nằm trong repo: `frontend/e2e/`, chạy `npm run e2e` (cần
+`npm run dev` đang chạy). Dưới đây là những con số trong báo cáo cũ **không thể chạy lại để
+kiểm** — chỉ còn là lời khẳng định lúc đó, kèm ảnh chụp trong `frontend/screenshots/`.
+
+**Đã dựng lại trong `frontend/e2e/` (tái lập được):**
+
+| Bộ mới | Thay cho | Phủ |
+|---|---|---|
+| `s23-dot2.mjs` — 21 kiểm | S-23 đợt 2 (báo cáo cũ 26/26) | Một request tại một thời điểm (SLOW), trần 3 lần/giây, thử thách → ghi nhận, **khóa 3 giây**, MSSV che, chèn bản ghi, 5 lượt gần nhất, ALREADY_RECORDED tone trung tính, thủ công tự tạm dừng, kết thúc phiên → S-25 |
+| `s23-dot3.mjs` — 26 kiểm | S-23 đợt 3 (báo cáo cũ 47/47) | 3 lỗi camera, **giãn nhịp mất mạng 1/2/4/8s** + phục hồi, **token hết hạn** (làm mới đúng 1 lần), buổi bị đóng từ nơi khác, mở S-23 cho buổi đã đóng, **rời trang: hủy request + dừng camera** |
+| `giao-dien-dau.mjs` — 31 kiểm | ảnh DAU_01..06, S-30_4 | Nhận diện xanh DAU, 5 lỗi sửa trước báo cáo |
+| `phan-trang.mjs` — 7 kiểm | — | Phân trang tiếng Việt ở 7 bảng |
+| `mock-bi-bo-qua.mjs` — 2 kiểm | — | Lỗi đăng nhập 502 khi MSW bị bỏ qua |
+
+**KHÔNG tái lập được (script đã mất, chưa dựng lại):**
+
+| Báo cáo cũ | Con số đã báo | Phần chưa có trong `e2e/` |
+|---|---|---|
+| S-23 đợt 2 | 26/26 | Banner **xếp hàng mỗi người ≥ 3 giây** khi nhiều người liên tiếp; khung hướng dẫn khớp vùng trung tâm trên ảnh thật (`object-fit: contain`); lật gương chỉ ở hiển thị; màn hình gọn trong một khung nhìn 1440×900; phím Space tạm dừng |
+| S-23 đợt 3 | 47/47 | **Bảng mục 7 — mỗi dòng banner một ảnh** (NO_FACE, MULTIPLE_FACES, LOW_CONFIDENCE, NOT_IN_CLASS, 3 loại thử thách, LIVENESS_FAILED, ACCEPTED, ALREADY_RECORDED) kèm kiểm "không lộ MSSV đầy đủ" từng dòng; ảnh danh sách chọn SV thủ công |
+| S-25 | 52/52 | Toàn bộ: điền sẵn số tiết, có phép, thủ công SV đến muộn, xác nhận, sửa sau xác nhận (A.14: nguyên nhân / "Vì sao sửa?"), lịch sử, 4 trạng thái, lỗi khi xác nhận, OPEN → kết thúc, cột ước tính |
+| S-30 | 24/24 | Toàn bộ trừ màu vạch: ô chọn phòng, kéo vạch bằng chuột/phím, vạch dốc > 45°, lưu thất bại, phòng mới → tạo, F5 |
+| S-22 chọn phòng | 2/2 | Ô chọn phòng khóa phòng chưa cấu hình |
+| S-29 | (Đợt S-29) | Lỗi camera ở đăng ký, **ảnh xem trước object URL thu hồi đúng 4 đường**, cảnh báo trùng |
+| S-40 / S-41 / S-42 | 7/7 · 5/5 · 5/5 | Toàn bộ |
+| S-31 | 6/6 | Toàn bộ, gồm tải CSV và lọc vượt ngưỡng |
+| S-27 · UC-21 | 8/8 · 6/6 | Sửa sự kiện → timeline tính lại; công tắc bật/tắt giữa buổi |
+| Đường demo | 8/8 | Tài khoản mẫu 3 vai, widget dev mở được |
+| CSV mở bằng Excel | kiểm tay qua Excel COM | Script tải file + đọc ô bằng Excel |
+| Các màn Admin, S-02, S-20..S-22 | các đợt trước 20/09–24/09 | Toàn bộ |
+
+Các **test Vitest (427)** không bị ảnh hưởng — chúng luôn nằm trong repo.
+
+**Playwright trong repo — cần duyệt thêm thư viện.** `e2e/lib/chung.mjs` hiện tìm thư viện
+`playwright` trong `node_modules` của dự án, rồi mới tới cache của `npx` trên máy này. Để máy
+khác chạy được mà không phụ thuộc cache: thêm `playwright` vào `devDependencies` — CLAUDE.md
+mục 2 yêu cầu hỏi trước khi thêm thư viện.
+
 ## Hàng chờ duyệt mắt
 
 Ảnh do Playwright chụp, đang chờ người làm đồ án xem và duyệt phần thẩm mỹ

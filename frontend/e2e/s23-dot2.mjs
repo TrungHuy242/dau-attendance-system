@@ -1,0 +1,123 @@
+// S-23 dot 2 — luong chinh cua vong nhan dien (dac ta S-23 muc 4, 7, 10; CLAUDE.md muc 7, 8).
+// Dung lai 30/09/2026 sau khi ban cu o thu muc tam bi mat. Chay: node e2e/s23-dot2.mjs
+import { REC, SES_MO, banner, chu, chup, choBanner, khang, ketThuc, khoangGui, loiThat, moTrinhDuyet, vaoS23 } from './lib/chung.mjs';
+
+const browser = await moTrinhDuyet();
+/** Nhip toi thieu giua hai lan gui: tran 3 lan/giay = 334ms, tru sai so dong ho. */
+const NHIP_MIN = 320;
+
+console.log('Mot request tai mot thoi diem (toc do CHAM 600ms, khung moi den trong luc dang ban)');
+{
+  const { ctx, page, req, loi } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'SLOW' });
+  await page.waitForTimeout(6000);
+  const xong = req.filter((q) => q.kt !== null);
+  // Hai request CHONG nhau neu cai sau bat dau truoc khi cai truoc xong.
+  const chong = xong.slice(1).filter((q, i) => q.bd < xong[i].kt - 5).length;
+  khang(xong.length >= 4, `co du request de kiem (${xong.length})`);
+  khang(chong === 0, `KHONG co hai request cung bay (${chong} cap chong nhau)`);
+  const kg = khoangGui(req);
+  khang(kg.every((k) => k >= NHIP_MIN), `khoang gui >= 334ms (nho nhat ${Math.min(...kg)}ms)`);
+  khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
+  await ctx.close();
+}
+
+console.log('Tran 3 lan/giay o toc do NHANH (150ms) — tran tren, khong phai nhip co dinh');
+{
+  const { ctx, page, req } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
+  await page.waitForTimeout(4000);
+  const kg = khoangGui(req);
+  const tocDo = req.length / 4;
+  khang(kg.every((k) => k >= NHIP_MIN), `khoang gui nho nhat ${Math.min(...kg)}ms (>= 334ms)`);
+  khang(tocDo <= 3.2, `toc do ${tocDo.toFixed(2)} lan/giay (<= 3)`);
+  await ctx.close();
+}
+
+console.log('Thu thach -> Da diem danh, roi KHOA 3 giay');
+{
+  const { ctx, page, req, loi } = await vaoS23(browser, { kichBan: 'CHAIN_ACCEPT', tocDo: 'FAST' });
+  const truoc = await page.locator('section[aria-label="Đã điểm danh"] > div > div').count();
+  await choBanner(page, /hãy chớp mắt|quay đầu sang/);
+  khang(true, 'CHALLENGE_PENDING: banner hien thu thach kem ten');
+  await chup(page, 'E2E_S-23_1_thu-thach');
+  await choBanner(page, /Đã điểm danh$/);
+  // Dem NGAY luc ACCEPTED dau tien — kich ban CHAIN_ACCEPT se ghi nhan nguoi tiep theo sau khoa.
+  const sauSo = await page.locator('section[aria-label="Đã điểm danh"] > div > div').count();
+  const dongs = (await banner(page)).split('\n').map((s) => s.trim()).filter(Boolean);
+  khang(/\d{4}\*{4}\d{2}/.test(dongs.join(' ')), `ACCEPTED: ho ten + MSSV DA CHE (${dongs.join(' | ')})`);
+  khang(dongs.every((d) => !d.endsWith('·')), 'ACCEPTED: khong con dau "·" cuoi dong');
+  await chup(page, 'E2E_S-23_2_da-diem-danh');
+  // Khoa 3 giay: request ke tiep sau phan hoi ACCEPTED phai cach it nhat ~3s.
+  await page.waitForTimeout(4000);
+  const iA = req.findIndex((q) => q.outcome === 'ACCEPTED');
+  const sau = req[iA + 1];
+  const gian = sau && req[iA].kt ? sau.bd - req[iA].kt : null;
+  // Nguong 2800 chu khong phai 3000: Playwright ghi "request xong" muon hon luc JS nhan
+  // phan hoi vai chuc ms (do duoc 2919-2978ms). Van cach xa nhip thuong (~350ms).
+  khang(iA >= 0 && gian !== null && gian >= 2800, `khoa 3 giay sau ACCEPTED (request ke tiep sau ${gian}ms)`);
+  const ganNhat = await page.getByText('5 lượt gần nhất').locator('..').innerText();
+  khang(/\p{L}/u.test(ganNhat.replace('5 lượt gần nhất', '')), 'danh sach "5 luot gan nhat" co nguoi vua diem danh');
+  khang(sauSo === truoc + 1, `ban ghi chen thang vao danh sach Da diem danh (${truoc} -> ${sauSo})`);
+  khang(!/\b\d{10}\b/.test(await chu(page)), 'man hinh cong khai KHONG lo MSSV day du');
+  khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
+  await ctx.close();
+}
+
+console.log('ALREADY_RECORDED: tone trung tinh, KHONG them dong moi');
+{
+  const { ctx, page } = await vaoS23(browser, { kichBan: 'ALREADY_RECORDED', tocDo: 'FAST' });
+  const truoc = await page.locator('section[aria-label="Đã điểm danh"] > div > div').count();
+  await choBanner(page, /đã điểm danh lúc \d{2}:\d{2}$/);
+  await page.waitForTimeout(1500);
+  const sau = await page.locator('section[aria-label="Đã điểm danh"] > div > div').count();
+  khang(sau === truoc, `khong them dong moi (${truoc} -> ${sau})`);
+  const nen = await page.locator('[role="status"]').first().evaluate((el) => getComputedStyle(el).backgroundColor);
+  khang(nen !== 'rgb(226, 246, 232)', `KHONG to xanh nhu thanh cong (nen ${nen})`);
+  await ctx.close();
+}
+
+console.log('Diem danh thu cong: mo modal -> vong nhan dien TU TAM DUNG');
+{
+  const { ctx, page, req } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: 'Điểm danh thủ công' }).click();
+  const modal = page.locator('.ant-modal').filter({ hasText: 'Điểm danh thủ công' });
+  await modal.waitFor();
+  const soLucMo = req.length;
+  await page.waitForTimeout(2000);
+  khang(req.length - soLucMo <= 1, `trong luc modal mo khong gui them khung (${req.length - soLucMo})`);
+  // Chon bang ban phim (mo o -> Enter chon muc dang sang): tranh bam nham dropdown dang dong.
+  for (const i of [0, 1]) {
+    await modal.locator('.ant-select').nth(i).click();
+    await page.waitForTimeout(250);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(250);
+  }
+  await modal.locator('textarea').fill('Camera không nhận ra, đã đối chiếu thẻ');
+  await modal.getByRole('button', { name: 'Ghi nhận' }).click();
+  await modal.waitFor({ state: 'hidden' });
+  const tc = await page.locator('section[aria-label="Đã điểm danh"] .ant-tag', { hasText: 'Thủ công' }).count();
+  khang(tc >= 1, `ban ghi thu cong mang nhan "Thu cong" (${tc})`);
+  const soKhuonMat = await page.locator('section[aria-label="Đã điểm danh"] .ant-tag', { hasText: 'Khuôn mặt' }).count();
+  khang(soKhuonMat === 0, 'danh sach Da diem danh chi nhan cho Thu cong');
+  await ctx.close();
+}
+
+console.log('Ket thuc phien -> sang man hinh xac nhan buoi');
+{
+  const { ctx, page } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
+  await page.getByRole('button', { name: 'Kết thúc phiên' }).click();
+  const hop = page.locator('.ant-modal').filter({ hasText: 'Kết thúc phiên nhận diện?' });
+  await hop.waitFor();
+  khang(
+    (await hop.innerText()).includes('Sau khi kết thúc, camera dừng nhận diện. Sinh viên đến muộn sẽ được điểm danh thủ công ở màn hình xác nhận buổi.'),
+    'hop thoai dung cau chu da chot',
+  );
+  await hop.getByRole('button', { name: 'Kết thúc phiên' }).click();
+  await page.waitForURL(new RegExp(`/session/${SES_MO}/review$`), { timeout: 15000 });
+  khang(true, 'ket thuc xong -> S-25');
+  await ctx.close();
+}
+
+void REC;
+await browser.close();
+ketThuc('S-23 dot 2');

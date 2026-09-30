@@ -66,6 +66,8 @@ Lần chạy đầu, `vite-plugin-mkcert` sẽ sinh chứng chỉ tự ký để
 npm run build     # kiểm kiểu dữ liệu rồi đóng gói bản phát hành
 npm run preview   # xem thử bản đã đóng gói
 npm run lint      # soát mã nguồn
+npm test          # test logic (Vitest)
+npm run e2e       # kiểm giao diện bằng Playwright (e2e/) — cần npm run dev đang chạy
 ```
 
 ### Đăng nhập khi phát triển

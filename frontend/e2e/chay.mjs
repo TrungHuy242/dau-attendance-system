@@ -1,0 +1,31 @@
+// Chay bo kiem Playwright. Can dev server dang chay: `npm run dev` (mock MSW chi co o dev).
+//
+//   npm run e2e                 -> chay het
+//   npm run e2e -- s23-dot3     -> chi chay bo ten chua "s23-dot3"
+//   BASE=https://localhost:5174 npm run e2e   -> dev server o cong khac
+//
+// Moi bo la mot tien trinh Node rieng; ma thoat khac 0 neu co bo nao truot.
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const THU_MUC = path.dirname(fileURLToPath(import.meta.url));
+const BO = ['s23-dot2', 's23-dot3', 'giao-dien-dau', 'phan-trang', 'mock-bi-bo-qua'];
+
+const loc = process.argv.slice(2);
+const chon = loc.length ? BO.filter((b) => loc.some((l) => b.includes(l))) : BO;
+if (chon.length === 0) {
+  console.error(`Khong co bo nao khop "${loc.join(' ')}". Co: ${BO.join(', ')}`);
+  process.exit(2);
+}
+
+const ketQua = [];
+for (const b of chon) {
+  console.log(`\n========== ${b} ==========`);
+  const r = spawnSync(process.execPath, [path.join(THU_MUC, `${b}.mjs`)], { stdio: 'inherit' });
+  ketQua.push([b, r.status]);
+}
+
+console.log('\n========== TONG ==========');
+for (const [b, ma] of ketQua) console.log(`${ma === 0 ? 'DAT  ' : 'TRUOT'} ${b}${ma === 0 ? '' : ` (ma thoat ${ma})`}`);
+process.exit(ketQua.some(([, ma]) => ma !== 0) ? 1 : 0);
