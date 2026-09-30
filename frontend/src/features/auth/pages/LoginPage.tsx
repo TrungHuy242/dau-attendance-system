@@ -11,6 +11,7 @@ import { authResponseSchema, loginRequestSchema, type LoginRequest } from '@/sha
 import { useAuthStore } from '@/shared/stores/authStore';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { APP_NAME } from '@/shared/constants/brand';
+import { HEADER_HEIGHT } from '@/shared/theme/antdTheme';
 import { FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 
 /**
@@ -20,8 +21,6 @@ import { FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
  */
 /** Be ngang khung dang nhap. Nam ngoai thang SPACE vi day la kich thuoc bo cuc. */
 const CARD_WIDTH = 420;
-/** Logo dung kich thuoc goc 340px — anh goc nho, phong to se mo. */
-const LOGO_WIDTH = 340;
 
 const DevAccountHint = import.meta.env.DEV
   ? lazy(() =>
@@ -65,19 +64,24 @@ export function LoginPage() {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      {/* Dai nhan dien DAU — mot trong ba cho duoc dung do DAU (design.md muc 2.0). */}
-      <div style={{ background: PALETTE.dauRed, padding: `${SPACE.lg}px ${SPACE.base}px` }}>
-        <Flex justify="center">
-          <div style={{ width: CARD_WIDTH }}>
-            <BrandMark logoWidth={LOGO_WIDTH} subtitle={APP_NAME} />
-          </div>
-        </Flex>
-      </div>
+      {/*
+        Dai header xanh DAU toan chieu rong, logo ben trai — giong trang dang nhap cua
+        cong truong (design.md muc 2.0). KHONG dung anh chup sinh vien that lam nen.
+      */}
+      <Flex
+        align="center"
+        style={{ background: PALETTE.dauBlue, height: HEADER_HEIGHT, paddingInline: SPACE.lg }}
+      >
+        <BrandMark />
+      </Flex>
       <Flex align="center" justify="center" style={{ flex: 1, padding: SPACE.base }}>
         <Card style={{ width: CARD_WIDTH }}>
-          <Typography.Title level={3} style={{ marginTop: 0, marginBottom: SPACE.lg }}>
+          <Typography.Title level={3} style={{ marginTop: 0, marginBottom: SPACE.xs }}>
             Đăng nhập
           </Typography.Title>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: SPACE.lg }}>
+            {APP_NAME}
+          </Typography.Paragraph>
 
           {notice && !login.isError && (
             <Alert

@@ -16,7 +16,7 @@ export const HEADER_HEIGHT = 56;
  */
 export const antdTheme: ThemeConfig = {
   token: {
-    // Cobalt dieu chinh theo nhan dien DAU (30/09/2026): mau chinh la xam than.
+    // Cobalt dieu chinh theo nhan dien DAU (30/09/2026): mau chinh la xanh DAU.
     colorPrimary: PALETTE.primary,
     colorSuccess: PALETTE.success,
     colorWarning: PALETTE.warning,
@@ -79,7 +79,7 @@ export const antdTheme: ThemeConfig = {
     Layout: {
       bodyBg: PALETTE.bgLayout,
       // Header mang nhan dien DAU (design.md muc 2.0). S-23 ghi de thanh vach mong.
-      headerBg: PALETTE.dauRed,
+      headerBg: PALETTE.dauBlue,
       siderBg: PALETTE.bgContainer,
       headerHeight: HEADER_HEIGHT,
       headerPadding: `0 ${SPACE.base}px`,

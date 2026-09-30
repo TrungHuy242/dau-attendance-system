@@ -1,32 +1,32 @@
 import { Flex } from 'antd';
 import logo from '@/assets/logo-dau.png';
-import { SCHOOL_NAME } from '@/shared/constants/brand';
-import { FONT_SIZE, LINE_HEIGHT, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
+import { LOGO_READABLE_ON_BLUE, SCHOOL_NAME } from '@/shared/constants/brand';
+import { FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 
-interface Props {
-  /** Be ngang anh logo (px). Anh goc 340×52, khong phong to hon kich thuoc goc. */
-  logoWidth: number;
-  /** Dong phu duoi ten truong, vd ten he thong. */
-  subtitle?: string;
-}
+/** Cao logo tren header — vua thanh 56px, khong phong to hon anh goc 52px. */
+const LOGO_HEIGHT = 40;
 
 /**
- * Nhan dien DAU (design.md muc 2.0). Dat TREN nen do DAU — noi goi lo nen do.
+ * Nhan dien DAU tren header (design.md muc 2.0) — bo cuc giong cong truong: logo ben
+ * trai, dat THANG tren nen xanh DAU, khong co tam nen sau logo.
  *
- * Logo la anh chu DO tren nen TRONG SUOT: dat thang len nen do se chim mat. Nen logo
- * luon nam tren mot tam nen sang (bgContainer, bo goc). Khong ve lai, khong to mau lai
- * logo — chi dung file anh chinh thuc `src/assets/logo-dau.png`.
+ * `neutral`: header trung tinh cua S-23. Logo chu trang se chim tren nen sang, nen chi
+ * hien ten truong bang chu toi.
+ * Dong chu ten truong tren nen xanh chi hien khi logo khong doc duoc tren xanh
+ * (`LOGO_READABLE_ON_BLUE`) — logo da co ten truong, khong lap lai.
  */
-export function BrandMark({ logoWidth, subtitle }: Props) {
+export function BrandMark({ neutral = false }: { neutral?: boolean }) {
+  if (neutral) {
+    return <span style={{ color: PALETTE.textSecondary, fontSize: FONT_SIZE.sm, fontWeight: 600 }}>{SCHOOL_NAME}</span>;
+  }
   return (
-    <Flex vertical gap={SPACE.sm} align="flex-start">
-      <div style={{ background: PALETTE.bgContainer, borderRadius: RADIUS.base, padding: SPACE.sm, lineHeight: 0 }}>
-        <img src={logo} alt={`Logo ${SCHOOL_NAME}`} width={logoWidth} style={{ display: 'block', height: 'auto' }} />
-      </div>
-      <span style={{ color: PALETTE.onDauRed, fontSize: FONT_SIZE.sm, fontWeight: 600, lineHeight: LINE_HEIGHT.heading }}>
-        {SCHOOL_NAME}
-      </span>
-      {subtitle ? <span style={{ color: PALETTE.onDauRed, fontSize: FONT_SIZE.xs }}>{subtitle}</span> : null}
+    <Flex gap={SPACE.md} align="center" style={{ minWidth: 0 }}>
+      <img src={logo} alt={`Logo ${SCHOOL_NAME}`} height={LOGO_HEIGHT} style={{ display: 'block', width: 'auto' }} />
+      {LOGO_READABLE_ON_BLUE ? null : (
+        <span style={{ color: PALETTE.onDauBlue, fontSize: FONT_SIZE.base, fontWeight: 600, whiteSpace: 'nowrap' }}>
+          {SCHOOL_NAME}
+        </span>
+      )}
     </Flex>
   );
 }

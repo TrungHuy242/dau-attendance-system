@@ -1,4 +1,4 @@
-import { Layout, Menu, Dropdown, Avatar } from 'antd';
+import { Layout, Menu, Dropdown, Avatar, Flex } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import type { MenuProps } from 'antd';
@@ -10,22 +10,23 @@ import { PALETTE, SPACE, STROKE } from '@/shared/theme/tokens';
 
 const { Header, Sider, Content } = Layout;
 
-/** Sider mac dinh cua AntD rong 200px; logo vua khoi do tru le hai ben va tam nen. */
-const SIDER_LOGO_WIDTH = 152;
-
 /**
- * S-23 la man hinh CONG KHAI quay ve phia lop: header khong to do ca thanh, chi mot
- * vach do DAU mong o mep tren, de khung do khong lan banner trang thai (design.md 2.0).
+ * S-23 la man hinh CONG KHAI quay ve phia lop: header KHONG to xanh ca thanh, chi mot
+ * vach xanh DAU mong o mep tren, de khung khong lan banner trang thai (design.md 2.0).
  */
 const laManCongKhai = (path: string) => path.endsWith('/recognition');
 
+/**
+ * Bo cuc giong cong thong tin DAU (design.md muc 2.0): header mot thanh ngang TOAN
+ * CHIEU RONG mau xanh DAU, logo ben trai; menu trai nam DUOI header, nen sang.
+ */
 export function AppShell({ items }: { items: MenuProps['items'] }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, clearSession } = useAuthStore();
   const congKhai = laManCongKhai(location.pathname);
-  // Chu tren header: nen do -> onDauRed; header trung tinh cua S-23 -> mau chu thuong.
-  const mauChu = congKhai ? PALETTE.textSecondary : PALETTE.onDauRed;
+  // Chu tren header: nen xanh -> onDauBlue; header trung tinh cua S-23 -> mau chu thuong.
+  const mauChu = congKhai ? PALETTE.textSecondary : PALETTE.onDauBlue;
 
   const selectedKey = (items ?? [])
     .map((i) => String(i!.key))
@@ -34,37 +35,26 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider breakpoint="lg" collapsedWidth="0" theme="light">
-        {/* Khoi logo dau menu trai — mot trong ba cho duoc dung do DAU. */}
-        <div style={{ background: PALETTE.dauRed, padding: SPACE.base }}>
-          <BrandMark logoWidth={SIDER_LOGO_WIDTH} />
-        </div>
-        <Menu
-          mode="inline"
-          items={items}
-          selectedKeys={selectedKey ? [selectedKey] : []}
-          onClick={({ key }) => navigate(key)}
-          style={{ paddingTop: SPACE.sm }}
-        />
-      </Sider>
-      <Layout>
-        <Header
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            alignItems: 'center',
-            gap: SPACE.md,
-            ...(congKhai
-              ? {
-                  background: PALETTE.bgContainer,
-                  borderTop: `${STROKE.brandBar}px solid ${PALETTE.dauRed}`,
-                  // Giu dung chieu cao HEADER_HEIGHT: S-23 tinh "mot khung nhin tru header".
-                  height: HEADER_HEIGHT,
-                  boxSizing: 'border-box',
-                }
-              : {}),
-          }}
-        >
+      <Header
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: SPACE.md,
+          ...(congKhai
+            ? {
+                background: PALETTE.bgContainer,
+                borderTop: `${STROKE.brandBar}px solid ${PALETTE.dauBlue}`,
+                borderBottom: `${STROKE.hairline}px solid ${PALETTE.border}`,
+                // Giu dung chieu cao HEADER_HEIGHT: S-23 tinh "mot khung nhin tru header".
+                height: HEADER_HEIGHT,
+                boxSizing: 'border-box',
+              }
+            : {}),
+        }}
+      >
+        <BrandMark neutral={congKhai} />
+        <Flex gap={SPACE.md} align="center">
           <span style={{ color: mauChu }}>{user && ROLE_LABEL[user.role]}</span>
           <Dropdown
             menu={{
@@ -80,11 +70,22 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
               ],
             }}
           >
-            <span style={{ cursor: 'pointer', color: mauChu }}>
+            <span style={{ cursor: 'pointer', color: mauChu, whiteSpace: 'nowrap' }}>
               <Avatar size="small" icon={<UserOutlined />} /> {user?.fullName}
             </span>
           </Dropdown>
-        </Header>
+        </Flex>
+      </Header>
+      <Layout>
+        <Sider breakpoint="lg" collapsedWidth="0" theme="light" style={{ borderRight: `${STROKE.hairline}px solid ${PALETTE.border}` }}>
+          <Menu
+            mode="inline"
+            items={items}
+            selectedKeys={selectedKey ? [selectedKey] : []}
+            onClick={({ key }) => navigate(key)}
+            style={{ paddingTop: SPACE.sm, borderInlineEnd: 'none' }}
+          />
+        </Sider>
         <Content style={{ margin: SPACE.base }}>
           <Outlet />
         </Content>

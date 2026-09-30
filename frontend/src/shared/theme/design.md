@@ -1,7 +1,7 @@
 # Design system — Điểm danh DAU
 
 > **Truy vết:** sinh bằng skill `nutlope/hallmark` v1.1.0 · theme **Cobalt** (cụm modern-minimal) · cài ngày **19/09/2026**.
-> **Cobalt điều chỉnh theo nhận diện DAU** · **30/09/2026** — xem mục 2.0. Màu chính chuyển từ xanh lam sang xám than; thêm đỏ DAU làm màu nhận diện.
+> **Cobalt điều chỉnh theo nhận diện DAU** · **30/09/2026**, sửa lại cùng ngày — xem mục 2.0. Màu nhận diện và màu chính là xanh lam DAU `#0a5ab5`, lấy từ cổng thông tin sinh viên chính thức của trường.
 > Skill nằm ở `.agents/skills/hallmark/`, không đẩy lên repo. Chỉ dùng cho 2 việc: sinh/cập nhật token, và chạy `hallmark audit` để soát giao diện.
 > Hệ component là **Ant Design v5**. Không lấy macrostructure landing page (hero, marquee, bento, dải tối full-bleed) vào ứng dụng này.
 
@@ -26,33 +26,41 @@ Toàn bộ sinh từ OKLCH rồi quy đổi sang hex, vì `@ctrl/tinycolor` mà 
 
 ### 2.0 Cobalt điều chỉnh theo nhận diện DAU (30/09/2026)
 
-**Lý do.** Ứng dụng dùng cho Trường Đại học Kiến trúc Đà Nẵng, cần mang nhận diện của trường.
-Nhưng dải màu ấm đã dành cho ngữ nghĩa trạng thái (mục 1, CLAUDE.md §11). Nên:
-**đỏ DAU là màu NHẬN DIỆN, không phải màu CHỨC NĂNG.**
+**Nguồn màu.** Xanh lam DAU `#0a5ab5` — người làm đồ án đo từ ảnh chụp **trang đăng nhập
+chính thức của cổng thông tin sinh viên DAU**: header toàn chiều rộng màu `#0a5ab5`, logo đặt
+trên nền xanh đó.
 
-| Vai trò | Hex | Nguồn / kiểm | Dùng ở đâu — và CHỈ ở đó |
+> **Ghi nhận sai lầm — lần đổi trước (cùng ngày 30/09/2026) là suy luận sai.** Lần đó lấy
+> đỏ `#b8240b` từ pixel của file logo rồi coi là màu nhận diện. Màu CHỮ trong logo không phải
+> màu nhận diện của hệ thống: cổng trường dùng nền xanh, đỏ chỉ nằm trong logo. Đã bỏ toàn bộ
+> mảng đỏ (header đỏ, khối logo đỏ đầu menu, dải đỏ trang đăng nhập, tấm nền sáng sau logo).
+
+| Vai trò | Hex | Kiểm (`tools/kiem_mau.py`) | Dùng ở đâu |
 |---|---|---|---|
-| `dauRed` | `#b8240b` | Đọc pixel logo bằng `tools/lay_mau_logo.py` (nhóm lớn nhất, 73% pixel đỏ) | Thanh header, khối logo đầu menu trái, dải nhận diện trang đăng nhập |
-| `onDauRed` | `#fbfdfe` | 6.25 trên `dauRed` (AA) | Chữ và icon trên nền đỏ DAU |
-| `primary` | `#2b2f36` | 13.44 với chữ trắng (AA) | **Màu chính mới:** nút chính, mục menu đang chọn, focus ring, ô chọn/công tắc đang bật |
-| `primaryHover` | `#3a3f47` | 10.39 trên nền | Hover nút chính |
-| `primaryActive` | `#1f2328` | — | Nhấn nút chính |
-| `primaryBg` | `#ebeff3` | = `bgMuted` | Nền mục menu đang chọn |
+| `dauBlue` | `#0a5ab5` | 6.55 với chữ `#fbfdfe` (AA) | **Màu nhận diện:** thanh header toàn chiều rộng, dải header trang đăng nhập, vạch mỏng S-23 |
+| `onDauBlue` | `#fbfdfe` | 6.55 trên `dauBlue` | Chữ, icon trên nền xanh DAU |
+| `primary` | `#0a5ab5` | = `dauBlue`, 6.55 chữ trắng trên nút (AA) | **Màu chính:** nút chính, mục menu đang chọn, focus ring, ô chọn/công tắc bật |
+| `primaryHover` | `#2a74c7` | 4.66 với chữ trắng (AA) | Hover nút chính |
+| `primaryActive` | `#084a95` | 8.49 với chữ trắng | Nhấn nút chính |
+| `primaryBg` | `#e7eff9` | chữ `dauBlue` trên nền này 5.76 | Nền mục menu đang chọn |
 
-**Logo** (`src/assets/logo-dau.png`, 340×52, nền trong suốt, chữ đỏ) **không đặt thẳng lên
-nền đỏ** — sẽ chìm mất. Luôn đặt trên một **tấm nền sáng** (`bgContainer`, bo góc `radius`)
-nằm trong khối đỏ. Không vẽ lại, không tô màu lại logo.
+**Đỏ chỉ còn nằm trong ảnh logo**, không dùng làm mảng màu. Đỏ trạng thái (vắng, lỗi, vô hiệu
+hóa) giữ nguyên `#c51e21` — cách xanh DAU ΔE00 = 44.7, không thể nhầm.
 
-**S-23 (màn hình công khai):** header KHÔNG tô đỏ cả thanh — chỉ một vạch đỏ DAU mỏng
-`STROKE.brandBar` ở mép trên header trung tính, để khung đỏ không lấn banner trạng thái.
+**Không dùng** cam `#fd5812` và xanh ngọc `#2fc7ca` của cổng trường: cam trùng dải cảnh báo
+(mục 2.4), và cả hai là màu mẫu giao diện của nhà cung cấp OneUni, không phải nhận diện trường.
 
-**Đỏ DAU vs đỏ trạng thái — cảnh báo.** `#b8240b` và `#c51e21` cách nhau **ΔE00 = 5.3**
-(`tools/kiem_mau.py`) — dưới ngưỡng 10, mắt dễ nhầm nếu đặt cạnh nhau. Đỏ trạng thái **giữ
-nguyên** theo quyết định 30/09/2026. Hai lớp bảo vệ đang có: (1) đỏ DAU chỉ nằm ở khung
-(header, logo, trang đăng nhập), không bao giờ trong vùng nội dung; (2) trạng thái không bao
-giờ chỉ bằng màu — luôn kèm chữ và icon (mục 6). Chờ quyết định có đổi đỏ trạng thái không.
+**Bố cục:** header một thanh ngang toàn chiều rộng màu `dauBlue`, logo bên trái — giống cổng
+trường. Menu trái nằm DƯỚI header, nền sáng. Logo đặt thẳng trên nền xanh, **không** có tấm
+nền sau logo. Logo đã có tên trường; dòng chữ tên trường chỉ hiện khi logo trên header không
+đọc được (`LOGO_READABLE_ON_BLUE` trong `shared/constants/brand.ts`).
 
-**Xanh lam Cobalt KHÔNG còn là màu chính** — giữ vai trò màu THÔNG TIN (mục 2.3).
+**S-23 (màn hình công khai):** header trung tính, chỉ một vạch `dauBlue` mỏng (`STROKE.brandBar`)
+ở mép trên. Logo chữ trắng không hiện được trên nền sáng nên S-23 hiện tên trường bằng chữ tối.
+
+**Xanh info cũ `#006ddd` — cảnh báo, chưa đổi.** Cách `dauBlue` chỉ ΔE00 = 7.8 (dưới 10): nút
+chính và Alert info / liên kết / nhãn "Khuôn mặt" có thể trông cùng một màu. Chờ quyết định
+(xem TODO).
 
 ### 2.1 Nền và viền
 
@@ -79,8 +87,9 @@ Cả 3 cấp đạt WCAG AA (ngưỡng 4.5).
 
 ### 2.3 Accent — xanh lam Cobalt (từ 30/09/2026: màu THÔNG TIN, không còn là màu chính)
 
-> Từ 30/09/2026 nút chính, mục menu đang chọn và focus ring dùng `primary` xám than (mục 2.0).
-> Xanh lam còn lại cho: Alert info, liên kết, nhãn nguồn "Khuôn mặt", buổi đang mở, vạch ảo S-30.
+> Từ 30/09/2026 nút chính, mục menu đang chọn và focus ring dùng `primary` = xanh DAU `#0a5ab5` (mục 2.0).
+> Xanh Cobalt còn lại cho: Alert info, liên kết, nhãn nguồn "Khuôn mặt", buổi đang mở, vạch ảo S-30.
+> **Quá gần xanh DAU (ΔE00 = 7.8)** — chờ quyết định, xem mục 2.0.
 
 | Vai trò | Hex | Tương phản |
 |---|---|---|

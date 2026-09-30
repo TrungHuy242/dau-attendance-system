@@ -97,13 +97,16 @@ trước và không nhận yêu cầu sửa nào.
 
 ---
 
-## Chờ quyết định — đỏ DAU quá gần đỏ trạng thái (30/09/2026)
+## Chờ quyết định — nhận diện xanh DAU (30/09/2026)
 
-Đỏ DAU lấy từ logo `#b8240b` và đỏ trạng thái (vắng, lỗi, vô hiệu hóa) `#c51e21` cách nhau
-**ΔE00 = 5.3** (`tools/kiem_mau.py`) — dưới ngưỡng 10, mắt dễ nhầm khi đặt cạnh nhau. Đỏ
-trạng thái đang GIỮ NGUYÊN theo chỉ đạo. Hiện đỡ nhờ: đỏ DAU chỉ ở khung (header, khối logo,
-trang đăng nhập), trạng thái luôn kèm chữ + icon. Nếu muốn tách hẳn: đổi đỏ trạng thái sang
-tông đỏ-hồng (hue lệch về phía tím) và kiểm lại AA — cần duyệt vì đụng design.md mục 2.4.
+1. **Xanh info cũ quá gần xanh DAU.** `#006ddd` (Alert info, liên kết, nhãn "Khuôn mặt",
+   buổi đang mở, vạch ảo S-30) cách màu chính mới `#0a5ab5` chỉ **ΔE00 = 7.8**
+   (`tools/kiem_mau.py`) — dưới ngưỡng 10. Chưa đổi theo chỉ đạo. Nếu tách: chọn một xanh
+   info khác hẳn về độ sáng hoặc sắc (vd. ngả lục-lam) và kiểm lại AA.
+2. **File logo chưa phải bản chữ trắng.** `frontend/src/assets/logo-dau.png` vẫn là bản chữ
+   đỏ (27 535 byte, giống bản đã commit) — trên nền xanh DAU chỉ **1.05:1**, không đọc được.
+   Tạm hiện kèm tên trường bằng chữ trắng. Chép bản logo chữ trắng vào đúng đường dẫn rồi đổi
+   `LOGO_READABLE_ON_BLUE = true` trong `shared/constants/brand.ts` để bỏ dòng chữ lặp.
 
 ## Câu hỏi mở của S-30 — đã chốt 25/09/2026
 
