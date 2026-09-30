@@ -1,6 +1,7 @@
 import { Button, Flex, Typography } from 'antd';
 import { UserAddOutlined } from '@ant-design/icons';
 import { SourceTag } from '@/shared/components/SourceTag';
+import { ATTENDANCE_SOURCE } from '@/shared/constants/attendance';
 import type { AttendanceRecord } from '@/shared/schemas';
 import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { maskStudentCode } from '@/shared/utils/studentCode';
@@ -90,13 +91,15 @@ export function AttendanceSidebar({ classCode, records, onPickStudent, pickDisab
         <Flex vertical gap={SPACE.xs} style={{ marginTop: SPACE.xs }}>
           {roi.map((r) => (
             <Flex key={r.id} justify="space-between" align="center" gap={SPACE.sm}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {/* Ten KHONG cat: cho xuong dong thay vi "..." — GV can doc du ten de doi chieu. */}
+              <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 {r.fullName}{' '}
-                <span style={{ fontFamily: FONT.mono, color: PALETTE.textSecondary, fontSize: FONT_SIZE.sm }}>
+                <span style={{ fontFamily: FONT.mono, color: PALETTE.textSecondary, fontSize: FONT_SIZE.sm, whiteSpace: 'nowrap' }}>
                   {maskStudentCode(r.studentCode)}
                 </span>
               </span>
-              {r.source ? <SourceTag source={r.source} /> : null}
+              {/* Chi ngoai le moi mang nhan: Khuon mat la mac dinh, chi Thu cong hien nhan. */}
+              {r.source === ATTENDANCE_SOURCE.MANUAL ? <SourceTag source={ATTENDANCE_SOURCE.MANUAL} /> : null}
             </Flex>
           ))}
         </Flex>

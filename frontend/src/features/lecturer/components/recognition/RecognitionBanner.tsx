@@ -99,8 +99,8 @@ export function RecognitionBanner({ view }: { view: BannerView }) {
             <strong style={ten}>{view.name}</strong>
             {' · '}
             <span style={{ fontFamily: FONT.mono, ...cum }}>{view.maskedCode}</span>
-            {' · '}
-            <span style={cum}>{view.text}</span>
+            {/* Chu "Da diem danh" xuong dong rieng — khong con dau "·" treo o cuoi dong tren. */}
+            <span style={{ ...cum, display: 'block' }}>{view.text}</span>
           </>
         ) : view.tone === 'info' && view.name ? (
           <>

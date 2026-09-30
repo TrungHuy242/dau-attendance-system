@@ -56,8 +56,7 @@ trường. Menu trái nằm DƯỚI header, nền sáng. Logo đặt thẳng tr�
 nền sau logo. Logo đã có tên trường; dòng chữ tên trường chỉ hiện khi logo trên header không
 đọc được (`LOGO_READABLE_ON_BLUE` trong `shared/constants/brand.ts`).
 
-**S-23 (màn hình công khai):** header trung tính, chỉ một vạch `dauBlue` mỏng (`STROKE.brandBar`)
-ở mép trên. Logo chữ trắng không hiện được trên nền sáng nên S-23 hiện tên trường bằng chữ tối.
+**S-23 (màn hình công khai):** dùng header xanh + logo như mọi màn hình (sửa 30/09/2026) — header trắng trước đây chỉ để khung ĐỎ không lấn banner lỗi đỏ; header nay là xanh nên lý do đó không còn.
 
 **Bỏ hẳn xanh info Cobalt `#006ddd` (30/09/2026).** Nó chỉ cách `dauBlue` ΔE00 = 7.8 — nút chính
 và liên kết / Alert info / nhãn "Khuôn mặt" trông như cùng một màu. Thay bằng:

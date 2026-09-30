@@ -40,14 +40,16 @@ export function RecognitionScenarioSwitch() {
 
   if (!mo) {
     return (
-      <Tooltip title="Công cụ dev: kịch bản nhận diện và khôi phục dữ liệu mẫu" placement="left">
+      <Tooltip title="Công cụ dev: kịch bản nhận diện và khôi phục dữ liệu mẫu" placement="right">
         <Button
           shape="circle"
           icon={<ExperimentOutlined />}
           onClick={() => setMo(true)}
+          // Goc DUOI TRAI, tren vung trong cua menu trai — o goc phai no de len nut
+          // "Ket thuc phien" (S-23) va goc bang (S-25). Sua 30/09/2026.
           style={{
             position: 'fixed',
-            right: SPACE.base,
+            left: SPACE.base,
             bottom: SPACE.base,
             zIndex: 1000,
             boxShadow: SHADOW.subtle,
@@ -61,7 +63,7 @@ export function RecognitionScenarioSwitch() {
     <div
       style={{
         position: 'fixed',
-        right: SPACE.base,
+        left: SPACE.base,
         bottom: SPACE.base,
         zIndex: 1000,
         background: PALETTE.bgContainer,

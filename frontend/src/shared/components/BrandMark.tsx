@@ -10,15 +10,10 @@ const LOGO_HEIGHT = 40;
  * Nhan dien DAU tren header (design.md muc 2.0) — bo cuc giong cong truong: logo ben
  * trai, dat THANG tren nen xanh DAU, khong co tam nen sau logo.
  *
- * `neutral`: header trung tinh cua S-23. Logo chu trang se chim tren nen sang, nen chi
- * hien ten truong bang chu toi.
  * Dong chu ten truong tren nen xanh chi hien khi logo khong doc duoc tren xanh
  * (`LOGO_READABLE_ON_BLUE`) — logo da co ten truong, khong lap lai.
  */
-export function BrandMark({ neutral = false }: { neutral?: boolean }) {
-  if (neutral) {
-    return <span style={{ color: PALETTE.textSecondary, fontSize: FONT_SIZE.sm, fontWeight: 600 }}>{SCHOOL_NAME}</span>;
-  }
+export function BrandMark() {
   return (
     <Flex gap={SPACE.md} align="center" style={{ minWidth: 0 }}>
       <img src={logo} alt={`Logo ${SCHOOL_NAME}`} height={LOGO_HEIGHT} style={{ display: 'block', width: 'auto' }} />

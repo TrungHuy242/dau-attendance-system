@@ -5,16 +5,9 @@ import type { MenuProps } from 'antd';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { HOME_PATH, ROLE_LABEL } from '@/shared/constants/roles';
-import { HEADER_HEIGHT } from '@/shared/theme/antdTheme';
 import { PALETTE, SPACE, STROKE } from '@/shared/theme/tokens';
 
 const { Header, Sider, Content } = Layout;
-
-/**
- * S-23 la man hinh CONG KHAI quay ve phia lop: header KHONG to xanh ca thanh, chi mot
- * vach xanh DAU mong o mep tren, de khung khong lan banner trang thai (design.md 2.0).
- */
-const laManCongKhai = (path: string) => path.endsWith('/recognition');
 
 /**
  * Bo cuc giong cong thong tin DAU (design.md muc 2.0): header mot thanh ngang TOAN
@@ -24,9 +17,8 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, clearSession } = useAuthStore();
-  const congKhai = laManCongKhai(location.pathname);
-  // Chu tren header: nen xanh -> onDauBlue; header trung tinh cua S-23 -> mau chu thuong.
-  const mauChu = congKhai ? PALETTE.textSecondary : PALETTE.onDauBlue;
+  // Moi man, ke ca S-23, dung chung header xanh DAU (30/09/2026) -> chu tren header onDauBlue.
+  const mauChu = PALETTE.onDauBlue;
 
   const selectedKey = (items ?? [])
     .map((i) => String(i!.key))
@@ -41,19 +33,9 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
           justifyContent: 'space-between',
           alignItems: 'center',
           gap: SPACE.md,
-          ...(congKhai
-            ? {
-                background: PALETTE.bgContainer,
-                borderTop: `${STROKE.brandBar}px solid ${PALETTE.dauBlue}`,
-                borderBottom: `${STROKE.hairline}px solid ${PALETTE.border}`,
-                // Giu dung chieu cao HEADER_HEIGHT: S-23 tinh "mot khung nhin tru header".
-                height: HEADER_HEIGHT,
-                boxSizing: 'border-box',
-              }
-            : {}),
         }}
       >
-        <BrandMark neutral={congKhai} />
+        <BrandMark />
         <Flex gap={SPACE.md} align="center">
           <span style={{ color: mauChu }}>{user && ROLE_LABEL[user.role]}</span>
           <Dropdown

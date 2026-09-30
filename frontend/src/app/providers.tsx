@@ -1,7 +1,10 @@
 import { Suspense, lazy } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider, App as AntdApp } from 'antd';
-import viVN from 'antd/locale/vi_VN';
+// Ban ESM: 'antd/locale/vi_VN' la CommonJS (module.exports = require('../lib/...')); qua bo
+// gop cua Vite 8, default import nhan NGUYEN doi tuong module -> Pagination khong thay
+// locale, roi ve en_US ("20 / page"). Sua 30/09/2026.
+import viVN from 'antd/es/locale/vi_VN';
 import dayjs from 'dayjs';
 import 'dayjs/locale/vi';
 import type { PropsWithChildren } from 'react';
