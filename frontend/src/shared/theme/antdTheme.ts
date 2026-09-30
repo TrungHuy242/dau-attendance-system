@@ -16,11 +16,16 @@ export const HEADER_HEIGHT = 56;
  */
 export const antdTheme: ThemeConfig = {
   token: {
-    colorPrimary: PALETTE.accent,
+    // Cobalt dieu chinh theo nhan dien DAU (30/09/2026): mau chinh la xam than.
+    colorPrimary: PALETTE.primary,
     colorSuccess: PALETTE.success,
     colorWarning: PALETTE.warning,
     colorError: PALETTE.error,
     colorInfo: PALETTE.accent,
+    // Lien ket giu xanh lam (mau thong tin) — tuong minh de khong bi suy theo mau chinh.
+    colorLink: PALETTE.accent,
+    colorLinkHover: PALETTE.accentHover,
+    colorLinkActive: PALETTE.accentActive,
 
     colorText: PALETTE.textPrimary,
     colorTextSecondary: PALETTE.textSecondary,
@@ -73,15 +78,16 @@ export const antdTheme: ThemeConfig = {
   components: {
     Layout: {
       bodyBg: PALETTE.bgLayout,
-      headerBg: PALETTE.bgContainer,
+      // Header mang nhan dien DAU (design.md muc 2.0). S-23 ghi de thanh vach mong.
+      headerBg: PALETTE.dauRed,
       siderBg: PALETTE.bgContainer,
       headerHeight: HEADER_HEIGHT,
       headerPadding: `0 ${SPACE.base}px`,
     },
     Menu: {
       itemBg: PALETTE.bgContainer,
-      itemSelectedBg: PALETTE.accentBg,
-      itemSelectedColor: PALETTE.accent,
+      itemSelectedBg: PALETTE.primaryBg,
+      itemSelectedColor: PALETTE.primary,
       itemHoverBg: PALETTE.bgHover,
       itemColor: PALETTE.textSecondary,
       itemBorderRadius: RADIUS.base,
@@ -105,16 +111,16 @@ export const antdTheme: ThemeConfig = {
       primaryShadow: SHADOW.none,
       defaultShadow: SHADOW.none,
       dangerShadow: SHADOW.none,
-      colorPrimaryHover: PALETTE.accentHover,
-      colorPrimaryActive: PALETTE.accentActive,
+      colorPrimaryHover: PALETTE.primaryHover,
+      colorPrimaryActive: PALETTE.primaryActive,
       fontWeight: 500,
     },
     Input: {
-      activeBorderColor: PALETTE.accent,
-      hoverBorderColor: PALETTE.accentBorder,
+      activeBorderColor: PALETTE.primary,
+      hoverBorderColor: PALETTE.borderStrong,
       activeShadow: SHADOW.none,
     },
-    Select: { optionSelectedBg: PALETTE.accentBg },
+    Select: { optionSelectedBg: PALETTE.primaryBg },
     Tag: { defaultBg: PALETTE.slateBg, defaultColor: PALETTE.textSecondary },
     Modal: { contentBg: PALETTE.bgContainer, headerBg: PALETTE.bgContainer },
     Tooltip: { colorBgSpotlight: PALETTE.textPrimary },

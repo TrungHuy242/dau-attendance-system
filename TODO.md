@@ -97,6 +97,14 @@ trước và không nhận yêu cầu sửa nào.
 
 ---
 
+## Chờ quyết định — đỏ DAU quá gần đỏ trạng thái (30/09/2026)
+
+Đỏ DAU lấy từ logo `#b8240b` và đỏ trạng thái (vắng, lỗi, vô hiệu hóa) `#c51e21` cách nhau
+**ΔE00 = 5.3** (`tools/kiem_mau.py`) — dưới ngưỡng 10, mắt dễ nhầm khi đặt cạnh nhau. Đỏ
+trạng thái đang GIỮ NGUYÊN theo chỉ đạo. Hiện đỡ nhờ: đỏ DAU chỉ ở khung (header, khối logo,
+trang đăng nhập), trạng thái luôn kèm chữ + icon. Nếu muốn tách hẳn: đổi đỏ trạng thái sang
+tông đỏ-hồng (hue lệch về phía tím) và kiểm lại AA — cần duyệt vì đụng design.md mục 2.4.
+
 ## Câu hỏi mở của S-30 — đã chốt 25/09/2026
 
 1. Ảnh chụp camera: **chưa làm**. Khung vẽ để trống kèm dòng "Hình camera sẽ hiện khi nối

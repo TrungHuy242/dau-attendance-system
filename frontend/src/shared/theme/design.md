@@ -1,6 +1,7 @@
 # Design system — Điểm danh DAU
 
 > **Truy vết:** sinh bằng skill `nutlope/hallmark` v1.1.0 · theme **Cobalt** (cụm modern-minimal) · cài ngày **19/09/2026**.
+> **Cobalt điều chỉnh theo nhận diện DAU** · **30/09/2026** — xem mục 2.0. Màu chính chuyển từ xanh lam sang xám than; thêm đỏ DAU làm màu nhận diện.
 > Skill nằm ở `.agents/skills/hallmark/`, không đẩy lên repo. Chỉ dùng cho 2 việc: sinh/cập nhật token, và chạy `hallmark audit` để soát giao diện.
 > Hệ component là **Ant Design v5**. Không lấy macrostructure landing page (hero, marquee, bento, dải tối full-bleed) vào ứng dụng này.
 
@@ -22,6 +23,36 @@ Cobalt khớp brief: đọc như hạ tầng tốt — điềm tĩnh, chính xá
 ## 2. Bảng màu
 
 Toàn bộ sinh từ OKLCH rồi quy đổi sang hex, vì `@ctrl/tinycolor` mà Ant Design dùng để sinh 10 cấp màu **không đọc được cú pháp `oklch()`**.
+
+### 2.0 Cobalt điều chỉnh theo nhận diện DAU (30/09/2026)
+
+**Lý do.** Ứng dụng dùng cho Trường Đại học Kiến trúc Đà Nẵng, cần mang nhận diện của trường.
+Nhưng dải màu ấm đã dành cho ngữ nghĩa trạng thái (mục 1, CLAUDE.md §11). Nên:
+**đỏ DAU là màu NHẬN DIỆN, không phải màu CHỨC NĂNG.**
+
+| Vai trò | Hex | Nguồn / kiểm | Dùng ở đâu — và CHỈ ở đó |
+|---|---|---|---|
+| `dauRed` | `#b8240b` | Đọc pixel logo bằng `tools/lay_mau_logo.py` (nhóm lớn nhất, 73% pixel đỏ) | Thanh header, khối logo đầu menu trái, dải nhận diện trang đăng nhập |
+| `onDauRed` | `#fbfdfe` | 6.25 trên `dauRed` (AA) | Chữ và icon trên nền đỏ DAU |
+| `primary` | `#2b2f36` | 13.44 với chữ trắng (AA) | **Màu chính mới:** nút chính, mục menu đang chọn, focus ring, ô chọn/công tắc đang bật |
+| `primaryHover` | `#3a3f47` | 10.39 trên nền | Hover nút chính |
+| `primaryActive` | `#1f2328` | — | Nhấn nút chính |
+| `primaryBg` | `#ebeff3` | = `bgMuted` | Nền mục menu đang chọn |
+
+**Logo** (`src/assets/logo-dau.png`, 340×52, nền trong suốt, chữ đỏ) **không đặt thẳng lên
+nền đỏ** — sẽ chìm mất. Luôn đặt trên một **tấm nền sáng** (`bgContainer`, bo góc `radius`)
+nằm trong khối đỏ. Không vẽ lại, không tô màu lại logo.
+
+**S-23 (màn hình công khai):** header KHÔNG tô đỏ cả thanh — chỉ một vạch đỏ DAU mỏng
+`STROKE.brandBar` ở mép trên header trung tính, để khung đỏ không lấn banner trạng thái.
+
+**Đỏ DAU vs đỏ trạng thái — cảnh báo.** `#b8240b` và `#c51e21` cách nhau **ΔE00 = 5.3**
+(`tools/kiem_mau.py`) — dưới ngưỡng 10, mắt dễ nhầm nếu đặt cạnh nhau. Đỏ trạng thái **giữ
+nguyên** theo quyết định 30/09/2026. Hai lớp bảo vệ đang có: (1) đỏ DAU chỉ nằm ở khung
+(header, logo, trang đăng nhập), không bao giờ trong vùng nội dung; (2) trạng thái không bao
+giờ chỉ bằng màu — luôn kèm chữ và icon (mục 6). Chờ quyết định có đổi đỏ trạng thái không.
+
+**Xanh lam Cobalt KHÔNG còn là màu chính** — giữ vai trò màu THÔNG TIN (mục 2.3).
 
 ### 2.1 Nền và viền
 
@@ -46,7 +77,10 @@ Không `#fff`, không `#000`. Nền lạnh (hue 250–258) để giảm chói.
 
 Cả 3 cấp đạt WCAG AA (ngưỡng 4.5).
 
-### 2.3 Accent — xanh lam Cobalt
+### 2.3 Accent — xanh lam Cobalt (từ 30/09/2026: màu THÔNG TIN, không còn là màu chính)
+
+> Từ 30/09/2026 nút chính, mục menu đang chọn và focus ring dùng `primary` xám than (mục 2.0).
+> Xanh lam còn lại cho: Alert info, liên kết, nhãn nguồn "Khuôn mặt", buổi đang mở, vạch ảo S-30.
 
 | Vai trò | Hex | Tương phản |
 |---|---|---|
@@ -56,7 +90,7 @@ Cả 3 cấp đạt WCAG AA (ngưỡng 4.5).
 | `accentBg` | `#e3f0ff` | nền mục menu đang chọn |
 | `accentBorder` | `#b7d5fe` | viền vùng được chọn |
 
-**Ngân sách accent: dưới 5% diện tích màn hình.** Chỉ dùng cho: nút chính, focus ring, mục menu đang chọn, liên kết. Không tô nền lớn bằng màu chính.
+**Ngân sách accent: dưới 5% diện tích màn hình.** Không tô nền lớn bằng màu chính hay màu thông tin. (Trước 30/09/2026: nút chính, focus ring, mục menu đang chọn, liên kết.)
 
 > **Lệch có chủ đích khỏi spec Cobalt.** Spec ghi `oklch(58% 0.20 256)` → `#0076ed`, chỉ đạt **4.28**, dưới ngưỡng AA. Hạ xuống `55%` để đạt **4.86**. Chọn đọc được hơn là trung thành tuyệt đối với spec.
 

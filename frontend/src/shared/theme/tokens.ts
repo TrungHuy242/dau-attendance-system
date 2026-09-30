@@ -18,6 +18,27 @@ export const PALETTE = {
   textSecondary: '#424852',
   textTertiary: '#6c727a',
 
+  /**
+   * Cobalt dieu chinh theo nhan dien DAU — 30/09/2026 (design.md muc 2.0).
+   * DO DAU la mau NHAN DIEN, khong phai mau chuc nang: chi header, khoi logo dau
+   * menu trai, trang dang nhap. Lay tu pixel logo bang tools/lay_mau_logo.py.
+   */
+  dauRed: '#b8240b',
+  /** Chu va icon tren nen do DAU — 6.25:1 (AA). */
+  onDauRed: '#fbfdfe',
+
+  /**
+   * MAU CHINH moi (30/09/2026): xam than trung tinh cho nut chinh, muc menu dang
+   * chon, focus ring. 13.44:1 voi chu trang (AA). Thay cho xanh lam Cobalt, vi dai
+   * mau am da danh cho trang thai va do DAU da danh cho nhan dien.
+   */
+  primary: '#2b2f36',
+  primaryHover: '#3a3f47',
+  primaryActive: '#1f2328',
+  /** Nen muc menu dang chon — trung voi bgMuted, khong them mot sac nen moi. */
+  primaryBg: '#ebeff3',
+
+  /** Xanh lam Cobalt — tu 30/09/2026 la mau THONG TIN (info, lien ket, nguon Khuon mat). */
   accent: '#006ddd',
   accentHover: '#2984f2',
   accentActive: '#0056b9',
@@ -106,6 +127,8 @@ export const SPACE = {
 export const STROKE = {
   hairline: 1,
   edge: 3,
+  /** Vach do DAU mong o mep tren header S-23 — thay cho ca thanh do (design.md muc 2.0). */
+  brandBar: 4,
 } as const;
 
 /**
