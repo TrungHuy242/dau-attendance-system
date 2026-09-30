@@ -1,4 +1,5 @@
 import type { SetupWorker } from 'msw/browser';
+import { FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { isMockEnabled } from './env';
 
 export { isMockEnabled };
@@ -16,13 +17,16 @@ export async function startMockWorker(): Promise<void> {
   if (!import.meta.env.DEV) return;
   if (!isMockEnabled()) return;
 
-  const [{ setupWorker }, { handlers }, { luuDb }] = await Promise.all([
+  const [{ setupWorker }, { http, HttpResponse }, { handlers }, { luuDb }] = await Promise.all([
     import('msw/browser'),
+    import('msw'),
     import('./handlers'),
     import('./db'),
   ]);
 
-  const worker = setupWorker(...handlers);
+  // Nam trong bo handler GOC nen `thoi()` (resetHandlers) khong xoa mat no.
+  const ping = http.get('*/api/__mock/ping', () => HttpResponse.json({ mock: true }));
+  const worker = setupWorker(...handlers, ping);
 
   /**
    * Luu db sau MOI request lam thay doi du lieu, o dung mot cho.
@@ -42,7 +46,60 @@ export async function startMockWorker(): Promise<void> {
     quiet: false,
   });
 
+  await kiemMockCoChan();
   await ganMocKiemThu(worker);
+}
+
+const KHOA_DA_TAI_LAI = 'dau.mock.daTaiLai';
+
+/**
+ * MSW in "Mocking enabled" ca khi trinh duyet dang BO QUA Service Worker — luc do
+ * moi request /api di thang ra proxy cua Vite toi backend that (chua co) va nhan
+ * 502. Hai ca hay gap (30/09/2026, loi dang nhap 502):
+ *   1. Tai lai cung (Ctrl+F5 / Ctrl+Shift+R): trang KHONG duoc worker dieu khien.
+ *      -> tu tai lai THUONG mot lan la het.
+ *   2. DevTools > Application > Service Workers bat "Bypass for network": worker
+ *      van dieu khien trang nhung request bi bo qua -> tai lai khong cuu duoc,
+ *      phai bao ro cho nguoi dung.
+ * Gui mot request thu toi duong CHI mock tra loi; khong duoc thi hien dai canh bao.
+ */
+async function kiemMockCoChan(): Promise<void> {
+  if (!navigator.serviceWorker.controller) {
+    if (!sessionStorage.getItem(KHOA_DA_TAI_LAI)) {
+      sessionStorage.setItem(KHOA_DA_TAI_LAI, '1');
+      window.location.reload();
+      // Treo o day: trang sap tai lai, khong render nua.
+      await new Promise(() => undefined);
+    }
+  }
+  const chan = await fetch('/api/__mock/ping')
+    .then(async (r) => r.ok && ((await r.json()) as { mock?: boolean }).mock === true)
+    .catch(() => false);
+  if (chan) {
+    sessionStorage.removeItem(KHOA_DA_TAI_LAI);
+    return;
+  }
+  hienCanhBaoBoQua();
+}
+
+function hienCanhBaoBoQua(): void {
+  const dai = document.createElement('div');
+  dai.setAttribute('role', 'alert');
+  dai.style.cssText = [
+    'position:fixed',
+    'inset:0 0 auto 0',
+    'z-index:2000',
+    `padding:${SPACE.md}px ${SPACE.base}px`,
+    `background:${PALETTE.errorBg}`,
+    `color:${PALETTE.textPrimary}`,
+    `border-bottom:1px solid ${PALETTE.errorBorder}`,
+    `font:${FONT_SIZE.sm}px/1.5 system-ui, sans-serif`,
+  ].join(';');
+  dai.textContent =
+    '⚠ API giả (MSW) đang bị trình duyệt bỏ qua — mọi request đi ra backend thật (chưa có) nên trả lỗi 502, không đăng nhập được. ' +
+    'Thường do DevTools › Application › Service Workers đang bật "Bypass for network", hoặc vừa tải lại cứng (Ctrl+F5). ' +
+    'Cách sửa: tắt "Bypass for network" rồi tải lại bình thường bằng F5.';
+  document.body.prepend(dai);
 }
 
 /**
