@@ -2,55 +2,30 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * S-22 — Mo buoi diem danh (UC-08).
- * Mot form ngan, khong chia buoc: bon truong, trong do hai truong cuoi chi hien
- * khi bat theo doi ra/vao. Chia buoc mot form bon truong la lam dai them viec
- * von ngan.
+ * S-22 — Mo buoi diem danh. Mot truong: chon lop.
  */
 import { useEffect } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Flex,
-  Form,
-  InputNumber,
-  Select,
-  Switch,
-  Typography,
-  message,
-} from 'antd';
+import { Alert, Button, Card, Flex, Form, Select, Typography, message } from 'antd';
 import { LeftOutlined } from '@ant-design/icons';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import type { z } from 'zod';
 import { apiErrorMessage, apiFieldErrors } from '@/shared/api/axiosClient';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
-import { createSessionRequestSchema } from '@/shared/schemas';
+import { createSessionRequestSchema, type CreateSessionRequest } from '@/shared/schemas';
 import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { OPEN_SESSION_LABEL as L } from '../constants/labels';
 import { useCreateSession } from '../hooks/useCreateSession';
 import { useMyClassSections } from '../hooks/useMyClassSections';
-import { useRooms } from '../hooks/useRooms';
 
-/**
- * `presenceTrackingEnabled` va `roomId` deu co `.default()` trong schema hop dong,
- * nen kieu VAO (form dang go) khac kieu RA (da parse). React Hook Form lam viec
- * voi kieu VAO; `handleSubmit` parse mot lan de tra kieu RA cho noi goi.
- */
-type FormValues = z.input<typeof createSessionRequestSchema>;
+type FormValues = CreateSessionRequest;
 
 const CARD_WIDTH = 560;
 
 const MAC_DINH: FormValues = {
   classSectionId: '',
-  periods: 3,
-  // BR-25 — theo doi ra/vao MAC DINH TAT, GV bat cho tung buoi.
-  presenceTrackingEnabled: false,
-  roomId: null,
 };
 
 export function OpenSessionPage() {
@@ -60,7 +35,6 @@ export function OpenSessionPage() {
 
   const { data: cacLop, isPending, isError, refetch } = useMyClassSections();
   const moBuoi = useCreateSession();
-  const phong = useRooms();
 
   const { control, handleSubmit, reset, setError } = useForm<FormValues>({
     resolver: zodResolver(createSessionRequestSchema),
@@ -89,21 +63,9 @@ export function OpenSessionPage() {
     }
   }, [moBuoi.error, setError]);
 
-  /**
-   * `useWatch` chu khong phai `watch()`: `watch` tra ve mot ham moi moi lan render
-   * nen React Compiler bo qua viec ghi nho ca component nay (oxlint bao
-   * `react(incompatible-library)`). `useWatch` dang ky mot dang theo doi thuc su.
-   */
-  const batRaVao = useWatch({ control, name: 'presenceTrackingEnabled' }) === true;
-
   const submit = handleSubmit((values) => {
     moBuoi.mutate(
-      createSessionRequestSchema.parse({
-        ...values,
-        // Tat theo doi ra/vao thi khong gui phong: gui kem se luu mot phong
-        // khong he duoc dung, roi mot ngay nao do co nguoi doc nham.
-        roomId: values.presenceTrackingEnabled ? values.roomId : null,
-      }),
+      createSessionRequestSchema.parse(values),
       {
         onSuccess: (session) => {
           message.success(L.successTitle);
@@ -224,72 +186,6 @@ export function OpenSessionPage() {
               </Form.Item>
             )}
           />
-
-          <Controller
-            control={control}
-            name="periods"
-            render={({ field, fieldState }) => (
-              <Form.Item
-                label={L.periods}
-                required
-                validateStatus={fieldState.error ? 'error' : undefined}
-                help={fieldState.error?.message}
-                extra={L.periodsHint}
-              >
-                <InputNumber {...field} min={3} max={5} style={{ width: '100%' }} />
-              </Form.Item>
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="presenceTrackingEnabled"
-            render={({ field }) => (
-              <Form.Item label={L.presenceTracking} extra={L.presenceTrackingHint}>
-                <Switch checked={field.value === true} onChange={field.onChange} />
-              </Form.Item>
-            )}
-          />
-
-          {/*
-            Phong chi hoi khi da bat theo doi ra/vao. Hien san mot o luon trong
-            trong da so truong hop la bat nguoi dung doc mot cau hoi khong lien
-            quan toi viec ho dang lam.
-          */}
-          {batRaVao ? (
-            <Controller
-              control={control}
-              name="roomId"
-              render={({ field, fieldState }) => (
-                <Form.Item
-                  label={L.roomId}
-                  required
-                  validateStatus={fieldState.error ? 'error' : undefined}
-                  help={fieldState.error?.message}
-                  extra={L.roomIdHint}
-                >
-                  {/*
-                    O CHON thay o go (Phu luc A.15). Phong chua ve vach ao hien nhung
-                    bi KHOA kem chu giai thich — may chu van chan 422 neu co ai gui len.
-                  */}
-                  <Select
-                    value={field.value ?? undefined}
-                    onChange={(v: string) => field.onChange(v)}
-                    onBlur={field.onBlur}
-                    placeholder={L.roomIdPlaceholder}
-                    loading={phong.isPending}
-                    status={phong.isError ? 'error' : undefined}
-                    notFoundContent={phong.isError ? L.roomsError : undefined}
-                    options={(phong.data ?? []).map((r) => ({
-                      value: r.roomId,
-                      disabled: !r.hasCameraConfig,
-                      label: r.hasCameraConfig ? r.name : `${r.name} — ${L.roomNotConfigured}`,
-                    }))}
-                  />
-                </Form.Item>
-              )}
-            />
-          ) : null}
 
           <Flex gap={SPACE.sm} justify="flex-end">
             <Button onClick={() => navigate(noiQuayVe)}>{L.cancel}</Button>

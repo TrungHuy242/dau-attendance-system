@@ -3,20 +3,19 @@
  * genre: modern-minimal · surface: hairline, khong do bong
  *
  * S-31 — Thong ke & bao cao cua Giang vien (UC-13, Phu luc A.6.3). Chi tinh buoi DA
- * XAC NHAN. BR-09: canh bao nguong, khong ket luan. Ban toi gian: bang thay bieu do.
+ * XAC NHAN. Ban toi gian: bang thay bieu do.
  */
 import { App, Button, Card, Flex, Form, Select, Typography } from 'antd';
 import { DownloadOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { useSearchParams } from 'react-router-dom';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
-import { AbsenceLevelTag } from '@/shared/components/AbsenceLevelTag';
 import { DataTable } from '@/shared/components/DataTable';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
 import type { AttendanceReportRow } from '@/shared/schemas';
-import { ABSENCE_LEVEL, FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
+import { FONT, SPACE } from '@/shared/theme/tokens';
 import { ReportSummary } from '../components/report/ReportSummary';
 import { REPORT_LABEL as L } from '../constants/labels';
 import { useMyClassSections } from '../hooks/useMyClassSections';
@@ -31,30 +30,6 @@ const columns: ColumnsType<AttendanceReportRow> = [
   { title: L.sessions, dataIndex: 'sessionsTotal', key: 'sessions', align: 'right', render: (v: number) => mono(v) },
   { title: L.present, dataIndex: 'presentCount', key: 'present', align: 'right', render: (v: number) => mono(v) },
   { title: L.absent, dataIndex: 'absentCount', key: 'absent', align: 'right', render: (v: number) => mono(v) },
-  {
-    title: L.absentPeriods,
-    key: 'periods',
-    align: 'right',
-    render: (_, r) => (
-      <Flex vertical align="flex-end">
-        {mono(r.absentPeriods)}
-        {r.excusedPeriods > 0 ? (
-          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
-            {L.excused(r.excusedPeriods)}
-          </Typography.Text>
-        ) : null}
-      </Flex>
-    ),
-  },
-  { title: L.percent, dataIndex: 'absencePercent', key: 'percent', align: 'right', sorter: (a, b) => a.absencePercent - b.absencePercent, render: (v: number) => mono(`${v}%`) },
-  {
-    title: L.warning,
-    key: 'warning',
-    filters: [{ text: 'Vượt ngưỡng', value: true }],
-    onFilter: (v, r) => r.exceedsThreshold === v,
-    // Chi dong VUOT nguong mang nhan — ngoai le moi can noi len.
-    render: (_, r) => (r.exceedsThreshold ? <AbsenceLevelTag level={ABSENCE_LEVEL.OVER} /> : null),
-  },
   { title: L.byFace, dataIndex: 'byFaceCount', key: 'face', align: 'right', render: (v: number) => mono(v) },
   { title: L.byManual, dataIndex: 'byManualCount', key: 'manual', align: 'right', render: (v: number) => mono(v) },
 ];
@@ -93,11 +68,6 @@ export function ReportPage() {
         {bc.data ? <ReportSummary s={bc.data.summary} /> : null}
         <Card title={L.rowsTitle} size="small">
           <DataTable<AttendanceReportRow> rowKey="studentId" columns={columns} dataSource={bc.data?.rows} isLoading={bc.isPending} pageSize={20} />
-          {bc.data ? (
-            <Typography.Paragraph type="secondary" style={{ marginTop: SPACE.md, marginBottom: 0, fontSize: FONT_SIZE.xs }}>
-              {L.rowsHint(bc.data.summary.totalPeriods, bc.data.summary.absenceThresholdPercent)}
-            </Typography.Paragraph>
-          ) : null}
         </Card>
       </Flex>
     );

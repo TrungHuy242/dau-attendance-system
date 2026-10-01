@@ -1,24 +1,12 @@
 import { invalidateScoped, setScopedData, useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
-import type {
-  AttendanceChange,
-  AttendanceRecord,
-  ConfirmSessionRequest,
-  PatchAttendanceRequest,
-  Session,
-  SessionPresenceResponse,
-} from '@/shared/schemas';
+import type { AttendanceChange, AttendanceRecord, PatchAttendanceRequest, Session } from '@/shared/schemas';
 import { lecturerKeys } from '../api/queryKeys';
-import {
-  confirmSession,
-  fetchAttendanceChanges,
-  fetchSessionPresence,
-  updateAttendance,
-} from '../api/reviewApi';
+import { confirmSession, fetchAttendanceChanges, updateAttendance } from '../api/reviewApi';
 
 /** Xac nhan buoi. Xong thi lam moi buoi + bang + lich su buoi cua lop (S-21). */
 export function useConfirmSession(session: Session) {
-  return useScopedMutation<Session, unknown, ConfirmSessionRequest>({
-    mutationFn: (body) => confirmSession(session.id, body),
+  return useScopedMutation<Session, unknown, void>({
+    mutationFn: () => confirmSession(session.id),
     onSuccess: () =>
       invalidateScoped(
         lecturerKeys.session(session.id),
@@ -52,11 +40,3 @@ export function useAttendanceChanges(recordId: string | null) {
   });
 }
 
-/** Chi goi khi buoi co bat theo doi ra/vao — buoi khong bat thi khong co gi de doc. */
-export function useSessionPresence(sessionId: string, enabled: boolean) {
-  return useScopedQuery<SessionPresenceResponse>({
-    queryKey: lecturerKeys.sessionPresence(sessionId),
-    queryFn: () => fetchSessionPresence(sessionId),
-    enabled,
-  });
-}

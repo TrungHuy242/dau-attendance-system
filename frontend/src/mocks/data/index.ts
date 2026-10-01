@@ -12,6 +12,5 @@ export * from './faceProfiles';
 export * from './sessionDefs';
 export * from './sessions';
 export * from './attendance';
-export * from './presence';
 export * from './auditLogs';
 export * from './time';

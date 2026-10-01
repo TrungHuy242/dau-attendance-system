@@ -15,9 +15,9 @@ import { AttendanceStatusTag } from '@/shared/components/AttendanceStatusTag';
 import { DataTable } from '@/shared/components/DataTable';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { SourceTag } from '@/shared/components/SourceTag';
-import { ATTENDANCE_STATUS_LABEL, SESSION_STATUS, type AttendanceStatus } from '@/shared/constants/attendance';
+import { ATTENDANCE_STATUS_LABEL, type AttendanceStatus } from '@/shared/constants/attendance';
 import type { MyAttendanceRow } from '@/shared/schemas';
-import { FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
+import { FONT, SPACE } from '@/shared/theme/tokens';
 import { HISTORY_LABEL as L } from '../constants/labels';
 import { useMyAttendance, useMyClassSections } from '../hooks/useMe';
 
@@ -47,7 +47,6 @@ export function HistoryPage() {
         </span>
       ),
     },
-    { title: L.periods, key: 'periods', align: 'right', render: (_, r) => mono(r.session.periods) },
     {
       title: L.status,
       key: 'status',
@@ -59,22 +58,6 @@ export function HistoryPage() {
       title: L.source,
       key: 'source',
       render: (_, r) => (r.record.source ? <SourceTag source={r.record.source} /> : <Typography.Text type="secondary">{L.notRecorded}</Typography.Text>),
-    },
-    {
-      title: L.absentPeriods,
-      key: 'absent',
-      align: 'right',
-      render: (_, r) =>
-        r.session.status === SESSION_STATUS.CONFIRMED ? (
-          <span>
-            {mono(r.record.absentPeriods)}
-            {r.record.excused && r.record.absentPeriods > 0 ? <Typography.Text type="secondary"> ({L.excused})</Typography.Text> : null}
-          </span>
-        ) : (
-          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
-            {L.pending}
-          </Typography.Text>
-        ),
     },
     {
       title: '',
@@ -115,9 +98,6 @@ export function HistoryPage() {
           emptyDescription={lopDangChon ? L.emptyFiltered : L.empty}
           pageSize={20}
         />
-        <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
-          {L.pendingHint}
-        </Typography.Text>
       </Flex>
     </>
   );

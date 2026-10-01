@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Checkbox, Form, InputNumber, Radio, Typography } from 'antd';
+import { Alert, Form, Radio, Typography } from 'antd';
 import { ReasonModal } from '@/shared/components/ReasonModal';
 import {
   ATTENDANCE_STATUS_LABEL,
@@ -8,21 +8,18 @@ import {
   type AttendanceStatus,
 } from '@/shared/constants/attendance';
 import type { AttendanceRecord, PatchAttendanceRequest } from '@/shared/schemas';
-import { FONT, SPACE } from '@/shared/theme/tokens';
+import { SPACE } from '@/shared/theme/tokens';
 import { REVIEW_LABEL as L } from '../../constants/labels';
 import {
   CORRECTION_PROMPT,
   buildAttendancePatch,
   correctionPrompt,
   hasDraftChanges,
-  normalizeDraft,
-  prefillAbsentPeriods,
   type RecordDraft,
 } from './reviewLogic';
 
 interface Props {
   record: AttendanceRecord;
-  periods: number;
   submitting: boolean;
   onSubmit: (patch: PatchAttendanceRequest) => void;
   onCancel: () => void;
@@ -47,13 +44,8 @@ const VI_SAO_SUA = lamLuaChon(FACE_CORRECTION_KIND_LABEL);
  *
  * Noi goi dat `key` theo ban ghi dang sua, nen nhap lieu doc lai moi lan mo.
  */
-export function EditRecordModal({ record, periods, submitting, onSubmit, onCancel }: Props) {
-  const [nhap, setNhap] = useState<RecordDraft>({
-    status: record.status,
-    absentPeriods: record.absentPeriods,
-    excused: record.excused,
-  });
-  const doi = (moi: Partial<RecordDraft>) => setNhap((cu) => normalizeDraft({ ...cu, ...moi }));
+export function EditRecordModal({ record, submitting, onSubmit, onCancel }: Props) {
+  const [nhap, setNhap] = useState<RecordDraft>({ status: record.status });
 
   const khongDoi = !hasDraftChanges(record, nhap);
   const hoi = correctionPrompt(record, nhap);
@@ -86,11 +78,7 @@ export function EditRecordModal({ record, periods, submitting, onSubmit, onCance
                 value: k,
                 label: ATTENDANCE_STATUS_LABEL[k],
               }))}
-              // Doi trang thai thi dien lai so tiet theo cung quy tac luc xac nhan; GV sua tiep duoc.
-              onChange={(e) => {
-                const status = e.target.value as AttendanceStatus;
-                doi({ status, absentPeriods: prefillAbsentPeriods(status, periods) });
-              }}
+              onChange={(e) => setNhap({ status: e.target.value as AttendanceStatus })}
             />
           </Form.Item>
           {hoi ? (
@@ -101,27 +89,6 @@ export function EditRecordModal({ record, periods, submitting, onSubmit, onCance
               style={{ marginBottom: SPACE.base }}
             />
           ) : null}
-          <Form.Item label={`${L.absentPeriods} (0–${periods})`}>
-            <InputNumber
-              min={0}
-              max={periods}
-              precision={0}
-              value={nhap.absentPeriods}
-              style={{ fontFamily: FONT.mono }}
-              onChange={(v) => {
-                if (v !== null) doi({ absentPeriods: v });
-              }}
-            />
-          </Form.Item>
-          <Form.Item extra={L.excusedHint}>
-            <Checkbox
-              checked={nhap.excused}
-              disabled={nhap.absentPeriods === 0}
-              onChange={(e) => doi({ excused: e.target.checked })}
-            >
-              {L.excusedYes}
-            </Checkbox>
-          </Form.Item>
           {/* Khong phai canh bao — chi giai thich vi sao nut Luu dang khoa. Khong dung dai mau am. */}
           {khongDoi ? (
             <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>

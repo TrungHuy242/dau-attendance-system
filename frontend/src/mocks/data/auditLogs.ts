@@ -45,20 +45,15 @@ const SEEDS: LogSeed[] = [
   { action: 'ATTENDANCE_MANUAL', targetType: 'AttendanceRecord', targetIndex: 68, targetLabel: '', reason: 'Hồ sơ khuôn mặt đang bị vô hiệu hóa, chờ đăng ký lại', actor: 'LECTURER_MAIN', minuteOffset: 350 },
   { action: 'ATTENDANCE_MANUAL', targetType: 'AttendanceRecord', targetIndex: 82, targetLabel: '', reason: 'Sinh viên chưa đăng ký khuôn mặt, đã đối chiếu thẻ sinh viên', actor: 'LECTURER_MAIN', minuteOffset: 362 },
   { action: 'ATTENDANCE_UPDATE', targetType: 'AttendanceRecord', targetIndex: 5, targetLabel: '', reason: 'Sinh viên có mặt nhưng camera không nhận diện được, đã đối chiếu thẻ sinh viên', actor: 'LECTURER_MAIN', minuteOffset: 400 },
-  { action: 'ATTENDANCE_UPDATE', targetType: 'AttendanceRecord', targetIndex: 82, targetLabel: '', reason: 'Sinh viên vào lớp từ tiết 2, ghi nhận lại số tiết vắng thực tế', actor: 'LECTURER_MAIN', minuteOffset: 412 },
-  { action: 'ATTENDANCE_UPDATE', targetType: 'AttendanceRecord', targetIndex: 20, targetLabel: '', reason: 'Sinh viên nộp đơn xin phép nghỉ có xác nhận của khoa', actor: 'LECTURER_MAIN', minuteOffset: 425 },
+  { action: 'ATTENDANCE_UPDATE', targetType: 'AttendanceRecord', targetIndex: 82, targetLabel: '', reason: 'Sinh viên chưa đăng ký khuôn mặt, đối chiếu thẻ rồi ghi nhận có mặt', actor: 'LECTURER_MAIN', minuteOffset: 412 },
   { action: 'SESSION_OPEN', targetType: 'Session', targetIndex: null, targetLabel: 'NLCB2026.01 · buổi 08/09', reason: null, actor: 'LECTURER_MAIN', minuteOffset: 500 },
   { action: 'SESSION_CLOSE', targetType: 'Session', targetIndex: null, targetLabel: 'NLCB2026.01 · buổi 08/09', reason: null, actor: 'LECTURER_MAIN', minuteOffset: 520 },
   { action: 'SESSION_CONFIRM', targetType: 'Session', targetIndex: null, targetLabel: 'NLCB2026.01 · buổi 08/09', reason: null, actor: 'LECTURER_MAIN', minuteOffset: 535 },
   { action: 'SESSION_OPEN', targetType: 'Session', targetIndex: null, targetLabel: 'TTNT2026.01 · buổi 13/09', reason: null, actor: 'LECTURER_MAIN', minuteOffset: 560 },
-  { action: 'PRESENCE_TRACKING_ENABLE', targetType: 'Session', targetIndex: null, targetLabel: 'TTNT2026.01 · buổi 13/09', reason: null, actor: 'LECTURER_MAIN', minuteOffset: 562 },
-  { action: 'PRESENCE_EVENT_UPDATE', targetType: 'PresenceEvent', targetIndex: null, targetLabel: 'pev-004', reason: 'Hệ thống ghi sớm 10 phút do nhiều người đi ngang cửa cùng lúc', actor: 'LECTURER_MAIN', minuteOffset: 600 },
   { action: 'USER_LOCK', targetType: 'User', targetIndex: 13, targetLabel: '', reason: 'Tài khoản bị chia sẻ cho người khác, khóa chờ xác minh', actor: 'ADMIN', minuteOffset: 700 },
   { action: 'USER_LOCK', targetType: 'User', targetIndex: 47, targetLabel: '', reason: 'Sinh viên đã bảo lưu kết quả học tập', actor: 'ADMIN', minuteOffset: 712 },
   { action: 'USER_RESET_PASSWORD', targetType: 'User', targetIndex: 30, targetLabel: '', reason: 'Sinh viên quên mật khẩu, đã xác minh qua email trường', actor: 'ADMIN', minuteOffset: 730 },
   { action: 'CLASS_SECTION_CREATE', targetType: 'ClassSection', targetIndex: null, targetLabel: 'KTPM2026.01', reason: null, actor: 'ADMIN', minuteOffset: 800 },
-  { action: 'LECTURER_ASSIGN', targetType: 'ClassSection', targetIndex: null, targetLabel: 'NLCB2026.01', reason: 'Phân công lại theo quyết định của khoa đầu học kỳ', actor: 'ADMIN', minuteOffset: 815 },
-  { action: 'STUDENT_IMPORT', targetType: 'ClassSection', targetIndex: null, targetLabel: 'NLCB2026.01 · 88 sinh viên', reason: null, actor: 'ADMIN', minuteOffset: 830 },
 ];
 
 const BASE = '2026-09-05T08:00:00+07:00';

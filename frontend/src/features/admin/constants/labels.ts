@@ -8,8 +8,6 @@ export const CLASS_SECTION_ADMIN_LABEL = {
   name: 'Tên học phần',
   credits: 'Tín chỉ',
   studentCount: 'Sĩ số',
-  totalPeriods: 'Tổng tiết',
-  threshold: 'Ngưỡng vắng',
   lecturer: 'Giảng viên',
 
   create: 'Thêm lớp học phần',
@@ -22,27 +20,6 @@ export const CLASS_SECTION_ADMIN_LABEL = {
   modalCreateTitle: 'Thêm lớp học phần',
   modalEditTitle: 'Sửa lớp học phần',
 
-  /**
-   * BR-09 mang nhan [XM] — chua doi chieu quy che dao tao cua truong.
-   * Cau nay phai o ngay canh o nhap de nguoi dat nguong biet minh dang dat mot
-   * con so CHUA duoc van ban nao chot, khong phai mot quy dinh da co hieu luc.
-   */
-  thresholdHint: 'Tham số chờ đối chiếu quy chế đào tạo',
-  thresholdExtra: 'Chỉ quản trị viên sửa được. Tính trên tổng số tiết của học phần.',
-
-  editThreshold: 'Ngưỡng vắng',
-  save: 'Lưu',
-  thresholdModalTitle: 'Đổi ngưỡng vắng',
-  /**
-   * Noi ro HAU QUA chu khong chi noi "bat buoc nhap ly do". Nguoi doc can hieu
-   * vi sao thao tac nay khac voi sua ten lop.
-   */
-  thresholdModalHint:
-    'Ngưỡng vắng tính trên tổng số tiết vắng đã tích lũy. Đổi ngưỡng giữa học kỳ sẽ thay đổi ngược cảnh báo của mọi buổi đã qua, nên thao tác này bắt buộc nhập lý do và được ghi vào Audit Log.',
-  thresholdUnchanged: 'Ngưỡng chưa thay đổi so với giá trị hiện tại.',
-  thresholdReadonlyNote: 'Đổi ngưỡng vắng là thao tác riêng, bắt buộc lý do — dùng nút "Ngưỡng vắng" ở dòng tương ứng.',
-  thresholdSuccess: 'Đã đổi ngưỡng vắng',
-
   createSuccess: 'Đã thêm lớp học phần',
   updateSuccess: 'Đã cập nhật lớp học phần',
 
@@ -50,33 +27,6 @@ export const CLASS_SECTION_ADMIN_LABEL = {
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
   empty: 'Chưa có lớp học phần nào trong hệ thống.',
   emptySearch: 'Không tìm thấy lớp học phần nào khớp với từ khóa.',
-} as const;
-
-export const ASSIGNMENT_LABEL = {
-  pageTitle: 'Phân công giảng viên',
-  pageDescription: 'Gán giảng viên phụ trách cho từng lớp học phần',
-
-  assign: 'Phân công',
-  reassign: 'Đổi giảng viên',
-  unassign: 'Gỡ phân công',
-
-  modalAssignTitle: 'Phân công giảng viên',
-  modalUnassignTitle: 'Gỡ phân công giảng viên',
-
-  lecturerLabel: 'Giảng viên',
-
-  /** RBAC danh 📝 cho thao tac nay — ly do la bat buoc, khong phai tuy chon. */
-  assignHint:
-    'Thao tác này được ghi vào Audit Log. Ghi rõ lý do để người khác đọc lại hiểu được vì sao lớp đổi giảng viên.',
-  unassignHint:
-    'Gỡ phân công khiến giảng viên không còn mở được buổi điểm danh cho lớp này. Thao tác được ghi vào Audit Log.',
-
-  assignSuccess: 'Đã cập nhật phân công',
-  noLecturerAvailable: 'Chưa có tài khoản giảng viên nào trong hệ thống.',
-
-  errorTitle: 'Không tải được danh sách lớp học phần',
-  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
-  empty: 'Chưa có lớp học phần nào để phân công.',
 } as const;
 
 export const USER_ADMIN_LABEL = {
@@ -187,75 +137,6 @@ export const FACE_PROFILE_ADMIN_LABEL = {
   emptyFilter: 'Không có hồ sơ nào khớp với bộ lọc.',
 } as const;
 
-export const IMPORT_LABEL = {
-  pageTitle: 'Import sinh viên',
-  pageDescription: 'Nhập danh sách sinh viên vào một lớp học phần từ file Excel',
-
-  stepClass: 'Chọn lớp',
-  stepFile: 'Chọn file',
-  stepPreview: 'Xem trước',
-  stepDone: 'Hoàn tất',
-
-  classLabel: 'Lớp học phần đích',
-  classPlaceholder: 'Chọn lớp học phần',
-
-  downloadTemplate: 'Tải file mẫu',
-  templateHint: 'File mẫu có sẵn 4 cột đúng thứ tự. Giữ nguyên dòng tiêu đề.',
-
-  pickFile: 'Chọn file Excel',
-  fileHint: 'Chỉ nhận .xlsx, tối đa 500 dòng và 2 MB.',
-  fileWrongType: 'Chỉ nhận file .xlsx',
-  fileTooBig: 'File vượt quá 2 MB',
-
-  /**
-   * Cau nay phai o NGAY TREN bang xem truoc (STEP6 muc 5). Nguoi dung can biet
-   * import khong dong bo hai chieu truoc khi bam xac nhan, khong phai sau.
-   */
-  /**
-   * Noi ro mat khau ban dau NGAY TREN man hinh xem truoc. Nguoi bam nhap la
-   * nguoi phai phat mat khau cho sinh vien — ho can biet truoc, khong phai
-   * doan sau.
-   */
-  initialPasswordNote:
-    'Tài khoản mới dùng MSSV làm mật khẩu ban đầu và bắt buộc đổi ở lần đăng nhập đầu tiên.',
-
-  addOnlyNote:
-    'Import chỉ THÊM sinh viên vào lớp. Sinh viên đang có trong lớp mà không xuất hiện trong file sẽ được giữ nguyên, không bị xóa.',
-
-  colRow: 'Dòng',
-  colKind: 'Phân loại',
-  colStudentCode: 'MSSV',
-  colFullName: 'Họ và tên',
-  colEmail: 'Email',
-  colNote: 'Ghi chú',
-
-  nameMismatch: 'Họ tên trong file khác dữ liệu đang lưu',
-  nameMismatchDetail: (dangLuu: string) => `Đang lưu: ${dangLuu}. Thông tin cũ sẽ không bị ghi đè.`,
-
-  summaryNew: 'Mới',
-  summaryExisting: 'Đã có',
-  summaryError: 'Lỗi',
-  summaryTotal: 'Tổng dòng',
-
-  /** STEP6 muc 4 — khong nhap mot phan. */
-  blockedByErrors:
-    'File còn dòng lỗi nên chưa nhập được. Hệ thống không nhập một phần: nhập một nửa rồi sửa file nhập lại là cách nhanh nhất sinh dữ liệu trùng. Hãy sửa file rồi tải lại.',
-
-  confirm: 'Xác nhận nhập',
-  back: 'Chọn file khác',
-  startOver: 'Nhập lớp khác',
-
-  expiresIn: (phut: number) => `Bản xem trước còn hiệu lực ${phut} phút`,
-  expired: 'Bản xem trước đã hết hạn. Vui lòng tải lại file.',
-
-  doneTitle: 'Đã nhập xong',
-  doneDetail: (moi: number, daCo: number, taiKhoan: number, siSo: number) =>
-    `Tạo mới ${moi} sinh viên, thêm ${daCo} sinh viên đã có vào lớp, tạo ${taiKhoan} tài khoản đăng nhập. Sĩ số lớp hiện tại: ${siSo}.`,
-
-  previewFailed: 'Không đọc được file.',
-  commitFailed: 'Không nhập được danh sách.',
-} as const;
-
 /** Nhan tieng Viet cua tung hanh dong trong Audit Log. */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
   USER_CREATE: 'Tạo tài khoản',
@@ -265,9 +146,6 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   USER_RESET_PASSWORD: 'Cấp lại mật khẩu',
   CLASS_SECTION_CREATE: 'Tạo lớp học phần',
   CLASS_SECTION_UPDATE: 'Sửa lớp học phần',
-  ABSENCE_THRESHOLD_UPDATE: 'Đổi ngưỡng vắng',
-  LECTURER_ASSIGN: 'Phân công giảng viên',
-  STUDENT_IMPORT: 'Import sinh viên',
   FACE_PROFILE_CONFIRM: 'Xác nhận hồ sơ khuôn mặt',
   FACE_PROFILE_DISABLE: 'Vô hiệu hóa hồ sơ khuôn mặt',
   FACE_PROFILE_DELETE: 'Xóa dữ liệu khuôn mặt',
@@ -277,8 +155,6 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   SESSION_CONFIRM: 'Xác nhận buổi điểm danh',
   ATTENDANCE_MANUAL: 'Điểm danh thủ công',
   ATTENDANCE_UPDATE: 'Sửa kết quả điểm danh',
-  PRESENCE_EVENT_UPDATE: 'Sửa sự kiện ra/vào',
-  PRESENCE_TRACKING_ENABLE: 'Bật theo dõi ra/vào',
 };
 
 export const TARGET_TYPE_LABEL: Record<string, string> = {
@@ -287,7 +163,6 @@ export const TARGET_TYPE_LABEL: Record<string, string> = {
   FaceProfile: 'Hồ sơ khuôn mặt',
   Session: 'Buổi điểm danh',
   AttendanceRecord: 'Bản ghi điểm danh',
-  PresenceEvent: 'Sự kiện ra/vào',
 };
 
 export const AUDIT_LABEL = {
@@ -336,12 +211,10 @@ export const OVERVIEW_LABEL = {
   students: 'Sinh viên',
   faceProfiles: 'Hồ sơ khuôn mặt hợp lệ',
   openSessions: 'Buổi đang mở',
-  overThreshold: 'Sinh viên vượt ngưỡng vắng',
   manualRate: 'Tỷ lệ điểm danh thủ công',
 
   faceProfileSub: (soActive: number, tong: number) => `${soActive} trên ${tong} sinh viên`,
   openSessionSub: 'Mỗi lớp tối đa một buổi mở cùng lúc',
-  overThresholdSub: 'Hệ thống chỉ cảnh báo, không kết luận điều kiện dự thi',
   manualRateSub: (thuCong: number, tong: number) =>
     `${thuCong} trên ${tong} lượt (sinh viên, buổi) đã xác nhận`,
 

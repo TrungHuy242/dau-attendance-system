@@ -85,20 +85,6 @@ export function ClassSectionListPage() {
         ),
     },
     {
-      title: L.totalPeriods,
-      dataIndex: 'totalPeriods',
-      key: 'totalPeriods',
-      align: 'right',
-      render: (periods: number) => mono(periods),
-    },
-    {
-      title: L.absenceThreshold,
-      dataIndex: 'absenceThresholdPercent',
-      key: 'absenceThresholdPercent',
-      align: 'right',
-      render: (percent: number) => mono(`${percent}%`),
-    },
-    {
       title: L.actions,
       key: 'actions',
       align: 'right',
@@ -175,17 +161,6 @@ export function ClassSectionListPage() {
         pageSize={20}
       />
 
-      {/*
-       * Giai thich nguong vang de o day chu khong nhet vao Tooltip tren tieu de cot:
-       * tooltip chi mo khi ro chuot, nguoi dung may bang khong bao gio thay
-       * ("hover-only affordance" trong danh sach anti-pattern cua Hallmark).
-       */}
-      <Typography.Paragraph
-        type="secondary"
-        style={{ marginTop: SPACE.md, marginBottom: 0, fontSize: FONT_SIZE.xs }}
-      >
-        {L.thresholdHint}
-      </Typography.Paragraph>
     </>
   );
 }

@@ -10,22 +10,8 @@ import {
   type ManualReason,
 } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
-import {
-  INTERVAL_CLOSED_BY,
-  PRESENCE_EVENT_ORIGIN,
-  PRESENCE_EVENT_TYPE,
-  type IntervalClosedBy,
-  type PresenceEventType,
-} from '@/shared/constants/presence';
 import { ROLE } from '@/shared/constants/roles';
-import {
-  updateRoomCameraConfigRequestSchema,
-  type AttendanceRecord,
-  type PresenceSummary,
-  type RoomCameraConfig,
-  type Session,
-  type SessionPresenceResponse,
-} from '@/shared/schemas';
+import type { AttendanceRecord, Session } from '@/shared/schemas';
 import {
   appendAuditLog,
   db,
@@ -40,7 +26,6 @@ import {
   getEnrollmentScenario,
   type EnrollmentScenario,
 } from '../scenario';
-import { ROOMS } from '../data';
 import { guard, guardClassScope, guardSessionScope } from '../session';
 import {
   businessRuleViolation,
@@ -52,82 +37,6 @@ import {
 } from '../utils';
 
 const MIN_REASON = 5;
-
-/**
- * Phu luc A.17 — dung lai cac khoang INSIDE cua MOT SV tu su kien sau khi GV hieu
- * chinh (file 02 muc 3.3). Moc dau giu nguyen moc dau cu (luc bat dau duoc theo doi);
- * EXIT dong khoang, ENTER mo khoang moi; con trong phong luc dong buoi thi dong tai
- * `closedAt` (SESSION_CLOSE), buoi con mo thi de mo.
- *
- * Gioi han co y: SV co khoang dong vi TRACKING_OFF thi KHONG dung lai — cac quang tat
- * theo doi khong suy ra duoc tu su kien, dung lai la bia (A.11). Ghi TODO.
- */
-function tinhLaiKhoang(sessionId: string, studentId: string): void {
-  const cu = db.presenceIntervals.filter((i) => i.sessionId === sessionId && i.studentId === studentId);
-  if (cu.length === 0 || cu.some((i) => i.closedBy === INTERVAL_CLOSED_BY.TRACKING_OFF)) return;
-  const session = findSession(sessionId)!;
-  const moc = cu.map((i) => i.startedAt).sort()[0]!;
-  const suKien = db.presenceEvents
-    .filter((e) => e.sessionId === sessionId && e.studentId === studentId && Date.parse(e.occurredAt) >= Date.parse(moc))
-    .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
-
-  const moi: typeof cu = [];
-  let batDau: string | null = moc;
-  const dong = (den: string, boi: IntervalClosedBy) => {
-    moi.push({
-      sessionId,
-      studentId,
-      startedAt: batDau!,
-      endedAt: den,
-      durationSeconds: Math.max(0, Math.round((Date.parse(den) - Date.parse(batDau!)) / 1000)),
-      closedBy: boi,
-    });
-    batDau = null;
-  };
-  for (const e of suKien) {
-    if (e.eventType === PRESENCE_EVENT_TYPE.EXIT && batDau) dong(e.occurredAt, INTERVAL_CLOSED_BY.EVENT);
-    else if (e.eventType === PRESENCE_EVENT_TYPE.ENTER && !batDau) batDau = e.occurredAt;
-  }
-  if (batDau) {
-    if (session.closedAt) dong(session.closedAt, INTERVAL_CLOSED_BY.SESSION_CLOSE);
-    else moi.push({ sessionId, studentId, startedAt: batDau, endedAt: null, durationSeconds: null, closedBy: null });
-  }
-  db.presenceIntervals = [
-    ...db.presenceIntervals.filter((i) => !(i.sessionId === sessionId && i.studentId === studentId)),
-    ...moi,
-  ];
-}
-
-/**
- * BR-29 — thoi luong co mat UOC TINH va so su kien da hieu chinh, TINH TU DB cua
- * dung buoi do. Truoc day handler tra mot mang tinh san luc nap seed: GV hieu
- * chinh mot su kien xong thi `correctedEventCount` van dung yen, va buoi nao co
- * su kien cung nhan chung mot bang tong ket.
- * Khoang con mo (buoi chua dong) tinh toi thoi diem hien tai.
- */
-function tongKetRaVao(sessionId: string): PresenceSummary[] {
-  const khoang = db.presenceIntervals.filter((i) => i.sessionId === sessionId);
-  const suKien = db.presenceEvents.filter((e) => e.sessionId === sessionId);
-  const ids = new Set<string>([
-    ...khoang.map((i) => i.studentId),
-    ...suKien.flatMap((e) => (e.studentId ? [e.studentId] : [])),
-  ]);
-  const bayGio = Date.now();
-  return [...ids].map((studentId) => {
-    const giay = khoang
-      .filter((i) => i.studentId === studentId)
-      .reduce(
-        (tong, i) => tong + (i.durationSeconds ?? Math.max(0, (bayGio - Date.parse(i.startedAt)) / 1000)),
-        0,
-      );
-    return {
-      studentId,
-      presenceMinutes: Math.round(giay / 60),
-      correctedEventCount: suKien.filter((e) => e.studentId === studentId && e.corrected).length,
-      isEstimated: true,
-    };
-  });
-}
 
 const audit = (
   user: { fullName: string; role: 'ADMIN' | 'LECTURER' | 'STUDENT' },
@@ -149,64 +58,6 @@ const audit = (
 
 /** Moc thoi gian hien tai theo dung dinh dang cua hop dong. */
 const bayGio = () => new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
-
-/**
- * Dong MOI khoang con dang mo cua mot buoi, tai `moc`.
- *
- * File 02 muc 3.3: thoi luong co mat = tong cac khoang INSIDE, va khoang con mo
- * phai duoc dong tai thoi diem su kien ket thuc no. De treo toi luc dong buoi
- * thi thoi luong tinh ra bao gom ca quang thoi gian he thong KHONG he quan sat.
- */
-function dongCacKhoangDangMo(sessionId: string, moc: string, lyDo: IntervalClosedBy): number {
-  const mocMs = new Date(moc).getTime();
-  let dem = 0;
-
-  for (const khoang of db.presenceIntervals) {
-    if (khoang.sessionId !== sessionId || khoang.endedAt !== null) continue;
-    khoang.endedAt = moc;
-    khoang.durationSeconds = Math.max(
-      0,
-      Math.round((mocMs - new Date(khoang.startedAt).getTime()) / 1000),
-    );
-    khoang.closedBy = lyDo;
-    dem += 1;
-  }
-  return dem;
-}
-
-/**
- * Bat theo doi giua buoi: mo khoang MOI cho cac SV DA duoc diem danh, tinh tu
- * chinh thoi diem bat.
- *
- * TUYET DOI khong tinh nguoc ve dau buoi. Truoc thoi diem bat, he thong khong
- * chay module ra/vao, nen no khong biet ai o trong phong luc nao — dien vao
- * quang do la bia du lieu, khong phai uoc tinh (file 02 muc 3.3).
- */
-function moKhoangTuThoiDiemBat(sessionId: string, moc: string): number {
-  const dangMo = new Set(
-    db.presenceIntervals
-      .filter((k) => k.sessionId === sessionId && k.endedAt === null)
-      .map((k) => k.studentId),
-  );
-
-  let dem = 0;
-  for (const banGhi of db.attendance) {
-    // `source !== null` la "da duoc diem danh", bang khuon mat hay thu cong.
-    if (banGhi.sessionId !== sessionId || banGhi.source === null) continue;
-    if (dangMo.has(banGhi.studentId)) continue;
-
-    db.presenceIntervals.push({
-      sessionId,
-      studentId: banGhi.studentId,
-      startedAt: moc,
-      endedAt: null,
-      durationSeconds: null,
-      closedBy: null,
-    });
-    dem += 1;
-  }
-  return dem;
-}
 
 /** UC-14 — duoi nguong nay coi la anh chua dat, khong tao ho so cho xac nhan. */
 const NGUONG_CHAT_LUONG = 0.65;
@@ -296,24 +147,12 @@ export const lecturerHandlers = [
     const g = guard(request, [ROLE.LECTURER]);
     if (!g.ok) return g.response;
 
-    const body = await readJson<{
-      classSectionId?: string;
-      periods?: number;
-      presenceTrackingEnabled?: boolean;
-      roomId?: string | null;
-    }>(request);
+    const body = await readJson<{ classSectionId?: string }>(request);
 
     if (!body?.classSectionId) return validationError('Chưa chọn lớp học phần.');
 
     const scope = guardClassScope(g.user, body.classSectionId);
     if (scope) return scope;
-
-    const periods = body.periods ?? 0;
-    if (!Number.isInteger(periods) || periods < 3 || periods > 5) {
-      return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', {
-        periods: 'Số tiết một buổi từ 3 đến 5',
-      });
-    }
 
     const alreadyOpen = db.sessions.some(
       (s) => s.classSectionId === body.classSectionId && s.status === SESSION_STATUS.OPEN,
@@ -323,28 +162,6 @@ export const lecturerHandlers = [
         API_ERROR_CODE.CONFLICT,
         'Lớp này đang có một buổi điểm danh chưa đóng. Đóng buổi đó trước khi mở buổi mới.',
       );
-    }
-
-    /**
-     * BR-25 + UC-20 — bat theo doi ra/vao thi PHAI co phong, va phong do phai da
-     * duoc cau hinh vach ao. Khong co cau hinh thi module ra/vao khong co gi de
-     * chay: man hinh S-27 se mo ra mot timeline rong ma khong ai hieu tai sao.
-     * Chan tai day, luc mo buoi, thay vi de GV phat hien sau khi buoi da chay.
-     */
-    const presenceOn = body.presenceTrackingEnabled === true;
-    if (presenceOn) {
-      const roomId = body.roomId?.trim();
-      if (!roomId) {
-        return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', {
-          roomId: 'Chọn phòng học khi bật theo dõi ra/vào',
-        });
-      }
-      if (!db.roomCameraConfigs.some((c) => c.roomId === roomId)) {
-        return errorResponse(
-          API_ERROR_CODE.BUSINESS_RULE_VIOLATION,
-          `Phòng ${roomId} chưa được cấu hình vạch ảo. Cấu hình camera cho phòng trước, hoặc mở buổi không kèm theo dõi ra/vào.`,
-        );
-      }
     }
 
     const cls = findClassSection(body.classSectionId)!;
@@ -359,10 +176,7 @@ export const lecturerHandlers = [
       // Chup lai nguoi mo buoi, khong doc qua cls.lecturerId luc hien thi.
       lecturerId: g.user.id,
       lecturerName: g.user.fullName,
-      periods,
       status: SESSION_STATUS.OPEN,
-      presenceTrackingEnabled: presenceOn,
-      roomId: presenceOn ? body.roomId!.trim() : null,
       openedAt: now,
       closedAt: null,
       confirmedAt: null,
@@ -383,13 +197,10 @@ export const lecturerHandlers = [
         source: null,
         manualReason: null,
         reasonNote: null,
-        absentPeriods: 0,
-        excused: false,
         similarityScore: null,
         livenessPassed: null,
         recordedAt: null,
         hasCorrections: false,
-        presenceMinutes: null,
       });
     });
 
@@ -491,14 +302,11 @@ export const lecturerHandlers = [
     session.status = SESSION_STATUS.CLOSED;
     session.closedAt = bayGio();
 
-    // File 02 muc 3.3 — dong buoi thi moi khoang con mo ket thuc tai day.
-    dongCacKhoangDangMo(session.id, session.closedAt, INTERVAL_CLOSED_BY.SESSION_CLOSE);
-
     audit(g.user, 'SESSION_CLOSE', 'Session', session.id, session.classSectionCode, null);
     return HttpResponse.json(session);
   }),
 
-  /** POST /sessions/:id/confirm — BR-08: GV nhap so tiet vang, 0..periods. */
+  /** POST /sessions/:id/confirm — UC-16: xac nhan danh sach, chi buoi da dong. */
   http.post('*/api/sessions/:id/confirm', async ({ request, params }) => {
     await mockDelay();
     const g = guard(request, [ROLE.LECTURER]);
@@ -514,49 +322,6 @@ export const lecturerHandlers = [
         API_ERROR_CODE.CONFLICT,
         'Chỉ xác nhận được buổi đã đóng và chưa xác nhận.',
       );
-    }
-
-    const body = await readJson<{
-      records?: Array<{ studentId: string; absentPeriods: number; excused: boolean }>;
-    }>(request);
-
-    if (!body?.records?.length) return validationError('Chưa có dữ liệu để xác nhận.');
-
-    /**
-     * Phai DU CA DANH SACH cua buoi — moi SV dung mot dong, khong thieu, khong la.
-     *
-     * Truoc day SV nao khong co trong danh sach gui len thi bi BO QUA, giu nguyen
-     * absentPeriods = 0: mot SV vang ca buoi ma GV quen nhap van duoc xac nhan "vang
-     * 0 tiet", va khong ai duoc bao. UC-11 la xac nhan CA buoi, nen thieu la loi.
-     */
-    const cuaBuoi = new Set(db.attendance.filter((r) => r.sessionId === sessionId).map((r) => r.studentId));
-    const guiLen = body.records.map((r) => r.studentId);
-    const thieu = [...cuaBuoi].filter((id) => !guiLen.includes(id)).length;
-    const la = guiLen.filter((id) => !cuaBuoi.has(id)).length;
-    const trung = guiLen.length - new Set(guiLen).size;
-    if (thieu > 0 || la > 0 || trung > 0) {
-      return validationError(
-        `Danh sách xác nhận phải đủ mỗi sinh viên của buổi đúng một dòng (thiếu ${thieu}, không thuộc buổi ${la}, trùng ${trung}).`,
-      );
-    }
-
-    for (const row of body.records) {
-      if (!Number.isInteger(row.absentPeriods)) {
-        return businessRuleViolation('BR-08: số tiết vắng phải là số nguyên, không có nửa tiết.');
-      }
-      if (row.absentPeriods < 0 || row.absentPeriods > session.periods) {
-        return businessRuleViolation(
-          `BR-08: số tiết vắng phải từ 0 đến ${session.periods} (số tiết của buổi).`,
-        );
-      }
-    }
-
-    for (const row of body.records) {
-      const record = db.attendance.find(
-        (r) => r.sessionId === sessionId && r.studentId === row.studentId,
-      )!;
-      record.absentPeriods = row.absentPeriods;
-      record.excused = row.excused;
     }
 
     session.status = SESSION_STATUS.CONFIRMED;
@@ -581,8 +346,6 @@ export const lecturerHandlers = [
 
     const body = await readJson<{
       status?: AttendanceRecord['status'];
-      absentPeriods?: number;
-      excused?: boolean;
       manualReason?: string;
       faceCorrectionKind?: string;
       reason?: string;
@@ -594,7 +357,6 @@ export const lecturerHandlers = [
       );
     }
 
-    const session = findSession(record.sessionId)!;
     const changes: Array<{
       field: string;
       oldValue: string | null;
@@ -609,12 +371,6 @@ export const lecturerHandlers = [
       body.status !== ATTENDANCE_STATUS.ABSENT
     ) {
       return validationError('Trạng thái không hợp lệ.', { status: 'Chỉ Có mặt hoặc Vắng' });
-    }
-    if (
-      body.absentPeriods !== undefined &&
-      (!Number.isInteger(body.absentPeriods) || body.absentPeriods < 0 || body.absentPeriods > session.periods)
-    ) {
-      return businessRuleViolation(`BR-08: số tiết vắng phải là số nguyên từ 0 đến ${session.periods}.`);
     }
 
     /**
@@ -677,23 +433,6 @@ export const lecturerHandlers = [
         record.recordedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
       }
     }
-    if (body.absentPeriods !== undefined && body.absentPeriods !== record.absentPeriods) {
-      changes.push({
-        field: 'absentPeriods',
-        oldValue: String(record.absentPeriods),
-        newValue: String(body.absentPeriods),
-      });
-      record.absentPeriods = body.absentPeriods;
-    }
-    if (body.excused !== undefined && body.excused !== record.excused) {
-      changes.push({
-        field: 'excused',
-        oldValue: String(record.excused),
-        newValue: String(body.excused),
-      });
-      record.excused = body.excused;
-    }
-
     if (changes.length === 0) return validationError('Chưa thay đổi trường nào.');
 
     // MOT moc thoi gian cho ca lan sua — de lich su gom dung cac dong cua cung mot lan.
@@ -736,174 +475,6 @@ export const lecturerHandlers = [
     if (scope) return scope;
 
     return HttpResponse.json(db.attendanceChanges.filter((c) => c.recordId === record.id));
-  }),
-
-  /** PATCH /sessions/:id/presence-tracking — UC-21 (Phu luc A.3 muc 12). */
-  http.patch('*/api/sessions/:id/presence-tracking', async ({ request, params }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
-    if (!g.ok) return g.response;
-    const scope = guardSessionScope(g.user, String(params.id));
-    if (scope) return scope;
-
-    const session = findSession(String(params.id))!;
-    if (session.status !== SESSION_STATUS.OPEN) {
-      return errorResponse(
-        API_ERROR_CODE.CONFLICT,
-        'Chỉ bật/tắt theo dõi ra vào cho buổi đang mở.',
-      );
-    }
-
-    const body = await readJson<{ enabled?: boolean; roomId?: string | null }>(request);
-    if (typeof body?.enabled !== 'boolean') return validationError('Thiếu giá trị bật/tắt.');
-
-    const moc = bayGio();
-
-    if (body.enabled) {
-      /**
-       * Bat giua buoi van phai giu dung bat bien cua A.11: theo doi ra/vao bat
-       * thi phong PHAI da cau hinh vach ao. Cho gui kem `roomId` o day, vi buoi
-       * co the da duoc mo ma khong chon phong — khong cho thi UC-21 ("bat/tat
-       * cho buoi dang mo") tro thanh khong dung duoc.
-       */
-      const roomId = (body.roomId ?? session.roomId)?.trim() || null;
-      if (!roomId) {
-        return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', {
-          roomId: 'Chọn phòng học khi bật theo dõi ra/vào',
-        });
-      }
-      if (!db.roomCameraConfigs.some((c) => c.roomId === roomId)) {
-        return errorResponse(
-          API_ERROR_CODE.BUSINESS_RULE_VIOLATION,
-          `Phòng ${roomId} chưa được cấu hình vạch ảo. Cấu hình camera cho phòng trước, hoặc mở buổi không kèm theo dõi ra/vào.`,
-        );
-      }
-      session.roomId = roomId;
-      session.presenceTrackingEnabled = true;
-      moKhoangTuThoiDiemBat(session.id, moc);
-    } else {
-      session.presenceTrackingEnabled = false;
-      // Khong xoa `roomId`: cac khoang da ghi thuoc ve phong do, xoa di la mat
-      // dau vet cua chinh du lieu vua thu duoc.
-      dongCacKhoangDangMo(session.id, moc, INTERVAL_CLOSED_BY.TRACKING_OFF);
-    }
-
-    audit(
-      g.user,
-      body.enabled ? 'PRESENCE_TRACKING_ENABLE' : 'PRESENCE_TRACKING_DISABLE',
-      'Session',
-      session.id,
-      session.classSectionCode,
-      null,
-    );
-    return HttpResponse.json(session);
-  }),
-
-  http.get('*/api/sessions/:id/presence', async ({ request, params }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
-    if (!g.ok) return g.response;
-
-    const sessionId = String(params.id);
-    const scope = guardSessionScope(g.user, sessionId);
-    if (scope) return scope;
-
-    const body: SessionPresenceResponse = {
-      events: db.presenceEvents.filter((e) => e.sessionId === sessionId),
-      intervals: db.presenceIntervals.filter((i) => i.sessionId === sessionId),
-      summary: tongKetRaVao(sessionId),
-      unidentifiedTrackCount: db.presenceEvents.some((e) => e.sessionId === sessionId)
-        ? db.unidentifiedTrackCount
-        : 0,
-    };
-    return HttpResponse.json(body);
-  }),
-
-  /** PATCH /presence-events/:id — UC-23, BR-28: bat buoc ly do. */
-  http.patch('*/api/presence-events/:id', async ({ request, params }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
-    if (!g.ok) return g.response;
-
-    const event = db.presenceEvents.find((e) => e.id === String(params.id));
-    if (!event) return notFound('Không tìm thấy sự kiện ra/vào.');
-    const scope = guardSessionScope(g.user, event.sessionId);
-    if (scope) return scope;
-
-    const body = await readJson<{
-      eventType?: string;
-      occurredAt?: string;
-      studentId?: unknown;
-      reason?: string;
-    }>(request);
-    // Gan lai danh tinh cho su kien chua ho tro (A.17): tu choi, khong lang le bo qua.
-    if (body && 'studentId' in body) {
-      return validationError('Chưa hỗ trợ gán lại sinh viên cho sự kiện.', { studentId: 'Không áp dụng' });
-    }
-
-    if (!body?.reason || body.reason.trim().length < MIN_REASON) {
-      return businessRuleViolation('BR-28: hiệu chỉnh sự kiện ra/vào bắt buộc có lý do.');
-    }
-
-    /**
-     * Phu luc A.17 — kiem HET roi moi ghi. Loai su kien phai la ENTER/EXIT; moc gio
-     * phai nam TRONG buoi (tu luc mo toi luc dong, hoac toi hien tai neu buoi con mo):
-     * mot su kien ngoai buoi la mot su kien bia.
-     */
-    const session = findSession(event.sessionId)!;
-    const loai = body.eventType;
-    if (loai !== undefined && loai !== PRESENCE_EVENT_TYPE.ENTER && loai !== PRESENCE_EVENT_TYPE.EXIT) {
-      return validationError('Loại sự kiện không hợp lệ.', { eventType: 'Chỉ Vào hoặc Ra' });
-    }
-    if (body.occurredAt !== undefined) {
-      const luc = Date.parse(body.occurredAt);
-      const cuoi = session.closedAt ? Date.parse(session.closedAt) : Date.now();
-      if (Number.isNaN(luc) || luc < Date.parse(session.openedAt) || luc > cuoi) {
-        return validationError('Thời điểm phải nằm trong buổi học.', { occurredAt: 'Ngoài thời gian buổi' });
-      }
-    }
-    const doiLoai = loai !== undefined && loai !== event.eventType;
-    const doiGio = body.occurredAt !== undefined && Date.parse(body.occurredAt) !== Date.parse(event.occurredAt);
-    if (!doiLoai && !doiGio) return validationError('Chưa thay đổi trường nào.');
-
-    // Moi truong doi MOT dong lich su, cung mot moc gio (BR-28).
-    const bayGioSua = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
-    const ghi = (field: string, oldValue: string, newValue: string) =>
-      db.presenceEventChanges.push({
-        id: `pch-${db.presenceEventChanges.length + 1}`,
-        eventId: event.id,
-        field,
-        oldValue,
-        newValue,
-        reason: body.reason!.trim(),
-        changedByName: g.user.fullName,
-        changedAt: bayGioSua,
-      });
-    if (doiLoai) {
-      ghi('eventType', event.eventType, loai!);
-      event.eventType = loai as PresenceEventType;
-    }
-    if (doiGio) {
-      const moi = new Date(Date.parse(body.occurredAt!)).toISOString().replace(/\.\d{3}Z$/, '+00:00');
-      ghi('occurredAt', event.occurredAt, moi);
-      event.occurredAt = moi;
-    }
-    event.corrected = true;
-    event.origin = PRESENCE_EVENT_ORIGIN.MANUAL;
-    // Timeline va thoi luong phai di theo su kien vua sua (Phu luc A.17).
-    if (event.studentId) tinhLaiKhoang(event.sessionId, event.studentId);
-
-    audit(g.user, 'PRESENCE_EVENT_UPDATE', 'PresenceEvent', event.id, event.id, body.reason.trim());
-    return HttpResponse.json(event);
-  }),
-
-  http.get('*/api/presence-events/:id/changes', async ({ request, params }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
-    if (!g.ok) return g.response;
-    return HttpResponse.json(
-      db.presenceEventChanges.filter((c) => c.eventId === String(params.id)),
-    );
   }),
 
   // --- Dang ky khuon mat (UC-14, UC-18) ---
@@ -1046,71 +617,4 @@ export const lecturerHandlers = [
     return HttpResponse.json(profile);
   }),
 
-  // --- Cau hinh camera phong hoc (UC-20) ---
-
-  /** GET /rooms — Phu luc A.15. Thay o go ma phong o S-22 va S-30 bang o chon. */
-  http.get('*/api/rooms', async ({ request }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
-    if (!g.ok) return g.response;
-    return HttpResponse.json(
-      ROOMS.map((r) => ({ ...r, hasCameraConfig: db.roomCameraConfigs.some((c) => c.roomId === r.roomId) })),
-    );
-  }),
-
-  http.get('*/api/rooms/:roomId/camera-config', async ({ request, params }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
-    if (!g.ok) return g.response;
-
-    const config = db.roomCameraConfigs.find((c) => c.roomId === String(params.roomId));
-    return config ? HttpResponse.json(config) : notFound('Phòng này chưa có cấu hình camera.');
-  }),
-
-  /**
-   * PUT /rooms/:roomId/camera-config — UC-20. Kiem bang CHINH schema ma form dung
-   * (Phu luc A.15): vach qua ngan / qua doc, tham so ngoai khoang, truong la -> 400.
-   * Ban ghi dung TUONG MINH tu du lieu da kiem — truoc day `...body` trai sau cung
-   * nen body ghi de duoc `createdBy` va ca `roomId`.
-   */
-  http.put('*/api/rooms/:roomId/camera-config', async ({ request, params }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
-    if (!g.ok) return g.response;
-
-    const roomId = String(params.roomId).trim();
-    if (!ROOMS.some((r) => r.roomId === roomId)) return notFound('Không có phòng này.');
-
-    /**
-     * Phu luc A.15 — dang co buoi BAT theo doi o phong nay thi khong cho doi vach:
-     * su kien truoc va sau luc doi se khong cung mot chuan, thoi luong tinh ra vo nghia.
-     */
-    const dangTheoDoi = db.sessions.find(
-      (s) => s.status === SESSION_STATUS.OPEN && s.presenceTrackingEnabled && s.roomId === roomId,
-    );
-    if (dangTheoDoi) {
-      return errorResponse(
-        API_ERROR_CODE.CONFLICT,
-        `Phòng đang được theo dõi ra/vào trong buổi ${dangTheoDoi.classSectionCode}. Tắt theo dõi hoặc đóng buổi rồi mới sửa cấu hình.`,
-      );
-    }
-
-    const parsed = updateRoomCameraConfigRequestSchema.safeParse(await readJson<unknown>(request));
-    if (!parsed.success) {
-      const details: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? 'body');
-        details[key] ??= issue.message;
-      }
-      return validationError('Cấu hình camera không hợp lệ.', details);
-    }
-
-    const next: RoomCameraConfig = { roomId, ...parsed.data, createdBy: g.user.fullName };
-    const index = db.roomCameraConfigs.findIndex((c) => c.roomId === roomId);
-    if (index >= 0) db.roomCameraConfigs[index] = next;
-    else db.roomCameraConfigs.push(next);
-
-    audit(g.user, 'CAMERA_CONFIG_UPDATE', 'RoomCameraConfig', roomId, roomId, null);
-    return HttpResponse.json(next);
-  }),
 ];

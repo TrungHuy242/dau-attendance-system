@@ -6,7 +6,7 @@ export const CLASS_EMPTY_ID = 'cls-01';
 export const CLASS_NO_SESSION_ID = 'cls-02';
 export const CLASS_40_ID = 'cls-03';
 export const CLASS_63_ID = 'cls-04';
-/** Lop dong nhat — noi kiem BR-09 nguong vang 20%. */
+/** Lop dong nhat. */
 export const CLASS_88_ID = 'cls-05';
 
 interface ClassSeed {
@@ -14,7 +14,6 @@ interface ClassSeed {
   code: string;
   name: string;
   credits: number;
-  totalPeriods: number;
   lecturerId: string | null;
   /** Chi so sinh vien trong pool: [tu, den) */
   enrollRange: [number, number];
@@ -32,7 +31,6 @@ const CLASS_SEEDS: ClassSeed[] = [
     code: 'KTPM2026.01',
     name: 'Kiểm thử phần mềm',
     credits: 3,
-    totalPeriods: 45,
     lecturerId: null,
     enrollRange: [0, 0],
     note: 'Lớp RỖNG và CHƯA PHÂN CÔNG giảng viên — để thử EmptyState và trạng thái chưa có GV',
@@ -42,7 +40,6 @@ const CLASS_SEEDS: ClassSeed[] = [
     code: 'CSDL2026.02',
     name: 'Cơ sở dữ liệu nâng cao',
     credits: 2,
-    totalPeriods: 30,
     lecturerId: LECTURER_OTHER_ID,
     enrollRange: [0, 12],
     note: 'Có 12 sinh viên nhưng CHƯA CÓ BUỔI NÀO — để thử màn hình buổi học rỗng',
@@ -52,17 +49,15 @@ const CLASS_SEEDS: ClassSeed[] = [
     code: 'TTNT2026.01',
     name: 'Nhập môn Trí tuệ nhân tạo',
     credits: 3,
-    totalPeriods: 45,
     lecturerId: LECTURER_MAIN_ID,
     enrollRange: [0, 40],
-    note: 'Lớp của GV đang đăng nhập. Chứa buổi OPEN, buổi tỷ lệ thủ công 0%, và buổi bật theo dõi ra/vào',
+    note: 'Lớp của GV đang đăng nhập. Chứa buổi OPEN và buổi tỷ lệ thủ công 0%',
   },
   {
     id: CLASS_63_ID,
     code: 'MMT2026.03',
     name: 'Mạng máy tính',
     credits: 3,
-    totalPeriods: 45,
     lecturerId: LECTURER_OTHER_ID,
     enrollRange: [20, 83],
     note: 'Lớp của giảng viên khác — để thử 403 khi GV đang đăng nhập cố truy cập',
@@ -72,10 +67,9 @@ const CLASS_SEEDS: ClassSeed[] = [
     code: 'NLCB2026.01',
     name: 'Nguyên lý cơ bản',
     credits: 2,
-    totalPeriods: 30,
     lecturerId: LECTURER_MAIN_ID,
     enrollRange: [0, 88],
-    note: 'Lớp đông. totalPeriods 30 nên ngưỡng 20% = 6 tiết, đủ chỗ cho SV vượt ngưỡng',
+    note: 'Lớp đông — chứa buổi tỷ lệ thủ công cao và buổi chưa xác nhận',
   },
 ];
 
@@ -95,9 +89,6 @@ export const classSections: ClassSection[] = CLASS_SEEDS.map((c) => ({
   lecturerId: c.lecturerId,
   lecturerName: c.lecturerId ? (lecturerById.get(c.lecturerId)?.fullName ?? null) : null,
   studentCount: enrollments.get(c.id)!.length,
-  totalPeriods: c.totalPeriods,
-  /** BR-09 [XM] — tham so cau hinh, chi ADMIN sua duoc. Mac dinh 20. */
-  absenceThresholdPercent: 20,
 }));
 
 export const classSectionById = new Map(classSections.map((c) => [c.id, c]));

@@ -4,12 +4,7 @@ import type {
   AuditLog,
   ClassSection,
   FaceProfile,
-  PresenceEvent,
-  PresenceEventChange,
-  PresenceInterval,
-  RoomCameraConfig,
   Session,
-  ImportPreviewRow,
   Student,
   User,
 } from '@/shared/schemas';
@@ -21,10 +16,6 @@ import {
   classSections,
   enrollments,
   faceProfiles,
-  presenceEventChanges,
-  presenceEvents,
-  presenceIntervals,
-  roomCameraConfigs,
   sessions,
   students,
   users,
@@ -46,12 +37,7 @@ export interface MockDb {
   sessions: Session[];
   attendance: AttendanceRecord[];
   attendanceChanges: AttendanceChange[];
-  presenceEvents: PresenceEvent[];
-  presenceIntervals: PresenceInterval[];
-  presenceEventChanges: PresenceEventChange[];
-  roomCameraConfigs: RoomCameraConfig[];
   auditLogs: AuditLog[];
-  unidentifiedTrackCount: number;
   /**
    * Mat khau hien tai cua tung tai khoan, khoa la userId.
    *
@@ -68,18 +54,9 @@ export interface MockDb {
    */
   tokenVersions: Map<string, number>;
   /**
-   * Ban xem truoc import dang cho xac nhan, khoa la `previewToken`.
-   *
-   * De o may chu chu khong gui nguoc du lieu len: nguoi dung chi gui lai ma,
-   * nen khong the sua noi dung giua buoc xem truoc va buoc xac nhan.
-   * `usedAt` khac null nghia la da dung — bam xac nhan lan hai khong nhan doi.
-   */
-  importPreviews: Map<string, ImportPreviewState>;
-  /**
-   * userId -> studentId. Import tao tai khoan moi nen anh xa nay PHAI thay doi
-   * duoc va PHAI duoc `resetDb()` don sach. De o `data/users.ts` thi no la Map
-   * cap module: ghi vao do la lam ban chinh seed, va "Khoi phuc du lieu mau"
-   * khong don duoc. Dung loai loi da sua o buoc 6 (tra studentId theo vi tri).
+   * userId -> studentId. Tai khoan moi lam anh xa nay thay doi, nen no PHAI
+   * duoc `resetDb()` don sach. De o `data/users.ts` thi no la Map cap module:
+   * ghi vao do la lam ban chinh seed, va "Khoi phuc du lieu mau" khong don duoc.
    */
   studentIdOfUser: Map<string, string>;
   /**
@@ -122,15 +99,6 @@ export interface PendingCapture {
   capturedById: string;
 }
 
-export interface ImportPreviewState {
-  token: string;
-  classSectionId: string;
-  fileName: string;
-  expiresAt: number;
-  usedAt: number | null;
-  rows: ImportPreviewRow[];
-}
-
 const clone = <T>(v: T): T => structuredClone(v);
 
 export function createDb(): MockDb {
@@ -143,15 +111,9 @@ export function createDb(): MockDb {
     sessions: clone(sessions),
     attendance: clone(attendanceRecords),
     attendanceChanges: clone(attendanceChanges),
-    presenceEvents: clone(presenceEvents),
-    presenceIntervals: clone(presenceIntervals),
-    presenceEventChanges: clone(presenceEventChanges),
-    roomCameraConfigs: clone(roomCameraConfigs),
     auditLogs: clone(auditLogs),
-    unidentifiedTrackCount: 3,
     passwords: new Map(users.map((u) => [u.id, MOCK_PASSWORD])),
     tokenVersions: new Map(),
-    importPreviews: new Map(),
     studentIdOfUser: new Map(studentIdOfUser),
     pendingCaptures: new Map(),
     challenges: new Map(),
@@ -177,7 +139,6 @@ const CAC_MAP = [
   'enrollments',
   'passwords',
   'tokenVersions',
-  'importPreviews',
   'studentIdOfUser',
   'pendingCaptures',
   'challenges',

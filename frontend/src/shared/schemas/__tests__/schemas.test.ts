@@ -4,8 +4,6 @@ import {
   duplicateWarningSchema,
   enrollmentConfirmRequestSchema,
   faceProfileSchema,
-  makeConfirmSessionRequestSchema,
-  presenceEventSchema,
   recognizeResponseSchema,
 } from '@/shared/schemas';
 import { MANUAL_REASON } from '@/shared/constants/attendance';
@@ -43,47 +41,6 @@ describe('BR-11 — chi dang ky khuon mat khi co ban ghi dong y', () => {
   it('BR-11: cho qua ACTIVE khi hasConsent = true', () => {
     expect(() =>
       faceProfileSchema.parse({ ...base, status: 'ACTIVE', hasConsent: true }),
-    ).not.toThrow();
-  });
-});
-
-describe('BR-23 — track khong dinh danh duoc thi khong luu dinh danh', () => {
-  const base = {
-    id: 'e1',
-    sessionId: 's1',
-    eventType: 'ENTER',
-    occurredAt: '2026-09-19T07:05:00+07:00',
-    confidence: 0.9,
-    trackId: 't1',
-    origin: 'AUTO',
-    corrected: false,
-  };
-
-  it('BR-23: chan su kien an danh nhung van mang MSSV', () => {
-    expect(() =>
-      presenceEventSchema.parse({
-        ...base,
-        studentId: null,
-        studentCode: '2100000001',
-        fullName: null,
-      }),
-    ).toThrow();
-  });
-
-  it('BR-23: cho qua su kien an danh khi ca ba truong dinh danh deu null', () => {
-    expect(() =>
-      presenceEventSchema.parse({ ...base, studentId: null, studentCode: null, fullName: null }),
-    ).not.toThrow();
-  });
-
-  it('BR-23: cho qua su kien co dinh danh day du', () => {
-    expect(() =>
-      presenceEventSchema.parse({
-        ...base,
-        studentId: 'st1',
-        studentCode: '2100000001',
-        fullName: 'Đặng Hữu Phước',
-      }),
     ).not.toThrow();
   });
 });
@@ -136,13 +93,10 @@ describe('BR-21 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh sinh vien
     source: 'FACE',
     manualReason: null,
     reasonNote: null,
-    absentPeriods: 0,
-    excused: false,
     similarityScore: 0.9,
     livenessPassed: true,
     recordedAt: '2026-09-23T08:00:00+00:00',
     hasCorrections: false,
-    presenceMinutes: null,
   };
   const base = {
     similarityScore: 0.8,
@@ -258,12 +212,9 @@ describe('BR-06 — diem danh thu cong bat buoc chon nguyen nhan', () => {
     fullName: 'Nguyễn Tuấn Kiệt',
     status: 'PRESENT',
     reasonNote: 'Camera phòng bị hỏng giữa buổi',
-    absentPeriods: 0,
-    excused: false,
     livenessPassed: null,
     recordedAt: '2026-09-19T07:05:00+07:00',
     hasCorrections: false,
-    presenceMinutes: null,
   };
 
   it('BR-06: chan nguon MANUAL ma manualReason = null', () => {
@@ -297,29 +248,6 @@ describe('BR-06 — diem danh thu cong bat buoc chon nguyen nhan', () => {
         similarityScore: 0.9,
       }),
     ).toThrow();
-  });
-});
-
-describe('BR-08 — 0 <= absentPeriods <= session.periods, so nguyen', () => {
-  const confirmFourPeriods = makeConfirmSessionRequestSchema(4);
-  const row = (absentPeriods: number) => ({
-    records: [{ studentId: 'st1', absentPeriods, excused: false }],
-  });
-
-  it('BR-08: chan absentPeriods 5 khi buoi chi co 4 tiet', () => {
-    expect(() => confirmFourPeriods.parse(row(5))).toThrow();
-  });
-
-  it('BR-08: cho qua absentPeriods 4 khi buoi co 4 tiet (vang tron buoi)', () => {
-    expect(() => confirmFourPeriods.parse(row(4))).not.toThrow();
-  });
-
-  it('BR-08: chan absentPeriods am', () => {
-    expect(() => confirmFourPeriods.parse(row(-1))).toThrow();
-  });
-
-  it('BR-08: chan absentPeriods 2.5 vi khong phai so nguyen', () => {
-    expect(() => confirmFourPeriods.parse(row(2.5))).toThrow();
   });
 });
 

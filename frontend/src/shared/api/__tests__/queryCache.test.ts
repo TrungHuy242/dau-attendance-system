@@ -50,8 +50,6 @@ const LOP_CUA_A = [
     lecturerId: GV_A.id,
     lecturerName: GV_A.fullName,
     studentCount: 40,
-    totalPeriods: 45,
-    absenceThresholdPercent: 20,
   },
 ] satisfies ClassSection[];
 

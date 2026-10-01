@@ -9,7 +9,6 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { ReasonModal } from '@/shared/components/ReasonModal';
 import { SourceTag } from '@/shared/components/SourceTag';
 import { FaceProfileStatusTag } from '@/shared/components/FaceProfileStatusTag';
-import { AbsenceLevelTag } from '@/shared/components/AbsenceLevelTag';
 import { FONT, FONT_SIZE, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
 import {
   ATTENDANCE_SOURCE,
@@ -173,15 +172,6 @@ export function StyleguidePage() {
                 <FaceProfileStatusTag status={FACE_PROFILE_STATUS.ACTIVE} />
                 <FaceProfileStatusTag status={FACE_PROFILE_STATUS.DISABLED} />
                 <FaceProfileStatusTag status={FACE_PROFILE_STATUS.REPLACED} />
-              </Space>
-            </div>
-
-            <Typography.Text strong>Ngưỡng vắng</Typography.Text>
-            <div style={{ marginTop: SPACE.sm }}>
-              <Space wrap>
-                <AbsenceLevelTag level="SAFE" />
-                <AbsenceLevelTag level="NEAR" />
-                <AbsenceLevelTag level="OVER" />
               </Space>
             </div>
           </Card>

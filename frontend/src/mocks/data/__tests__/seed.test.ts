@@ -7,26 +7,20 @@ import {
   SESSION_STATUS,
   type ManualReason,
 } from '@/shared/constants/attendance';
-import { INTERVAL_CLOSED_BY, PRESENCE_EVENT_TYPE } from '@/shared/constants/presence';
 import {
   attendanceRecordSchema,
   auditLogSchema,
   classSectionSchema,
   faceProfileSchema,
-  presenceEventSchema,
-  roomCameraConfigSchema,
-  sessionPresenceResponseSchema,
   sessionSchema,
   studentSchema,
   userSchema,
 } from '@/shared/schemas';
 import {
-  CLASS_88_ID,
   CLASS_EMPTY_ID,
   CLASS_NO_SESSION_ID,
   SESSION_MANUAL_HIGH_ID,
   SESSION_MANUAL_ZERO_ID,
-  SESSION_PRESENCE_ID,
   STUDENT_POOL_SIZE,
   attendanceRecords,
   auditLogs,
@@ -34,11 +28,6 @@ import {
   classSections,
   enrollments,
   faceProfiles,
-  presenceEvents,
-  presenceEventChanges,
-  presenceIntervals,
-  roomCameraConfigs,
-  sessionPresence,
   sessions,
   students,
   users,
@@ -74,66 +63,9 @@ describe('Seed khop hop dong — moi ban ghi phai parse duoc bang Zod schema', (
     expect(() => attendanceRecords.forEach((r) => attendanceRecordSchema.parse(r))).not.toThrow();
   });
 
-  it('BR-23: toan bo su kien ra/vao hop le (track an danh khong mang dinh danh)', () => {
-    expect(() => presenceEvents.forEach((e) => presenceEventSchema.parse(e))).not.toThrow();
-    expect(() => sessionPresenceResponseSchema.parse(sessionPresence)).not.toThrow();
-  });
-
-  it('BR-15: 30 dong audit log hop le', () => {
-    expect(auditLogs).toHaveLength(30);
+  it('BR-15: 25 dong audit log hop le', () => {
+    expect(auditLogs).toHaveLength(25);
     expect(() => auditLogs.forEach((l) => auditLogSchema.parse(l))).not.toThrow();
-  });
-
-  it('UC-20: cau hinh camera phong hoc hop le', () => {
-    expect(() => roomCameraConfigs.forEach((c) => roomCameraConfigSchema.parse(c))).not.toThrow();
-  });
-});
-
-describe('Rang buoc seed 1 — BR-09 nguong vang 20% tren lop 88 sinh vien', () => {
-  const cls = classSectionById.get(CLASS_88_ID)!;
-
-  /** Chi buoi DA XAC NHAN moi co so tiet vang do GV nhap (BR-08). */
-  const absentPeriodsByStudent = () => {
-    const confirmedIds = new Set(
-      sessions
-        .filter((s) => s.classSectionId === CLASS_88_ID && s.status === SESSION_STATUS.CONFIRMED)
-        .map((s) => s.id),
-    );
-    const totals = new Map<string, number>();
-    for (const r of attendanceRecords) {
-      if (!confirmedIds.has(r.sessionId)) continue;
-      totals.set(r.studentId, (totals.get(r.studentId) ?? 0) + r.absentPeriods);
-    }
-    return totals;
-  };
-
-  const percents = () =>
-    [...absentPeriodsByStudent().entries()].map(([studentId, periods]) => ({
-      studentId,
-      periods,
-      percent: (periods / cls.totalPeriods) * 100,
-    }));
-
-  it('BR-09: nguong 20% cua 30 tiet hoc phan = 6 tiet, du cho cac ca vuot nguong', () => {
-    expect(cls.totalPeriods).toBe(30);
-    expect(cls.absenceThresholdPercent).toBe(20);
-    expect((cls.absenceThresholdPercent / 100) * cls.totalPeriods).toBe(6);
-  });
-
-  it('BR-09: co it nhat 3 sinh vien VUOT nguong 20%', () => {
-    const over = percents().filter((p) => p.percent > 20);
-    expect(over.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('BR-09 [XM]: co dung 1 sinh vien o MUC 20% CHAN — ca bien de thu "tu 20%" hay "vuot 20%"', () => {
-    const exact = percents().filter((p) => p.percent === 20);
-    expect(exact).toHaveLength(1);
-    expect(exact[0]!.periods).toBe(6);
-  });
-
-  it('BR-10: trong so tiet vang co ca tiet duoc mien (excused), de thong ke hien 2 so', () => {
-    const excused = attendanceRecords.filter((r) => r.excused && r.absentPeriods > 0);
-    expect(excused.length).toBeGreaterThan(0);
   });
 });
 
@@ -169,65 +101,6 @@ describe('Rang buoc seed 2 — hai cuc cua chi so NFR-01', () => {
     );
     expect(absent).toHaveLength(8);
     expect(recordsOf(SESSION_MANUAL_HIGH_ID)).toHaveLength(88);
-  });
-});
-
-describe('Rang buoc seed 3 — buoi bat theo doi ra/vao', () => {
-  const st1 = students[0]!.id;
-  const st2 = students[1]!.id;
-
-  it('BR-25: dung 1 buoi bat theo doi ra/vao, va buoi do co roomId', () => {
-    const tracked = sessions.filter((s) => s.presenceTrackingEnabled);
-    expect(tracked).toHaveLength(1);
-    expect(tracked[0]!.id).toBe(SESSION_PRESENCE_ID);
-    expect(tracked[0]!.roomId).not.toBeNull();
-  });
-
-  it('1 sinh vien RA ROI VAO LAI — 2 khoang, khoang cuoi dong khi dong buoi', () => {
-    const events = presenceEvents.filter((e) => e.studentId === st1);
-    expect(events.map((e) => e.eventType)).toEqual([
-      PRESENCE_EVENT_TYPE.EXIT,
-      PRESENCE_EVENT_TYPE.ENTER,
-    ]);
-    const intervals = presenceIntervals.filter((i) => i.studentId === st1);
-    expect(intervals).toHaveLength(2);
-    expect(intervals[0]!.closedBy).toBe(INTERVAL_CLOSED_BY.EVENT);
-    expect(intervals[1]!.closedBy).toBe(INTERVAL_CLOSED_BY.SESSION_CLOSE);
-  });
-
-  it('1 sinh vien RA KHONG QUAY LAI — chi 1 khoang, khong co su kien ENTER sau do', () => {
-    const events = presenceEvents.filter((e) => e.studentId === st2);
-    expect(events).toHaveLength(1);
-    expect(events[0]!.eventType).toBe(PRESENCE_EVENT_TYPE.EXIT);
-    expect(presenceIntervals.filter((i) => i.studentId === st2)).toHaveLength(1);
-  });
-
-  it('co khoang keo dai toi luc dong buoi (SESSION_CLOSE) — file 02 muc 3.3', () => {
-    const closedBySession = presenceIntervals.filter(
-      (i) => i.closedBy === INTERVAL_CLOSED_BY.SESSION_CLOSE,
-    );
-    expect(closedBySession.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('BR-28: co dung 1 su kien da bi GV hieu chinh, va co dong lich su tuong ung', () => {
-    const corrected = presenceEvents.filter((e) => e.corrected);
-    expect(corrected).toHaveLength(1);
-    expect(presenceEventChanges.some((c) => c.eventId === corrected[0]!.id)).toBe(true);
-  });
-
-  it('BR-29: summary mang so su kien da hieu chinh va luon danh dau uoc tinh', () => {
-    expect(sessionPresence.summary.every((s) => s.isEstimated)).toBe(true);
-    expect(sessionPresence.summary.some((s) => s.correctedEventCount > 0)).toBe(true);
-  });
-
-  it('BR-23: unidentifiedTrackCount > 0 va cac su kien an danh khong mang dinh danh', () => {
-    expect(sessionPresence.unidentifiedTrackCount).toBeGreaterThan(0);
-    const anon = presenceEvents.filter((e) => e.studentId === null);
-    expect(anon.length).toBeGreaterThan(0);
-    for (const e of anon) {
-      expect(e.studentCode).toBeNull();
-      expect(e.fullName).toBeNull();
-    }
   });
 });
 
@@ -283,11 +156,6 @@ describe('Cau truc lop, sinh vien, buoi hoc theo STEP5 muc 7 + Phu luc A', () =>
       openPerClass.set(s.classSectionId, (openPerClass.get(s.classSectionId) ?? 0) + 1);
     }
     for (const count of openPerClass.values()) expect(count).toBeLessThanOrEqual(1);
-  });
-
-  it('BR-08: buoi CLOSED chua xac nhan thi absentPeriods con 0 (GV chua nhap)', () => {
-    const closed = sessions.find((s) => s.status === SESSION_STATUS.CLOSED)!;
-    for (const r of recordsOf(closed.id)) expect(r.absentPeriods).toBe(0);
   });
 
   it('ho so khuon mat tron du ca 5 trang thai, va co SV chua dong y', () => {

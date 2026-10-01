@@ -10,37 +10,12 @@ import {
   type FaceCorrectionKind,
   type ManualReason,
 } from '@/shared/constants/attendance';
-import type {
-  AttendanceChange,
-  AttendanceRecord,
-  ConfirmSessionRecord,
-  PatchAttendanceRequest,
-} from '@/shared/schemas';
+import type { AttendanceChange, AttendanceRecord, PatchAttendanceRequest } from '@/shared/schemas';
 import { REVIEW_LABEL as L } from '../../constants/labels';
 
 /**
  * Logic thuan cua S-25 — test bang Vitest. Component chi ve.
  */
-
-/**
- * So tiet vang DIEN SAN theo trang thai: vang -> du so tiet cua buoi, co mat -> 0.
- *
- * Chi dien san tu TRANG THAI, khong bao gio tu `presenceMinutes` hay gio den:
- * BR-08 — he thong khong tu quy doi thoi luong/di tre thanh so tiet vang. SV di
- * muon, ve som thi GV tu sua con so nay.
- */
-export function prefillAbsentPeriods(status: AttendanceStatus, periods: number): number {
-  return status === ATTENDANCE_STATUS.ABSENT ? periods : 0;
-}
-
-/** Du lieu ban dau cua form xac nhan: MOI SV cua buoi dung mot dong (UC-11). */
-export function defaultConfirmRows(records: AttendanceRecord[], periods: number): ConfirmSessionRecord[] {
-  return records.map((r) => ({
-    studentId: r.studentId,
-    absentPeriods: prefillAbsentPeriods(r.status, periods),
-    excused: false,
-  }));
-}
 
 export interface ReviewSummary {
   total: number;
@@ -61,18 +36,13 @@ export function summarize(records: AttendanceRecord[]): ReviewSummary {
   };
 }
 
-export const totalAbsentPeriods = (rows: ConfirmSessionRecord[]) =>
-  rows.reduce((tong, r) => tong + r.absentPeriods, 0);
-
 export interface RecordDraft {
   status: AttendanceStatus;
-  absentPeriods: number;
-  excused: boolean;
 }
 
 /**
  * Chi gui truong THAT SU doi. Khong doi gi -> null (nut Luu bi khoa), vi may chu
- * tu choi mot lan sua rong, va mot dong lich su "3 -> 3" la nhieu.
+ * tu choi mot lan sua rong, va mot dong lich su "Vang -> Vang" la nhieu.
  */
 export function buildAttendancePatch(
   record: AttendanceRecord,
@@ -84,8 +54,6 @@ export function buildAttendancePatch(
   if (!hasDraftChanges(record, draft)) return null;
   const patch: PatchAttendanceRequest = { reason };
   if (draft.status !== record.status) patch.status = draft.status;
-  if (draft.absentPeriods !== record.absentPeriods) patch.absentPeriods = draft.absentPeriods;
-  if (draft.excused !== record.excused) patch.excused = draft.excused;
 
   const hoi = correctionPrompt(record, draft);
   if (hoi === CORRECTION_PROMPT.MANUAL_REASON) {
@@ -126,14 +94,7 @@ const laLoaiSuaMat = (v: string | undefined): v is FaceCorrectionKind =>
   v !== undefined && v in FACE_CORRECTION_KIND_LABEL;
 
 export const hasDraftChanges = (record: AttendanceRecord, draft: RecordDraft) =>
-  draft.status !== record.status ||
-  draft.absentPeriods !== record.absentPeriods ||
-  draft.excused !== record.excused;
-
-/** Vang co phep chi co nghia khi co tiet vang — 0 tiet thi bo co phep. */
-export function normalizeDraft(d: RecordDraft): RecordDraft {
-  return d.absentPeriods === 0 ? { ...d, excused: false } : d;
-}
+  draft.status !== record.status;
 
 const laStatus = (v: string): v is AttendanceStatus => v in ATTENDANCE_STATUS_LABEL;
 const laSource = (v: string): v is AttendanceSource => v in ATTENDANCE_SOURCE_LABEL;
@@ -143,7 +104,6 @@ export function formatChangeValue(field: string, value: string | null): string {
   if (value === null) return L.valueNone;
   if (field === 'status' && laStatus(value)) return ATTENDANCE_STATUS_LABEL[value];
   if (field === 'source' && laSource(value)) return ATTENDANCE_SOURCE_LABEL[value];
-  if (field === 'excused') return value === 'true' ? L.valueYes : L.valueNo;
   if (field === 'manualReason' && laNguyenNhan(value)) return MANUAL_REASON_LABEL[value];
   return value;
 }

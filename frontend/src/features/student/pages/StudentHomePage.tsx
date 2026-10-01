@@ -11,7 +11,6 @@ import { RightOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
-import { AbsenceLevelTag } from '@/shared/components/AbsenceLevelTag';
 import { AttendanceStatusTag } from '@/shared/components/AttendanceStatusTag';
 import { DataTable } from '@/shared/components/DataTable';
 import { EmptyState } from '@/shared/components/EmptyState';
@@ -65,35 +64,8 @@ function BangLop() {
     { title: L.code, dataIndex: 'code', key: 'code', render: (v: string) => mono(v) },
     { title: L.name, dataIndex: 'name', key: 'name' },
     { title: L.sessions, dataIndex: 'sessionsConfirmed', key: 'sessions', align: 'right', render: (v: number) => mono(v) },
-    {
-      title: L.absent,
-      key: 'absent',
-      align: 'right',
-      render: (_, r) => (
-        <Flex vertical align="flex-end">
-          {mono(`${r.absentPeriods}/${r.totalPeriods}`)}
-          {r.excusedPeriods > 0 ? (
-            <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
-              {L.excused(r.excusedPeriods)}
-            </Typography.Text>
-          ) : null}
-        </Flex>
-      ),
-    },
-    {
-      title: L.percent,
-      key: 'percent',
-      align: 'right',
-      render: (_, r) => (
-        <Flex vertical align="flex-end">
-          {mono(`${r.absencePercent}%`)}
-          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
-            {L.threshold(r.absenceThresholdPercent)}
-          </Typography.Text>
-        </Flex>
-      ),
-    },
-    { title: L.level, key: 'level', render: (_, r) => <AbsenceLevelTag level={r.absenceLevel} /> },
+    { title: L.present, dataIndex: 'presentCount', key: 'present', align: 'right', render: (v: number) => mono(v) },
+    { title: L.absent, dataIndex: 'absentCount', key: 'absent', align: 'right', render: (v: number) => mono(v) },
   ];
 
   return (

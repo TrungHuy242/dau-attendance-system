@@ -5,7 +5,7 @@ import { ADMIN, GV, SV, khang, ketThuc, moTrang, moTrinhDuyet } from './lib/chun
 const browser = await moTrinhDuyet();
 const DANH_SACH = [
   [ADMIN, ['/admin/classes', '/admin/face-profiles', '/admin/audit-log']],
-  [GV, ['/lecturer/classes/cls-05', '/lecturer/reports?classSectionId=cls-05', '/lecturer/presence?classSectionId=cls-03&sessionId=ses-06']],
+  [GV, ['/lecturer/classes/cls-05', '/lecturer/reports?classSectionId=cls-05']],
   [SV, ['/student/history']],
 ];
 

@@ -202,21 +202,3 @@ export const ATTENDANCE_STATUS_TONE = {
   ABSENT: TONE.error,
 } as const satisfies Record<string, StatusTone>;
 
-/** Mức cảnh báo ngưỡng vắng. Hệ thống chỉ cảnh báo, không tự quy đổi ra số tiết vắng. */
-export const ABSENCE_LEVEL = {
-  SAFE: 'SAFE',
-  NEAR: 'NEAR',
-  OVER: 'OVER',
-} as const;
-
-export type AbsenceLevel = (typeof ABSENCE_LEVEL)[keyof typeof ABSENCE_LEVEL];
-
-/**
- * Chi NGOAI LE moi noi len (chot 25/09/2026, cung nguyen tac voi nhan Co mat):
- * Trong nguong la trang thai thuong -> trung tinh; Gan / Vuot nguong mang mau.
- */
-export const ABSENCE_TONE = {
-  SAFE: TONE.slate,
-  NEAR: TONE.warning,
-  OVER: TONE.error,
-} as const satisfies Record<AbsenceLevel, StatusTone>;

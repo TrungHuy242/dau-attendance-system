@@ -3,10 +3,9 @@ import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { AttendanceStatusTag } from '@/shared/components/AttendanceStatusTag';
 import { ATTENDANCE_STATUS_LABEL, type AttendanceStatus } from '@/shared/constants/attendance';
-import type { AttendanceRecord, Session } from '@/shared/schemas';
+import type { AttendanceRecord } from '@/shared/schemas';
 import { FONT } from '@/shared/theme/tokens';
 import { REVIEW_LABEL as L } from '../../constants/labels';
-import { PresenceCell, type PresenceView } from './PresenceCell';
 import { SOURCE_CELL_WIDTH, SourceCell } from './SourceCell';
 
 export const mono = (value: string | number) => (
@@ -19,8 +18,8 @@ export const gachNgang = <Typography.Text type="secondary">—</Typography.Text>
  * Cot chung cho ca ba che do (dang mo / da dong / da xac nhan).
  * MSSV DAY DU — khac S-23: day la man hinh rieng cua GV (S23_spec muc 2 chi che o S-23).
  */
-export function baseColumns(session: Session, presence: PresenceView): ColumnsType<AttendanceRecord> {
-  const cot: ColumnsType<AttendanceRecord> = [
+export function baseColumns(): ColumnsType<AttendanceRecord> {
+  return [
     {
       title: L.studentCode,
       dataIndex: 'studentCode',
@@ -61,19 +60,4 @@ export function baseColumns(session: Session, presence: PresenceView): ColumnsTy
       render: (v: string | null) => (v ? mono(dayjs(v).format('HH:mm')) : gachNgang),
     },
   ];
-
-  /**
-   * CHI khi buoi co bat theo doi ra/vao. Doc tu `summary` cua endpoint ra/vao (BR-29:
-   * kem so su kien da hieu chinh), khong tu `record.presenceMinutes` — truong do
-   * khong mang so hieu chinh. "uoc tinh" nam ngay trong tieu de cot (CLAUDE.md muc 8).
-   */
-  if (session.presenceTrackingEnabled) {
-    cot.push({
-      title: L.presence,
-      key: 'presence',
-      align: 'right',
-      render: (_, r) => <PresenceCell studentId={r.studentId} view={presence} />,
-    });
-  }
-  return cot;
 }

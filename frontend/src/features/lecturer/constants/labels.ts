@@ -14,8 +14,6 @@ export const CLASS_SECTION_LABEL = {
   name: 'Tên học phần',
   credits: 'Tín chỉ',
   studentCount: 'Sĩ số',
-  totalPeriods: 'Tổng tiết',
-  absenceThreshold: 'Ngưỡng vắng',
   actions: '',
 
   detail: 'Xem chi tiết',
@@ -27,13 +25,6 @@ export const CLASS_SECTION_LABEL = {
 
   errorTitle: 'Không tải được danh sách lớp',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
-
-  /**
-   * BR-09 — he thong CHI CANH BAO, khong tu ket luan cam thi (Phu luc A.1).
-   * Cau chu phai noi ro "canh bao" de GV khong hieu nham la ket luan cua he thong.
-   */
-  thresholdHint:
-    'Ngưỡng vắng là mức cảnh báo, tính trên tổng số tiết của học phần. Hệ thống chỉ cảnh báo, không tự kết luận điều kiện dự thi.',
 } as const;
 
 /** S-21 — Chi tiet lop hoc phan. */
@@ -42,13 +33,11 @@ export const CLASS_DETAIL_LABEL = {
 
   credits: 'Tín chỉ',
   studentCount: 'Sĩ số',
-  totalPeriods: 'Tổng tiết',
-  absenceThreshold: 'Ngưỡng vắng',
 
   /** Buoi dang mo — dai bang tren dau trang. */
   openBannerTitle: 'Lớp đang có một buổi điểm danh mở',
-  openBannerDesc: (openedAt: string, periods: number) =>
-    `Mở lúc ${openedAt} · ${periods} tiết. Buổi này chưa đóng nên chưa thể mở buổi mới (BR-02).`,
+  openBannerDesc: (openedAt: string) =>
+    `Mở lúc ${openedAt}. Buổi này chưa đóng nên chưa thể mở buổi mới.`,
   goRecognition: 'Vào phiên nhận diện',
   openSession: 'Mở buổi điểm danh',
 
@@ -64,22 +53,18 @@ export const CLASS_DETAIL_LABEL = {
   verifiedBy: 'Người xác nhận',
   notEnrolledYet: 'Chưa đăng ký',
   studentsEmpty: 'Lớp chưa có sinh viên nào.',
-  studentsEmptyHint: 'Danh sách sinh viên do quản trị viên nhập từ file Excel.',
+  studentsEmptyHint: 'Danh sách sinh viên do quản trị viên quản lý.',
   studentsError: 'Không tải được danh sách sinh viên',
   faceHint:
     'Màn hình này chỉ hiện TRẠNG THÁI hồ sơ. Không có ảnh, không có dữ liệu sinh trắc, không có nút tải ảnh lên (RBAC 4.2).',
 
   // --- Tab buoi diem danh ---
   openedAt: 'Mở lúc',
-  periods: 'Số tiết',
   status: 'Trạng thái',
   present: 'Có mặt',
   absent: 'Vắng',
   byFace: 'Khuôn mặt',
   byManual: 'Thủ công',
-  presenceTracking: 'Ra/vào',
-  presenceOn: 'Bật',
-  presenceOff: 'Tắt',
   lecturerName: 'Giảng viên mở buổi',
   /** Loi vao S-25 tu lich su buoi. */
   reviewSession: 'Xác nhận buổi',
@@ -109,20 +94,6 @@ export const OPEN_SESSION_LABEL = {
   classSection: 'Lớp học phần',
   classSectionPlaceholder: 'Chọn lớp học phần',
   classSectionRequired: 'Chọn một lớp học phần',
-
-  periods: 'Số tiết của buổi',
-  periodsHint: 'Từ 3 đến 5 tiết. Số tiết vắng của sinh viên sẽ tính trong phạm vi này (BR-08).',
-
-  presenceTracking: 'Theo dõi ra/vào',
-  presenceTrackingHint:
-    'Mặc định tắt (BR-25). Khi bật, hệ thống ghi thời điểm ra/vào để ƯỚC TÍNH thời lượng có mặt — không tự quy đổi thành số tiết vắng.',
-
-  roomId: 'Phòng học',
-  roomIdPlaceholder: 'Chọn phòng học',
-  roomIdHint: 'Phòng phải đã được cấu hình vạch ảo ở màn hình Cấu hình camera.',
-  roomNotConfigured: 'chưa cấu hình vạch ảo',
-  roomsError: 'Không tải được danh sách phòng',
-  roomIdRequired: 'Chọn phòng học khi bật theo dõi ra/vào',
 
   submit: 'Mở buổi điểm danh',
   cancel: 'Hủy',
@@ -274,12 +245,11 @@ export const RECOGNITION_LABEL = {
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
 
-/** S-25 — Dong & xac nhan buoi (UC-11, UC-12). Noi voi GIANG VIEN, man hinh rieng. */
+/** S-25 — Dong & xac nhan buoi (UC-16, UC-17). Noi voi GIANG VIEN, man hinh rieng. */
 export const REVIEW_LABEL = {
   pageTitle: (code: string) => `Xác nhận buổi · ${code}`,
   backToClass: 'Chi tiết lớp',
   openedAt: 'Mở lúc',
-  periods: 'Số tiết',
 
   present: 'Có mặt',
   absent: 'Vắng',
@@ -293,10 +263,9 @@ export const REVIEW_LABEL = {
   end: 'Kết thúc phiên',
 
   // --- Buoi DA DONG, chua xac nhan ---
-  closedTitle: 'Rà soát và nhập số tiết vắng',
+  closedTitle: 'Rà soát trước khi xác nhận',
   closedDesc:
-    'Số tiết vắng điền sẵn: vắng = đủ số tiết của buổi, có mặt = 0. Sinh viên đến muộn hay về sớm: bạn tự nhập số tiết (BR-08). Hệ thống không tự quy đổi thời lượng có mặt thành số tiết vắng.',
-  excusedHint: 'Vắng có phép vẫn tính vào tổng tiết vắng và vào ngưỡng (BR-10).',
+    'Kiểm tra danh sách, điểm danh thủ công cho người đến muộn sau khi kết thúc phiên, rồi xác nhận buổi.',
   manual: 'Điểm danh thủ công',
   manualHint: 'Sinh viên đến muộn sau khi kết thúc phiên',
   manualStudentPlaceholder: 'Chọn sinh viên đang vắng',
@@ -305,7 +274,6 @@ export const REVIEW_LABEL = {
   confirmSummary: 'Kết quả sẽ được chốt:',
   confirmAfter: 'Sau khi xác nhận, mọi thay đổi đều bắt buộc có lý do và được lưu lịch sử (BR-07).',
   confirmFailTitle: 'Chưa xác nhận được buổi',
-  totalAbsentPeriods: 'Tổng số tiết vắng',
 
   // --- Buoi DA XAC NHAN ---
   confirmedTitle: (luc: string) => `Buổi đã được xác nhận lúc ${luc}`,
@@ -317,19 +285,6 @@ export const REVIEW_LABEL = {
   status: 'Trạng thái',
   source: 'Nguồn',
   recordedAt: 'Ghi nhận lúc',
-  /** BR-29 — "uoc tinh" nam ngay trong tieu de cot, khong bao gio tach roi con so. */
-  presence: 'Thời lượng có mặt (ước tính)',
-  presenceValue: (phut: number) => `~${phut} phút`,
-  presenceCorrected: (n: number) => `${n} sự kiện đã hiệu chỉnh`,
-  presenceNone: 'Không ghi nhận ra/vào',
-  presenceError: 'Không tải được thời lượng ước tính.',
-  presenceRetry: 'Thử lại',
-  /** BR-24 — chi la can cu cho GV doc, khong dien san so tiet vang. */
-  presenceHint:
-    'Thời lượng có mặt chỉ là căn cứ để bạn đọc. Hệ thống không dùng nó để điền số tiết vắng (BR-24).',
-  absentPeriods: 'Số tiết vắng',
-  excused: 'Có phép',
-  excusedYes: 'Có phép',
   actions: '',
   edit: 'Sửa',
   history: 'Lịch sử',
@@ -361,8 +316,6 @@ export const REVIEW_LABEL = {
   fieldLabel: {
     status: 'Trạng thái',
     source: 'Nguồn',
-    absentPeriods: 'Số tiết vắng',
-    excused: 'Có phép',
     manualReason: 'Nguyên nhân',
   } as Record<string, string>,
   valueNone: 'Chưa điểm danh',
@@ -370,69 +323,8 @@ export const REVIEW_LABEL = {
   valueNo: 'Không',
 
   empty: 'Buổi này chưa có sinh viên nào.',
-  emptyHint: 'Danh sách sinh viên do quản trị viên nhập từ file Excel.',
+  emptyHint: 'Danh sách sinh viên do quản trị viên quản lý.',
   errorTitle: 'Không tải được buổi điểm danh',
-  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
-} as const;
-
-/** S-30 — Cau hinh camera & vach ao (UC-20, file 02 muc 3.2). */
-export const CAMERA_CONFIG_LABEL = {
-  pageTitle: 'Cấu hình camera & vạch ảo',
-  pageDescription:
-    'Mỗi phòng một camera hướng ra cửa. Vạch ảo quyết định khi nào hệ thống ghi sinh viên vào hay ra phòng.',
-
-  roomId: 'Phòng',
-  roomIdPlaceholder: 'Chọn phòng học',
-  notConfigured: 'chưa cấu hình',
-  roomsError: 'Không tải được danh sách phòng',
-  pickTitle: 'Chưa chọn phòng',
-  pickHint: 'Chọn một phòng để xem hoặc tạo cấu hình. Phòng chưa cấu hình thì chưa mở được buổi có theo dõi ra/vào (S-22).',
-
-  newTitle: (phong: string) => `Phòng ${phong} chưa có cấu hình`,
-  newDesc:
-    'Vẽ vạch ảo và lưu để tạo mới. Chưa có cấu hình thì chưa mở được buổi có theo dõi ra/vào ở phòng này.',
-
-  lineLabel: 'Vạch ảo',
-  editorLabel: 'Khung vẽ vạch ảo',
-  /** Chot 25/09/2026 — chua co endpoint anh chup camera; xem TODO backend. */
-  noSnapshot: 'Hình camera sẽ hiện khi nối backend.',
-  editorHint:
-    'Kéo hai đầu mút A, B cho vạch nằm ngang khung cửa. Hoặc bấm Tab vào một đầu mút rồi dùng phím mũi tên (giữ Shift để đi nhanh).',
-  handleLabel: (ten: string, x: number, y: number) =>
-    `Đầu mút ${ten}, x ${x.toFixed(2)}, y ${y.toFixed(2)}. Dùng phím mũi tên để di chuyển.`,
-  insideRegion: 'Trong phòng',
-  outsideRegion: 'Ngoài phòng',
-  enterArrow: 'Vào',
-  lineError: {
-    TOO_SHORT: 'Vạch quá ngắn — kéo dài ít nhất 15% khung hình để một bước chân không cắt vạch hai lần.',
-    TOO_STEEP:
-      'Vạch dốc quá 45 độ — "phía trên / phía dưới" không còn xác định được. Đặt camera để khung cửa nằm ngang trong hình.',
-  } as Record<string, string>,
-
-  cameraSource: 'Nguồn camera',
-  cameraSourcePlaceholder: 'rtsp://… hoặc số thiết bị, ví dụ 0',
-  cameraSourceHint: 'Địa chỉ luồng camera hướng cửa mà máy chủ đọc. Không ghi mật khẩu vào đây.',
-  cameraSourceRequired: 'Nhập nguồn camera',
-
-  insideSide: 'Phía trong phòng',
-  insideSideHint: 'Mũi tên "Vào" trên khung vẽ chỉ về phía này. Cắt vạch theo chiều mũi tên là VÀO, ngược lại là RA.',
-
-  awayAlert: 'Cảnh báo rời phòng',
-  awayAlertHint: 'Nhắc bạn khi một sinh viên ra khỏi phòng quá số phút này (UC-25). Chỉ là nhắc, không tự ghi vắng.',
-  awayAlertOff: 'Đang tắt',
-  awayAlertInvalid: 'Từ 1 đến 240 phút',
-  minutes: 'phút',
-
-  noticeBr27: 'Dán thông báo "Phòng có theo dõi ra/vào" tại cửa trước khi bật theo dõi (BR-27).',
-  noticeBr26: 'Hệ thống không lưu hình ảnh hay video — chỉ lưu sự kiện vào/ra và thời điểm (BR-26).',
-
-  save: 'Lưu cấu hình',
-  create: 'Tạo cấu hình',
-  saved: (phong: string) => `Đã lưu cấu hình phòng ${phong}`,
-  saveFailed: 'Chưa lưu được cấu hình',
-  createdBy: (ten: string) => `Cấu hình lần cuối bởi ${ten}`,
-
-  errorTitle: 'Không tải được cấu hình phòng',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
 
@@ -459,17 +351,11 @@ export const REPORT_LABEL = {
   count: 'Số lượt',
 
   rowsTitle: 'Chuyên cần từng sinh viên',
-  rowsHint: (t: number, p: number) =>
-    `Tỷ lệ vắng tính trên tổng ${t} tiết của học phần. Ngưỡng ${p}% chỉ để cảnh báo, hệ thống không kết luận điều kiện dự thi (BR-09). Vắng có phép vẫn tính vào ngưỡng (BR-10).`,
   studentCode: 'MSSV',
   fullName: 'Họ và tên',
   sessions: 'Số buổi',
   present: 'Có mặt',
   absent: 'Vắng',
-  absentPeriods: 'Tiết vắng',
-  excused: (n: number) => `${n} có phép`,
-  percent: 'Tỷ lệ vắng',
-  warning: 'Cảnh báo',
   byFace: 'Khuôn mặt',
   byManual: 'Thủ công',
 
@@ -479,66 +365,3 @@ export const REPORT_LABEL = {
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
 
-/** S-27 — Timeline ra/vao (UC-22, UC-23). Ban toi gian: timeline chi xem, sua o bang. */
-export const PRESENCE_LABEL = {
-  pageTitle: 'Timeline ra/vào',
-  pageDescription: 'Khoảng thời gian sinh viên ở trong phòng, ghi từ camera cửa',
-  classSection: 'Lớp học phần',
-  classPlaceholder: 'Chọn lớp',
-  session: 'Buổi có theo dõi',
-  sessionPlaceholder: 'Chọn buổi',
-  noTrackedSession: 'Lớp này chưa có buổi nào bật theo dõi ra/vào',
-  pickTitle: 'Chưa chọn buổi',
-  pickHint: 'Chọn lớp rồi chọn một buổi có bật theo dõi ra/vào, hoặc buổi đang mở.',
-  openTag: 'đang mở',
-
-  /** UC-21 — bat/tat giua buoi (Phu luc A.11). */
-  trackingTitle: 'Theo dõi ra/vào trong buổi đang mở',
-  trackingOn: 'Đang bật',
-  trackingOff: 'Đang tắt',
-  trackingRoom: 'Phòng',
-  trackingRoomPlaceholder: 'Chọn phòng đã cấu hình vạch ảo',
-  trackingHint:
-    'Bật: chỉ tính từ lúc bật, không tính ngược về đầu buổi. Tắt: các khoảng đang mở đóng ngay tại lúc tắt (A.11). Nhớ dán thông báo tại cửa (BR-27).',
-  trackingOffTitle: 'Tắt theo dõi ra/vào?',
-  trackingOffContent:
-    'Các khoảng "trong phòng" đang mở sẽ đóng ngay tại thời điểm này. Bật lại sau thì chỉ tính từ lúc bật lại.',
-  trackingOffOk: 'Tắt theo dõi',
-  trackingDoneOn: 'Đã bật theo dõi ra/vào',
-  trackingDoneOff: 'Đã tắt theo dõi ra/vào',
-  trackingFailed: 'Chưa đổi được trạng thái theo dõi',
-
-  timelineTitle: 'Timeline',
-  estimatedNote:
-    'Thời lượng là ƯỚC TÍNH từ camera cửa, kèm số sự kiện đã hiệu chỉnh (BR-29). Không tự quy đổi thành số tiết vắng (BR-24).',
-  unidentified: (n: number) =>
-    `${n} lượt đi qua cửa không nhận ra được ai — hệ thống chỉ đếm, không lưu danh tính (BR-23).`,
-  minutes: (phut: number) => `~${phut} phút`,
-  corrected: (n: number) => `${n} hiệu chỉnh`,
-  inside: 'Trong phòng',
-
-  eventsTitle: 'Sự kiện ra/vào',
-  time: 'Thời điểm',
-  student: 'Sinh viên',
-  unknownStudent: 'Không nhận ra',
-  type: 'Loại',
-  origin: 'Nguồn',
-  confidence: 'Độ tin cậy',
-  correctedTag: 'Đã hiệu chỉnh',
-  edit: 'Sửa',
-  history: 'Lịch sử',
-
-  editTitle: 'Hiệu chỉnh sự kiện ra/vào',
-  editHint: 'Mọi hiệu chỉnh lưu giá trị cũ → mới, lý do, người sửa và thời điểm (BR-28). Timeline sẽ được tính lại.',
-  editOk: 'Lưu hiệu chỉnh',
-  editDone: 'Đã lưu hiệu chỉnh',
-  editFailed: 'Chưa lưu được hiệu chỉnh',
-  editNoChange: 'Chưa thay đổi gì.',
-  historyTitle: 'Lịch sử hiệu chỉnh',
-  historyEmpty: 'Sự kiện này chưa được hiệu chỉnh.',
-  fieldLabel: { eventType: 'Loại', occurredAt: 'Thời điểm' } as Record<string, string>,
-
-  empty: 'Buổi này chưa ghi nhận sự kiện ra/vào nào.',
-  errorTitle: 'Không tải được dữ liệu ra/vào',
-  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
-} as const;

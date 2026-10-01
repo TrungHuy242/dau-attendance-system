@@ -16,15 +16,6 @@ export const attendanceReportRowSchema = z.object({
   presentCount: z.number().int().nonnegative(),
   absentCount: z.number().int().nonnegative(),
 
-  /** BR-10 — hien 2 so: tong tiet vang, trong do co phep bao nhieu. */
-  absentPeriods: z.number().int().nonnegative(),
-  excusedPeriods: z.number().int().nonnegative(),
-
-  /** absentPeriods / classSection.totalPeriods * 100. BR-09 tinh tren TONG TIET HOC PHAN. */
-  absencePercent: z.number().min(0).max(100),
-  /** BR-09 — CHI CANH BAO. He thong khong tu ket luan cam thi. */
-  exceedsThreshold: z.boolean(),
-
   byFaceCount: z.number().int().nonnegative(),
   byManualCount: z.number().int().nonnegative(),
 });
@@ -44,8 +35,6 @@ export type AttendanceReportRow = z.infer<typeof attendanceReportRowSchema>;
 export const attendanceReportSummarySchema = z.object({
   classSectionCode: z.string().min(1),
   classSectionName: z.string().min(1),
-  totalPeriods: z.number().int().positive(),
-  absenceThresholdPercent: z.number().min(0).max(100),
   generatedAt: isoDateTimeSchema,
 
   totalStudentSessions: z.number().int().nonnegative(),

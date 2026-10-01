@@ -17,8 +17,8 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { SessionStatusTag } from '@/shared/components/SessionStatusTag';
 import { SourceTag } from '@/shared/components/SourceTag';
-import { MANUAL_REASON_LABEL, SESSION_STATUS } from '@/shared/constants/attendance';
-import { FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
+import { MANUAL_REASON_LABEL } from '@/shared/constants/attendance';
+import { FONT, SPACE } from '@/shared/theme/tokens';
 import { SESSION_DETAIL_LABEL as L } from '../constants/labels';
 import { useMySession } from '../hooks/useMe';
 
@@ -53,8 +53,7 @@ export function SessionDetailPage() {
     );
   }
 
-  const { session, record, presenceMinutes, correctedEventCount } = q.data;
-  const daXacNhan = session.status === SESSION_STATUS.CONFIRMED;
+  const { session, record } = q.data;
 
   return (
     <>
@@ -68,14 +67,11 @@ export function SessionDetailPage() {
             <span>
               {L.openedAt} {mono(dayjs(session.openedAt).format('HH:mm DD/MM/YYYY'))}
             </span>
-            <span>
-              {L.periods} {mono(session.periods)}
-            </span>
           </Flex>
         }
       />
       <Flex gap={SPACE.lg} wrap align="flex-start">
-        <Card title={L.resultTitle} style={{ flex: '1 1 420px', minWidth: 0 }}>
+        <Card title={L.resultTitle} style={{ flex: '1 1 420px', minWidth: 0, maxWidth: 640 }}>
           <Flex vertical gap={SPACE.base}>
             {record.hasCorrections ? <Alert type="info" showIcon message={L.corrected} /> : null}
             <Descriptions column={1} size="small">
@@ -91,34 +87,8 @@ export function SessionDetailPage() {
               <Descriptions.Item label={L.recordedAt}>
                 {record.recordedAt ? mono(dayjs(record.recordedAt).format('HH:mm DD/MM/YYYY')) : secondary('—')}
               </Descriptions.Item>
-              <Descriptions.Item label={L.absentPeriods}>
-                {daXacNhan ? mono(`${record.absentPeriods}/${session.periods}`) : secondary(L.pending)}
-              </Descriptions.Item>
-              {daXacNhan && record.absentPeriods > 0 ? (
-                <Descriptions.Item label={L.excused}>{record.excused ? L.excusedYes : L.excusedNo}</Descriptions.Item>
-              ) : null}
             </Descriptions>
           </Flex>
-        </Card>
-
-        <Card title={L.presenceTitle} style={{ flex: '1 1 320px', minWidth: 0 }}>
-          {!session.presenceTrackingEnabled ? (
-            secondary(L.noTracking)
-          ) : presenceMinutes === null ? (
-            secondary(L.presenceNone)
-          ) : (
-            <Flex vertical gap={SPACE.xs}>
-              <span style={{ fontFamily: FONT.mono, fontSize: FONT_SIZE.xl }}>{L.presenceValue(presenceMinutes)}</span>
-              <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
-                {L.presenceCorrected(correctedEventCount)}
-              </Typography.Text>
-            </Flex>
-          )}
-          {session.presenceTrackingEnabled ? (
-            <Typography.Paragraph type="secondary" style={{ marginTop: SPACE.md, marginBottom: 0, fontSize: FONT_SIZE.xs }}>
-              {L.presenceHint}
-            </Typography.Paragraph>
-          ) : null}
         </Card>
       </Flex>
     </>

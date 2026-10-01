@@ -107,12 +107,3 @@ export const ATTENDANCE_STATUS_LABEL: Record<AttendanceStatus, string> = {
   PRESENT: 'Có mặt',
   ABSENT: 'Vắng',
 };
-
-// PRESENCE_EVENT da chuyen sang `constants/presence.ts` va doi ten thanh
-// PRESENCE_EVENT_TYPE, de khong va voi kieu doi tuong `PresenceEvent`.
-
-export const ABSENCE_LEVEL_LABEL = {
-  SAFE: 'Trong ngưỡng',
-  NEAR: 'Gần ngưỡng',
-  OVER: 'Vượt ngưỡng',
-} as const;

@@ -96,7 +96,6 @@ export function OverviewPage() {
 
   // NFR-01: 20% la tin hieu can phan tich. Chi to mau canh bao khi vuot.
   const mauTyLe = data.manualRatePercent > 20 ? PALETTE.warning : PALETTE.textPrimary;
-  const mauNguong = data.overThresholdCount > 0 ? PALETTE.error : PALETTE.textPrimary;
 
   return (
     <>
@@ -113,7 +112,7 @@ export function OverviewPage() {
           nhan={L.students}
           gia_tri={String(data.studentCount)}
           phu={L.goDetail}
-          den="/admin/import"
+          den="/admin/accounts"
         />
         <The
           nhan={L.faceProfiles}
@@ -125,13 +124,6 @@ export function OverviewPage() {
           nhan={L.openSessions}
           gia_tri={String(data.openSessionCount)}
           phu={L.openSessionSub}
-          den="/admin/classes"
-        />
-        <The
-          nhan={L.overThreshold}
-          gia_tri={String(data.overThresholdCount)}
-          phu={L.overThresholdSub}
-          mau={mauNguong}
           den="/admin/classes"
         />
         <The

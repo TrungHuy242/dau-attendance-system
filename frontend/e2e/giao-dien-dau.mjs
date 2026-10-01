@@ -1,4 +1,4 @@
-// Nhan dien xanh DAU + 5 loi sua truoc bao cao (30/09/2026). Chup DAU_01..06 va S-30.
+// Nhan dien xanh DAU + 5 loi sua truoc bao cao (30/09/2026). Chup DAU_01..06.
 // Chay: node e2e/giao-dien-dau.mjs
 import { ADMIN, GV, choBang, choBanner, chup, khang, ketThuc, loiThat, mau, moTrang, moTrinhDuyet, vaoS23 } from './lib/chung.mjs';
 
@@ -81,17 +81,6 @@ console.log('S-25');
   khang(vf === 'solid' && vt === 'dashed', `Khuon mat vien lien, Thu cong vien dut (${vf}/${vt})`);
   khang((await mau(page, 'button.ant-btn-link', 'color')) === XANH_DAU, 'lien ket xanh DAU');
   await chup(page, 'DAU_06_S-25');
-  khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
-  await ctx.close();
-}
-
-console.log('S-30');
-{
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/lecturer/camera-config?roomId=room-A305' });
-  await page.locator('[data-testid="tay-nam-a"]').waitFor({ timeout: 15000 });
-  const net = await page.locator('svg[aria-label="Khung vẽ vạch ảo"] > line').evaluateAll((ls) => ls.map((l) => l.getAttribute('stroke')));
-  khang(net.includes('#fbfdfe') && net.includes('#192029'), 'vach ao trang + vien toi');
-  await chup(page, 'S-30_4_co-du-lieu');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
   await ctx.close();
 }

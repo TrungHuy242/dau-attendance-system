@@ -10,17 +10,11 @@ import {
   classSectionSchema,
   enrollmentCaptureResponseSchema,
   faceProfileSchema,
-  importCommitResponseSchema,
-  importPreviewResponseSchema,
   paginatedSchema,
   myAttendanceRowSchema,
-  presenceEventChangeSchema,
   myClassSummarySchema,
   mySessionDetailSchema,
   recognizeResponseSchema,
-  roomCameraConfigSchema,
-  roomSchema,
-  sessionPresenceResponseSchema,
   sessionSchema,
 } from '@/shared/schemas';
 import { z } from 'zod';
@@ -40,11 +34,9 @@ import {
   CLASS_40_ID,
   CLASS_63_ID,
   CLASS_88_ID,
-  ROOM_PRESENCE_ID,
   SESSION_OPEN_ID,
   SESSION_CLOSED_ID,
   SESSION_MANUAL_HIGH_ID,
-  SESSION_PRESENCE_ID,
   studentIdOfUser,
   studentUsers,
 } from '../data';
@@ -175,7 +167,7 @@ describe('RBAC — pham vi lop hoc phan (file 01 muc 4, nguyen tac "role check c
       '/sessions',
       withToken(accessToken, {
         method: 'POST',
-        body: JSON.stringify({ classSectionId: CLASS_88_ID, periods: 4 }),
+        body: JSON.stringify({ classSectionId: CLASS_88_ID }),
       }),
     );
     expect(res.status).toBe(403);
@@ -367,7 +359,7 @@ describe('POST /sessions/:id/recognize — hai pha: so khop -> thu thach -> ghi 
     // Buoi thu hai cua cung GV — mo qua API, lay id tu phan hoi.
     const mo = await api(
       '/sessions',
-      withToken(accessToken, { method: 'POST', body: JSON.stringify({ classSectionId: CLASS_88_ID, periods: 3 }) }),
+      withToken(accessToken, { method: 'POST', body: JSON.stringify({ classSectionId: CLASS_88_ID }) }),
     );
     const buoiKhac = sessionSchema.parse(await mo.json()).id;
 
@@ -483,7 +475,7 @@ describe('POST /sessions/:id/recognize — hai pha: so khop -> thu thach -> ghi 
 
     const mo = await api(
       '/sessions',
-      withToken(accessToken, { method: 'POST', body: JSON.stringify({ classSectionId: CLASS_88_ID, periods: 4 }) }),
+      withToken(accessToken, { method: 'POST', body: JSON.stringify({ classSectionId: CLASS_88_ID }) }),
     );
     const buoiId = sessionSchema.parse(await mo.json()).id;
 
@@ -564,7 +556,7 @@ describe('Rang buoc nghiep vu o tang handler', () => {
     const { accessToken } = await login(GV_MAIN);
     const res = await api(
       '/attendance/att-03-001',
-      withToken(accessToken, { method: 'PATCH', body: JSON.stringify({ excused: true }) }),
+      withToken(accessToken, { method: 'PATCH', body: JSON.stringify({ status: 'PRESENT' }) }),
     );
     expect(res.status).toBe(422);
     expect((await res.json()).code).toBe('BUSINESS_RULE_VIOLATION');
@@ -615,7 +607,7 @@ describe('Rang buoc nghiep vu o tang handler', () => {
       withToken(accessToken, {
         method: 'POST',
         // TTNT2026.01 dang co ses-01 o trang thai OPEN.
-        body: JSON.stringify({ classSectionId: 'cls-03', periods: 4 }),
+        body: JSON.stringify({ classSectionId: 'cls-03' }),
       }),
     );
     expect(res.status).toBe(409);
@@ -702,25 +694,6 @@ describe('Bao cao — dung chung cho Admin va Giang vien (Phu luc A.6.3)', () =>
       withToken(accessToken),
     );
     expect(res.status).toBe(403);
-  });
-
-  it('BR-09: bao cao danh dau dung 3 sinh vien vuot nguong, ca 20,0% chan KHONG bi danh dau', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const res = await api(
-      `/reports/attendance?classSectionId=${CLASS_88_ID}`,
-      withToken(accessToken),
-    );
-    const body = (await res.json()) as {
-      rows: Array<{ studentCode: string; absencePercent: number; exceedsThreshold: boolean }>;
-    };
-
-    const over = body.rows.filter((r) => r.exceedsThreshold);
-    expect(over).toHaveLength(3);
-
-    // Dang dung `>` nghiem ngat — xem TODO.md, cho quy che dao tao cua truong.
-    const boundary = body.rows.find((r) => r.studentCode === '2100000081')!;
-    expect(boundary.absencePercent).toBe(20);
-    expect(boundary.exceedsThreshold).toBe(false);
   });
 
   it('NFR-01: bao cao tinh ty le thu cong va phan bo theo nguyen nhan', async () => {
@@ -918,8 +891,6 @@ describe('S-12 — POST/PATCH /class-sections', () => {
     code: 'ATTT2026.09',
     name: 'An toàn thông tin',
     credits: 3,
-    totalPeriods: 45,
-    absenceThresholdPercent: 20,
   };
 
   const taoLop = (token: string, body: Record<string, unknown>) =>
@@ -953,68 +924,11 @@ describe('S-12 — POST/PATCH /class-sections', () => {
       code: '',
       name: '',
       credits: 0,
-      totalPeriods: -5,
-      absenceThresholdPercent: 150,
     });
 
     expect(res.status).toBe(400);
     const body = (await res.json()) as { details?: Record<string, string> };
-    expect(Object.keys(body.details ?? {}).sort()).toEqual([
-      'absenceThresholdPercent',
-      'code',
-      'credits',
-      'name',
-      'totalPeriods',
-    ]);
-  });
-
-  it('BR-09: Admin sua duoc nguong vang, va viec do de lai dau vet trong Audit Log', async () => {
-    const { accessToken } = await login(ADMIN);
-
-    const res = await api(
-      `/class-sections/${CLASS_88_ID}`,
-      withToken(accessToken, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          code: 'NLCB2026.01',
-          name: 'Nguyên lý cơ bản',
-          credits: 2,
-          totalPeriods: 30,
-          absenceThresholdPercent: 25,
-          reason: 'Dieu chinh theo quy che dao tao moi ban hanh',
-        }),
-      }),
-    );
-
-    expect(res.status).toBe(200);
-    expect(classSectionSchema.parse(await res.json()).absenceThresholdPercent).toBe(25);
-
-    // BR-09 quyet dinh ai bi canh bao vuot nguong — doi lang le la sau nay khong
-    // ai truy duoc vi sao con so hom nay khac hom qua.
-    const logs = await (await api('/audit-logs', withToken(accessToken))).json();
-    const { items } = logs as { items: { action: string; targetLabel: string }[] };
-    const dong = items.find((l) => l.action === 'ABSENCE_THRESHOLD_UPDATE');
-    expect(dong).toBeDefined();
-    expect(dong!.targetLabel).toContain('20% -> 25%');
-  });
-
-  it('BR-09 + RBAC: GIANG VIEN khong sua duoc nguong vang -> 403', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const res = await api(
-      `/class-sections/${CLASS_88_ID}`,
-      withToken(accessToken, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          code: 'NLCB2026.01',
-          name: 'Nguyên lý cơ bản',
-          credits: 2,
-          totalPeriods: 30,
-          absenceThresholdPercent: 5,
-          reason: 'Thu ha nguong khong duoc phep',
-        }),
-      }),
-    );
-    expect(res.status).toBe(403);
+    expect(Object.keys(body.details ?? {}).sort()).toEqual(['code', 'credits', 'name']);
   });
 
   it('S-12: sua lop, giu nguyen ma cua CHINH NO thi khong bi bao trung', async () => {
@@ -1027,8 +941,6 @@ describe('S-12 — POST/PATCH /class-sections', () => {
           code: 'NLCB2026.01',
           name: 'Nguyên lý cơ bản (đổi tên)',
           credits: 2,
-          totalPeriods: 30,
-          absenceThresholdPercent: 20,
         }),
       }),
     );
@@ -1037,176 +949,6 @@ describe('S-12 — POST/PATCH /class-sections', () => {
 });
 
 /** S-14 Phan cong giang vien. RBAC danh 📝 — bat buoc ly do. */
-describe('S-14 — PUT /class-sections/:id/lecturer', () => {
-  const phanCong = (token: string, id: string, body: Record<string, unknown>) =>
-    api(`/class-sections/${id}/lecturer`, withToken(token, { method: 'PUT', body: JSON.stringify(body) }));
-
-  it('S-14: gan giang vien kem ly do -> 200, ghi Audit Log', async () => {
-    const { accessToken } = await login(ADMIN);
-    const res = await phanCong(accessToken, CLASS_63_ID, {
-      lecturerId: 'u-gv-03',
-      reason: 'Giang vien cu chuyen cong tac',
-    });
-
-    expect(res.status).toBe(200);
-    expect(classSectionSchema.parse(await res.json()).lecturerId).toBe('u-gv-03');
-
-    const logs = await (await api('/audit-logs', withToken(accessToken))).json();
-    const { items } = logs as { items: { action: string; reason: string | null }[] };
-    const dong = items.find((l) => l.action === 'LECTURER_ASSIGN');
-    expect(dong?.reason).toBe('Giang vien cu chuyen cong tac');
-  });
-
-  /** Doc mot lop theo ma, de so sanh truoc/sau. */
-  const docLop = async (token: string, ma: string) => {
-    const res = await api(`/class-sections?search=${ma}`, withToken(token));
-    const { items } = (await res.json()) as { items: unknown[] };
-    return classSectionSchema.parse(items[0]);
-  };
-
-  it('S-14: THIEU ly do -> 400, va KHONG doi gi ca', async () => {
-    const { accessToken } = await login(ADMIN);
-    const truoc = await docLop(accessToken, 'MMT2026.03');
-
-    const res = await phanCong(accessToken, CLASS_63_ID, { lecturerId: 'u-gv-03' });
-    expect(res.status).toBe(400);
-
-    // Quan trong hon ma loi: thao tac bi tu choi thi du lieu phai nguyen ven.
-    const sau = await docLop(accessToken, 'MMT2026.03');
-    expect(sau.lecturerId).toBe(truoc.lecturerId);
-    expect(sau.lecturerName).toBe(truoc.lecturerName);
-  });
-
-  it('S-14: go phan cong bang lecturerId null', async () => {
-    const { accessToken } = await login(ADMIN);
-    const res = await phanCong(accessToken, CLASS_63_ID, {
-      lecturerId: null,
-      reason: 'Lop tam dung trong hoc ky nay',
-    });
-
-    expect(res.status).toBe(200);
-    const cls = classSectionSchema.parse(await res.json());
-    expect(cls.lecturerId).toBeNull();
-    expect(cls.lecturerName).toBeNull();
-  });
-
-  it('S-14: gan mot tai khoan KHONG phai giang vien -> 400', async () => {
-    const { accessToken } = await login(ADMIN);
-    const res = await phanCong(accessToken, CLASS_63_ID, {
-      lecturerId: 'u-admin-01',
-      reason: 'Thu gan nham vai tro',
-    });
-    expect(res.status).toBe(400);
-  });
-});
-
-/** Hai rang buoc bo sung 22/09/2026, file 01 muc 4.1. */
-describe('BR-09 + BR-02 — rang buoc bo sung cho S-12 va S-14', () => {
-  it('BR-09: doi nguong vang KHONG co ly do -> 400, va nguong giu nguyen', async () => {
-    const { accessToken } = await login(ADMIN);
-
-    const than = {
-      code: 'NLCB2026.01',
-      name: 'Nguyên lý cơ bản',
-      credits: 2,
-      totalPeriods: 30,
-      absenceThresholdPercent: 10,
-    };
-    const res = await api(
-      `/class-sections/${CLASS_88_ID}`,
-      withToken(accessToken, { method: 'PATCH', body: JSON.stringify(than) }),
-    );
-
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { details?: Record<string, string> }).details?.reason).toBeTruthy();
-
-    // Bi tu choi thi du lieu phai nguyen ven.
-    const sau = await api(`/class-sections?search=NLCB2026.01`, withToken(accessToken));
-    const { items } = (await sau.json()) as { items: { absenceThresholdPercent: number }[] };
-    expect(items[0]!.absenceThresholdPercent).toBe(20);
-  });
-
-  it('BR-09: sua ten lop ma KHONG doi nguong thi khong can ly do', async () => {
-    const { accessToken } = await login(ADMIN);
-    const res = await api(
-      `/class-sections/${CLASS_88_ID}`,
-      withToken(accessToken, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          code: 'NLCB2026.01',
-          name: 'Nguyên lý cơ bản của chủ nghĩa Mác',
-          credits: 2,
-          totalPeriods: 30,
-          absenceThresholdPercent: 20,
-        }),
-      }),
-    );
-    expect(res.status).toBe(200);
-  });
-
-  it('BR-02: lop dang co buoi OPEN -> khong doi duoc phan cong, tra 409', async () => {
-    const { accessToken } = await login(ADMIN);
-    const buoiMo = db.sessions.find((s) => s.status === 'OPEN')!;
-
-    const res = await api(
-      `/class-sections/${buoiMo.classSectionId}/lecturer`,
-      withToken(accessToken, {
-        method: 'PUT',
-        body: JSON.stringify({ lecturerId: 'u-gv-03', reason: 'Thu doi giua buoi dang mo' }),
-      }),
-    );
-
-    expect(res.status).toBe(409);
-    const body = (await res.json()) as { code: string; message: string };
-    expect(body.code).toBe('CONFLICT');
-    expect(body.message).toContain('đóng buổi');
-  });
-
-  it('BR-02: go phan cong khi dang co buoi OPEN cung bi chan', async () => {
-    const { accessToken } = await login(ADMIN);
-    const buoiMo = db.sessions.find((s) => s.status === 'OPEN')!;
-
-    const res = await api(
-      `/class-sections/${buoiMo.classSectionId}/lecturer`,
-      withToken(accessToken, {
-        method: 'PUT',
-        body: JSON.stringify({ lecturerId: null, reason: 'Thu go giua buoi dang mo' }),
-      }),
-    );
-    expect(res.status).toBe(409);
-  });
-
-  it('Lich su: doi phan cong KHONG ghi de ten GV cua buoi da xac nhan', async () => {
-    const { accessToken } = await login(ADMIN);
-
-    // Lop 88 co buoi da CONFIRMED va khong co buoi nao dang mo.
-    const truoc = db.sessions
-      .filter((s) => s.classSectionId === CLASS_88_ID && s.status !== 'OPEN')
-      .map((s) => ({ id: s.id, ten: s.lecturerName }));
-    expect(truoc.length).toBeGreaterThan(0);
-
-    const res = await api(
-      `/class-sections/${CLASS_88_ID}/lecturer`,
-      withToken(accessToken, {
-        method: 'PUT',
-        body: JSON.stringify({ lecturerId: 'u-gv-03', reason: 'Giang vien cu nghi thai san' }),
-      }),
-    );
-    expect(res.status).toBe(200);
-
-    // Phan cong doi, nhung buoi DA DIEN RA van ghi nguoi that su day hom do.
-    for (const buoi of truoc) {
-      expect(db.sessions.find((s) => s.id === buoi.id)!.lecturerName).toBe(buoi.ten);
-    }
-    expect(truoc[0]!.ten).not.toBe('Võ Thị Mỹ Duyên');
-  });
-});
-
-/**
- * Mat khau tam + vo hieu phien cu. Ba rang buoc chot 22/09/2026.
- * Trong tam: CHAN O SERVER. Guard cua React chi la giao dien — nguoi co mat
- * khau tam mo DevTools goi thang API van phai bi tu choi (CLAUDE.md muc 6).
- */
 describe('S-11 — reset mat khau va co mustChangePassword', () => {
   const GV_ID = 'u-gv-01';
 
@@ -1322,6 +1064,17 @@ describe('S-11 — reset mat khau va co mustChangePassword', () => {
     expect((await api('/lecturer/class-sections', withToken(tokenGV))).status).toBe(401);
     // ...va KHONG tu cuu duoc bang refresh token cu.
     expect((await api('/auth/refresh', { method: 'POST', headers: refreshCuaGV })).status).toBe(401);
+  });
+
+  it('S-11: loc "chua doi mat khau lan dau" tra dung nhung tai khoan vua reset', async () => {
+    const { accessToken } = await login(ADMIN);
+    expect((await reset(accessToken, GV_ID, 'Giang vien bao quen mat khau')).status).toBe(200);
+
+    const res = await api('/users?mustChangePassword=true&pageSize=200', withToken(accessToken));
+    const { items } = (await res.json()) as { items: { id: string; mustChangePassword: boolean }[] };
+
+    expect(items.map((u) => u.id)).toContain(GV_ID);
+    expect(items.every((u) => u.mustChangePassword)).toBe(true);
   });
 
   it('S-11: reset KHONG dung cho chinh minh -> 422', async () => {
@@ -1501,303 +1254,6 @@ describe('S-15 — ho so khuon mat', () => {
 });
 
 /** S-13 Import sinh vien. Trong tam: khong nhap mot phan, khong nhan doi du lieu. */
-describe('S-13 — import sinh vien', () => {
-  /** File .xlsx gia: lop mock khong doc noi dung, chi kiem duoi file va dung luong. */
-  const fileGia = (ten = 'danh-sach.xlsx', bytes = 1024) =>
-    new File([new Uint8Array(bytes)], ten, {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-
-  const xemTruoc = async (token: string, classSectionId: string, file: File) => {
-    const form = new FormData();
-    form.append('classSectionId', classSectionId);
-    form.append('file', file);
-    return api('/imports/students/preview', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: form,
-    });
-  };
-
-  const nhap = (token: string, previewToken: string) =>
-    api('/imports/students/commit', withToken(token, {
-      method: 'POST',
-      body: JSON.stringify({ previewToken }),
-    }));
-
-  it('S-13: xem truoc tra du ba loai dong va ca ca ho ten lech', async () => {
-    const { accessToken } = await login(ADMIN);
-    const res = await xemTruoc(accessToken, CLASS_40_ID, fileGia());
-
-    expect(res.status).toBe(200);
-    const ban = importPreviewResponseSchema.parse(await res.json());
-
-    expect(ban.newCount).toBeGreaterThan(0);
-    expect(ban.existingCount).toBeGreaterThan(0);
-    expect(ban.errorCount).toBeGreaterThan(0);
-    expect(ban.newCount + ban.existingCount + ban.errorCount).toBe(ban.totalRows);
-
-    // Ca ho ten lech: co `existingFullName` va van la dong DA CO (khong phai LOI).
-    const lech = ban.rows.find((r) => r.existingFullName !== null);
-    expect(lech).toBeDefined();
-    expect(lech!.kind).toBe('EXISTING');
-  });
-
-  it('S-13: chi nhan .xlsx -> file khac bi tu choi 400', async () => {
-    const { accessToken } = await login(ADMIN);
-    const res = await xemTruoc(accessToken, CLASS_40_ID, fileGia('danh-sach.csv'));
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { details?: Record<string, string> }).details?.file).toBeTruthy();
-  });
-
-  it('S-13: file qua 2 MB bi tu choi 400', async () => {
-    const { accessToken } = await login(ADMIN);
-    const res = await xemTruoc(accessToken, CLASS_40_ID, fileGia('to.xlsx', 3 * 1024 * 1024));
-    expect(res.status).toBe(400);
-  });
-
-  it('S-13: CON DONG LOI thi khong nhap gi ca -> 422, si so khong doi', async () => {
-    const { accessToken } = await login(ADMIN);
-    const truoc = db.enrollments.get(CLASS_40_ID)!.length;
-
-    const ban = importPreviewResponseSchema.parse(
-      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
-    );
-    expect(ban.errorCount).toBeGreaterThan(0);
-
-    const res = await nhap(accessToken, ban.previewToken);
-    expect(res.status).toBe(422);
-    // Khong nhap mot phan: si so phai y nguyen.
-    expect(db.enrollments.get(CLASS_40_ID)!.length).toBe(truoc);
-  });
-
-  it('S-13: file sach -> nhap duoc, chi THEM, khong xoa ai', async () => {
-    const { accessToken } = await login(ADMIN);
-    const truoc = [...db.enrollments.get(CLASS_40_ID)!];
-
-    const ban = importPreviewResponseSchema.parse(
-      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
-    );
-    // Bo cac dong loi khoi ban xem truoc de mo phong file da duoc sua.
-    const luu = db.importPreviews.get(ban.previewToken)!;
-    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
-
-    const res = await nhap(accessToken, ban.previewToken);
-    expect(res.status).toBe(200);
-    const kq = importCommitResponseSchema.parse(await res.json());
-    expect(kq.insertedCount).toBeGreaterThan(0);
-    expect(kq.linkedCount).toBeGreaterThan(0);
-
-    const sau = db.enrollments.get(CLASS_40_ID)!;
-    // MOI sinh vien co truoc do van con trong lop.
-    for (const id of truoc) expect(sau).toContain(id);
-    expect(sau.length).toBe(kq.classStudentCount);
-  });
-
-  it('S-13: DA CO thi khong sua thong tin cu', async () => {
-    const { accessToken } = await login(ADMIN);
-    const ban = importPreviewResponseSchema.parse(
-      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
-    );
-    const lech = ban.rows.find((r) => r.existingFullName !== null)!;
-    const tenCu = db.students.find((x) => x.studentCode === lech.studentCode)!.fullName;
-
-    const luu = db.importPreviews.get(ban.previewToken)!;
-    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
-    await nhap(accessToken, ban.previewToken);
-
-    // File ghi ten sai, he thong canh bao nhung KHONG ghi de.
-    expect(db.students.find((x) => x.studentCode === lech.studentCode)!.fullName).toBe(tenCu);
-  });
-
-  it('S-13: bam xac nhan HAI LAN khong nhan doi du lieu -> lan hai 409', async () => {
-    const { accessToken } = await login(ADMIN);
-    const ban = importPreviewResponseSchema.parse(
-      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
-    );
-    const luu = db.importPreviews.get(ban.previewToken)!;
-    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
-
-    expect((await nhap(accessToken, ban.previewToken)).status).toBe(200);
-    const siSo = db.enrollments.get(CLASS_40_ID)!.length;
-
-    const lanHai = await nhap(accessToken, ban.previewToken);
-    expect(lanHai.status).toBe(409);
-    expect(db.enrollments.get(CLASS_40_ID)!.length).toBe(siSo);
-  });
-
-  it('S-13: ban xem truoc HET HAN -> 409', async () => {
-    const { accessToken } = await login(ADMIN);
-    const ban = importPreviewResponseSchema.parse(
-      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
-    );
-    const luu = db.importPreviews.get(ban.previewToken)!;
-    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
-    luu.expiresAt = Date.now() - 1000;
-
-    expect((await nhap(accessToken, ban.previewToken)).status).toBe(409);
-  });
-
-  it('S-13: Audit Log ghi SO LUONG, KHONG ghi ten hay MSSV', async () => {
-    const { accessToken } = await login(ADMIN);
-    const ban = importPreviewResponseSchema.parse(
-      await (await xemTruoc(accessToken, CLASS_40_ID, fileGia())).json(),
-    );
-    const luu = db.importPreviews.get(ban.previewToken)!;
-    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
-    const cacMssv = luu.rows.map((r) => r.studentCode!);
-    const cacTen = luu.rows.map((r) => r.fullName!);
-
-    await nhap(accessToken, ban.previewToken);
-
-    const logs = await (await api('/audit-logs', withToken(accessToken))).json();
-    const { items } = logs as { items: { action: string; targetLabel: string }[] };
-    const dong = items.find((l) => l.action === 'STUDENT_IMPORT')!;
-
-    expect(dong.targetLabel).toContain('tổng');
-    // Log la noi nhieu nguoi doc duoc va giu lau — khong nhet danh sach lop vao.
-    for (const x of [...cacMssv, ...cacTen]) expect(dong.targetLabel).not.toContain(x);
-  });
-
-  it('RBAC: GIANG VIEN khong import duoc -> 403', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const res = await xemTruoc(accessToken, CLASS_40_ID, fileGia());
-    expect(res.status).toBe(403);
-  });
-});
-
-/**
- * Tai khoan sinh vien tao tu import. Chot huong 2: mat khau ban dau = MSSV,
- * kem `mustChangePassword`. Cua so rui ro chi keo dai toi lan dang nhap dau —
- * chuoi test nay canh dung dieu do.
- */
-describe('S-13 → S-02 — tai khoan tao tu import', () => {
-  const fileGia = () =>
-    new File([new Uint8Array(1024)], 'ds.xlsx', {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-
-  const nhapSach = async (token: string) => {
-    const form = new FormData();
-    form.append('classSectionId', CLASS_40_ID);
-    form.append('file', fileGia());
-    const ban = importPreviewResponseSchema.parse(
-      await (
-        await api('/imports/students/preview', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: form,
-        })
-      ).json(),
-    );
-    const luu = db.importPreviews.get(ban.previewToken)!;
-    luu.rows = luu.rows.filter((r) => r.kind !== 'ERROR');
-    const res = await api('/imports/students/commit', withToken(token, {
-      method: 'POST',
-      body: JSON.stringify({ previewToken: ban.previewToken }),
-    }));
-    return { ban, kq: importCommitResponseSchema.parse(await res.json()), rows: luu.rows };
-  };
-
-  it('S-13: SV loai MOI duoc tao tai khoan, mat khau ban dau = MSSV', async () => {
-    const { accessToken } = await login(ADMIN);
-    const { kq, rows } = await nhapSach(accessToken);
-
-    expect(kq.accountCount).toBeGreaterThan(0);
-
-    const moi = rows.find((r) => r.kind === 'NEW')!;
-    const tk = db.users.find((u) => u.email === moi.email)!;
-    expect(tk.role).toBe('STUDENT');
-    expect(tk.mustChangePassword).toBe(true);
-
-    // Dang nhap duoc bang chinh MSSV.
-    const res = await api('/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: moi.email, password: moi.studentCode }),
-    });
-    expect(res.status).toBe(200);
-  });
-
-  it('CHUOI DAY DU: import -> dang nhap bang MSSV -> bi ep doi -> API khac 403', async () => {
-    const { accessToken: adminToken } = await login(ADMIN);
-    const { rows } = await nhapSach(adminToken);
-    const moi = rows.find((r) => r.kind === 'NEW')!;
-
-    const phien = await api('/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: moi.email, password: moi.studentCode }),
-    });
-    const { accessToken, user } = (await phien.json()) as {
-      accessToken: string;
-      user: { mustChangePassword: boolean };
-    };
-
-    // 1. Co ep doi mat khau bat len ngay tu phan hoi dang nhap.
-    expect(user.mustChangePassword).toBe(true);
-
-    // 2. Goi API khac bi chan O SERVER, khong phu thuoc guard cua React.
-    const chan = await api('/me/attendance', withToken(accessToken));
-    expect(chan.status).toBe(403);
-    expect(((await chan.json()) as { code: string }).code).toBe('PASSWORD_CHANGE_REQUIRED');
-
-    // 3. Doi mat khau xong thi di lai binh thuong.
-    const doi = await api('/auth/change-password', withToken(accessToken, {
-      method: 'POST',
-      body: JSON.stringify({ currentPassword: moi.studentCode, newPassword: 'matkhaumoi2026' }),
-    }));
-    expect(doi.status).toBe(204);
-
-    const lai = await api('/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: moi.email, password: 'matkhaumoi2026' }),
-    });
-    const { accessToken: tokenMoi } = (await lai.json()) as { accessToken: string };
-    expect((await api('/me/attendance', withToken(tokenMoi))).status).toBe(200);
-  });
-
-  it('S-13: SV DA CO va DA CO tai khoan thi KHONG tao trung', async () => {
-    const { accessToken } = await login(ADMIN);
-    const truoc = db.users.length;
-    const { kq, rows } = await nhapSach(accessToken);
-
-    const daCo = rows.filter((r) => r.kind === 'EXISTING');
-    expect(daCo.length).toBeGreaterThan(0);
-    // Sinh vien trong seed deu da co tai khoan -> chi tao cho dong MOI.
-    expect(kq.accountCount).toBe(rows.filter((r) => r.kind === 'NEW').length);
-    expect(db.users.length).toBe(truoc + kq.accountCount);
-  });
-
-  it('S-11: loc "chua doi mat khau lan dau" tra dung nhung tai khoan do', async () => {
-    const { accessToken } = await login(ADMIN);
-    await nhapSach(accessToken);
-
-    const res = await api('/users?mustChangePassword=true&pageSize=200', withToken(accessToken));
-    const { items } = (await res.json()) as { items: { mustChangePassword: boolean }[] };
-
-    expect(items.length).toBeGreaterThan(0);
-    expect(items.every((u) => u.mustChangePassword)).toBe(true);
-  });
-
-  it('S-13: Audit Log ghi CA so tai khoan, van khong ghi ten hay MSSV', async () => {
-    const { accessToken } = await login(ADMIN);
-    const { rows } = await nhapSach(accessToken);
-
-    const logs = await (await api('/audit-logs', withToken(accessToken))).json();
-    const { items } = logs as { items: { action: string; targetLabel: string }[] };
-    const dong = items.find((l) => l.action === 'STUDENT_IMPORT')!;
-
-    expect(dong.targetLabel).toContain('tài khoản');
-    for (const r of rows) {
-      expect(dong.targetLabel).not.toContain(r.studentCode!);
-      expect(dong.targetLabel).not.toContain(r.fullName!);
-    }
-  });
-});
-
-/** S-16 Audit Log — chi doc, loc va phan trang o phia may chu. */
 describe('S-16 — Audit Log', () => {
   it('S-16: loc theo vai tro, hanh dong va doi tuong', async () => {
     const { accessToken } = await login(ADMIN);
@@ -1952,32 +1408,6 @@ describe('S-10 — GET /admin/overview', () => {
     expect(so.totalStudentSessions).toBeLessThan(tatCaBanGhi);
   });
 
-  it('BR-09: dem sinh vien vuot nguong, dung phep so sanh nghiem ngat', async () => {
-    const { accessToken } = await login(ADMIN);
-    const so = adminOverviewSchema.parse(
-      await (await api('/admin/overview', withToken(accessToken))).json(),
-    );
-
-    // Seed co SV 2100000081 vang DUNG 20,0% — voi `>` thi KHONG duoc dem.
-    // Doi sang `>=` la con so nay tang len (xem TODO.md, BR-09 nhan [XM]).
-    expect(so.overThresholdCount).toBeGreaterThan(0);
-
-    const idDaXacNhan = new Set(
-      db.sessions.filter((s) => s.status === 'CONFIRMED').map((s) => s.id),
-    );
-    let demNghiemNgat = 0;
-    for (const cls of db.classSections) {
-      if (!cls.totalPeriods) continue;
-      for (const studentId of db.enrollments.get(cls.id) ?? []) {
-        const tietVang = db.attendance
-          .filter((r) => r.studentId === studentId && idDaXacNhan.has(r.sessionId))
-          .reduce((t, r) => t + r.absentPeriods, 0);
-        if ((tietVang / cls.totalPeriods) * 100 > cls.absenceThresholdPercent) demNghiemNgat += 1;
-      }
-    }
-    expect(so.overThresholdCount).toBe(demNghiemNgat);
-  });
-
   it('RBAC: GIANG VIEN khong xem duoc tong quan toan truong -> 403', async () => {
     const { accessToken } = await login(GV_MAIN);
     expect((await api('/admin/overview', withToken(accessToken))).status).toBe(403);
@@ -2091,15 +1521,11 @@ describe('S-22 — Mo buoi diem danh', () => {
   it('S-22: mo buoi thanh cong -> buoi moi nam dau danh sach cua chinh lop do', async () => {
     const { accessToken } = await login(GV_MAIN);
 
-    const res = await moBuoi(accessToken, { classSectionId: CLASS_88_ID, periods: 4 });
+    const res = await moBuoi(accessToken, { classSectionId: CLASS_88_ID });
     expect(res.status).toBe(201);
     const buoi = sessionSchema.parse(await res.json());
 
     expect(buoi.status).toBe('OPEN');
-    expect(buoi.periods).toBe(4);
-    // BR-25 — theo doi ra/vao mac dinh TAT.
-    expect(buoi.presenceTrackingEnabled).toBe(false);
-    expect(buoi.roomId).toBeNull();
     // Chup lai nguoi mo buoi, khong doc qua phan cong hien tai.
     expect(buoi.lecturerId).toBe('u-gv-01');
 
@@ -2119,7 +1545,7 @@ describe('S-22 — Mo buoi diem danh', () => {
     const { accessToken } = await login(GV_MAIN);
     const truoc = db.sessions.length;
 
-    const res = await moBuoi(accessToken, { classSectionId: CLASS_40_ID, periods: 3 });
+    const res = await moBuoi(accessToken, { classSectionId: CLASS_40_ID });
     expect(res.status).toBe(409);
     expect(((await res.json()) as { code: string }).code).toBe('CONFLICT');
     expect(db.sessions.length, 'da tao buoi du bi tu choi').toBe(truoc);
@@ -2127,19 +1553,8 @@ describe('S-22 — Mo buoi diem danh', () => {
 
   it('BR-01: GV mo buoi cho lop KHONG phu trach -> 403', async () => {
     const { accessToken } = await login(GV_OTHER);
-    const res = await moBuoi(accessToken, { classSectionId: CLASS_88_ID, periods: 3 });
+    const res = await moBuoi(accessToken, { classSectionId: CLASS_88_ID });
     expect(res.status).toBe(403);
-  });
-
-  it('BR-08: so tiet ngoai khoang 3-5 -> 400 kem loi gan dung o `periods`', async () => {
-    const { accessToken } = await login(GV_MAIN);
-
-    for (const periods of [0, 2, 6, 3.5]) {
-      const res = await moBuoi(accessToken, { classSectionId: CLASS_88_ID, periods });
-      expect(res.status, `periods = ${periods}`).toBe(400);
-      const body = (await res.json()) as { details?: Record<string, string> };
-      expect(body.details?.periods, `periods = ${periods}`).toBeTruthy();
-    }
   });
 
   /**
@@ -2147,65 +1562,6 @@ describe('S-22 — Mo buoi diem danh', () => {
    * khong co gi de chay. Chan tai day, luc mo buoi, thay vi de GV phat hien khi
    * buoi da chay va man hinh S-27 mo ra mot timeline rong.
    */
-  it('A.11: bat theo doi ra/vao ma THIEU phong -> 400', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const res = await moBuoi(accessToken, {
-      classSectionId: CLASS_88_ID,
-      periods: 3,
-      presenceTrackingEnabled: true,
-    });
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { details?: Record<string, string> };
-    expect(body.details?.roomId).toBeTruthy();
-  });
-
-  it('A.11: phong CHUA cau hinh vach ao -> 422, khong tao buoi', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const truoc = db.sessions.length;
-
-    const res = await moBuoi(accessToken, {
-      classSectionId: CLASS_88_ID,
-      periods: 3,
-      presenceTrackingEnabled: true,
-      roomId: 'room-KHONG-CO-THAT',
-    });
-    expect(res.status).toBe(422);
-    expect(((await res.json()) as { code: string }).code).toBe('BUSINESS_RULE_VIOLATION');
-    expect(db.sessions.length).toBe(truoc);
-  });
-
-  it('A.11: phong DA cau hinh -> mo duoc, buoi giu dung roomId', async () => {
-    const { accessToken } = await login(GV_MAIN);
-
-    const res = await moBuoi(accessToken, {
-      classSectionId: CLASS_88_ID,
-      periods: 5,
-      presenceTrackingEnabled: true,
-      roomId: ROOM_PRESENCE_ID,
-    });
-    expect(res.status).toBe(201);
-    const buoi = sessionSchema.parse(await res.json());
-    expect(buoi.presenceTrackingEnabled).toBe(true);
-    expect(buoi.roomId).toBe(ROOM_PRESENCE_ID);
-
-    // Phong da co cau hinh that su — S-27 se co cai de ve.
-    const cfg = await api(`/rooms/${buoi.roomId}/camera-config`, withToken(accessToken));
-    expect(cfg.status).toBe(200);
-  });
-
-  it('S-22: tat theo doi ra/vao thi roomId gui kem cung bi BO', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const res = await moBuoi(accessToken, {
-      classSectionId: CLASS_88_ID,
-      periods: 3,
-      presenceTrackingEnabled: false,
-      roomId: ROOM_PRESENCE_ID,
-    });
-    expect(res.status).toBe(201);
-    const buoi = sessionSchema.parse(await res.json());
-    // Luu mot phong khong he duoc dung la de danh mot cai bay cho nguoi doc sau.
-    expect(buoi.roomId).toBeNull();
-  });
 });
 
 /**
@@ -2213,177 +1569,6 @@ describe('S-22 — Mo buoi diem danh', () => {
  *
  * Can cu (file 02 muc 3.3): thoi luong co mat la tong cac khoang INSIDE, va he
  * thong chi duoc ghi nhan thu no thuc su quan sat duoc. Tinh nguoc la bia du lieu.
- */
-describe('A.11 — bat/tat theo doi ra/vao giua buoi', () => {
-  /** Mo mot buoi moi va diem danh thu cong vai sinh vien, tra ve id buoi. */
-  async function moBuoiVaDiemDanh(token: string, soSinhVien: number) {
-    const tao = await api(
-      '/sessions',
-      withToken(token, {
-        method: 'POST',
-        body: JSON.stringify({ classSectionId: CLASS_88_ID, periods: 3 }),
-      }),
-    );
-    const buoi = sessionSchema.parse(await tao.json());
-
-    // Lay danh sach qua endpoint ma man hinh dung, khong doc thang tu db.
-    const bangRes = await api(`/sessions/${buoi.id}/attendance`, withToken(token));
-    const bang = (await bangRes.json()) as { studentId: string }[];
-
-    for (const dong of bang.slice(0, soSinhVien)) {
-      const res = await api(
-        `/sessions/${buoi.id}/attendance/manual`,
-        withToken(token, {
-          method: 'POST',
-          body: JSON.stringify({
-            studentId: dong.studentId,
-            manualReason: MANUAL_REASON.MANUAL_CHOICE,
-            reasonNote: 'Diem danh thu cong de dung du lieu cho test ra/vao.',
-          }),
-        }),
-      );
-      expect(res.status).toBe(200);
-    }
-    return { buoiId: buoi.id, daDiemDanh: bang.slice(0, soSinhVien).map((d) => d.studentId) };
-  }
-
-  const batTat = (token: string, buoiId: string, body: Record<string, unknown>) =>
-    api(
-      `/sessions/${buoiId}/presence-tracking`,
-      withToken(token, { method: 'PATCH', body: JSON.stringify(body) }),
-    );
-
-  const khoangCua = (buoiId: string) => db.presenceIntervals.filter((k) => k.sessionId === buoiId);
-
-  it('A.11: BAT giua buoi mo khoang moi tu THOI DIEM BAT, khong tinh nguoc ve dau buoi', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const { buoiId, daDiemDanh } = await moBuoiVaDiemDanh(accessToken, 3);
-
-    const mocBat = Date.now();
-    const res = await batTat(accessToken, buoiId, { enabled: true, roomId: ROOM_PRESENCE_ID });
-    expect(res.status).toBe(200);
-    const buoi = sessionSchema.parse(await res.json());
-    expect(buoi.presenceTrackingEnabled).toBe(true);
-    expect(buoi.roomId).toBe(ROOM_PRESENCE_ID);
-
-    const khoang = khoangCua(buoiId);
-    // Dung mot khoang cho moi SV DA duoc diem danh, khong hon.
-    expect(khoang).toHaveLength(daDiemDanh.length);
-    expect(new Set(khoang.map((k) => k.studentId))).toEqual(new Set(daDiemDanh));
-
-    for (const k of khoang) {
-      expect(k.endedAt, 'khoang vua mo phai con dang mo').toBeNull();
-      expect(k.durationSeconds).toBeNull();
-      expect(k.closedBy).toBeNull();
-      /**
-       * Day la phan quan trong nhat cua test: `startedAt` phai la thoi diem BAT,
-       * khong phai `openedAt` cua buoi. Tinh nguoc ve dau buoi se lam moc nay
-       * som hon `mocBat` vai giay (thoi gian chay cac buoc diem danh o tren).
-       */
-      expect(new Date(k.startedAt).getTime()).toBeGreaterThanOrEqual(mocBat - 1500);
-    }
-  }, 60_000);
-
-  it('A.11: TAT giua buoi dong moi khoang dang mo NGAY, closedBy = TRACKING_OFF', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const { buoiId, daDiemDanh } = await moBuoiVaDiemDanh(accessToken, 2);
-
-    await batTat(accessToken, buoiId, { enabled: true, roomId: ROOM_PRESENCE_ID });
-    expect(khoangCua(buoiId).every((k) => k.endedAt === null)).toBe(true);
-
-    const res = await batTat(accessToken, buoiId, { enabled: false });
-    expect(res.status).toBe(200);
-    const buoi = sessionSchema.parse(await res.json());
-    expect(buoi.presenceTrackingEnabled).toBe(false);
-    // Khong xoa roomId: cac khoang da ghi thuoc ve phong do.
-    expect(buoi.roomId).toBe(ROOM_PRESENCE_ID);
-    // Buoi VAN dang mo — day la ly do khong duoc ghi closedBy = SESSION_CLOSE.
-    expect(buoi.status).toBe('OPEN');
-
-    const khoang = khoangCua(buoiId);
-    expect(khoang).toHaveLength(daDiemDanh.length);
-    for (const k of khoang) {
-      expect(k.endedAt, 'khoang bi treo sau khi tat theo doi').not.toBeNull();
-      expect(k.closedBy).toBe('TRACKING_OFF');
-      expect(k.durationSeconds).not.toBeNull();
-      expect(k.durationSeconds!).toBeGreaterThanOrEqual(0);
-    }
-  }, 60_000);
-
-  it('A.11: bat lai sau khi tat mo khoang MOI, khong hoi sinh khoang cu', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const { buoiId, daDiemDanh } = await moBuoiVaDiemDanh(accessToken, 2);
-
-    await batTat(accessToken, buoiId, { enabled: true, roomId: ROOM_PRESENCE_ID });
-    await batTat(accessToken, buoiId, { enabled: false });
-    await batTat(accessToken, buoiId, { enabled: true });
-
-    const khoang = khoangCua(buoiId);
-    // Moi SV hai khoang: mot da dong (luot truoc), mot dang mo (luot nay).
-    expect(khoang).toHaveLength(daDiemDanh.length * 2);
-    expect(khoang.filter((k) => k.endedAt === null)).toHaveLength(daDiemDanh.length);
-    expect(khoang.filter((k) => k.closedBy === 'TRACKING_OFF')).toHaveLength(daDiemDanh.length);
-  }, 60_000);
-
-  it('A.11: dong buoi dong not cac khoang con mo, closedBy = SESSION_CLOSE', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const { buoiId, daDiemDanh } = await moBuoiVaDiemDanh(accessToken, 2);
-
-    await batTat(accessToken, buoiId, { enabled: true, roomId: ROOM_PRESENCE_ID });
-    const dong = await api(`/sessions/${buoiId}/close`, withToken(accessToken, { method: 'POST' }));
-    expect(dong.status).toBe(200);
-
-    const khoang = khoangCua(buoiId);
-    expect(khoang).toHaveLength(daDiemDanh.length);
-    // File 02 muc 3.3 — khong con khoang nao treo sau khi buoi da dong.
-    expect(khoang.filter((k) => k.endedAt === null)).toHaveLength(0);
-    expect(khoang.every((k) => k.closedBy === 'SESSION_CLOSE')).toBe(true);
-  }, 60_000);
-
-  it('A.11: SV CHUA diem danh thi khong duoc mo khoang nao', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const { buoiId, daDiemDanh } = await moBuoiVaDiemDanh(accessToken, 2);
-
-    const bang = (await (
-      await api(`/sessions/${buoiId}/attendance`, withToken(accessToken))
-    ).json()) as { studentId: string; source: string | null }[];
-    const chuaDiemDanh = bang.filter((r) => r.source === null).map((r) => r.studentId);
-    expect(chuaDiemDanh.length).toBeGreaterThan(0);
-
-    await batTat(accessToken, buoiId, { enabled: true, roomId: ROOM_PRESENCE_ID });
-
-    const coKhoang = new Set(khoangCua(buoiId).map((k) => k.studentId));
-    expect(coKhoang.size).toBe(daDiemDanh.length);
-    for (const id of chuaDiemDanh) {
-      expect(coKhoang.has(id), `SV chua diem danh ${id} khong duoc co khoang`).toBe(false);
-    }
-  }, 60_000);
-
-  it('A.11: bat giua buoi ma buoi khong co phong va khong gui kem -> 400', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const { buoiId } = await moBuoiVaDiemDanh(accessToken, 1);
-
-    const res = await batTat(accessToken, buoiId, { enabled: true });
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { details?: Record<string, string> }).details?.roomId).toBeTruthy();
-    expect(khoangCua(buoiId)).toHaveLength(0);
-  }, 60_000);
-
-  it('A.11: bat giua buoi voi phong CHUA cau hinh -> 422, khong mo khoang nao', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const { buoiId } = await moBuoiVaDiemDanh(accessToken, 1);
-
-    const res = await batTat(accessToken, buoiId, { enabled: true, roomId: 'room-KHONG-CO-THAT' });
-    expect(res.status).toBe(422);
-    expect(((await res.json()) as { code: string }).code).toBe('BUSINESS_RULE_VIOLATION');
-    expect(khoangCua(buoiId)).toHaveLength(0);
-  }, 60_000);
-});
-
-/**
- * S-29 — Dang ky khuon mat (UC-14, UC-18, BR-11, BR-14, BR-18, BR-20, RBAC 4.2).
- * Moi id sinh vien deu lay TU PHAN HOI cua endpoint danh sach, khong doc db
- * (CLAUDE.md muc 12).
  */
 describe('S-29 — Dang ky khuon mat', () => {
   type HoSo = { studentId: string; studentCode: string; status: string; hasConsent: boolean; version: number };
@@ -2583,18 +1768,10 @@ describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
     const res = await api(`/sessions/${sessionId}/attendance`, withToken(token));
     return z.array(attendanceRecordSchema).parse(await res.json());
   };
-  const xacNhan = (token: string, sessionId: string, records: unknown[]) =>
-    api(`/sessions/${sessionId}/confirm`, withToken(token, { method: 'POST', body: JSON.stringify({ records }) }));
+  const xacNhan = (token: string, sessionId: string) =>
+    api(`/sessions/${sessionId}/confirm`, withToken(token, { method: 'POST' }));
   const sua = (token: string, recordId: string, body: Record<string, unknown>) =>
     api(`/attendance/${recordId}`, withToken(token, { method: 'PATCH', body: JSON.stringify(body) }));
-  /** Du lieu dien san cua man hinh: vang -> du so tiet, co mat -> 0. */
-  const dienSan = (bang: Rec[], periods: number) =>
-    bang.map((r) => ({
-      studentId: r.studentId,
-      absentPeriods: r.status === 'ABSENT' ? periods : 0,
-      excused: false,
-    }));
-  const soTiet = (sessionId: string) => db.sessions.find((s) => s.id === sessionId)!.periods;
 
   /**
    * CLAUDE.md muc 12 — di DUNG duong man hinh di: danh sach buoi cua lop -> id tu
@@ -2614,18 +1791,17 @@ describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
     const vang = bang.find((r) => r.status === 'ABSENT');
     expect(vang, 'buoi demo phai co it nhat mot SV vang').toBeDefined();
 
-    const res = await xacNhan(accessToken, buoi!.id, dienSan(bang, buoi!.periods));
+    const res = await xacNhan(accessToken, buoi!.id);
     expect(res.status).toBe(200);
     expect(sessionSchema.parse(await res.json()).status).toBe('CONFIRMED');
 
-    // Doc lai qua endpoint, khong qua db: so tiet vang da duoc ghi dung.
+    // Doc lai qua endpoint, khong qua db: xac nhan khong doi ket qua cua ai.
     const sau = await docBang(accessToken, buoi!.id);
-    expect(sau.find((r) => r.id === vang!.id)!.absentPeriods).toBe(buoi!.periods);
+    expect(sau.find((r) => r.id === vang!.id)!.status).toBe('ABSENT');
 
     // Sua sau xac nhan: vang -> co mat, id lay tu bang vua doc.
     const suaRes = await sua(accessToken, vang!.id, {
       status: 'PRESENT',
-      absentPeriods: 0,
       manualReason: MANUAL_REASON.CAMERA_ERROR,
       reason: 'Sinh viên có mặt, camera không nhận ra',
     });
@@ -2640,58 +1816,17 @@ describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
 
     const lsRes = await api(`/attendance/${moi.id}/changes`, withToken(accessToken));
     const ls = z.array(attendanceChangeSchema).parse(await lsRes.json());
-    expect(ls.map((c) => c.field).sort()).toEqual(['absentPeriods', 'manualReason', 'source', 'status']);
+    expect(ls.map((c) => c.field).sort()).toEqual(['manualReason', 'source', 'status']);
     expect(ls.every((c) => c.faceCorrectionKind === null)).toBe(true);
     expect(ls.every((c) => c.reason === 'Sinh viên có mặt, camera không nhận ra')).toBe(true);
     expect(ls.find((c) => c.field === 'status')).toMatchObject({ oldValue: 'ABSENT', newValue: 'PRESENT' });
   });
 
-  it('UC-11: gui THIEU mot SV -> 400, buoi van CLOSED', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
-    const res = await xacNhan(accessToken, SESSION_CLOSED_ID, dienSan(bang, soTiet(SESSION_CLOSED_ID)).slice(1));
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { message: string }).message).toMatch(/thiếu 1/);
-    expect(db.sessions.find((s) => s.id === SESSION_CLOSED_ID)!.status).toBe('CLOSED');
-  });
-
-  it('UC-11: SV khong thuoc buoi, hoac mot SV hai dong -> 400', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
-    const du = dienSan(bang, soTiet(SESSION_CLOSED_ID));
-
-    const la = await xacNhan(accessToken, SESSION_CLOSED_ID, [
-      ...du,
-      { studentId: 'st-khong-co', absentPeriods: 0, excused: false },
-    ]);
-    expect(la.status).toBe(400);
-
-    const trung = await xacNhan(accessToken, SESSION_CLOSED_ID, [...du, du[0]]);
-    expect(trung.status).toBe(400);
-  });
-
-  it('BR-08: so tiet vang vuot so tiet cua buoi -> 422, KHONG ghi dong nao', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
-    const periods = soTiet(SESSION_CLOSED_ID);
-    const rows = dienSan(bang, periods);
-    rows[rows.length - 1] = { ...rows[rows.length - 1]!, absentPeriods: periods + 1 };
-
-    const res = await xacNhan(accessToken, SESSION_CLOSED_ID, rows);
-    expect(res.status).toBe(422);
-    const sau = await docBang(accessToken, SESSION_CLOSED_ID);
-    expect(sau.map((r) => r.absentPeriods)).toEqual(bang.map((r) => r.absentPeriods));
-  });
-
   it('chi xac nhan buoi CLOSED: OPEN -> 409, CONFIRMED -> 409', async () => {
     const { accessToken } = await login(GV_MAIN);
-    const mo = await docBang(accessToken, SESSION_OPEN_ID);
-    expect((await xacNhan(accessToken, SESSION_OPEN_ID, dienSan(mo, soTiet(SESSION_OPEN_ID)))).status).toBe(409);
-
-    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
-    const rows = dienSan(bang, soTiet(SESSION_CLOSED_ID));
-    expect((await xacNhan(accessToken, SESSION_CLOSED_ID, rows)).status).toBe(200);
-    expect((await xacNhan(accessToken, SESSION_CLOSED_ID, rows)).status).toBe(409);
+    expect((await xacNhan(accessToken, SESSION_OPEN_ID)).status).toBe(409);
+    expect((await xacNhan(accessToken, SESSION_CLOSED_ID)).status).toBe(200);
+    expect((await xacNhan(accessToken, SESSION_CLOSED_ID)).status).toBe(409);
   });
 
   it('RBAC: GV khong phu trach -> 403 o xac nhan, sua va lich su', async () => {
@@ -2699,9 +1834,8 @@ describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
     const bang = await docBang(chu.accessToken, SESSION_CLOSED_ID);
     const { accessToken } = await login(GV_OTHER);
 
-    const rows = dienSan(bang, soTiet(SESSION_CLOSED_ID));
-    expect((await xacNhan(accessToken, SESSION_CLOSED_ID, rows)).status).toBe(403);
-    expect((await sua(accessToken, bang[0]!.id, { excused: true, reason: 'Thử sửa lớp khác' })).status).toBe(403);
+    expect((await xacNhan(accessToken, SESSION_CLOSED_ID)).status).toBe(403);
+    expect((await sua(accessToken, bang[0]!.id, { status: 'PRESENT', reason: 'Thử sửa lớp khác' })).status).toBe(403);
     expect((await api(`/attendance/${bang[0]!.id}/changes`, withToken(accessToken))).status).toBe(403);
   });
 
@@ -2719,25 +1853,6 @@ describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
     const moi = attendanceRecordSchema.parse(await res.json());
     expect(moi.status).toBe('ABSENT');
     expect(moi.source).toBe('FACE');
-  });
-
-  it('PATCH bi tu choi o absentPeriods thi status CUNG khong bi ghi', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const bang = await docBang(accessToken, SESSION_CLOSED_ID);
-    const vang = bang.find((r) => r.status === 'ABSENT')!;
-
-    const res = await sua(accessToken, vang.id, {
-      status: 'PRESENT',
-      absentPeriods: 99,
-      manualReason: MANUAL_REASON.CAMERA_ERROR,
-      reason: 'Sửa sai số tiết',
-    });
-    expect(res.status).toBe(422);
-    const sau = (await docBang(accessToken, SESSION_CLOSED_ID)).find((r) => r.id === vang.id)!;
-    expect(sau.status).toBe('ABSENT');
-    expect(sau.source).toBeNull();
-    const ls = await api(`/attendance/${vang.id}/changes`, withToken(accessToken));
-    expect(await ls.json()).toEqual([]);
   });
 
   it('PATCH trang thai la -> 400', async () => {
@@ -2767,8 +1882,7 @@ describe('S-25 — Dong & xac nhan buoi (UC-11, UC-12, BR-07, BR-08)', () => {
 
     expect((await thuCong(vang[0]!.studentId)).status).toBe(200);
 
-    const bang2 = await docBang(accessToken, SESSION_CLOSED_ID);
-    expect((await xacNhan(accessToken, SESSION_CLOSED_ID, dienSan(bang2, soTiet(SESSION_CLOSED_ID)))).status).toBe(200);
+    expect((await xacNhan(accessToken, SESSION_CLOSED_ID)).status).toBe(200);
     expect((await thuCong(vang[1]!.studentId)).status).toBe(409);
   });
 });
@@ -2832,7 +1946,6 @@ describe('Phu luc A.14 — sua sau xac nhan: nguyen nhan thu cong va "Vi sao sua
 
     const res = await sua(accessToken, mat.id, {
       status: 'ABSENT',
-      absentPeriods: buoi.periods,
       faceCorrectionKind: 'MISIDENTIFIED',
       reason: 'Hệ thống ghi nhận sinh viên khác, đối chiếu ảnh thẻ',
     });
@@ -2871,9 +1984,9 @@ describe('Phu luc A.14 — sua sau xac nhan: nguyen nhan thu cong va "Vi sao sua
     const mat = bang.find((r) => r.source === 'FACE' && r.status === 'PRESENT')!;
     const thuCong = bang.find((r) => r.source === 'MANUAL' && r.status === 'PRESENT')!;
 
-    // "Vi sao sua" tren lan sua chi doi co phep.
+    // "Vi sao sua" tren lan sua khong doi trang thai.
     expect(
-      (await sua(accessToken, mat.id, { excused: true, faceCorrectionKind: 'MISIDENTIFIED', reason: 'Thử bịa số' })).status,
+      (await sua(accessToken, mat.id, { status: 'PRESENT', faceCorrectionKind: 'MISIDENTIFIED', reason: 'Thử bịa số' })).status,
     ).toBe(400);
     // "Vi sao sua" tren ban ghi THU CONG Co mat -> Vang.
     expect(
@@ -2882,186 +1995,8 @@ describe('Phu luc A.14 — sua sau xac nhan: nguyen nhan thu cong va "Vi sao sua
     ).toBe(400);
     // Nguyen nhan thu cong tren ban ghi da co nguon.
     expect(
-      (await sua(accessToken, mat.id, { absentPeriods: 1, manualReason: 'CAMERA_ERROR', reason: 'Đến muộn một tiết' })).status,
+      (await sua(accessToken, mat.id, { status: 'PRESENT', manualReason: 'CAMERA_ERROR', reason: 'Đến muộn một tiết' })).status,
     ).toBe(400);
-  });
-});
-
-describe('BR-29 — tong ket ra/vao tinh tu db, theo dung buoi', () => {
-  it('hieu chinh mot su kien -> correctedEventCount cua SV do tang', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const doc = async () => {
-      const res = await api(`/sessions/${SESSION_PRESENCE_ID}/presence`, withToken(accessToken));
-      return sessionPresenceResponseSchema.parse(await res.json());
-    };
-    const truoc = await doc();
-    const suKien = truoc.events.find((e) => e.studentId !== null && !e.corrected)!;
-    const dem = (r: typeof truoc) => r.summary.find((s) => s.studentId === suKien.studentId)!.correctedEventCount;
-    const demTruoc = dem(truoc);
-
-    const res = await api(
-      `/presence-events/${suKien.id}`,
-      withToken(accessToken, {
-        method: 'PATCH',
-        // Phai THAT SU doi (A.17: sua khong doi gi -> 400).
-        body: JSON.stringify({
-          occurredAt: new Date(Date.parse(suKien.occurredAt) + 60_000).toISOString(),
-          reason: 'Đối chiếu lại giờ vào',
-        }),
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect(dem(await doc())).toBe(demTruoc + 1);
-    expect((await doc()).summary.every((s) => s.isEstimated)).toBe(true);
-  });
-
-  it('buoi khong co su kien ra/vao -> summary rong', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const res = await api(`/sessions/${SESSION_CLOSED_ID}/presence`, withToken(accessToken));
-    expect(sessionPresenceResponseSchema.parse(await res.json()).summary).toEqual([]);
-  });
-});
-
-describe('S-30 — GET/PUT /rooms/:roomId/camera-config (UC-20, Phu luc A.15)', () => {
-  const doc = (token: string, roomId: string) => api(`/rooms/${roomId}/camera-config`, withToken(token));
-  const ghi = (token: string, roomId: string, body: unknown) =>
-    api(`/rooms/${roomId}/camera-config`, withToken(token, { method: 'PUT', body: JSON.stringify(body) }));
-  const hopLe = {
-    cameraSource: 'rtsp://192.168.1.60:8554/door',
-    linePoints: [
-      { x: 0.1, y: 0.6 },
-      { x: 0.9, y: 0.55 },
-    ],
-    insideSide: 'BELOW',
-    awayAlertMinutes: null,
-  };
-
-  /**
-   * CLAUDE.md muc 12 — duong man hinh: buoi co theo doi ra/vao mang `roomId` trong
-   * danh sach buoi cua lop -> lay dung roomId do -> doc cau hinh phong. Khong lay
-   * roomId tu `db` hay hang so seed.
-   */
-  it('duong man hinh: danh sach buoi -> roomId tu phan hoi -> cau hinh phong', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const ds = await api(`/class-sections/${CLASS_40_ID}/sessions`, withToken(accessToken));
-    const buoi = z.array(sessionSchema).parse(await ds.json()).find((s) => s.roomId !== null);
-    expect(buoi, 'lop 40 phai co buoi bat ra/vao').toBeDefined();
-
-    const res = await doc(accessToken, buoi!.roomId!);
-    expect(res.status).toBe(200);
-    const cfg = roomCameraConfigSchema.parse(await res.json());
-    expect(cfg.roomId).toBe(buoi!.roomId);
-  });
-
-  it('phong chua co cau hinh -> 404 (trang thai RONG cua man hinh, khong phai loi)', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    expect((await doc(accessToken, 'room-B101')).status).toBe(404);
-  });
-
-  it('A.11 + UC-20: tao cau hinh xong moi mo duoc buoi co ra/vao o phong do', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const moBuoi = () =>
-      api(
-        '/sessions',
-        withToken(accessToken, {
-          method: 'POST',
-          body: JSON.stringify({ classSectionId: CLASS_88_ID, periods: 3, presenceTrackingEnabled: true, roomId: 'room-B101' }),
-        }),
-      );
-    expect((await moBuoi()).status).toBe(422);
-
-    const res = await ghi(accessToken, 'room-B101', hopLe);
-    expect(res.status).toBe(200);
-    const cfg = roomCameraConfigSchema.parse(await res.json());
-    // createdBy do MAY CHU gan tu nguoi dang nhap, khong tu body.
-    expect(cfg.createdBy).toBe(db.users.find((u) => u.email === GV_MAIN)!.fullName);
-    expect((await doc(accessToken, 'room-B101')).status).toBe(200);
-    expect((await moBuoi()).status).toBe(201);
-  });
-
-  it('body KHONG ghi de duoc createdBy hay roomId (.strict -> 400)', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const res = await ghi(accessToken, 'room-B101', { ...hopLe, createdBy: 'Người khác', roomId: 'room-X' });
-    expect(res.status).toBe(400);
-    expect((await doc(accessToken, 'room-B101')).status).toBe(404);
-  });
-
-  it.each([
-    ['vach qua ngan', { linePoints: [{ x: 0.5, y: 0.5 }, { x: 0.55, y: 0.5 }] }, 'linePoints', 'TOO_SHORT'],
-    ['vach doc hon 45 do', { linePoints: [{ x: 0.5, y: 0.1 }, { x: 0.52, y: 0.9 }] }, 'linePoints', 'TOO_STEEP'],
-    ['toa do ngoai 0..1', { linePoints: [{ x: -0.1, y: 0.5 }, { x: 0.9, y: 0.5 }] }, 'linePoints', null],
-    ['thieu nguon camera', { cameraSource: '   ' }, 'cameraSource', null],
-    ['phia trong la', { insideSide: 'LEFT' }, 'insideSide', null],
-    ['canh bao 0 phut', { awayAlertMinutes: 0 }, 'awayAlertMinutes', null],
-    ['canh bao le phut', { awayAlertMinutes: 2.5 }, 'awayAlertMinutes', null],
-  ] as const)('%s -> 400 kem loi o `%s`', async (_ten, sai, truong, ma) => {
-    const { accessToken } = await login(GV_MAIN);
-    const res = await ghi(accessToken, 'room-B101', { ...hopLe, ...sai });
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { details: Record<string, string> };
-    expect(body.details[truong]).toBeTruthy();
-    if (ma) expect(body.details[truong]).toBe(ma);
-  });
-
-  it('ghi de phong da co: giu roomId tu duong dan, ghi Audit Log', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const truoc = db.auditLogs.length;
-    const res = await ghi(accessToken, ROOM_PRESENCE_ID, { ...hopLe, awayAlertMinutes: 20 });
-    expect(res.status).toBe(200);
-    const cfg = roomCameraConfigSchema.parse(await (await doc(accessToken, ROOM_PRESENCE_ID)).json());
-    expect(cfg).toMatchObject({ roomId: ROOM_PRESENCE_ID, awayAlertMinutes: 20, insideSide: 'BELOW' });
-    expect(db.auditLogs.length).toBe(truoc + 1);
-  });
-
-  it('GET /rooms: danh sach phong kem co da cau hinh — lay roomId TU DAY roi doc cau hinh', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const res = await api('/rooms', withToken(accessToken));
-    const rooms = z.array(roomSchema).parse(await res.json());
-    const coCauHinh = rooms.find((r) => r.hasCameraConfig)!;
-    const chuaCo = rooms.find((r) => !r.hasCameraConfig)!;
-    expect((await doc(accessToken, coCauHinh.roomId)).status).toBe(200);
-    expect((await doc(accessToken, chuaCo.roomId)).status).toBe(404);
-
-    // Luu cau hinh -> co trong danh sach chuyen sang true.
-    await ghi(accessToken, chuaCo.roomId, hopLe);
-    const sau = z.array(roomSchema).parse(await (await api('/rooms', withToken(accessToken))).json());
-    expect(sau.find((r) => r.roomId === chuaCo.roomId)!.hasCameraConfig).toBe(true);
-  });
-
-  it('PUT phong khong co trong danh sach -> 404', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    expect((await ghi(accessToken, 'room-khong-co', hopLe)).status).toBe(404);
-  });
-
-  it('A.15: phong dang duoc theo doi trong mot buoi OPEN -> 409, cau hinh giu nguyen', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const bat = await api(
-      `/sessions/${SESSION_OPEN_ID}/presence-tracking`,
-      withToken(accessToken, { method: 'PATCH', body: JSON.stringify({ enabled: true, roomId: ROOM_PRESENCE_ID }) }),
-    );
-    expect(bat.status).toBe(200);
-    const truoc = roomCameraConfigSchema.parse(await (await doc(accessToken, ROOM_PRESENCE_ID)).json());
-
-    const res = await ghi(accessToken, ROOM_PRESENCE_ID, hopLe);
-    expect(res.status).toBe(409);
-    expect(((await res.json()) as { code: string }).code).toBe('CONFLICT');
-    const sau = roomCameraConfigSchema.parse(await (await doc(accessToken, ROOM_PRESENCE_ID)).json());
-    expect(sau).toEqual(truoc);
-
-    // Tat theo doi -> sua duoc.
-    await api(
-      `/sessions/${SESSION_OPEN_ID}/presence-tracking`,
-      withToken(accessToken, { method: 'PATCH', body: JSON.stringify({ enabled: false }) }),
-    );
-    expect((await ghi(accessToken, ROOM_PRESENCE_ID, hopLe)).status).toBe(200);
-  });
-
-  it('RBAC: Admin doc duoc nhung KHONG ghi; Sinh vien khong doc', async () => {
-    const admin = await login(ADMIN);
-    expect((await doc(admin.accessToken, ROOM_PRESENCE_ID)).status).toBe(200);
-    expect((await ghi(admin.accessToken, ROOM_PRESENCE_ID, hopLe)).status).toBe(403);
-    const sv = await login(SV);
-    expect((await doc(sv.accessToken, ROOM_PRESENCE_ID)).status).toBe(403);
   });
 });
 
@@ -3091,20 +2026,9 @@ describe('S-40 — Trang chinh Sinh vien (Phu luc A.16)', () => {
         await (await api(`/reports/attendance?classSectionId=${lop.classSectionId}`, withToken(admin.accessToken))).json(),
       );
       const dong = bc.rows.find((r) => r.studentId === studentIdOfUser.get(sv.user.id))!;
-      expect(lop.absentPeriods).toBe(dong.absentPeriods);
-      expect(lop.absencePercent).toBe(dong.absencePercent);
-      expect(lop.exceedsThreshold).toBe(dong.exceedsThreshold);
-    }
-  });
-
-  it('muc canh bao: vuot nguong -> OVER, tu 75% nguong -> NEAR', async () => {
-    // SV 2100000081 vang dung 6/30 = 20,0% (bien cua BR-09, xem reports.ts).
-    const { accessToken } = await login('sv.2100000081@dau.edu.vn');
-    const cacLop = z.array(myClassSummarySchema).parse(await (await api('/me/class-sections', withToken(accessToken))).json());
-    for (const l of cacLop) {
-      const mong =
-        l.absencePercent > l.absenceThresholdPercent ? 'OVER' : l.absencePercent >= l.absenceThresholdPercent * 0.75 ? 'NEAR' : 'SAFE';
-      expect(l.absenceLevel, l.code).toBe(mong);
+      expect(lop.sessionsConfirmed).toBe(dong.sessionsTotal);
+      expect(lop.presentCount).toBe(dong.presentCount);
+      expect(lop.absentCount).toBe(dong.absentCount);
     }
   });
 
@@ -3143,31 +2067,19 @@ describe('S-41 — Lich su diem danh Sinh vien', () => {
   });
 });
 
-describe('S-42 — Chi tiet buoi Sinh vien (BR-29)', () => {
-  /**
-   * CLAUDE.md muc 12 — tu lich su S-41 lay id buoi, mo chi tiet; buoi bat ra/vao thi
-   * so su kien hieu chinh SV thay phai KHOP voi tong ket GV thay cho dung SV do.
-   */
-  it('duong man hinh: /me/attendance -> id -> /me/sessions/:id; so hieu chinh khop GV', async () => {
+describe('S-42 — Chi tiet buoi Sinh vien', () => {
+  /** CLAUDE.md muc 12 — tu lich su S-41 lay id buoi, mo chi tiet bang chinh id do. */
+  it('duong man hinh: /me/attendance -> id -> /me/sessions/:id; dung ban ghi cua minh', async () => {
     const sv = await login(SV);
     const ds = z.array(myAttendanceRowSchema).parse(await (await api('/me/attendance', withToken(sv.accessToken))).json());
-    const gv = await login(GV_MAIN);
-
-    let coRaVao = 0;
+    expect(ds.length).toBeGreaterThan(0);
     for (const d of ds) {
       const ct = mySessionDetailSchema.parse(
         await (await api(`/me/sessions/${d.session.id}`, withToken(sv.accessToken))).json(),
       );
-      expect(ct.isEstimated).toBe(true);
-      if (!ct.session.presenceTrackingEnabled) continue;
-      coRaVao += 1;
-      const raVao = sessionPresenceResponseSchema.parse(
-        await (await api(`/sessions/${d.session.id}/presence`, withToken(gv.accessToken))).json(),
-      );
-      const cuaGv = raVao.summary.find((s) => s.studentId === d.record.studentId);
-      expect(ct.correctedEventCount).toBe(cuaGv?.correctedEventCount ?? 0);
+      expect(ct.session.id).toBe(d.session.id);
+      expect(ct.record.id).toBe(d.record.id);
     }
-    expect(coRaVao, 'SV mau phai co it nhat mot buoi bat ra/vao').toBeGreaterThan(0);
   });
 
   it('SV KHONG mo duoc buoi cua lop minh khong hoc -> 404 (khong lo buoi ton tai)', async () => {
@@ -3210,71 +2122,3 @@ describe('S-31 — Thong ke & bao cao Giang vien', () => {
   });
 });
 
-describe('S-27 — Timeline ra/vao (UC-22, UC-23, Phu luc A.17)', () => {
-  const doc = async (token: string, sessionId: string) =>
-    sessionPresenceResponseSchema.parse(await (await api(`/sessions/${sessionId}/presence`, withToken(token))).json());
-  const suaSk = (token: string, id: string, body: Record<string, unknown>) =>
-    api(`/presence-events/${id}`, withToken(token, { method: 'PATCH', body: JSON.stringify(body) }));
-
-  /**
-   * CLAUDE.md muc 12 — danh sach buoi cua lop -> buoi bat ra/vao -> timeline -> id su
-   * kien tu phan hoi -> sua -> timeline doc lai: khoang tinh lai, so hieu chinh tang.
-   */
-  it('duong man hinh: buoi -> timeline -> sua su kien -> khoang va tong ket tinh lai', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const ds = z.array(sessionSchema).parse(await (await api(`/class-sections/${CLASS_40_ID}/sessions`, withToken(accessToken))).json());
-    const buoi = ds.find((s) => s.presenceTrackingEnabled)!;
-    const truoc = await doc(accessToken, buoi.id);
-
-    // Lay mot su kien EXIT co dinh danh, doi thanh muon hon 10 phut -> khoang truoc do dai them ~10 phut.
-    const ra = truoc.events.find((e) => e.eventType === 'EXIT' && e.studentId !== null && !e.corrected)!;
-    const phutTruoc = truoc.summary.find((s) => s.studentId === ra.studentId)!;
-    const muonHon = new Date(Date.parse(ra.occurredAt) + 10 * 60_000).toISOString();
-    const res = await suaSk(accessToken, ra.id, { occurredAt: muonHon, reason: 'Đối chiếu camera, ra muộn hơn 10 phút' });
-    expect(res.status).toBe(200);
-
-    const sau = await doc(accessToken, buoi.id);
-    const phutSau = sau.summary.find((s) => s.studentId === ra.studentId)!;
-    expect(phutSau.correctedEventCount).toBe(phutTruoc.correctedEventCount + 1);
-    expect(phutSau.presenceMinutes).toBe(phutTruoc.presenceMinutes + 10);
-    expect(sau.events.find((e) => e.id === ra.id)).toMatchObject({ corrected: true, origin: 'MANUAL' });
-
-    const ls = z.array(presenceEventChangeSchema).parse(await (await api(`/presence-events/${ra.id}/changes`, withToken(accessToken))).json());
-    expect(ls.map((c) => c.field)).toEqual(['occurredAt']);
-  });
-
-  it('A.17: sua ca loai va gio -> HAI dong lich su', async () => {
-    const { accessToken } = await login(GV_MAIN);
-    const truoc = await doc(accessToken, SESSION_PRESENCE_ID);
-    const ev = truoc.events.find((e) => !e.corrected)!;
-    const res = await suaSk(accessToken, ev.id, {
-      eventType: ev.eventType === 'ENTER' ? 'EXIT' : 'ENTER',
-      occurredAt: new Date(Date.parse(ev.occurredAt) + 60_000).toISOString(),
-      reason: 'Sửa cả loại và giờ',
-    });
-    expect(res.status).toBe(200);
-    const ls = z.array(presenceEventChangeSchema).parse(await (await api(`/presence-events/${ev.id}/changes`, withToken(accessToken))).json());
-    expect(ls.map((c) => c.field).sort()).toEqual(['eventType', 'occurredAt']);
-  });
-
-  it.each([
-    ['gio ngoai buoi', { occurredAt: '2020-01-01T00:00:00+00:00' }, 'occurredAt'],
-    ['loai la', { eventType: 'LEFT' }, 'eventType'],
-    ['gan lai sinh vien', { studentId: 'st-002' }, 'studentId'],
-  ] as const)('A.17: %s -> 400, su kien nguyen ven', async (_ten, sai, truong) => {
-    const { accessToken } = await login(GV_MAIN);
-    const ev = (await doc(accessToken, SESSION_PRESENCE_ID)).events[0]!;
-    const res = await suaSk(accessToken, ev.id, { ...sai, reason: 'Thử dữ liệu sai' });
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { details: Record<string, string> }).details[truong]).toBeTruthy();
-    expect((await doc(accessToken, SESSION_PRESENCE_ID)).events[0]).toEqual(ev);
-  });
-
-  it('RBAC: GV khong phu trach -> 403 o timeline va o sua su kien', async () => {
-    const chu = await login(GV_MAIN);
-    const ev = (await doc(chu.accessToken, SESSION_PRESENCE_ID)).events[0]!;
-    const { accessToken } = await login(GV_OTHER);
-    expect((await api(`/sessions/${SESSION_PRESENCE_ID}/presence`, withToken(accessToken))).status).toBe(403);
-    expect((await suaSk(accessToken, ev.id, { eventType: 'ENTER', reason: 'Thử lớp khác' })).status).toBe(403);
-  });
-});

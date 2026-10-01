@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
-import { ABSENCE_LEVEL } from '@/shared/theme/tokens';
 import { attendanceRecordSchema } from './attendance';
 import { idSchema, isoDateTimeSchema } from './common';
 import { sessionSchema } from './session';
@@ -19,7 +18,6 @@ export const myAttendanceRowSchema = z.object({
     classSectionId: idSchema,
     classSectionCode: z.string().min(1),
     classSectionName: z.string().min(1),
-    periods: z.number().int().positive(),
     openedAt: isoDateTimeSchema,
     status: z.enum(SESSION_STATUS),
   }),
@@ -27,38 +25,22 @@ export const myAttendanceRowSchema = z.object({
 
 export type MyAttendanceRow = z.infer<typeof myAttendanceRowSchema>;
 
-/**
- * GET /me/class-sections — Phu luc A.16. Chuyen can theo lop, may chu tinh (cung
- * cong thuc voi bao cao GV). BR-09: chi CANH BAO, khong ket luan dieu kien du thi.
- */
+/** GET /me/class-sections — chuyen can CUA CHINH SV theo lop, chi tinh buoi DA XAC NHAN. */
 export const myClassSummarySchema = z.object({
   classSectionId: idSchema,
   code: z.string().min(1),
   name: z.string().min(1),
-  totalPeriods: z.number().int().positive(),
-  absenceThresholdPercent: z.number().min(0).max(100),
-  /** So buoi DA XAC NHAN — chi buoi da xac nhan moi co so tiet vang (BR-08). */
   sessionsConfirmed: z.number().int().nonnegative(),
-  absentPeriods: z.number().int().nonnegative(),
-  /** BR-10 — nam TRONG absentPeriods, van tinh vao nguong. */
-  excusedPeriods: z.number().int().nonnegative(),
-  absencePercent: z.number().min(0),
-  exceedsThreshold: z.boolean(),
-  absenceLevel: z.enum(ABSENCE_LEVEL),
+  presentCount: z.number().int().nonnegative(),
+  absentCount: z.number().int().nonnegative(),
 });
 
 export type MyClassSummary = z.infer<typeof myClassSummarySchema>;
 
-/**
- * GET /me/sessions/:id — chi tiet mot buoi cua SV. BR-29: thoi luong la UOC TINH,
- * kem so su kien GV da hieu chinh (Phu luc A.16 them `correctedEventCount`).
- */
+/** GET /me/sessions/:id — chi tiet mot buoi cua SV. */
 export const mySessionDetailSchema = z.object({
   session: sessionSchema,
   record: attendanceRecordSchema,
-  presenceMinutes: z.number().int().nonnegative().nullable(),
-  correctedEventCount: z.number().int().nonnegative(),
-  isEstimated: z.boolean(),
 });
 
 export type MySessionDetail = z.infer<typeof mySessionDetailSchema>;

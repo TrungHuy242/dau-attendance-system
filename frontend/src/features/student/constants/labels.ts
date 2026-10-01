@@ -11,16 +11,12 @@ export const HOME_LABEL = {
   faceUpdatedAt: 'Cập nhật',
 
   classesTitle: 'Chuyên cần theo lớp',
-  classesHint:
-    'Chỉ tính các buổi giảng viên đã xác nhận. Vắng có phép vẫn tính vào tổng tiết vắng (BR-10). Hệ thống chỉ cảnh báo, không kết luận điều kiện dự thi (BR-09).',
+  classesHint: 'Chỉ tính các buổi giảng viên đã xác nhận.',
   code: 'Mã lớp',
   name: 'Học phần',
   sessions: 'Buổi đã xác nhận',
-  absent: 'Tiết vắng',
-  excused: (n: number) => `trong đó ${n} có phép`,
-  percent: 'Tỷ lệ vắng',
-  threshold: (t: number) => `ngưỡng ${t}%`,
-  level: 'Cảnh báo',
+  present: 'Có mặt',
+  absent: 'Vắng',
   classesEmpty: 'Bạn chưa thuộc lớp học phần nào.',
 
   recentTitle: 'Buổi gần đây',
@@ -39,17 +35,12 @@ export const HISTORY_LABEL = {
   allClasses: 'Tất cả lớp',
   date: 'Buổi',
   classSection: 'Lớp',
-  periods: 'Số tiết',
   status: 'Trạng thái',
   source: 'Nguồn',
-  absentPeriods: 'Tiết vắng',
-  pending: 'Chờ giảng viên xác nhận',
-  excused: 'có phép',
   notRecorded: 'Chưa ghi nhận',
   view: 'Chi tiết',
   empty: 'Chưa có buổi nào đã kết thúc.',
   emptyFiltered: 'Lớp này chưa có buổi nào đã kết thúc.',
-  pendingHint: 'Số tiết vắng chỉ có sau khi giảng viên xác nhận buổi (BR-08).',
 } as const;
 
 /** S-42 — Chi tiet mot buoi cua Sinh vien. */
@@ -57,27 +48,14 @@ export const SESSION_DETAIL_LABEL = {
   back: 'Lịch sử điểm danh',
   title: (code: string) => `Buổi học · ${code}`,
   openedAt: 'Mở lúc',
-  periods: 'Số tiết',
 
   resultTitle: 'Kết quả của bạn',
   status: 'Trạng thái',
   source: 'Nguồn',
   manualReason: 'Nguyên nhân thủ công',
   recordedAt: 'Ghi nhận lúc',
-  absentPeriods: 'Số tiết vắng',
-  pending: 'Chờ giảng viên xác nhận buổi',
-  excused: 'Có phép',
-  excusedYes: 'Có',
-  excusedNo: 'Không',
   notRecorded: 'Chưa ghi nhận',
   corrected: 'Kết quả này đã được giảng viên điều chỉnh sau khi xác nhận buổi.',
-
-  presenceTitle: 'Thời lượng có mặt (ước tính)',
-  presenceValue: (phut: number) => `~${phut} phút`,
-  presenceCorrected: (n: number) => `${n} sự kiện ra/vào đã được giảng viên hiệu chỉnh`,
-  presenceNone: 'Hệ thống không ghi nhận sự kiện ra/vào nào của bạn trong buổi này.',
-  presenceHint: 'Chỉ là ước tính từ camera cửa, không tự quy đổi thành số tiết vắng (BR-24).',
-  noTracking: 'Buổi này không bật theo dõi ra/vào.',
 
   errorTitle: 'Không tải được buổi học',
 } as const;

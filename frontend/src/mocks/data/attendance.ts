@@ -13,7 +13,6 @@ import {
   SESSION_MANUAL_ZERO_ID,
   SESSION_NORMAL_ID,
   SESSION_OPEN_ID,
-  SESSION_PRESENCE_ID,
   type SessionDef,
 } from './sessionDefs';
 import { students } from './students';
@@ -30,40 +29,12 @@ const REASON_NOTE: Record<ManualReason, string> = {
   MANUAL_CHOICE: 'Giảng viên chủ động ghi nhận do lớp đông, tiết kiệm thời gian',
 };
 
-// ---------------------------------------------------------------------------
-// Rang buoc 1 — BR-09 nguong vang 20% tren lop cls-05 (totalPeriods = 30)
-// 20% cua 30 tiet = 6 tiet. Hai buoi da xac nhan cua lop nay la ses-03 (5 tiet)
-// va ses-04 (4 tiet), nen so tiet vang toi da cong don la 9 — vua du cho ca 4 ca.
-// ses-05 dang CLOSED chua xac nhan nen absentPeriods con 0 (BR-08).
-// ---------------------------------------------------------------------------
-
-interface AbsencePlan {
-  /** absentPeriods va co mat hay khong, theo tung buoi */
-  [sessionId: string]: { absentPeriods: number; present: boolean; excused?: boolean };
-}
-
-/** Chi so trong pool sinh vien -> ke hoach vang. Deu nam trong cls-05 (0..87). */
-const ABSENCE_PLANS: Record<number, AbsencePlan> = {
-  // 5 + 1 = 6/30 = 20.0% -> DUNG NGUONG CHAN, de thu BR-09 la "tu 20%" hay "vuot 20%"
-  80: {
-    [SESSION_MANUAL_HIGH_ID]: { absentPeriods: 5, present: false },
-    [SESSION_NORMAL_ID]: { absentPeriods: 1, present: true },
-  },
-  // 5 + 2 = 7/30 = 23.3% -> vuot nguong
-  81: {
-    [SESSION_MANUAL_HIGH_ID]: { absentPeriods: 5, present: false },
-    [SESSION_NORMAL_ID]: { absentPeriods: 2, present: true },
-  },
-  // 4 + 4 = 8/30 = 26.7% -> vuot nguong, trong do 4 tiet co phep (BR-10)
-  82: {
-    [SESSION_MANUAL_HIGH_ID]: { absentPeriods: 4, present: true },
-    [SESSION_NORMAL_ID]: { absentPeriods: 4, present: false, excused: true },
-  },
-  // 5 + 4 = 9/30 = 30.0% -> vuot nguong nhieu nhat
-  83: {
-    [SESSION_MANUAL_HIGH_ID]: { absentPeriods: 5, present: false },
-    [SESSION_NORMAL_ID]: { absentPeriods: 4, present: false },
-  },
+/** Vai SV co ke hoach co mat/vang rieng o cls-05 (khong theo cac tap ben duoi). */
+const ABSENCE_PLANS: Record<number, Record<string, { present: boolean }>> = {
+  80: { [SESSION_MANUAL_HIGH_ID]: { present: false }, [SESSION_NORMAL_ID]: { present: true } },
+  81: { [SESSION_MANUAL_HIGH_ID]: { present: false }, [SESSION_NORMAL_ID]: { present: true } },
+  82: { [SESSION_MANUAL_HIGH_ID]: { present: true }, [SESSION_NORMAL_ID]: { present: false } },
+  83: { [SESSION_MANUAL_HIGH_ID]: { present: false }, [SESSION_NORMAL_ID]: { present: false } },
 };
 
 // ---------------------------------------------------------------------------
@@ -122,8 +93,6 @@ interface Cell {
   present: boolean;
   source: 'FACE' | 'MANUAL' | null;
   manualReason: ManualReason | null;
-  absentPeriods: number;
-  excused: boolean;
 }
 
 function planCell(def: SessionDef, idx: number): Cell {
@@ -142,23 +111,12 @@ function planCell(def: SessionDef, idx: number): Cell {
 
   // Buoi dang mo: nguoi chua toi luot van chua co bang ghi nguon nao.
   if (def.id === SESSION_OPEN_ID && OPEN_SESSION_NOT_YET.has(idx)) {
-    return { present: false, source: null, manualReason: null, absentPeriods: 0, excused: false };
+    return { present: false, source: null, manualReason: null };
   }
 
   const present = plan ? plan.present : !absentSet.has(idx);
 
-  if (!present) {
-    // BR-08: buoi CLOSED chua xac nhan thi GV chua nhap so tiet vang -> giu 0.
-    const absentPeriods =
-      plan?.absentPeriods ?? (def.id === SESSION_CLOSED_ID ? 0 : def.periods);
-    return {
-      present: false,
-      source: null,
-      manualReason: null,
-      absentPeriods,
-      excused: plan?.excused ?? false,
-    };
-  }
+  if (!present) return { present: false, source: null, manualReason: null };
 
   const manualReason =
     def.id === SESSION_MANUAL_HIGH_ID
@@ -174,8 +132,6 @@ function planCell(def: SessionDef, idx: number): Cell {
     present: true,
     source: manualReason ? ATTENDANCE_SOURCE.MANUAL : ATTENDANCE_SOURCE.FACE,
     manualReason,
-    absentPeriods: plan?.absentPeriods ?? 0,
-    excused: plan?.excused ?? false,
   };
 }
 
@@ -185,7 +141,6 @@ const hashUnit01 = (key: string) => hashInt(key, 0, 999) / 1000;
 const CORRECTED = new Set([
   `${SESSION_MANUAL_HIGH_ID}:5`,
   `${SESSION_MANUAL_HIGH_ID}:82`,
-  `${SESSION_NORMAL_ID}:20`,
 ]);
 
 function buildRecords(): AttendanceRecord[] {
@@ -210,8 +165,6 @@ function buildRecords(): AttendanceRecord[] {
         source: cell.source,
         manualReason: cell.manualReason,
         reasonNote: cell.manualReason ? REASON_NOTE[cell.manualReason] : null,
-        absentPeriods: cell.absentPeriods,
-        excused: cell.excused,
         // BR-06: diem tuong dong phai null khi diem danh thu cong.
         similarityScore:
           cell.source === ATTENDANCE_SOURCE.FACE
@@ -220,11 +173,6 @@ function buildRecords(): AttendanceRecord[] {
         livenessPassed: cell.source === ATTENDANCE_SOURCE.FACE ? true : null,
         recordedAt: recorded ? addMinutes(def.openedAt, hashInt(`${def.id}:${idx}:t`, 1, 25)) : null,
         hasCorrections: CORRECTED.has(`${def.id}:${idx}`),
-        /** Chi buoi bat theo doi ra/vao moi co thoi luong co mat uoc tinh (BR-29). */
-        presenceMinutes:
-          def.id === SESSION_PRESENCE_ID && cell.present
-            ? hashInt(`${def.id}:${idx}:pm`, 120, 180)
-            : null,
       });
     });
   }
@@ -255,24 +203,13 @@ export const attendanceChanges: AttendanceChange[] = [
   {
     id: 'chg-002',
     recordId: `att-03-083`,
-    field: 'absentPeriods',
-    oldValue: '5',
-    newValue: '4',
-    reason: 'Sinh viên vào lớp từ tiết 2, ghi nhận lại số tiết vắng thực tế',
+    field: 'status',
+    oldValue: 'ABSENT',
+    newValue: 'PRESENT',
+    reason: 'Sinh viên chưa đăng ký khuôn mặt, đối chiếu thẻ rồi ghi nhận có mặt',
     faceCorrectionKind: null,
     changedByName: lecturerUsers[0]!.fullName,
     changedAt: '2026-09-08T17:12:00+07:00',
-  },
-  {
-    id: 'chg-003',
-    recordId: `att-04-021`,
-    field: 'excused',
-    oldValue: 'false',
-    newValue: 'true',
-    reason: 'Sinh viên nộp đơn xin phép nghỉ có xác nhận của khoa',
-    faceCorrectionKind: null,
-    changedByName: lecturerUsers[0]!.fullName,
-    changedAt: '2026-09-15T16:30:00+07:00',
   },
 ];
 

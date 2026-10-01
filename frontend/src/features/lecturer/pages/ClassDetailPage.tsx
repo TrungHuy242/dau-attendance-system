@@ -148,13 +148,6 @@ function TabBuoiDiemDanh({ classSectionId }: { classSectionId: string }) {
       render: (iso: string) => mono(gio(iso)),
     },
     {
-      title: L.periods,
-      dataIndex: 'periods',
-      key: 'periods',
-      align: 'right',
-      render: (p: number) => mono(p),
-    },
-    {
       title: L.status,
       dataIndex: 'status',
       key: 'status',
@@ -172,15 +165,6 @@ function TabBuoiDiemDanh({ classSectionId }: { classSectionId: string }) {
       key: 'byManual',
       align: 'right',
       render: (_, row) => mono(row.stats.byManual),
-    },
-    {
-      title: L.presenceTracking,
-      key: 'presenceTracking',
-      render: (_, row) => (
-        <Typography.Text type={row.presenceTrackingEnabled ? undefined : 'secondary'}>
-          {row.presenceTrackingEnabled ? L.presenceOn : L.presenceOff}
-        </Typography.Text>
-      ),
     },
     { title: L.lecturerName, dataIndex: 'lecturerName', key: 'lecturerName' },
     {
@@ -326,8 +310,6 @@ export function ClassDetailPage() {
             {[
               { nhan: L.credits, gia_tri: String(lop.credits) },
               { nhan: L.studentCount, gia_tri: String(lop.studentCount) },
-              { nhan: L.totalPeriods, gia_tri: String(lop.totalPeriods) },
-              { nhan: L.absenceThreshold, gia_tri: `${lop.absenceThresholdPercent}%` },
             ].map(({ nhan, gia_tri }) => (
               <span key={nhan}>
                 {/*
@@ -373,7 +355,7 @@ export function ClassDetailPage() {
           type="info"
           showIcon
           message={L.openBannerTitle}
-          description={L.openBannerDesc(gio(buoiDangMo.openedAt), buoiDangMo.periods)}
+          description={L.openBannerDesc(gio(buoiDangMo.openedAt))}
           style={{ marginBottom: SPACE.base }}
         />
       ) : null}

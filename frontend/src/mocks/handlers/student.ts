@@ -3,7 +3,7 @@ import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { ROLE } from '@/shared/constants/roles';
 import { db, findFaceProfile, findSession } from '../db';
 import { guard, studentIdOf } from '../session';
-import { absenceLevelOf, buildReport } from './reports';
+import { buildReport } from './reports';
 import { forbidden, mockDelay, notFound, queryParam } from '../utils';
 
 /**
@@ -43,7 +43,6 @@ export const studentHandlers = [
             classSectionId: session.classSectionId,
             classSectionCode: session.classSectionCode,
             classSectionName: session.classSectionName,
-            periods: session.periods,
             openedAt: session.openedAt,
             status: session.status,
           },
@@ -67,28 +66,13 @@ export const studentHandlers = [
     // 404 chu khong phai 403: khong lo cho SV biet buoi do co ton tai hay khong.
     if (!record) return notFound('Không tìm thấy buổi học của bạn.');
 
-    const session = findSession(sessionId)!;
-    const summary = db.presenceIntervals
-      .filter((i) => i.sessionId === sessionId && i.studentId === studentId)
-      .reduce((sum, i) => sum + (i.durationSeconds ?? 0) / 60, 0);
-
-    return HttpResponse.json({
-      session,
-      record,
-      /** BR-29 — luon la UOC TINH, man hinh phai hien kem chu do. */
-      presenceMinutes: summary > 0 ? Math.round(summary) : null,
-      // BR-29 — kem so su kien GV da hieu chinh cua CHINH SV nay (Phu luc A.16).
-      correctedEventCount: db.presenceEvents.filter(
-        (e) => e.sessionId === sessionId && e.studentId === studentId && e.corrected,
-      ).length,
-      isEstimated: true,
-    });
+    return HttpResponse.json({ session: findSession(sessionId)!, record });
   }),
 
   /**
-   * GET /me/class-sections — Phu luc A.16. Chuyen can CUA CHINH SV theo tung lop.
-   * Lay dung dong cua SV tu `buildReport` — cong thuc % vang chi nam MOT cho, man
-   * hinh SV va bao cao GV khong the lech nhau. Chi tinh buoi DA XAC NHAN (BR-08).
+   * GET /me/class-sections — chuyen can CUA CHINH SV theo tung lop.
+   * Lay dung dong cua SV tu `buildReport` — so lieu chi tinh MOT cho, man hinh SV
+   * va bao cao GV khong the lech nhau. Chi tinh buoi DA XAC NHAN.
    */
   http.get('*/api/me/class-sections', async ({ request }) => {
     await mockDelay();
@@ -106,14 +90,9 @@ export const studentHandlers = [
           classSectionId: c.id,
           code: c.code,
           name: c.name,
-          totalPeriods: c.totalPeriods,
-          absenceThresholdPercent: c.absenceThresholdPercent,
           sessionsConfirmed: dong.sessionsTotal,
-          absentPeriods: dong.absentPeriods,
-          excusedPeriods: dong.excusedPeriods,
-          absencePercent: dong.absencePercent,
-          exceedsThreshold: dong.exceedsThreshold,
-          absenceLevel: absenceLevelOf(dong.absencePercent, c.absenceThresholdPercent),
+          presentCount: dong.presentCount,
+          absentCount: dong.absentCount,
         };
       }),
     );

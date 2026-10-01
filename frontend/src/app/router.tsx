@@ -8,10 +8,8 @@ import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ChangePasswordPage } from '@/features/auth/pages/ChangePasswordPage';
 import { ChangePasswordRedirect } from '@/features/auth/pages/ChangePasswordRedirect';
 import { ClassSectionAdminPage } from '@/features/admin/pages/ClassSectionAdminPage';
-import { LecturerAssignmentPage } from '@/features/admin/pages/LecturerAssignmentPage';
 import { UserAdminPage } from '@/features/admin/pages/UserAdminPage';
 import { FaceProfileAdminPage } from '@/features/admin/pages/FaceProfileAdminPage';
-import { StudentImportPage } from '@/features/admin/pages/StudentImportPage';
 import { AuditLogPage } from '@/features/admin/pages/AuditLogPage';
 import { OverviewPage } from '@/features/admin/pages/OverviewPage';
 import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
@@ -23,9 +21,7 @@ import { EnrollmentPage } from '@/features/lecturer/pages/EnrollmentPage';
 import { OpenSessionPage } from '@/features/lecturer/pages/OpenSessionPage';
 import { RecognitionPage } from '@/features/lecturer/pages/RecognitionPage';
 import { ReviewSessionPage } from '@/features/lecturer/pages/ReviewSessionPage';
-import { CameraConfigPage } from '@/features/lecturer/pages/CameraConfigPage';
 import { ReportPage } from '@/features/lecturer/pages/ReportPage';
-import { PresencePage } from '@/features/lecturer/pages/PresencePage';
 import { StudentHomePage } from '@/features/student/pages/StudentHomePage';
 import { HistoryPage } from '@/features/student/pages/HistoryPage';
 import { SessionDetailPage } from '@/features/student/pages/SessionDetailPage';
@@ -64,8 +60,6 @@ export const router = createBrowserRouter([
               { index: true, element: <OverviewPage /> },
               { path: 'accounts', element: <UserAdminPage /> },
               { path: 'classes', element: <ClassSectionAdminPage /> },
-              { path: 'import', element: <StudentImportPage /> },
-              { path: 'assignment', element: <LecturerAssignmentPage /> },
               { path: 'face-profiles', element: <FaceProfileAdminPage /> },
               { path: 'audit-log', element: <AuditLogPage /> },
             ],
@@ -85,9 +79,7 @@ export const router = createBrowserRouter([
               { path: 'session', element: <OpenSessionPage /> },
               { path: 'session/:sessionId/recognition', element: <RecognitionPage /> },
               { path: 'session/:sessionId/review', element: <ReviewSessionPage /> },
-              { path: 'presence', element: <PresencePage /> },
               { path: 'enrollment', element: <EnrollmentPage /> },
-              { path: 'camera-config', element: <CameraConfigPage /> },
               { path: 'reports', element: <ReportPage /> },
             ],
           },

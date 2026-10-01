@@ -20,18 +20,12 @@ export const attendanceRecordSchema = z
     /** BR-06 — bat buoc khi source = MANUAL. */
     manualReason: z.enum(MANUAL_REASON).nullable(),
     reasonNote: z.string().nullable(),
-    /** BR-08 — so nguyen, 0..session.periods. */
-    absentPeriods: z.number().int().min(0),
-    /** BR-10 — van tinh vao tong tiet vang va vao nguong. */
-    excused: z.boolean(),
     /** null khi source = MANUAL. */
     similarityScore: z.number().min(0).max(1).nullable(),
     livenessPassed: z.boolean().nullable(),
     recordedAt: isoDateTimeSchema.nullable(),
     /** De hien icon lich su sua. BR-07. */
     hasCorrections: z.boolean(),
-    /** Thoi luong co mat UOC TINH, don vi phut. BR-29. */
-    presenceMinutes: z.number().int().min(0).nullable(),
   })
   .refine((r) => r.source !== ATTENDANCE_SOURCE.MANUAL || r.manualReason !== null, {
     message: 'BR-06: nguon MANUAL bat buoc co nguyen nhan',
@@ -67,16 +61,11 @@ export type ManualAttendanceRequest = z.infer<typeof manualAttendanceRequestSche
 export const patchAttendanceRequestSchema = z
   .object({
     status: z.enum(ATTENDANCE_STATUS).optional(),
-    absentPeriods: z.number().int().min(0).optional(),
-    excused: z.boolean().optional(),
     manualReason: z.enum(MANUAL_REASON).optional(),
     faceCorrectionKind: z.enum(FACE_CORRECTION_KIND).optional(),
     reason: reasonSchema,
   })
-  .refine(
-    (v) => v.status !== undefined || v.absentPeriods !== undefined || v.excused !== undefined,
-    { message: 'Chua thay doi truong nao', path: ['status'] },
-  );
+  .refine((v) => v.status !== undefined, { message: 'Chua thay doi truong nao', path: ['status'] });
 
 export type PatchAttendanceRequest = z.infer<typeof patchAttendanceRequestSchema>;
 
