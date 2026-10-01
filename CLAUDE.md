@@ -4,13 +4,20 @@
 
 ## 1. Bối cảnh
 
-Đồ án tốt nghiệp, làm một mình, hạn Code Freeze 01/11/2026. Hệ thống điểm danh bằng nhận diện khuôn mặt cho Trường Đại học Kiến trúc Đà Nẵng, kèm module theo dõi ra/vào để ước lượng thời lượng có mặt.
+Đồ án tốt nghiệp, làm một mình, hạn Code Freeze 01/11/2026. Hệ thống **điểm danh người tham gia sự kiện** bằng nhận diện khuôn mặt cho Trường Đại học Kiến trúc Đà Nẵng: tự tạo tài khoản, gửi khuôn mặt một lần, đăng ký sự kiện, check-in trước camera (laptop hoặc điện thoại), người quản lý xác nhận và xuất danh sách.
+
+**Chuyển hướng 01/10/2026** từ điểm danh lớp học. Nguồn chân lý về phạm vi:
+`docs/04_DacTa_SuKien_v0.1.md` (mã màn hình MH-xx, UC, BR đánh số lại) và
+`docs/03_ChuyenHuong_SuKien_v0.2.md`. File 01, 02 chỉ còn giá trị ở phần Audit Log tầng CSDL
+và đánh giá AI. Bản điểm danh lớp học giữ ở tag git `truoc-chuyen-huong`. Trong lúc chuyển
+đổi, mã nguồn còn tên cũ (S-xx, `LECTURER`, lớp học phần…) — đối chiếu ở file 04 mục 9.
 
 Backend: FastAPI + PostgreSQL (làm sau). Frontend chạy trên **mock API (MSW)** trước.
 
-3 role: `ADMIN`, `LECTURER`, `STUDENT`.
+3 role, **cộng dồn**: `ADMIN`, `ORGANIZER` (Người quản lý sự kiện), `PARTICIPANT` (Người tham gia).
+Tài khoản mang `roles[]`; tập hợp lệ: `{ADMIN}`, `{PARTICIPANT}`, `{PARTICIPANT, ORGANIZER}`.
 
-Ưu tiên: **chạy được và demo được** hơn là hoàn hảo. Không thêm tính năng ngoài danh sách màn hình đã chốt.
+Ưu tiên: **chạy được và demo được** hơn là hoàn hảo. Không thêm tính năng ngoài danh sách màn hình ở file 04 mục 2.
 
 ---
 
@@ -22,7 +29,7 @@ Backend: FastAPI + PostgreSQL (làm sau). Frontend chạy trên **mock API (MSW)
 | UI           | **Ant Design v5** (`antd`, `@ant-design/icons`) |
 | Routing      | React Router v6                                 |
 | Server state | TanStack Query v5                               |
-| Client state | Zustand (chỉ auth + phiên điểm danh đang chạy)  |
+| Client state | Zustand (chỉ auth + phiên check-in đang chạy)   |
 | Form         | React Hook Form + Zod                           |
 | HTTP         | Axios + interceptor                             |
 | Biểu đồ      | Recharts                                        |
@@ -51,8 +58,8 @@ src/
     utils/        format, tính toán
     constants/    enum, nhãn tiếng Việt
   features/
-    auth/ admin/ lecturer/ student/
-  layouts/        AdminLayout, LecturerLayout, StudentLayout
+    auth/ public/ admin/ organizer/ participant/
+  layouts/        PublicLayout, AdminLayout, UserLayout (ORGANIZER + PARTICIPANT, menu hai nhóm)
   mocks/          MSW handlers + dữ liệu giả
 ```
 
@@ -77,38 +84,37 @@ Alias `@/` trỏ `src`.
 
 ## 5. Enum khớp backend
 
+Đích sau chuyển hướng (file 04 mục 7). Mã nguồn đổi theo từng đợt; tới khi đổi xong, enum
+cũ trong code vẫn chạy.
+
 ```ts
-ROLE = "ADMIN" | "LECTURER" | "STUDENT";
-SESSION_STATUS = "OPEN" | "CLOSED" | "CONFIRMED";
+ROLE = "ADMIN" | "ORGANIZER" | "PARTICIPANT";            // User.roles: Role[] — cong don
+EVENT_STATUS = "DRAFT" | "REGISTRATION_OPEN" | "ONGOING" | "ENDED";
+EVENT_VENUE_TYPE = "INDOOR" | "OUTDOOR";
+EVENT_AUDIENCE = "INTERNAL" | "PUBLIC";
+SESSION_STATUS = "OPEN" | "CLOSED" | "CONFIRMED";         // phien check-in, moi su kien mot phien
 ATTENDANCE_SOURCE = "FACE" | "MANUAL";
+ATTENDANCE_STATUS = "PRESENT" | "ABSENT";                 // ABSENT = da dang ky ma khong den
 MANUAL_REASON =
   "RECOGNITION_FAILED" | "LIVENESS_FAILED" | "CAMERA_ERROR" |
-  "NOT_ENROLLED" | "PROFILE_DISABLED" | "MANUAL_CHOICE";
+  "NO_FACE_PROFILE" | "PROFILE_DISABLED" | "MANUAL_CHOICE";   // NOT_ENROLLED -> NO_FACE_PROFILE (01/10/2026)
 FACE_PROFILE_STATUS =
-  "NOT_ENROLLED" | "PENDING" | "ACTIVE" | "DISABLED" | "REPLACED";
-PRESENCE_EVENT_TYPE = "ENTER" | "EXIT";
-
-// Bo sung 19/09/2026 (STEP5 Phu luc A)
-ATTENDANCE_STATUS = "PRESENT" | "ABSENT";
-PRESENCE_EVENT_ORIGIN = "AUTO" | "MANUAL";
-INTERVAL_CLOSED_BY = "EVENT" | "SESSION_CLOSE" | "TRACKING_OFF"; // TRACKING_OFF them 23/09/2026, Phu luc A.11
+  "NOT_ENROLLED" | "PENDING_REVIEW" | "ACTIVE" | "DISABLED" | "REPLACED";  // bo PENDING (01/10/2026)
 RECOGNIZE_OUTCOME =
   "ACCEPTED" | "ALREADY_RECORDED" | "NO_FACE" | "LIVENESS_FAILED" |
-  "LOW_CONFIDENCE" | "NOT_IN_CLASS" |
-  "CHALLENGE_PENDING" | "MULTIPLE_FACES";   // them 24/09/2026, Phu luc A.13
-
-// Bo sung 24/09/2026 (Phu luc A.13)
+  "LOW_CONFIDENCE" | "NOT_REGISTERED" |                      // NOT_IN_CLASS -> NOT_REGISTERED (01/10/2026)
+  "CHALLENGE_PENDING" | "MULTIPLE_FACES";
 CHALLENGE_TYPE = "BLINK" | "TURN_LEFT" | "TURN_RIGHT";
-// Bo sung 25/09/2026 (Phu luc A.14) — vi sao GV sua ban ghi FACE tu Co mat -> Vang
 FACE_CORRECTION_KIND = "MISIDENTIFIED" | "LEFT_AFTER_CHECKIN" | "OTHER";
 API_ERROR_CODE =
   "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "VALIDATION_ERROR" |
   "SESSION_CLOSED" | "CONFLICT" | "BUSINESS_RULE_VIOLATION" | "INTERNAL_ERROR";
 ```
 
-> `PRESENCE_EVENT` doi ten thanh `PRESENCE_EVENT_TYPE` de khong va voi kieu doi tuong
-> `PresenceEvent`. Truong `source` cua `PresenceEvent` doi ten thanh `origin` de khong
-> va voi `ATTENDANCE_SOURCE`. Xem STEP5 Phu luc A.
+> **Bỏ** cùng module ra/vào và lớp học phần: `PRESENCE_EVENT_TYPE`, `PRESENCE_EVENT_ORIGIN`,
+> `INTERVAL_CLOSED_BY`, `INSIDE_SIDE`, `IMPORT_ROW_KIND`, mức cảnh báo vắng.
+> Tham số cấu hình: `CHECKIN_OPEN_BEFORE_MINUTES = 30`, `INTERNAL_EMAIL_DOMAIN = "dau.edu.vn"`,
+> `FACE_RETENTION_MONTHS = 12`.
 
 ---
 
@@ -116,9 +122,11 @@ API_ERROR_CODE =
 
 - Access token giữ **trong bộ nhớ** (Zustand), không lưu localStorage. Refresh token nằm ở cookie `httpOnly` do backend set.
 - Interceptor: 401 → gọi refresh một lần → thất bại thì đăng xuất, chuyển về `/login`.
-- Route guard theo role. Sai role → trang 403, không im lặng chuyển hướng.
+- Route guard theo role, kiểm **"có chứa"** trong `roles[]`, không kiểm "bằng". Sai role → trang 403, không im lặng chuyển hướng.
+- Có nhánh route **công khai** không cần đăng nhập: danh sách / chi tiết sự kiện, tạo tài khoản, xác nhận email. Bấm "Đăng ký" khi chưa đăng nhập → sang `/login`, đăng nhập xong quay lại đúng sự kiện.
 - **Ẩn nút trên UI không phải là phân quyền.** Backend mới là nơi chặn. Không bao giờ dựa vào FE để bảo vệ dữ liệu.
-- FE không bao giờ gửi `student_id` để quyết định ai được điểm danh. Danh tính chỉ đến từ kết quả nhận diện của backend.
+- FE không bao giờ gửi id người tham gia để quyết định ai được check-in bằng khuôn mặt. Danh tính chỉ đến từ kết quả nhận diện của backend. Đăng ký sự kiện lấy danh tính từ token, không từ body.
+- `ORGANIZER` không check-in thủ công cho chính mình ở sự kiện mình quản lý — máy chủ chặn (BR-18), FE chỉ ẩn lựa chọn.
 
 ---
 
@@ -138,43 +146,57 @@ API_ERROR_CODE =
 - Luôn dừng `MediaStream` khi unmount, nếu không camera vẫn sáng đèn.
 - Xử lý đủ các trường hợp: người dùng từ chối quyền, không có thiết bị, thiết bị đang bị app khác chiếm.
 - Dev chạy HTTPS qua mkcert, vì `getUserMedia` chỉ hoạt động trên `localhost` hoặc HTTPS.
+  Mở từ **điện thoại** qua mạng LAN thì bắt buộc HTTPS và phải cài chứng chỉ gốc mkcert lên
+  điện thoại (xử lý ở tuần 6). Màn check-in trên điện thoại dùng **camera trước** và **bố cục dọc**:
+  camera trên, banner dưới, danh sách bên cạnh ẩn.
 - **Không lưu ảnh xuống đĩa hay localStorage ở phía FE.**
-- **Ngoại lệ duy nhất — ảnh xem trước ở S-29** (chốt 24/09/2026): embedding tạo từ
-  khung hình đã chụp, không phải hình trực tiếp, nên GV phải xem được đúng khung đó
-  mới xác minh được thứ đi vào hồ sơ (BR-14). Chỉ giữ dưới dạng **object URL trong
-  bộ nhớ**; **thu hồi ngay** khi xác nhận, hủy, chụp lại, hoặc rời trang. Không
-  localStorage, không sessionStorage, không gửi lại lên máy chủ. Xem
+- **Ngoại lệ duy nhất — ảnh xem trước ở MH-31 "Hồ sơ khuôn mặt của tôi"**: đặc trưng tạo từ
+  khung hình đã chụp, không phải hình
+  trực tiếp, nên **chính người gửi** phải xem được đúng khung đó trước khi bấm Gửi (BR-30).
+  Chỉ giữ dưới dạng **object URL trong bộ nhớ**; **thu hồi ngay** khi gửi, hủy, chụp lại,
+  hoặc rời trang. Không localStorage, không sessionStorage, không gửi lại lên máy chủ. Xem
   `shared/utils/previewUrl.ts`.
+- Lúc gửi khuôn mặt cũng chạy **thử thách chống giả mạo** (BR-25), dùng lại máy trạng thái
+  thử thách của vòng nhận diện, không viết cái thứ hai.
 
 ---
 
 ## 8. Ràng buộc từ nghiệp vụ (đừng tự ý làm khác)
 
-- Thời lượng có mặt luôn hiển thị kèm chữ **"ước tính"**.
-- Hệ thống không tự quy đổi thời lượng hay đi trễ thành số tiết vắng. GV nhập và xác nhận.
-- Điểm danh thủ công bắt buộc chọn nguyên nhân + nhập lý do. Hiển thị rõ nhãn nguồn `Thủ công` khác với `Khuôn mặt`.
-- Sửa kết quả sau khi buổi đã xác nhận: bắt buộc lý do, hiển thị lịch sử thay đổi.
-- Màn hình hồ sơ khuôn mặt **chỉ hiện trạng thái**. Không có ảnh, không có embedding, không có nút tải ảnh lên.
-- Mỗi lượt nhận diện thành công phải hiện **họ tên + MSSV đã che trên S-23; MSSV đầy
-  đủ ở S-21, S-25** để GV đối chiếu người thật (sửa 24/09/2026 theo đặc tả S-23 mục 2:
-  màn hình S-23 quay về phía cả lớp, xem SEC-03). Cụ thể (chốt 23/09/2026):
+Mã quy tắc theo file 04 mục 6.
+
+- Check-in thủ công bắt buộc chọn nguyên nhân + nhập lý do. Hiển thị rõ nhãn nguồn `Thủ công` khác với `Khuôn mặt`.
+- Sửa kết quả sau khi phiên đã **xác nhận** (`CONFIRMED`): bắt buộc lý do, hiển thị lịch sử thay đổi.
+- Mỗi sự kiện **một** phiên check-in. Nút "Mở phiên" chỉ bật trong khung
+  [bắt đầu − 30 phút, kết thúc]; ngoài khung thì khóa **kèm lý do bằng chữ** (BR-11).
+- Trạng thái sự kiện và trạng thái phiên là **hai máy riêng** (file 04 mục 5) — không suy cái này từ cái kia trên FE.
+- Màn hình hồ sơ khuôn mặt (Admin MH-13, danh sách đăng ký MH-22) **chỉ hiện trạng thái**.
+  Không có ảnh, không có embedding, không có nút tải ảnh lên. MH-31 chụp trực tiếp, không tải ảnh lên.
+- Gửi khuôn mặt cần **ô đồng ý riêng, không tick sẵn**, nêu mục đích, ai xem được, thời hạn lưu, cách xóa (BR-23).
+- Hồ sơ trùng `PENDING_REVIEW`: người gửi chỉ thấy "đang chờ quản trị viên xem xét", **không** thấy trùng với ai.
+- Mỗi lượt check-in thành công trên MH-23 hiện **họ tên + đơn vị** (khoa, trường, cơ quan).
+  **Không** email, số điện thoại, MSSV — màn hình quay về phía đám đông, và khách ngoài trường
+  không có MSSV (BR-16, SEC-02). Cách hiện:
   - **Banner lớn**: xếp hàng, **mỗi người tối thiểu 3 giây**, không đè lên nhau.
-  - **Danh sách "5 lượt gần nhất"** luôn hiện bên cạnh, **không tự mất**.
+  - **Danh sách "5 lượt gần nhất"** luôn hiện bên cạnh, **không tự mất** (trên bố cục dọc của điện thoại: ẩn).
   - Hai thứ bù cho nhau: banner để đối chiếu người đang đứng trước camera, danh
-    sách để rà lại nếu GV vừa ngoảnh đi. Không phải chọn giữa nhanh và an toàn.
-- `ALREADY_RECORDED` hiển thị **tông trung tính (info)**, chữ *"Đã điểm danh lúc
+    sách để rà lại nếu người quản lý vừa ngoảnh đi. Không phải chọn giữa nhanh và an toàn.
+- `ALREADY_RECORDED` hiển thị **tông trung tính (info)**, chữ *"Đã check-in lúc
   HH:mm"*. **Không tô xanh như thành công, không thêm dòng mới vào bảng.** Nó không
   phải lỗi, nhưng cũng không phải một người vừa được ghi nhận.
+- `NOT_REGISTERED`: *"Bạn chưa đăng ký sự kiện này, gặp ban tổ chức"*, không kèm danh tính.
+- Sự kiện nội bộ vẫn hiện ở danh sách công khai với nhãn **"Nội bộ trường"**; nút Đăng ký giải thích
+  vì sao bị khóa nếu email không thuộc tên miền hoặc chưa xác nhận (BR-06).
 - Dữ liệu và trạng thái máy không bao giờ nằm ở hai nơi:
-  **TanStack Query giữ DỮ LIỆU** (danh sách điểm danh, thông tin buổi);
+  **TanStack Query giữ DỮ LIỆU** (sự kiện, danh sách đăng ký, kết quả check-in);
   **Zustand chỉ giữ TRẠNG THÁI MÁY** (đang bật camera / tạm dừng / `sessionId` đang mở).
 
 ---
 
 ## 9. Git
 
-- Không commit ảnh, video khuôn mặt, embedding, file `.env`, dữ liệu sinh viên thật.
-- Dữ liệu mock phải là tên giả, MSSV giả.
+- Không commit ảnh, video khuôn mặt, embedding, file `.env`, dữ liệu người dùng thật.
+- Dữ liệu mock phải là tên giả, MSSV giả, email và số điện thoại giả (khách ngoài trường dùng tên miền không có thật).
 - Commit tiếng Việt hoặc tiếng Anh đều được, miễn nêu rõ việc đã làm.
 
 ---
@@ -221,10 +243,11 @@ Trước khi viết bất kỳ màn hình nào: đọc `design.md`, lấy token 
 Bắt buộc:
 - Mọi màu, cỡ chữ, bo góc, khoảng cách lấy từ `antdTheme.ts` hoặc `tokens.ts`.
   Không viết mã màu hex, không viết px rời trong component.
-- Font: Inter cho toàn bộ UI. JetBrains Mono cho MSSV, mã lớp, số liệu trong bảng,
+- Font: Inter cho toàn bộ UI. JetBrains Mono cho mã định danh, số liệu trong bảng,
   mốc thời gian.
 - Dải màu ấm (đỏ, cam, hổ phách) DÀNH RIÊNG cho ngữ nghĩa trạng thái: vắng, lỗi,
-  vô hiệu hóa, cảnh báo ngưỡng. Không dùng làm màu trang trí hay màu nút thường.
+  vô hiệu hóa, chờ duyệt trùng, cảnh báo (sự kiện đã đầy, quá hạn đăng ký). Không dùng làm
+  màu trang trí hay màu nút thường.
 - Accent xanh lam chiếm dưới 5% diện tích màn hình: nút chính, focus ring, mục menu
   đang chọn. Không tô nền lớn bằng màu chính.
   Ngoại lệ có chủ đích: màu nhận diện DAU #0a5ab5 được dùng làm nền cho header
