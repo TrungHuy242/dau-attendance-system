@@ -36,10 +36,17 @@ kiểm** — chỉ còn là lời khẳng định lúc đó, kèm ảnh chụp t
 
 Các **test Vitest (427)** không bị ảnh hưởng — chúng luôn nằm trong repo.
 
-**Playwright trong repo — cần duyệt thêm thư viện.** `e2e/lib/chung.mjs` hiện tìm thư viện
-`playwright` trong `node_modules` của dự án, rồi mới tới cache của `npx` trên máy này. Để máy
-khác chạy được mà không phụ thuộc cache: thêm `playwright` vào `devDependencies` — CLAUDE.md
-mục 2 yêu cầu hỏi trước khi thêm thư viện.
+**Playwright trong repo — đã duyệt (01/10/2026).** `playwright` ghim `1.62.1` trong
+`devDependencies`; `e2e/lib/chung.mjs` chỉ nạp từ `node_modules` của dự án (bỏ đường tìm trong
+cache `npx`). Máy mới: `npm i` rồi `npx playwright install chromium`.
+
+**Thứ tự dựng lại phần chưa có — để sau buổi báo cáo:**
+
+1. **Đường demo** — đúng luồng trình bày cho GVHD.
+2. **S-25** — khép luồng lõi (mở buổi → nhận diện → xem lại → xác nhận).
+3. **S-29** — ảnh xem trước object URL thu hồi đúng 4 đường (xác nhận / hủy / chụp lại / rời
+   trang) — quyền riêng tư.
+4. Các màn còn lại.
 
 ## Hàng chờ duyệt mắt
 

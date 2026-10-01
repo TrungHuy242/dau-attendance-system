@@ -1,13 +1,10 @@
 // Thu vien chung cho bo kiem Playwright trong e2e/ (dua vao repo 30/09/2026).
 //
-// VI SAO KHONG DUNG @playwright/test: CLAUDE.md muc 2 cam them thu vien khi chua hoi.
-// Cac script la Node thuan, chi can goi `playwright` (thu vien trinh duyet). Tim theo
-// thu tu: (1) da cai trong node_modules cua du an; (2) bien moi truong PLAYWRIGHT_MODULE
-// tro toi thu muc goi playwright; (3) ban nam trong cache cua `npx` tren may nay.
-// Muon chay tren may khac ma khong phu thuoc cache: them `playwright` vao devDependencies
-// (can duyet — xem TODO muc "Playwright trong repo").
+// Thu vien `playwright` (ghim 1.62.1 trong devDependencies) — chi lay tu node_modules cua
+// du an. Script la Node thuan, khong dung @playwright/test (khong can them thu vien).
+// Cai lan dau: `npm install` roi `npx playwright install chromium`.
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,40 +12,22 @@ const require = createRequire(import.meta.url);
 const THU_MUC = path.dirname(fileURLToPath(import.meta.url));
 export const GOC_FRONTEND = path.resolve(THU_MUC, '..', '..');
 
-/** Chi nhan ban playwright DA TAI trinh duyet — cache npx co the chua nhieu ban. */
-const coTrinhDuyet = (pw) => {
+function napPlaywright() {
+  let pw;
   try {
-    return existsSync(pw.chromium.executablePath());
+    pw = require('playwright');
   } catch {
-    return false;
+    console.error('Chua cai thu vien playwright. Chay `npm install` trong frontend/.');
+    process.exit(2);
   }
-};
-
-function timPlaywright() {
-  try {
-    const pw = require('playwright');
-    if (coTrinhDuyet(pw)) return pw;
-  } catch {
-    /* chua cai trong du an */
+  if (!existsSync(pw.chromium.executablePath())) {
+    console.error('Chua tai trinh duyet cho playwright. Chay `npx playwright install chromium`.');
+    process.exit(2);
   }
-  if (process.env.PLAYWRIGHT_MODULE) return require(process.env.PLAYWRIGHT_MODULE);
-  const cache = path.join(process.env.LOCALAPPDATA ?? path.join(process.env.HOME ?? '', '.npm'), 'npm-cache', '_npx');
-  if (existsSync(cache)) {
-    for (const ten of readdirSync(cache)) {
-      const p = path.join(cache, ten, 'node_modules', 'playwright');
-      if (!existsSync(path.join(p, 'package.json'))) continue;
-      const pw = require(p);
-      if (coTrinhDuyet(pw)) return pw;
-    }
-  }
-  console.error(
-    'Khong tim thay thu vien playwright. Chay `npx playwright --version` mot lan de tai ve cache, ' +
-      'hoac dat PLAYWRIGHT_MODULE=<duong-dan>/node_modules/playwright.',
-  );
-  process.exit(2);
+  return pw;
 }
 
-export const { chromium } = timPlaywright();
+export const { chromium } = napPlaywright();
 
 /** Dev server phai dang chay (`npm run dev`) — mock MSW chi co o che do dev. */
 export const BASE = process.env.BASE ?? 'https://localhost:5173';

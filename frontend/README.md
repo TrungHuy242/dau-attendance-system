@@ -70,6 +70,12 @@ npm test          # test logic (Vitest)
 npm run e2e       # kiểm giao diện bằng Playwright (e2e/) — cần npm run dev đang chạy
 ```
 
+Trước lần chạy `npm run e2e` đầu tiên, tải trình duyệt cho Playwright (thư viện đã có trong `devDependencies`, cài cùng `npm i`):
+
+```bash
+npx playwright install chromium
+```
+
 ### Đăng nhập khi phát triển
 
 Trang `/login` là biểu mẫu thật, gọi `POST /auth/login` của lớp API giả lập (MSW). Danh sách tài khoản thử nghiệm in sẵn ngay dưới biểu mẫu — **chỉ hiện ở chế độ phát triển**, không có trong bản phát hành. Mật khẩu chung: `123456`.
