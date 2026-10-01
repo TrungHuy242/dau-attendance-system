@@ -1,7 +1,5 @@
 # CLAUDE.md — Frontend hệ thống điểm danh khuôn mặt DAU
 
-Đọc file này trước khi sinh code. Mọi quy ước dưới đây là bắt buộc.
-
 ---
 
 ## 1. Bối cảnh
@@ -30,7 +28,7 @@ Backend: FastAPI + PostgreSQL (làm sau). Frontend chạy trên **mock API (MSW)
 | Biểu đồ      | Recharts                                        |
 | Ngày giờ     | Day.js                                          |
 | Mock API     | MSW                                             |
-| Test         | Vitest — chỉ test hàm logic, không test UI      |
+| Test         | Vitest cho hàm logic (`npm test`) · Playwright 1.62.1 kiểm giao diện trên dev server (`npm run e2e`, script Node thuần trong `frontend/e2e/`, không dùng `@playwright/test`) |
 | Dev HTTPS    | vite-plugin-mkcert                              |
 
 **Không** thêm thư viện khác nếu chưa hỏi. Không dùng Tailwind (đã chọn AntD). Không Redux. Không styled-components — dùng CSS Module cho style riêng, còn lại dùng props của AntD.
@@ -41,12 +39,15 @@ Backend: FastAPI + PostgreSQL (làm sau). Frontend chạy trên **mock API (MSW)
 
 ```
 src/
-  app/            main.tsx, router.tsx, providers.tsx
+  main.tsx
+  app/            router.tsx, providers.tsx, guards.tsx
   shared/
-    api/          axiosClient.ts, queryClient.ts
+    api/          axiosClient.ts, queryClient.ts, scopedQuery.ts, recognitionClient.ts
     components/   bảng, form, EmptyState, ErrorState, PageHeader
-    hooks/        useAuth, useCamera
-    types/        kiểu dùng chung
+    hooks/        useCamera, usePreviewUrl
+    schemas/      Zod schema hợp đồng API — nguồn của mọi kiểu dữ liệu dùng chung
+    stores/       Zustand (auth, phiên check-in)
+    theme/        design.md, tokens.ts, antdTheme.ts
     utils/        format, tính toán
     constants/    enum, nhãn tiếng Việt
   features/
@@ -55,7 +56,7 @@ src/
   mocks/          MSW handlers + dữ liệu giả
 ```
 
-Mỗi feature tự chứa `api/ components/ pages/ hooks/ schemas/`.
+Mỗi feature tự chứa `api/ components/ constants/ hooks/ pages/`; thêm `schemas/` khi feature có schema form riêng. Schema hợp đồng API nằm ở `shared/schemas/`.
 **Không import chéo giữa các feature.** Dùng chung thì đẩy lên `shared/`.
 Alias `@/` trỏ `src`.
 
@@ -70,7 +71,7 @@ Alias `@/` trỏ `src`.
 - Chuỗi tiếng Việt gom theo feature (`constants/labels.ts`). Không làm đa ngôn ngữ.
 - Mỗi màn hình phải có đủ 4 trạng thái: loading (Skeleton), lỗi (ErrorState + nút thử lại), rỗng (Empty), có dữ liệu. Không để màn hình trắng.
 - Không `any`. Không `@ts-ignore`. Nếu bí thì hỏi thay vì tắt type check.
-- Component quá 250 dòng thì tách.
+- Khi sửa một component quá 250 dòng, tách nó ngay trong đợt đó. StyleguidePage (chỉ dùng khi phát triển) được miễn.
 
 ---
 
@@ -187,7 +188,7 @@ API_ERROR_CODE =
 - Khi báo số lượng test, **ghi rõ phủ cái gì và chưa phủ cái gì**. Con số trần
   ("37 test cho 42 handler") dễ bị hiểu thành đã phủ hết.
 
-### Phân vai kiểm chứng (chốt 20/09/2026, sửa 21/09/2026 khi Playwright chạy lại được)
+### Phân vai kiểm chứng
 
 | Ai | Chịu trách nhiệm | Bằng chứng |
 | --- | --- | --- |
@@ -199,7 +200,7 @@ API_ERROR_CODE =
   (thư mục này nằm trong `.gitignore` — ảnh sinh lại được, không vào lịch sử git).
 - Claude **không báo "xong"**. Câu báo đúng là
   **"logic xong + ảnh đã chụp, chờ anh xem mắt"**.
-- **Bước 7 (màn hình camera):** chạy Playwright với
+- **Màn hình camera:** chạy Playwright với
   `--use-fake-device-for-media-stream` và `--use-fake-ui-for-media-stream`
   để giả lập webcam, không cần thiết bị thật.
 - Xong một nhóm màn hình thì chạy `hallmark audit` trên nhóm đó và báo điểm số
@@ -226,6 +227,9 @@ Bắt buộc:
   vô hiệu hóa, cảnh báo ngưỡng. Không dùng làm màu trang trí hay màu nút thường.
 - Accent xanh lam chiếm dưới 5% diện tích màn hình: nút chính, focus ring, mục menu
   đang chọn. Không tô nền lớn bằng màu chính.
+  Ngoại lệ có chủ đích: màu nhận diện DAU #0a5ab5 được dùng làm nền cho header
+  toàn chiều rộng và dải đầu trang đăng nhập (design.md mục 2.0). Ngoài hai vùng này,
+  quy tắc giữ nguyên.
 - Cấm: gradient, glassmorphism, đổ bóng để tạo chiều sâu, texture nền, chữ gradient,
   viền card dày. Bề mặt dựng bằng hairline 1px như Cobalt quy định.
 - Không dùng #fff và #000 thuần.
@@ -237,7 +241,7 @@ Khi xong một nhóm màn hình, chạy hallmark ở chế độ `audit` trên n
 
 Stamp Hallmark chỉ áp cho file trang (`pages/`), không áp cho component dùng chung
 trong `shared/components/` — component dùng chung không thuộc về một trang nào.
-Audit báo major ở đây thì bỏ qua, ghi rõ lý do trong báo cáo audit. (Chốt 24/09/2026.)
+Audit báo major ở đây thì bỏ qua, ghi rõ lý do trong báo cáo audit.
 
 ---
 
@@ -256,5 +260,5 @@ Mỗi màn hình dựng xong phải kèm **ít nhất một test đi đúng đư
 `recordId` thẳng từ `db.attendanceChanges`; màn hình thì đi qua `auditLog.targetId`
 và nhận 404. Lỗi chỉ lộ ra khi nhìn ảnh chụp.
 
-Áp dụng từ bước 8. Các endpoint chưa có màn hình thì chưa cần — viết test đoán
+Các endpoint chưa có màn hình thì chưa cần — viết test đoán
 đường khi chưa biết màn hình đi đường nào thì cũng chỉ đoán trượt.

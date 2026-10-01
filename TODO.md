@@ -444,6 +444,7 @@ lỗi.
 
 ## Kỹ thuật, làm sau
 
+- [ ] Xóa các câu về giai đoạn chuyển đổi trong CLAUDE.md sau khi xong đợt 6.
 - [ ] **Bước 10:** tách chunk bằng `React.lazy` theo route (bundle hiện **1.590 kB**,
       gzip 491 kB — đo lại 23/09/2026 sau khi xong khối Quản trị; con số 1.058 kB
       bên dưới là của đợt 4, giữ lại để thấy đà tăng).
