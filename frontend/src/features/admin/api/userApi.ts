@@ -33,14 +33,6 @@ export async function fetchUsers(q: UserQuery): Promise<Paginated<User>> {
   return trangUserSchema.parse(res.data);
 }
 
-/** Danh sach giang vien de chon khi phan cong (S-14). */
-export async function fetchLecturers(): Promise<User[]> {
-  const res = await axiosClient.get('/users', {
-    params: { role: 'LECTURER', pageSize: 200, sort: 'fullName:asc' },
-  });
-  return trangUserSchema.parse(res.data).items;
-}
-
 /** RBAC 4.1 danh 📝 — bat buoc ly do. */
 export async function createUser(values: CreateUserRequest, reason: string): Promise<User> {
   const res = await axiosClient.post('/users', { ...values, reason });

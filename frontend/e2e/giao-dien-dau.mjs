@@ -37,7 +37,7 @@ console.log('S-10 Admin');
 
 console.log('S-20 GV');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/lecturer' });
+  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer' });
   await choBang(page);
   await chup(page, 'DAU_03_S-20');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
@@ -73,7 +73,7 @@ for (const [kichBan, re, ten] of [
 
 console.log('S-25');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/lecturer/session/ses-05/review' });
+  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/session/ses-05/review' });
   await choBang(page);
   khang((await mau(page, '.ant-table-row .ant-tag:has(.anticon-scan)', 'color')) === 'rgb(101, 105, 112)', 'nhan Khuon mat tone trung tinh');
   const vf = await mau(page, '.ant-table-row .ant-tag:has(.anticon-scan)', 'borderTopStyle');

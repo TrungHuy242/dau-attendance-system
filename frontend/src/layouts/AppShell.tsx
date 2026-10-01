@@ -4,10 +4,20 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import type { MenuProps } from 'antd';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { useAuthStore } from '@/shared/stores/authStore';
-import { HOME_PATH, ROLE_LABEL } from '@/shared/constants/roles';
+import { ROLE_LABEL } from '@/shared/constants/roles';
+import { homePathOf, primaryRole } from '@/shared/utils/roles';
 import { PALETTE, SPACE, STROKE } from '@/shared/theme/tokens';
 
 const { Header, Sider, Content } = Layout;
+
+/** Khoa cua moi muc menu that (bo qua nhom) — de chon dung muc dang mo khi menu co nhom. */
+function cacKhoa(items: MenuProps['items']): string[] {
+  return (items ?? []).flatMap((i) => {
+    if (!i) return [];
+    if ('children' in i && i.children) return cacKhoa(i.children);
+    return i.key === undefined ? [] : [String(i.key)];
+  });
+}
 
 /**
  * Bo cuc giong cong thong tin DAU (design.md muc 2.0): header mot thanh ngang TOAN
@@ -20,8 +30,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
   // Moi man, ke ca S-23, dung chung header xanh DAU (30/09/2026) -> chu tren header onDauBlue.
   const mauChu = PALETTE.onDauBlue;
 
-  const selectedKey = (items ?? [])
-    .map((i) => String(i!.key))
+  const selectedKey = cacKhoa(items)
     .filter((key) => location.pathname === key || location.pathname.startsWith(key + '/'))
     .sort((a, b) => b.length - a.length)[0];
 
@@ -37,7 +46,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
       >
         <BrandMark />
         <Flex gap={SPACE.md} align="center">
-          <span style={{ color: mauChu }}>{user && ROLE_LABEL[user.role]}</span>
+          <span style={{ color: mauChu }}>{user && ROLE_LABEL[primaryRole(user.roles)]}</span>
           <Dropdown
             menu={{
               items: [
@@ -46,7 +55,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
                   label: 'Đổi mật khẩu',
                   // Route con cua chinh vai tro dang dang nhap, de man hinh doi
                   // mat khau nam trong layout cua ho chu khong nhay ra ngoai.
-                  onClick: () => user && navigate(`${HOME_PATH[user.role]}/change-password`),
+                  onClick: () => user && navigate(`${homePathOf(user)}/change-password`),
                 },
                 { key: 'logout', label: 'Đăng xuất', danger: true, onClick: () => { clearSession(); navigate('/login'); } },
               ],

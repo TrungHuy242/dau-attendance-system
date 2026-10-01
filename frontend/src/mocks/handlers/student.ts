@@ -4,7 +4,7 @@ import { ROLE } from '@/shared/constants/roles';
 import { db, findFaceProfile, findSession } from '../db';
 import { guard, studentIdOf } from '../session';
 import { buildReport } from './reports';
-import { forbidden, mockDelay, notFound, queryParam } from '../utils';
+import { mockDelay, notFound, queryParam } from '../utils';
 
 /**
  * Endpoint cua sinh vien. RBAC 4.3 — SV chi xem duoc ket qua CUA CHINH MINH.
@@ -13,11 +13,12 @@ import { forbidden, mockDelay, notFound, queryParam } from '../utils';
 export const studentHandlers = [
   http.get('*/api/me/attendance', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.STUDENT]);
+    const g = guard(request, [ROLE.PARTICIPANT]);
     if (!g.ok) return g.response;
 
     const studentId = studentIdOf(g.user);
-    if (!studentId) return forbidden();
+    // Nguoi tham gia chua co ban ghi nao (vd. nguoi quan ly su kien) -> danh sach rong, khong phai 403.
+    if (!studentId) return HttpResponse.json([]);
 
     const classSectionId = queryParam(request, 'classSectionId');
     const sessionIds = new Set(
@@ -53,11 +54,11 @@ export const studentHandlers = [
 
   http.get('*/api/me/sessions/:id', async ({ request, params }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.STUDENT]);
+    const g = guard(request, [ROLE.PARTICIPANT]);
     if (!g.ok) return g.response;
 
     const studentId = studentIdOf(g.user);
-    if (!studentId) return forbidden();
+    if (!studentId) return notFound('Không tìm thấy buổi học của bạn.');
 
     const sessionId = String(params.id);
     const record = db.attendance.find(
@@ -76,11 +77,11 @@ export const studentHandlers = [
    */
   http.get('*/api/me/class-sections', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.STUDENT]);
+    const g = guard(request, [ROLE.PARTICIPANT]);
     if (!g.ok) return g.response;
 
     const studentId = studentIdOf(g.user);
-    if (!studentId) return forbidden();
+    if (!studentId) return HttpResponse.json([]);
 
     const cacLop = db.classSections.filter((c) => (db.enrollments.get(c.id) ?? []).includes(studentId));
     return HttpResponse.json(
@@ -101,11 +102,11 @@ export const studentHandlers = [
   /** BR-16/RBAC 4.2 — SV chi xem TRANG THAI ho so cua chinh minh. Khong anh, khong embedding. */
   http.get('*/api/me/face-profile', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.STUDENT]);
+    const g = guard(request, [ROLE.PARTICIPANT]);
     if (!g.ok) return g.response;
 
     const studentId = studentIdOf(g.user);
-    if (!studentId) return forbidden();
+    if (!studentId) return notFound('Chưa có hồ sơ khuôn mặt.');
 
     const profile = findFaceProfile(studentId);
     return profile ? HttpResponse.json(profile) : notFound('Chưa có hồ sơ khuôn mặt.');

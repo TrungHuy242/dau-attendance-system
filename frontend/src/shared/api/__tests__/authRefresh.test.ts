@@ -28,7 +28,7 @@ const USER: User = {
   id: 'u-lecturer-01',
   fullName: 'Nguyễn Hữu Giảng',
   email: 'gv.nguyen@dau.edu.vn',
-  role: ROLE.LECTURER,
+  roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
   isActive: true,
   mustChangePassword: false,
   createdAt: '2026-09-01T08:00:00+07:00',
@@ -327,7 +327,7 @@ describe('Ghep voi lop mock that (STEP5 muc 9)', () => {
     const res = await client.post('/auth/login', { email: GV, password: MOCK_PASSWORD });
 
     expect(res.status).toBe(200);
-    expect(res.data.user.role).toBe(ROLE.LECTURER);
+    expect(res.data.user.roles).toContain(ROLE.ORGANIZER);
     expect(res.data.accessToken).toMatch(/^mock-access\./);
   });
 

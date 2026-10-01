@@ -31,7 +31,7 @@ export const CLASS_SECTION_ADMIN_LABEL = {
 
 export const USER_ADMIN_LABEL = {
   pageTitle: 'Quản lý tài khoản',
-  pageDescription: 'Tài khoản quản trị viên, giảng viên và sinh viên',
+  pageDescription: 'Tài khoản quản trị viên, người quản lý sự kiện và người tham gia',
 
   fullName: 'Họ tên',
   email: 'Email',

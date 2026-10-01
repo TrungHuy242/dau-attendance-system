@@ -14,7 +14,8 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { ReasonModal, type ReasonFormValues } from '@/shared/components/ReasonModal';
-import { ROLE, ROLE_LABEL } from '@/shared/constants/roles';
+import { ROLE_LABEL, ROLE_PRIORITY } from '@/shared/constants/roles';
+import { primaryRole } from '@/shared/utils/roles';
 import type { CreateUserRequest, User } from '@/shared/schemas';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { FONT, PALETTE, SPACE } from '@/shared/theme/tokens';
@@ -105,9 +106,10 @@ export function UserAdminPage() {
     { title: L.email, dataIndex: 'email', key: 'email', render: (v: string) => mono(v) },
     {
       title: L.role,
-      dataIndex: 'role',
-      key: 'role',
-      render: (r: User['role']) => ROLE_LABEL[r],
+      dataIndex: 'roles',
+      key: 'roles',
+      // Vai tro cong don: hien vai tro dai dien (nguoi quan ly cung la nguoi tham gia).
+      render: (r: User['roles']) => ROLE_LABEL[primaryRole(r)],
     },
     {
       title: L.status,
@@ -260,7 +262,7 @@ export function UserAdminPage() {
             setRole(v);
             setPage(TRANG_DAU);
           }}
-          options={Object.values(ROLE).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+          options={ROLE_PRIORITY.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
         />
         {/*
           Sau moi dot import, moi tai khoan chua doi mat khau la mot cua so rui

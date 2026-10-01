@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { HOME_PATH } from '@/shared/constants/roles';
+import { homePathOf } from '@/shared/utils/roles';
 import { useAuthStore } from '@/shared/stores/authStore';
 
 /**
@@ -16,5 +16,5 @@ import { useAuthStore } from '@/shared/stores/authStore';
 export function ChangePasswordRedirect() {
   const user = useAuthStore((s) => s.user);
   if (!user) return <Navigate to="/login" replace />;
-  return <Navigate to={`${HOME_PATH[user.role]}/change-password`} replace />;
+  return <Navigate to={`${homePathOf(user)}/change-password`} replace />;
 }

@@ -51,8 +51,8 @@
     },
     {
       "files": [
-        "src/features/lecturer/components/recognition/**",
-        "src/features/lecturer/pages/RecognitionPage.tsx"
+        "src/features/organizer/components/recognition/**",
+        "src/features/organizer/pages/RecognitionPage.tsx"
       ],
       "rules": {
         "no-restricted-imports": [

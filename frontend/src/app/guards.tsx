@@ -1,7 +1,8 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Spin } from 'antd';
 import { useAuthStore } from '@/shared/stores/authStore';
-import { HOME_PATH, type Role } from '@/shared/constants/roles';
+import type { Role } from '@/shared/constants/roles';
+import { hasAnyRole, homePathOf } from '@/shared/utils/roles';
 
 export function RequireAuth() {
   const { user, isBootstrapping } = useAuthStore();
@@ -27,7 +28,7 @@ export function RequireFreshPassword() {
 
   if (!user?.mustChangePassword) return <Outlet />;
 
-  const duongDoiMatKhau = `${HOME_PATH[user.role]}/change-password`;
+  const duongDoiMatKhau = `${homePathOf(user)}/change-password`;
   if (location.pathname === duongDoiMatKhau) return <Outlet />;
 
   return <Navigate to={duongDoiMatKhau} replace />;
@@ -36,6 +37,7 @@ export function RequireFreshPassword() {
 export function RequireRole({ allow }: { allow: Role[] }) {
   const user = useAuthStore((s) => s.user);
   if (!user) return <Navigate to="/login" replace />;
-  if (!allow.includes(user.role)) return <Navigate to="/403" replace />;
+  // Kiem "co chua" trong roles[] — vai tro cong don (CLAUDE.md muc 6).
+  if (!hasAnyRole(user, allow)) return <Navigate to="/403" replace />;
   return <Outlet />;
 }

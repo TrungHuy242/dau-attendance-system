@@ -11,7 +11,8 @@ import {
 } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { ROLE } from '@/shared/constants/roles';
-import type { AttendanceRecord, Session } from '@/shared/schemas';
+import type { AttendanceRecord, Session, User } from '@/shared/schemas';
+import { primaryRole } from '@/shared/utils/roles';
 import {
   appendAuditLog,
   db,
@@ -39,7 +40,7 @@ import {
 const MIN_REASON = 5;
 
 const audit = (
-  user: { fullName: string; role: 'ADMIN' | 'LECTURER' | 'STUDENT' },
+  user: User,
   action: string,
   targetType: string,
   targetId: string,
@@ -48,7 +49,7 @@ const audit = (
 ) =>
   appendAuditLog({
     actorName: user.fullName,
-    actorRole: user.role,
+    actorRole: primaryRole(user.roles),
     action,
     targetType,
     targetId,
@@ -114,7 +115,7 @@ export const lecturerHandlers = [
   /** GET /lecturer/class-sections — chi lop duoc phan cong (RBAC 4.1). */
   http.get('*/api/lecturer/class-sections', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
     return HttpResponse.json(db.classSections.filter((c) => c.lecturerId === g.user.id));
   }),
@@ -126,7 +127,7 @@ export const lecturerHandlers = [
    */
   http.get('*/api/class-sections/:id/sessions', async ({ request, params }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    const g = guard(request, [ROLE.ORGANIZER, ROLE.ADMIN]);
     if (!g.ok) return g.response;
 
     const classSectionId = String(params.id);
@@ -144,7 +145,7 @@ export const lecturerHandlers = [
   /** POST /sessions — BR-01 chi GV phu trach, BR-02 toi da 1 buoi OPEN moi lop. */
   http.post('*/api/sessions', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const body = await readJson<{ classSectionId?: string }>(request);
@@ -210,7 +211,7 @@ export const lecturerHandlers = [
 
   http.get('*/api/sessions/:id', async ({ request, params }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    const g = guard(request, [ROLE.ORGANIZER, ROLE.ADMIN]);
     if (!g.ok) return g.response;
     const scope = guardSessionScope(g.user, String(params.id));
     if (scope) return scope;
@@ -219,7 +220,7 @@ export const lecturerHandlers = [
 
   http.get('*/api/sessions/:id/attendance', async ({ request, params }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    const g = guard(request, [ROLE.ORGANIZER, ROLE.ADMIN]);
     if (!g.ok) return g.response;
     const scope = guardSessionScope(g.user, String(params.id));
     if (scope) return scope;
@@ -229,7 +230,7 @@ export const lecturerHandlers = [
   /** POST /sessions/:id/attendance/manual — BR-06: bat buoc nguyen nhan + ly do. */
   http.post('*/api/sessions/:id/attendance/manual', async ({ request, params }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const sessionId = String(params.id);
@@ -290,7 +291,7 @@ export const lecturerHandlers = [
 
   http.post('*/api/sessions/:id/close', async ({ request, params }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
     const scope = guardSessionScope(g.user, String(params.id));
     if (scope) return scope;
@@ -309,7 +310,7 @@ export const lecturerHandlers = [
   /** POST /sessions/:id/confirm — UC-16: xac nhan danh sach, chi buoi da dong. */
   http.post('*/api/sessions/:id/confirm', async ({ request, params }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const sessionId = String(params.id);
@@ -335,7 +336,7 @@ export const lecturerHandlers = [
   /** PATCH /attendance/:recordId — BR-07: thieu `reason` thi 422. */
   http.patch('*/api/attendance/:recordId', async ({ request, params }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const record = db.attendance.find((r) => r.id === String(params.recordId));
@@ -466,7 +467,7 @@ export const lecturerHandlers = [
 
   http.get('*/api/attendance/:recordId/changes', async ({ request, params }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER, ROLE.ADMIN]);
+    const g = guard(request, [ROLE.ORGANIZER, ROLE.ADMIN]);
     if (!g.ok) return g.response;
 
     const record = db.attendance.find((r) => r.id === String(params.recordId));
@@ -488,7 +489,7 @@ export const lecturerHandlers = [
    */
   http.post('*/api/enrollment/capture', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const body = await readJson<{ studentId?: string; imageBase64?: string }>(request);
@@ -565,7 +566,7 @@ export const lecturerHandlers = [
   /** POST /enrollment/confirm — UC-14 buoc 6. BR-11 dong y, BR-14 doi chieu the + chup truc tiep. */
   http.post('*/api/enrollment/confirm', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const body = await readJson<{ studentId?: string; identityVerified?: boolean }>(request);

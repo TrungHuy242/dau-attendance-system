@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { apiErrorMessage, apiFieldErrors } from '@/shared/api/axiosClient';
 import { useScopedMutation } from '@/shared/api/scopedQuery';
 import { PageHeader } from '@/shared/components/PageHeader';
-import { HOME_PATH } from '@/shared/constants/roles';
+import { homePathOf } from '@/shared/utils/roles';
 import { changePasswordRequestSchema, type ChangePasswordRequest } from '@/shared/schemas';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
@@ -148,7 +148,7 @@ export function ChangePasswordPage() {
             {user?.mustChangePassword ? null : (
               <Button
                 size="large"
-                onClick={() => navigate(user ? HOME_PATH[user.role] : '/login')}
+                onClick={() => navigate(user ? homePathOf(user) : '/login')}
               >
                 {L.cancel}
               </Button>

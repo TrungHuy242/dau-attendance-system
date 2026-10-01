@@ -1,12 +1,12 @@
 import { Button, Result } from 'antd';
 import { useNavigate } from 'react-router-dom';
-import { HOME_PATH } from '@/shared/constants/roles';
+import { homePathOf } from '@/shared/utils/roles';
 import { useAuthStore } from '@/shared/stores/authStore';
 
 export function ForbiddenPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
-  const homePath = user ? HOME_PATH[user.role] : '/login';
+  const homePath = user ? homePathOf(user) : '/login';
 
   return (
     <Result

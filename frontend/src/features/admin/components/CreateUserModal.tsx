@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Form, Input, Select } from 'antd';
 import { ReasonModal, type ReasonFormValues } from '@/shared/components/ReasonModal';
-import { ROLE, ROLE_LABEL, type Role } from '@/shared/constants/roles';
+import { ROLE, ROLE_LABEL, ROLE_PRIORITY, ROLE_SET, type Role } from '@/shared/constants/roles';
 import type { CreateUserRequest } from '@/shared/schemas';
 import { FONT } from '@/shared/theme/tokens';
 import { USER_ADMIN_LABEL as L } from '../constants/labels';
@@ -23,12 +23,13 @@ interface Props {
 export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCancel }: Props) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<Role>(ROLE.LECTURER);
+  // Vai tro "cao nhat"; tap vai tro gui di lay tu ROLE_SET (BR-01, BR-35).
+  const [role, setRole] = useState<Role>(ROLE.PARTICIPANT);
 
   const dong = () => {
     setFullName('');
     setEmail('');
-    setRole(ROLE.LECTURER);
+    setRole(ROLE.PARTICIPANT);
     onCancel();
   };
 
@@ -40,7 +41,7 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
       okText={L.create}
       confirmLoading={submitting}
       onSubmit={(values: ReasonFormValues) => {
-        onSubmit({ fullName: fullName.trim(), email: email.trim(), role }, values.reason);
+        onSubmit({ fullName: fullName.trim(), email: email.trim(), roles: ROLE_SET[role] }, values.reason);
       }}
       onCancel={dong}
       extra={
@@ -75,13 +76,13 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
           <Form.Item
             label={L.role}
             required
-            validateStatus={fieldErrors.role ? 'error' : undefined}
-            help={fieldErrors.role}
+            validateStatus={fieldErrors.roles ? 'error' : undefined}
+            help={fieldErrors.roles}
           >
             <Select
               value={role}
               onChange={setRole}
-              options={Object.values(ROLE).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+              options={ROLE_PRIORITY.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
             />
           </Form.Item>
         </>

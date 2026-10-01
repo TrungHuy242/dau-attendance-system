@@ -66,7 +66,7 @@ async function login(email: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password: '123456' }),
   });
-  const body = (await res.json()) as { accessToken: string; user: { id: string; role: string } };
+  const body = (await res.json()) as { accessToken: string; user: { id: string; roles: string[] } };
   return body;
 }
 
@@ -86,9 +86,10 @@ const SV = 'sv.2100000001@dau.edu.vn';
 
 describe('UC-01 — dang nhap', () => {
   it('UC-01: ba tai khoan mock dang nhap duoc, moi tai khoan dung vai tro', async () => {
-    expect((await login(ADMIN)).user.role).toBe('ADMIN');
-    expect((await login(GV_MAIN)).user.role).toBe('LECTURER');
-    expect((await login(SV)).user.role).toBe('STUDENT');
+    // Vai tro cong don (docs/04 muc 1): nguoi quan ly su kien CUNG la nguoi tham gia.
+    expect((await login(ADMIN)).user.roles).toEqual(['ADMIN']);
+    expect((await login(GV_MAIN)).user.roles).toEqual(['PARTICIPANT', 'ORGANIZER']);
+    expect((await login(SV)).user.roles).toEqual(['PARTICIPANT']);
   });
 
   it('UC-01: sai mat khau tra 401 va KHONG he lo email co ton tai hay khong', async () => {
@@ -1104,7 +1105,7 @@ describe('S-11 — tao / khoa / doi vai tro', () => {
 
     const res = await api('/users', withToken(accessToken, {
       method: 'POST',
-      body: JSON.stringify({ fullName: 'Le Van Moi', email: 'moi@dau.edu.vn', role: 'LECTURER' }),
+      body: JSON.stringify({ fullName: 'Le Van Moi', email: 'moi@dau.edu.vn', roles: ['PARTICIPANT', 'ORGANIZER'] }),
     }));
 
     expect(res.status).toBe(400);
@@ -1119,7 +1120,7 @@ describe('S-11 — tao / khoa / doi vai tro', () => {
       body: JSON.stringify({
         fullName: 'Lê Văn Mới',
         email: 'moi@dau.edu.vn',
-        role: 'LECTURER',
+        roles: ['PARTICIPANT', 'ORGANIZER'],
         reason: 'Giang vien moi nhan cong tac tu thang 10',
       }),
     }));
@@ -1147,11 +1148,11 @@ describe('S-11 — tao / khoa / doi vai tro', () => {
     const { accessToken } = await login(ADMIN);
     const res = await api('/users/u-admin-01', withToken(accessToken, {
       method: 'PATCH',
-      body: JSON.stringify({ role: 'STUDENT' }),
+      body: JSON.stringify({ roles: ['PARTICIPANT'] }),
     }));
 
     expect(res.status).toBe(422);
-    expect(findUserTest('u-admin-01').role).toBe('ADMIN');
+    expect(findUserTest('u-admin-01').roles).toEqual(['ADMIN']);
   });
 
   it('S-11: Admin VAN doi duoc ten cua chinh minh', async () => {
@@ -1253,15 +1254,14 @@ describe('S-15 — ho so khuon mat', () => {
   });
 });
 
-/** S-13 Import sinh vien. Trong tam: khong nhap mot phan, khong nhan doi du lieu. */
 describe('S-16 — Audit Log', () => {
   it('S-16: loc theo vai tro, hanh dong va doi tuong', async () => {
     const { accessToken } = await login(ADMIN);
 
-    const theoVaiTro = await api('/audit-logs?actorRole=LECTURER&pageSize=200', withToken(accessToken));
+    const theoVaiTro = await api('/audit-logs?actorRole=ORGANIZER&pageSize=200', withToken(accessToken));
     const a = (await theoVaiTro.json()) as { items: { actorRole: string }[] };
     expect(a.items.length).toBeGreaterThan(0);
-    expect(a.items.every((l) => l.actorRole === 'LECTURER')).toBe(true);
+    expect(a.items.every((l) => l.actorRole === 'ORGANIZER')).toBe(true);
 
     const theoHanhDong = await api('/audit-logs?action=SESSION_CONFIRM&pageSize=200', withToken(accessToken));
     const b = (await theoHanhDong.json()) as { items: { action: string }[] };
@@ -2032,9 +2032,12 @@ describe('S-40 — Trang chinh Sinh vien (Phu luc A.16)', () => {
     }
   });
 
-  it('RBAC 4.3: GV goi /me/class-sections -> 403; SV mo buoi KHONG co ban ghi cua minh -> 404', async () => {
+  it('Vai tro cong don: nguoi quan ly goi /me/class-sections -> 200 rong; SV mo buoi KHONG co ban ghi cua minh -> 404', async () => {
     const gv = await login(GV_MAIN);
-    expect((await api('/me/class-sections', withToken(gv.accessToken))).status).toBe(403);
+    // Nguoi quan ly su kien cung la nguoi tham gia — khong bi chan, chi chua co lop nao cua chinh minh.
+    const cuaGv = await api('/me/class-sections', withToken(gv.accessToken));
+    expect(cuaGv.status).toBe(200);
+    expect(await cuaGv.json()).toEqual([]);
     const { accessToken } = await login(SV);
     expect((await api('/me/sessions/ses-khong-co', withToken(accessToken))).status).toBe(404);
   });

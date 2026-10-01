@@ -143,7 +143,7 @@ export const choBanner = (page, re, ms = 15000) =>
   );
 /** Vao S-23 va doi khung huong dan camera hien (camera gia da chay). */
 export async function vaoS23(browser, opts = {}) {
-  const t = await moTrang(browser, { vao: `/lecturer/session/${SES_MO}/recognition`, ...opts });
+  const t = await moTrang(browser, { vao: `/organizer/session/${SES_MO}/recognition`, ...opts });
   if (opts.choCamera !== false) await t.page.locator('[data-testid="khung-huong-dan"]').waitFor({ timeout: 20000 });
   else await t.page.locator('[role="status"]').first().waitFor({ timeout: 20000 });
   return t;

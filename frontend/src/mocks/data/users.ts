@@ -25,7 +25,7 @@ export const admin: User = {
   id: ADMIN_ID,
   fullName: 'Nguyễn Thị Quản Trị',
   email: 'admin@dau.edu.vn',
-  role: ROLE.ADMIN,
+  roles: [ROLE.ADMIN],
   isActive: true,
   mustChangePassword: false,
   createdAt: '2026-08-01T08:00:00+07:00',
@@ -36,7 +36,7 @@ export const lecturerUsers: User[] = [
     id: LECTURER_MAIN_ID,
     fullName: 'Nguyễn Hữu Giảng',
     email: 'gv.nguyen@dau.edu.vn',
-    role: ROLE.LECTURER,
+    roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
     isActive: true,
     mustChangePassword: false,
     createdAt: '2026-08-01T08:05:00+07:00',
@@ -45,7 +45,7 @@ export const lecturerUsers: User[] = [
     id: LECTURER_OTHER_ID,
     fullName: 'Đặng Thị Kiều Trinh',
     email: 'gv.dang@dau.edu.vn',
-    role: ROLE.LECTURER,
+    roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
     isActive: true,
     mustChangePassword: false,
     createdAt: '2026-08-01T08:06:00+07:00',
@@ -54,7 +54,7 @@ export const lecturerUsers: User[] = [
     id: LECTURER_UNASSIGNED_ID,
     fullName: 'Võ Thị Mỹ Duyên',
     email: 'gv.moi@dau.edu.vn',
-    role: ROLE.LECTURER,
+    roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
     isActive: true,
     mustChangePassword: false,
     createdAt: '2026-09-15T08:00:00+07:00',
@@ -76,7 +76,7 @@ export const studentUsers: User[] = students.map((s, i) => ({
   id: `u-sv-${String(i + 1).padStart(3, '0')}`,
   fullName: s.fullName,
   email: s.email,
-  role: ROLE.STUDENT,
+  roles: [ROLE.PARTICIPANT],
   isActive: !LOCKED_STUDENT_INDEXES.has(i),
   mustChangePassword: false,
   createdAt: '2026-08-15T09:00:00+07:00',
@@ -84,7 +84,7 @@ export const studentUsers: User[] = students.map((s, i) => ({
 
 export const users: User[] = [admin, ...lecturerUsers, ...studentUsers];
 
-/** Tra ve studentId tuong ung voi mot user role STUDENT. */
+/** studentId cua tai khoan sinh vien (nguoi tham gia co MSSV). */
 export const studentIdOfUser = new Map(
   studentUsers.map((u, i) => [u.id, students[i]!.id]),
 );
@@ -95,7 +95,7 @@ export const studentIdOfUser = new Map(
  */
 export const DEMO_ACCOUNTS = [
   { email: admin.email, label: 'Quản trị viên' },
-  { email: lecturerUsers[0]!.email, label: 'Giảng viên' },
-  { email: lecturerUsers[2]!.email, label: 'Giảng viên chưa có lớp' },
-  { email: studentUsers[0]!.email, label: 'Sinh viên' },
+  { email: lecturerUsers[0]!.email, label: 'Người quản lý sự kiện' },
+  { email: lecturerUsers[2]!.email, label: 'Người quản lý chưa có lớp' },
+  { email: studentUsers[0]!.email, label: 'Người tham gia' },
 ] as const;

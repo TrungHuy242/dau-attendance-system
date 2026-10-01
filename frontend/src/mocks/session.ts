@@ -3,6 +3,7 @@ import { ROLE, type Role } from '@/shared/constants/roles';
 import type { User } from '@/shared/schemas';
 import { db, findClassSection, findUser } from './db';
 import { errorResponse, forbidden, notFound } from './utils';
+import { hasAnyRole, hasRole } from '@/shared/utils/roles';
 
 /**
  * Phien gia lap cua lop mock.
@@ -158,7 +159,8 @@ export function guard(request: Request, allow?: Role[]): Guard {
     };
   }
 
-  if (allow && !allow.includes(user.role)) {
+  // Vai tro cong don: du MOT vai tro trong `allow` la qua.
+  if (allow && !hasAnyRole(user, allow)) {
     return { ok: false, response: forbidden() };
   }
   return { ok: true, user };
@@ -174,9 +176,9 @@ export function guardClassScope(user: User, classSectionId: string): Response | 
   const cls = findClassSection(classSectionId);
   if (!cls) return notFound('Không tìm thấy lớp học phần.');
 
-  if (user.role === ROLE.ADMIN) return null;
+  if (hasRole(user, ROLE.ADMIN)) return null;
 
-  if (user.role === ROLE.LECTURER) {
+  if (hasRole(user, ROLE.ORGANIZER)) {
     if (cls.lecturerId !== user.id) {
       return forbidden('Bạn không phụ trách lớp học phần này.');
     }
@@ -204,6 +206,6 @@ export function guardSessionScope(user: User, sessionId: string): Response | nul
  * Xem test "RBAC 4.3" trong `__tests__/handlers.test.ts`.
  */
 export function studentIdOf(user: User): string | null {
-  if (user.role !== ROLE.STUDENT) return null;
+  if (!hasRole(user, ROLE.PARTICIPANT)) return null;
   return db.studentIdOfUser.get(user.id) ?? null;
 }

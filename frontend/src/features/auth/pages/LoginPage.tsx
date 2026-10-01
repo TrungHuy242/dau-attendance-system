@@ -6,7 +6,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { apiErrorMessage, axiosClient } from '@/shared/api/axiosClient';
-import { HOME_PATH } from '@/shared/constants/roles';
+import { homePathOf } from '@/shared/utils/roles';
 import { authResponseSchema, loginRequestSchema, type LoginRequest } from '@/shared/schemas';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { BrandMark } from '@/shared/components/BrandMark';
@@ -53,12 +53,12 @@ export function LoginPage() {
     },
     onSuccess: (data) => {
       setSession(data.user, data.accessToken);
-      navigate(HOME_PATH[data.user.role], { replace: true });
+      navigate(homePathOf(data.user), { replace: true });
     },
   });
 
   // Da dang nhap ma quay lai /login thi di thang ve khu vuc cua vai tro.
-  if (user) return <Navigate to={HOME_PATH[user.role]} replace />;
+  if (user) return <Navigate to={homePathOf(user)} replace />;
 
   const onSubmit = handleSubmit((values) => login.mutate(values));
 

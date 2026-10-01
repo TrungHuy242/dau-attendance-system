@@ -11,6 +11,7 @@ import { ROLE, type Role } from '@/shared/constants/roles';
 import type { ClassSection, User } from '@/shared/schemas';
 import { appendAuditLog, db, findClassSection, findFaceProfile, findUser, setPassword } from '../db';
 import { bumpTokenVersion, guard } from '../session';
+import { hasRole, isValidRoleSet, primaryRole } from '@/shared/utils/roles';
 import {
   businessRuleViolation,
   errorResponse,
@@ -81,7 +82,7 @@ const auditAs = (
 ) =>
   appendAuditLog({
     actorName: user.fullName,
-    actorRole: user.role,
+    actorRole: primaryRole(user.roles),
     action,
     targetType,
     targetId,
@@ -98,7 +99,8 @@ export const adminHandlers = [
     if (!g.ok) return g.response;
 
     const role = queryParam(request, 'role') as Role | null;
-    let rows = role ? db.users.filter((u) => u.role === role) : db.users;
+    // Vai tro cong don: loc theo "co chua" vai tro do.
+    let rows = role ? db.users.filter((u) => u.roles.includes(role)) : db.users;
 
     /**
      * Loc "chua doi mat khau lan dau" — de Admin thay ai chua kich hoat tai
@@ -125,7 +127,7 @@ export const adminHandlers = [
     const body = await readJson<{
       fullName?: string;
       email?: string;
-      role?: Role;
+      roles?: Role[];
       reason?: string;
     }>(request);
     // RBAC 4.1 danh 📝 cho "Tao / khoa / reset mat khau tai khoan".
@@ -137,7 +139,7 @@ export const adminHandlers = [
     const details: Record<string, string> = {};
     if (!body?.fullName?.trim()) details.fullName = 'Nhập họ tên';
     if (!body?.email?.includes('@')) details.email = 'Email không hợp lệ';
-    if (!body?.role || !(body.role in ROLE)) details.role = 'Chọn vai trò';
+    if (!body?.roles || !isValidRoleSet(body.roles)) details.roles = 'Chọn vai trò';
     if (Object.keys(details).length) {
       return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
     }
@@ -152,7 +154,7 @@ export const adminHandlers = [
       id: `u-new-${db.users.length + 1}`,
       fullName: body!.fullName!.trim(),
       email: body!.email!.trim(),
-      role: body!.role!,
+      roles: [...body!.roles!],
       isActive: true,
       mustChangePassword: false,
       createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
@@ -171,19 +173,25 @@ export const adminHandlers = [
     const user = findUser(String(params.id));
     if (!user) return notFound('Không tìm thấy tài khoản.');
 
-    const body = await readJson<Partial<Pick<User, 'fullName' | 'email' | 'role'>>>(request);
+    const body = await readJson<Partial<Pick<User, 'fullName' | 'email' | 'roles'>>>(request);
 
     /**
      * Tu ha vai tro cua chinh minh la tu khoa minh ra khoi khu quan tri, va
      * khong the tu sua lai duoc nua. Doi ten hay email cua minh thi khong sao.
      */
-    if (user.id === g.user.id && body?.role && body.role !== user.role) {
+    const doiVaiTro =
+      body?.roles !== undefined &&
+      (body.roles.length !== user.roles.length || body.roles.some((r) => !user.roles.includes(r)));
+    if (user.id === g.user.id && doiVaiTro) {
       return businessRuleViolation('Không tự đổi vai trò của chính mình.');
+    }
+    if (body?.roles !== undefined && !isValidRoleSet(body.roles)) {
+      return validationError('Tập vai trò không hợp lệ.', { roles: 'Chọn vai trò' });
     }
 
     if (body?.fullName) user.fullName = body.fullName.trim();
     if (body?.email) user.email = body.email.trim();
-    if (body?.role) user.role = body.role;
+    if (body?.roles) user.roles = [...body.roles];
 
     auditAs(g.user, 'USER_UPDATE', 'User', user.id, user.email, null);
     return HttpResponse.json(user);
@@ -341,14 +349,14 @@ export const adminHandlers = [
 
   http.get('*/api/class-sections/:id/students', async ({ request, params }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.ADMIN, ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ADMIN, ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const cls = findClassSection(String(params.id));
     if (!cls) return notFound('Không tìm thấy lớp học phần.');
 
     // RBAC 4.1 — GV chi xem duoc danh sach SV cua lop minh phu trach.
-    if (g.user.role === ROLE.LECTURER && cls.lecturerId !== g.user.id) {
+    if (!hasRole(g.user, ROLE.ADMIN) && cls.lecturerId !== g.user.id) {
       return errorResponse(API_ERROR_CODE.FORBIDDEN, 'Bạn không phụ trách lớp học phần này.');
     }
 
@@ -367,14 +375,14 @@ export const adminHandlers = [
 
   http.get('*/api/face-profiles', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.ADMIN, ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ADMIN, ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const classSectionId = queryParam(request, 'classSectionId');
     const status = queryParam(request, 'status') as FaceProfileStatus | null;
 
     // BR-16 — GV chi xem trang thai ho so cua SV lop minh phu trach.
-    if (g.user.role === ROLE.LECTURER) {
+    if (!hasRole(g.user, ROLE.ADMIN)) {
       if (!classSectionId) {
         return validationError('Giảng viên phải chọn một lớp học phần.', {
           classSectionId: 'Bắt buộc',

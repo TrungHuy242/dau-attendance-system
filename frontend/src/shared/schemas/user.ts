@@ -1,12 +1,21 @@
 import { z } from 'zod';
 import { ROLE } from '@/shared/constants/roles';
+import { isValidRoleSet } from '@/shared/utils/roles';
 import { idSchema, isoDateTimeSchema } from './common';
+
+/**
+ * Vai tro CONG DON (docs/04 muc 1). Tap hop le: {ADMIN}, {PARTICIPANT},
+ * {PARTICIPANT, ORGANIZER} — may chu tra tap khac la loi hop dong.
+ */
+export const rolesSchema = z
+  .array(z.enum(ROLE))
+  .refine(isValidRoleSet, { message: 'Tập vai trò không hợp lệ' });
 
 export const userSchema = z.object({
   id: idSchema,
   fullName: z.string().min(1),
   email: z.email(),
-  role: z.enum(ROLE),
+  roles: rolesSchema,
   isActive: z.boolean(),
   /**
    * `true` khi Admin vua cap lai mat khau tam. Nguoi dung bi ep doi mat khau
@@ -87,7 +96,7 @@ export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 export const createUserRequestSchema = z.object({
   fullName: z.string().trim().min(1, 'Nhập họ tên'),
   email: z.email('Email không hợp lệ'),
-  role: z.enum(ROLE),
+  roles: rolesSchema,
 });
 
 export type CreateUserRequest = z.infer<typeof createUserRequestSchema>;

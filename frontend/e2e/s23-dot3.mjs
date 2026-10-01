@@ -99,7 +99,7 @@ console.log('Muc 11.5 — mo S-23 cho buoi KHONG con mo: khoa ngay, khong xin ca
     kichBan: 'NO_FACE',
     them: [BOC_STREAM],
     choCamera: false,
-    vao: '/lecturer/session/ses-05/recognition',
+    vao: '/organizer/session/ses-05/recognition',
   });
   await choBanner(page, /Buổi điểm danh đã kết thúc/);
   await page.waitForTimeout(1500);

@@ -8,6 +8,7 @@ import {
   type ManualReason,
 } from '@/shared/constants/attendance';
 import { ROLE } from '@/shared/constants/roles';
+import { hasRole } from '@/shared/utils/roles';
 import type { AttendanceReportResponse, AttendanceReportRow } from '@/shared/schemas';
 import { db, findClassSection } from '../db';
 import { guard, guardClassScope } from '../session';
@@ -99,12 +100,12 @@ export function buildReport(classSectionId: string): AttendanceReportResponse {
 export const reportHandlers = [
   http.get('*/api/reports/attendance', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.ADMIN, ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ADMIN, ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const classSectionId = queryParam(request, 'classSectionId');
 
-    if (g.user.role === ROLE.LECTURER && !classSectionId) {
+    if (!hasRole(g.user, ROLE.ADMIN) && !classSectionId) {
       return validationError('Giảng viên phải chọn một lớp học phần.', {
         classSectionId: 'Bắt buộc',
       });
@@ -124,11 +125,11 @@ export const reportHandlers = [
 
   http.get('*/api/reports/attendance/export', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.ADMIN, ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ADMIN, ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const classSectionId = queryParam(request, 'classSectionId');
-    if (g.user.role === ROLE.LECTURER && !classSectionId) {
+    if (!hasRole(g.user, ROLE.ADMIN) && !classSectionId) {
       return validationError('Giảng viên phải chọn một lớp học phần.', {
         classSectionId: 'Bắt buộc',
       });

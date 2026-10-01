@@ -2,8 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RequireAuth, RequireFreshPassword, RequireRole } from './guards';
 import { ROLE } from '@/shared/constants/roles';
 import { AdminLayout } from '@/layouts/AdminLayout';
-import { LecturerLayout } from '@/layouts/LecturerLayout';
-import { StudentLayout } from '@/layouts/StudentLayout';
+import { UserLayout } from '@/layouts/UserLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ChangePasswordPage } from '@/features/auth/pages/ChangePasswordPage';
 import { ChangePasswordRedirect } from '@/features/auth/pages/ChangePasswordRedirect';
@@ -15,16 +14,16 @@ import { OverviewPage } from '@/features/admin/pages/OverviewPage';
 import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
 import { StyleguidePage } from '@/features/dev/pages/StyleguidePage';
-import { ClassDetailPage } from '@/features/lecturer/pages/ClassDetailPage';
-import { ClassSectionListPage } from '@/features/lecturer/pages/ClassSectionListPage';
-import { EnrollmentPage } from '@/features/lecturer/pages/EnrollmentPage';
-import { OpenSessionPage } from '@/features/lecturer/pages/OpenSessionPage';
-import { RecognitionPage } from '@/features/lecturer/pages/RecognitionPage';
-import { ReviewSessionPage } from '@/features/lecturer/pages/ReviewSessionPage';
-import { ReportPage } from '@/features/lecturer/pages/ReportPage';
-import { StudentHomePage } from '@/features/student/pages/StudentHomePage';
-import { HistoryPage } from '@/features/student/pages/HistoryPage';
-import { SessionDetailPage } from '@/features/student/pages/SessionDetailPage';
+import { ClassDetailPage } from '@/features/organizer/pages/ClassDetailPage';
+import { ClassSectionListPage } from '@/features/organizer/pages/ClassSectionListPage';
+import { EnrollmentPage } from '@/features/organizer/pages/EnrollmentPage';
+import { OpenSessionPage } from '@/features/organizer/pages/OpenSessionPage';
+import { RecognitionPage } from '@/features/organizer/pages/RecognitionPage';
+import { ReviewSessionPage } from '@/features/organizer/pages/ReviewSessionPage';
+import { ReportPage } from '@/features/organizer/pages/ReportPage';
+import { StudentHomePage } from '@/features/participant/pages/StudentHomePage';
+import { HistoryPage } from '@/features/participant/pages/HistoryPage';
+import { SessionDetailPage } from '@/features/participant/pages/SessionDetailPage';
 
 // Chi ton tai o moi truong dev. Vite loai bo nhanh nay khoi ban build production.
 const devRoutes = import.meta.env.DEV
@@ -67,11 +66,11 @@ export const router = createBrowserRouter([
         ],
       },
       {
-        element: <RequireRole allow={[ROLE.LECTURER]} />,
+        element: <RequireRole allow={[ROLE.ORGANIZER]} />,
         children: [
           {
-            path: '/lecturer',
-            element: <LecturerLayout />,
+            path: '/organizer',
+            element: <UserLayout />,
             children: [
               { path: 'change-password', element: <ChangePasswordPage /> },
               { index: true, element: <ClassSectionListPage /> },
@@ -86,11 +85,11 @@ export const router = createBrowserRouter([
         ],
       },
       {
-        element: <RequireRole allow={[ROLE.STUDENT]} />,
+        element: <RequireRole allow={[ROLE.PARTICIPANT]} />,
         children: [
           {
-            path: '/student',
-            element: <StudentLayout />,
+            path: '/participant',
+            element: <UserLayout />,
             children: [
               { path: 'change-password', element: <ChangePasswordPage /> },
               { index: true, element: <StudentHomePage /> },

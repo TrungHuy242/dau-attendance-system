@@ -91,7 +91,7 @@ export const recognizeHandlers = [
     // Nhip rieng, khong dung mockDelay() 400-900ms — xem scenario.ts va Phu luc A.9.
     await delayMs(recognizeDelayMs());
 
-    const g = guard(request, [ROLE.LECTURER]);
+    const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
 
     const sessionId = String(params.id);

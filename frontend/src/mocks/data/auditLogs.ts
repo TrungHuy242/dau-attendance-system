@@ -24,8 +24,8 @@ interface LogSeed {
 
 const ACTOR = {
   ADMIN: { name: admin.fullName, role: ROLE.ADMIN as Role },
-  LECTURER_MAIN: { name: lecturerUsers[0]!.fullName, role: ROLE.LECTURER as Role },
-  LECTURER_OTHER: { name: lecturerUsers[1]!.fullName, role: ROLE.LECTURER as Role },
+  LECTURER_MAIN: { name: lecturerUsers[0]!.fullName, role: ROLE.ORGANIZER as Role },
+  LECTURER_OTHER: { name: lecturerUsers[1]!.fullName, role: ROLE.ORGANIZER as Role },
 };
 
 const SEEDS: LogSeed[] = [
