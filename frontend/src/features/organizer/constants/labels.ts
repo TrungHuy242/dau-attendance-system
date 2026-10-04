@@ -16,9 +16,6 @@ export const MY_EVENTS_LABEL = {
   noSession: 'Chưa mở',
   unlimited: 'không giới hạn',
   detail: 'Chi tiết',
-  /** Canh bao dang ky (mau am, kem icon). */
-  full: 'Đã đủ chỗ',
-  deadlinePassed: 'Hết hạn đăng ký',
 
   empty: 'Bạn chưa có sự kiện nào.',
   emptyHint: 'Tạo sự kiện đầu tiên, công bố để mọi người đăng ký, rồi mở phiên check-in khi tới giờ.',

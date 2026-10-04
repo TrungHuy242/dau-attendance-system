@@ -1,4 +1,10 @@
-import { CHECKIN_OPEN_BEFORE_MINUTES, EVENT_STATUS, type EventStatus } from '@/shared/constants/events';
+import {
+  CHECKIN_OPEN_BEFORE_MINUTES,
+  EVENT_STATUS,
+  REGISTRATION_STATE,
+  type EventStatus,
+  type RegistrationState,
+} from '@/shared/constants/events';
 
 interface MocThoiGian {
   startsAt: string;
@@ -11,7 +17,7 @@ interface MocThoiGian {
  */
 export function eventStatusAt(e: MocThoiGian & { publishedAt: string | null }, nowMs: number): EventStatus {
   if (!e.publishedAt) return EVENT_STATUS.DRAFT;
-  if (nowMs < Date.parse(e.startsAt)) return EVENT_STATUS.REGISTRATION_OPEN;
+  if (nowMs < Date.parse(e.startsAt)) return EVENT_STATUS.PUBLISHED;
   if (nowMs < Date.parse(e.endsAt)) return EVENT_STATUS.ONGOING;
   return EVENT_STATUS.ENDED;
 }
@@ -41,3 +47,17 @@ export function checkinWindow(e: MocThoiGian, nowMs: number): { state: CheckinWi
 /** BR-06 — email thuoc ten mien noi bo (khong phan biet hoa thuong, dung duoi `@domain`). */
 export const isInternalEmail = (email: string, domain: string) =>
   email.trim().toLowerCase().endsWith(`@${domain.toLowerCase()}`);
+
+/**
+ * BR-07 — tinh trang dang ky TINH RA. May chu dung de CHAN dang ky; FE dung de hien nhan va
+ * khoa nut. Het han uu tien hon het cho: qua han thi co nguoi huy cung khong mo lai.
+ */
+export function registrationState(
+  e: { status: EventStatus; capacity: number | null; registeredCount: number; registrationDeadline: string },
+  nowMs: number,
+): RegistrationState | null {
+  if (e.status !== EVENT_STATUS.PUBLISHED && e.status !== EVENT_STATUS.ONGOING) return null;
+  if (nowMs > Date.parse(e.registrationDeadline)) return REGISTRATION_STATE.DEADLINE_PASSED;
+  if (e.capacity !== null && e.registeredCount >= e.capacity) return REGISTRATION_STATE.FULL;
+  return REGISTRATION_STATE.OPEN;
+}

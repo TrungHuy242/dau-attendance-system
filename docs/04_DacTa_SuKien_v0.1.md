@@ -163,10 +163,11 @@ máy chủ. ORGANIZER gọi sự kiện không phải của mình → 403 (hoặ
 
 ### 5.1 Vòng đời sự kiện — `EVENT_STATUS`
 ```
-DRAFT ──(ORGANIZER bấm "Công bố")──> REGISTRATION_OPEN ──(tới startsAt)──> ONGOING ──(tới endsAt)──> ENDED
+DRAFT ──(ORGANIZER bấm "Công bố")──> PUBLISHED ──(tới startsAt)──> ONGOING ──(tới endsAt)──> ENDED
 ```
-- `DRAFT → REGISTRATION_OPEN`: **chỉ do thao tác** của ORGANIZER. Điều kiện: đủ trường bắt buộc, `startsAt` ở tương lai.
-- `REGISTRATION_OPEN → ONGOING → ENDED`: **chỉ theo thời gian**. Máy chủ tính từ đồng hồ khi đọc; không có nút chuyển tay, không có tác vụ nền.
+- `DRAFT → PUBLISHED` ("Đã công bố"): **chỉ do thao tác** của ORGANIZER. Điều kiện: đủ trường bắt buộc, `startsAt` ở tương lai.
+- `PUBLISHED → ONGOING → ENDED`: **chỉ theo thời gian**. Máy chủ tính từ đồng hồ khi đọc; không có nút chuyển tay, không có tác vụ nền.
+- **Đổi 05/10/2026:** `REGISTRATION_OPEN` → `PUBLISHED`. Việc còn nhận đăng ký là nhãn **tính ra** từ trạng thái, hạn đăng ký và số chỗ: "Đang nhận đăng ký", "Hết hạn đăng ký", "Đã đủ chỗ" — không phải trạng thái lưu trữ.
 - Không quay ngược. Xóa sự kiện: chỉ khi còn `DRAFT`. Hủy sự kiện đã công bố: `[WON'T]` ở bản này.
 
 ### 5.2 Phiên check-in — `SESSION_STATUS`
@@ -182,7 +183,7 @@ DRAFT ──(ORGANIZER bấm "Công bố")──> REGISTRATION_OPEN ──(tới
 | Sự kiện \ Phiên | chưa có | OPEN | CLOSED | CONFIRMED |
 |---|---|---|---|---|
 | `DRAFT` | ✅ | ❌ không mở được | ❌ | ❌ |
-| `REGISTRATION_OPEN` | ✅ | ✅ chỉ trong 30 phút trước `startsAt` | ✅ | ✅ |
+| `PUBLISHED` | ✅ | ✅ chỉ trong 30 phút trước `startsAt` | ✅ | ✅ |
 | `ONGOING` | ✅ | ✅ | ✅ | ✅ |
 | `ENDED` | ✅ (không ai mở → mọi người đăng ký ghi `ABSENT` khi xác nhận) | ❌ (tự đóng lúc `endsAt`) | ✅ | ✅ |
 
@@ -219,7 +220,7 @@ ACTIVE / PENDING_REVIEW ──(người dùng tự xóa)──> NOT_ENROLLED
 |---|---|---|
 | BR-05 | [CHỐT] | Chỉ ORGANIZER tạo và sửa sự kiện, chỉ sự kiện mình quản lý. Admin **không** tạo hay sửa nội dung; chỉ "Đổi người quản lý", bắt buộc lý do — Admin không làm thay việc nghiệp vụ |
 | BR-06 | [CHỐT] | Sự kiện `INTERNAL` vẫn hiện ở danh sách công khai, có nhãn "Nội bộ trường". Chỉ tài khoản có email thuộc tên miền `INTERNAL_EMAIL_DOMAIN` (mặc định `dau.edu.vn`) **đã xác nhận** mới đăng ký được. Sự kiện `PUBLIC` không bắt điều kiện email |
-| BR-07 | [ĐX] | Đăng ký được khi sự kiện `REGISTRATION_OPEN` hoặc `ONGOING`, chưa quá `registrationDeadline`, còn chỗ. Mỗi người một đăng ký mỗi sự kiện |
+| BR-07 | [ĐX] | Đăng ký được khi sự kiện `PUBLISHED` hoặc `ONGOING`, chưa quá `registrationDeadline`, còn chỗ. Mỗi người một đăng ký mỗi sự kiện |
 | BR-08 | [ĐX] | Không có đăng ký tại chỗ. Người đến mà chưa đăng ký tự mở trang công khai trên điện thoại, đăng ký, rồi check-in. Chờ cô xác nhận |
 | BR-09 | [CHỐT] | Không đổi người quản lý khi phiên đang `OPEN` → 409. Phiên lưu tên người quản lý tại lúc mở, nên kết quả đã xác nhận giữ tên người cũ |
 
@@ -277,7 +278,9 @@ ACTIVE / PENDING_REVIEW ──(người dùng tự xóa)──> NOT_ENROLLED
 
 ```ts
 ROLE = "ADMIN" | "ORGANIZER" | "PARTICIPANT";            // User.roles: Role[]
-EVENT_STATUS = "DRAFT" | "REGISTRATION_OPEN" | "ONGOING" | "ENDED";
+EVENT_STATUS = "DRAFT" | "PUBLISHED" | "ONGOING" | "ENDED";
+// Nhan TINH RA, khong luu: REGISTRATION_STATE = "OPEN" | "DEADLINE_PASSED" | "FULL"
+//   ("Đang nhận đăng ký" / "Hết hạn đăng ký" / "Đã đủ chỗ") — chot 05/10/2026
 EVENT_VENUE_TYPE = "INDOOR" | "OUTDOOR";                  // dùng cho thực nghiệm (file 03 mục 9)
 EVENT_AUDIENCE = "INTERNAL" | "PUBLIC";
 SESSION_STATUS = "OPEN" | "CLOSED" | "CONFIRMED";         // giữ

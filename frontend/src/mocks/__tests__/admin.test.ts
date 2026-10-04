@@ -31,7 +31,7 @@ describe('MH-12 — tat ca su kien (Admin chi xem va doi nguoi quan ly)', () => 
   it('duong man hinh: MH-12 -> chon nguoi quan ly tu /users -> doi kem ly do -> hien o MH-20 cua nguoi moi', async () => {
     const { accessToken } = await login(ADMIN);
     const ds = trangSuKien.parse(await (await goi(accessToken, '/admin/events?pageSize=200')).json());
-    const e = ds.items.find((x) => x.status === 'REGISTRATION_OPEN' && x.organizerId === 'u-gv-01')!;
+    const e = ds.items.find((x) => x.status === 'PUBLISHED' && x.organizerId === 'u-gv-01')!;
     const cacNguoi = trangUser.parse(await (await goi(accessToken, '/users?role=ORGANIZER&pageSize=200')).json());
     const moi = cacNguoi.items.find((u) => u.id !== e.organizerId && u.isActive)!;
 

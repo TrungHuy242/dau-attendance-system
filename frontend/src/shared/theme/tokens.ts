@@ -186,7 +186,7 @@ export const FACE_PROFILE_TONE = {
  */
 export const EVENT_STATUS_TONE = {
   DRAFT: TONE.slate,
-  REGISTRATION_OPEN: TONE.primary,
+  PUBLISHED: TONE.primary,
   ONGOING: TONE.success,
   ENDED: TONE.slate,
 } as const satisfies Record<string, StatusTone>;

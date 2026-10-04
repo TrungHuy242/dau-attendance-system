@@ -1,12 +1,12 @@
 /** Enum va tham so cua su kien — docs/04 muc 5, 7. Khop dung chuoi backend. */
 
 /**
- * Vong doi su kien. `DRAFT -> REGISTRATION_OPEN` do nguoi quan ly "Cong bo"; hai buoc sau
+ * Vong doi su kien. `DRAFT -> PUBLISHED` do nguoi quan ly "Cong bo"; hai buoc sau
  * CHI theo thoi gian, may chu tinh tu dong ho khi doc (docs/04 muc 5.1). FE khong tu suy.
  */
 export const EVENT_STATUS = {
   DRAFT: 'DRAFT',
-  REGISTRATION_OPEN: 'REGISTRATION_OPEN',
+  PUBLISHED: 'PUBLISHED',
   ONGOING: 'ONGOING',
   ENDED: 'ENDED',
 } as const;
@@ -15,7 +15,7 @@ export type EventStatus = (typeof EVENT_STATUS)[keyof typeof EVENT_STATUS];
 
 export const EVENT_STATUS_LABEL: Record<EventStatus, string> = {
   DRAFT: 'Nháp',
-  REGISTRATION_OPEN: 'Mở đăng ký',
+  PUBLISHED: 'Đã công bố',
   ONGOING: 'Đang diễn ra',
   ENDED: 'Đã kết thúc',
 };
@@ -54,3 +54,21 @@ export const INTERNAL_EMAIL_DOMAIN = 'dau.edu.vn';
 
 /** BR-29 — tu xoa du lieu khuon mat sau so thang khong tham gia su kien nao (chi backend). */
 export const FACE_RETENTION_MONTHS = 12;
+
+/**
+ * Tinh trang DANG KY — nhan TINH RA tu trang thai su kien, han dang ky va so cho; khong phai
+ * mot trang thai luu tru. Su kien nhap hoac da ket thuc thi khong co nhan nay.
+ */
+export const REGISTRATION_STATE = {
+  OPEN: 'OPEN',
+  DEADLINE_PASSED: 'DEADLINE_PASSED',
+  FULL: 'FULL',
+} as const;
+
+export type RegistrationState = (typeof REGISTRATION_STATE)[keyof typeof REGISTRATION_STATE];
+
+export const REGISTRATION_STATE_LABEL: Record<RegistrationState, string> = {
+  OPEN: 'Đang nhận đăng ký',
+  DEADLINE_PASSED: 'Hết hạn đăng ký',
+  FULL: 'Đã đủ chỗ',
+};

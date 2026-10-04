@@ -179,7 +179,7 @@ describe('Su kien, dang ky, phien — du cac trang thai de demo', () => {
 
   it('BR-11: su kien sap bat dau nam TRONG khung mo phien nhung chua co phien', () => {
     const e = theoId.get(EVENT_SOON_ID)!;
-    expect(e.status).toBe(EVENT_STATUS.REGISTRATION_OPEN);
+    expect(e.status).toBe(EVENT_STATUS.PUBLISHED);
     expect(e.checkinSession).toBeNull();
   });
 

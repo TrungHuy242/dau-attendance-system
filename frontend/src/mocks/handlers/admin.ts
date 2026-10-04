@@ -439,7 +439,7 @@ export const adminHandlers = [
 
     return HttpResponse.json({
       eventCount: congBo.length,
-      upcomingEventCount: congBo.filter((e) => eventStatusAt(e, bayGioMs) === EVENT_STATUS.REGISTRATION_OPEN).length,
+      upcomingEventCount: congBo.filter((e) => eventStatusAt(e, bayGioMs) === EVENT_STATUS.PUBLISHED).length,
       participantCount: nguoiThamGia.length,
       faceProfileActiveCount: soActive,
       faceProfileActivePercent: nguoiThamGia.length ? Number(((soActive / nguoiThamGia.length) * 100).toFixed(1)) : 0,

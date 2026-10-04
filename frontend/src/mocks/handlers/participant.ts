@@ -1,9 +1,9 @@
 import { HttpResponse, http } from 'msw';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
-import { EVENT_AUDIENCE, EVENT_STATUS, INTERNAL_EMAIL_DOMAIN } from '@/shared/constants/events';
+import { EVENT_AUDIENCE, INTERNAL_EMAIL_DOMAIN, REGISTRATION_STATE } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
-import { eventStatusAt, isInternalEmail } from '@/shared/utils/events';
+import { eventStatusAt, isInternalEmail, registrationState } from '@/shared/utils/events';
 import { db, findEvent, findFaceProfile, findSession, registrationsOf } from '../db';
 import { guard } from '../session';
 import { bayGio, suKienRa } from '../suKien';
@@ -78,7 +78,7 @@ export const participantHandlers = [
 
   /**
    * POST /events/:id/registrations — danh tinh tu TOKEN, body rong (CLAUDE.md muc 6).
-   *  - BR-07: su kien Mo dang ky hoac Dang dien ra, chua qua han, con cho; moi nguoi mot lan.
+   *  - BR-07: su kien Da cong bo hoac Dang dien ra, chua qua han, con cho; moi nguoi mot lan.
    *  - BR-06: su kien NOI BO chi cho email thuoc ten mien noi bo DA XAC NHAN.
    *    Su kien CONG KHAI khong bat dieu kien email.
    */
@@ -90,13 +90,14 @@ export const participantHandlers = [
     const e = findEvent(String(params.id));
     if (!e || !e.publishedAt) return notFound('Không tìm thấy sự kiện.');
 
-    const trangThai = eventStatusAt(e, Date.now());
-    if (trangThai !== EVENT_STATUS.REGISTRATION_OPEN && trangThai !== EVENT_STATUS.ONGOING) {
-      return businessRuleViolation('Sự kiện không còn nhận đăng ký.');
-    }
-    if (Date.now() > Date.parse(e.registrationDeadline)) {
-      return businessRuleViolation('Đã quá hạn đăng ký.');
-    }
+    // Cung ham FE dung de hien nhan "Dang nhan dang ky / Het han / Da du cho" — khong lech nhau.
+    const dangKy = registrationsOf(e.id);
+    const tinhTrang = registrationState(
+      { status: eventStatusAt(e, Date.now()), capacity: e.capacity, registeredCount: dangKy.length, registrationDeadline: e.registrationDeadline },
+      Date.now(),
+    );
+    if (tinhTrang === null) return businessRuleViolation('Sự kiện không còn nhận đăng ký.');
+    if (tinhTrang === REGISTRATION_STATE.DEADLINE_PASSED) return businessRuleViolation('Đã quá hạn đăng ký.');
     if (e.audience === EVENT_AUDIENCE.INTERNAL) {
       if (!isInternalEmail(g.user.email, INTERNAL_EMAIL_DOMAIN)) {
         return businessRuleViolation(`Sự kiện nội bộ trường: chỉ tài khoản email @${INTERNAL_EMAIL_DOMAIN} đăng ký được.`);
@@ -105,11 +106,10 @@ export const participantHandlers = [
         return businessRuleViolation('Sự kiện nội bộ trường: xác nhận email trước khi đăng ký.');
       }
     }
-    const dangKy = registrationsOf(e.id);
     if (dangKy.some((r) => r.participantId === g.user.id)) {
       return errorResponse(API_ERROR_CODE.CONFLICT, 'Bạn đã đăng ký sự kiện này.');
     }
-    if (e.capacity !== null && dangKy.length >= e.capacity) {
+    if (tinhTrang === REGISTRATION_STATE.FULL) {
       return errorResponse(API_ERROR_CODE.CONFLICT, 'Sự kiện đã đủ chỗ.');
     }
 

@@ -10,7 +10,7 @@ import { EVENT_STATUS_TONE } from '@/shared/theme/tokens';
  */
 const ICON: Record<EventStatus, ComponentType> = {
   DRAFT: EditOutlined,
-  REGISTRATION_OPEN: CalendarOutlined,
+  PUBLISHED: CalendarOutlined,
   ONGOING: PlayCircleOutlined,
   ENDED: CheckSquareOutlined,
 };

@@ -119,12 +119,12 @@ describe('MH-21 — tao va sua su kien', () => {
 
     const cb = await goi(accessToken, `/events/${moi.id}/publish`, 'POST');
     expect(cb.status).toBe(200);
-    expect(eventSchema.parse(await cb.json()).status).toBe('REGISTRATION_OPEN');
+    expect(eventSchema.parse(await cb.json()).status).toBe('PUBLISHED');
     // Cong bo lan hai -> 409.
     expect((await goi(accessToken, `/events/${moi.id}/publish`, 'POST')).status).toBe(409);
 
     const ds = dsSuKien.parse(await (await goi(accessToken, '/organizer/events')).json());
-    expect(ds.find((e) => e.id === moi.id)?.status).toBe('REGISTRATION_OPEN');
+    expect(ds.find((e) => e.id === moi.id)?.status).toBe('PUBLISHED');
   });
 
   it('form sai -> 400 kem loi theo tung truong (cung schema voi form)', async () => {

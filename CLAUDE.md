@@ -86,7 +86,8 @@ Theo file 04 mục 7. Khai ở `shared/constants`, khớp đúng chuỗi backend
 
 ```ts
 ROLE = "ADMIN" | "ORGANIZER" | "PARTICIPANT";            // User.roles: Role[] — cong don
-EVENT_STATUS = "DRAFT" | "REGISTRATION_OPEN" | "ONGOING" | "ENDED";
+EVENT_STATUS = "DRAFT" | "PUBLISHED" | "ONGOING" | "ENDED";
+REGISTRATION_STATE = "OPEN" | "DEADLINE_PASSED" | "FULL";      // nhan TINH RA, khong luu
 EVENT_VENUE_TYPE = "INDOOR" | "OUTDOOR";
 EVENT_AUDIENCE = "INTERNAL" | "PUBLIC";
 SESSION_STATUS = "OPEN" | "CLOSED" | "CONFIRMED";         // phien check-in, moi su kien mot phien
