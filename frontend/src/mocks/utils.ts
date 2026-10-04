@@ -52,8 +52,8 @@ export const forbidden = (why = 'Bạn không có quyền truy cập dữ liệu
 export const validationError = (message: string, details?: Record<string, string>) =>
   errorResponse(API_ERROR_CODE.VALIDATION_ERROR, message, details);
 
-export const businessRuleViolation = (message: string) =>
-  errorResponse(API_ERROR_CODE.BUSINESS_RULE_VIOLATION, message);
+export const businessRuleViolation = (message: string, details?: Record<string, string>) =>
+  errorResponse(API_ERROR_CODE.BUSINESS_RULE_VIOLATION, message, details);
 
 export interface ListParams {
   page: number;

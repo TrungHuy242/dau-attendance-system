@@ -52,7 +52,7 @@ export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9' 
   }, [dispatch]);
 
   const captureBase64 = useCallback(() => camera.captureBase64(), [camera]);
-  useRecognitionLoop({ sessionId, captureBase64, onResponse });
+  useRecognitionLoop({ url: `/sessions/${sessionId}/recognize`, captureBase64, onResponse });
 
   return <CameraView camera={camera} mirror guideZone={CENTER_ZONE} maxWidth={KHUNG_CAMERA} aspectRatio={aspectRatio} />;
 }

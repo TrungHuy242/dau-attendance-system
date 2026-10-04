@@ -53,6 +53,9 @@ export function RegistrationBox({ event, mine }: { event: Event; mine: MyRegistr
           <Typography.Text>
             <CheckCircleOutlined /> {L.registeredAt(dayjs(mine.registeredAt).format('HH:mm DD/MM/YYYY'))}
           </Typography.Text>
+          <Typography.Text type="secondary">
+            {L.faceHint} <Link to="/participant/face-profile">{L.faceLink}</Link>
+          </Typography.Text>
           {conHuyDuoc ? (
             <Button danger onClick={() => setHoiHuy(true)}>
               {L.cancel}

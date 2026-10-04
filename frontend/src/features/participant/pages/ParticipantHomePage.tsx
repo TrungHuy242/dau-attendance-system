@@ -2,32 +2,33 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * Trang chinh nguoi tham gia. Hai khoi, moi khoi tu chiu 4 trang thai: trang thai ho so
- * khuon mat (CHI trang thai, BR-27) va 5 su kien gan nhat dan sang chi tiet ket qua.
- * Danh sach su kien da dang ky (MH-30) va gui khuon mat (MH-31) lam o dot sau.
+ * MH-30 — Trang chinh nguoi tham gia. Hai khoi, moi khoi tu chiu 4 trang thai: trang thai ho so
+ * khuon mat (CHI trang thai, BR-27) dan sang MH-31, va su kien sap toi da dang ky dan sang MH-06.
+ * Goi GET /me/face-profile, GET /me/registrations.
  */
 import { Button, Card, Flex, List, Skeleton, Typography } from 'antd';
-import { RightOutlined } from '@ant-design/icons';
+import { RightOutlined, SearchOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
-import { AttendanceStatusTag } from '@/shared/components/AttendanceStatusTag';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { EventStatusTag } from '@/shared/components/EventStatusTag';
 import { FaceProfileStatusTag } from '@/shared/components/FaceProfileStatusTag';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { FACE_PROFILE_STATUS } from '@/shared/constants/attendance';
+import { EVENT_STATUS } from '@/shared/constants/events';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { HOME_LABEL as L } from '../constants/labels';
-import { useMyAttendance, useMyFaceProfile } from '../hooks/useMe';
+import { useMyFaceProfile, useMyRegistrations } from '../hooks/useMe';
 
 const mono = (v: string | number) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 /** Du rong cho the ho so ben canh danh sach su kien. */
 const CARD_WIDTH = 320;
 const LIST_WIDTH = 560;
-const SO_GAN_DAY = 5;
 
 function TheHoSo() {
+  const navigate = useNavigate();
   const q = useMyFaceProfile();
   const status = q.data?.status ?? FACE_PROFILE_STATUS.NOT_ENROLLED;
   return (
@@ -38,7 +39,6 @@ function TheHoSo() {
         <Skeleton active paragraph={{ rows: 2 }} />
       ) : (
         <Flex vertical gap={SPACE.sm} align="flex-start">
-          {/* 404 = chua co ho so -> coi nhu Chua co ho so, khong phai loi. */}
           <FaceProfileStatusTag status={status} />
           {q.data?.updatedAt ? (
             <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
@@ -50,6 +50,9 @@ function TheHoSo() {
           ) : status !== FACE_PROFILE_STATUS.ACTIVE ? (
             <Typography.Text style={{ fontSize: FONT_SIZE.sm }}>{L.faceNotActive}</Typography.Text>
           ) : null}
+          <Button onClick={() => navigate('/participant/face-profile')}>
+            {L.faceOpen} <RightOutlined />
+          </Button>
           <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
             {L.faceHint}
           </Typography.Text>
@@ -59,16 +62,20 @@ function TheHoSo() {
   );
 }
 
-function GanDay() {
+function SapToi() {
   const navigate = useNavigate();
-  const q = useMyAttendance();
+  const q = useMyRegistrations();
+  // Chi su kien chua ket thuc, gan nhat truoc.
+  const rows = (q.data ?? [])
+    .filter((r) => r.event.status === EVENT_STATUS.PUBLISHED || r.event.status === EVENT_STATUS.ONGOING)
+    .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt));
   return (
     <Card
-      title={L.recentTitle}
+      title={L.upcomingTitle}
       style={{ flex: `1 1 ${LIST_WIDTH}px`, minWidth: 0 }}
       extra={
-        <Button type="link" onClick={() => navigate('/participant/history')}>
-          {L.viewAll} <RightOutlined />
+        <Button type="link" icon={<SearchOutlined />} onClick={() => navigate('/events?upcoming=true')}>
+          {L.findEvents}
         </Button>
       }
     >
@@ -76,24 +83,27 @@ function GanDay() {
         <ErrorState title={L.errorTitle} description={L.errorDescription} onRetry={() => void q.refetch()} />
       ) : q.isPending ? (
         <Skeleton active paragraph={{ rows: 4 }} />
-      ) : q.data.length === 0 ? (
-        <EmptyState description={L.recentEmpty} />
+      ) : rows.length === 0 ? (
+        <EmptyState description={L.upcomingEmpty} />
       ) : (
         <List
-          dataSource={q.data.slice(0, SO_GAN_DAY)}
+          dataSource={rows}
           renderItem={(r) => (
             <List.Item
-              key={r.session.id}
+              key={r.registrationId}
               actions={[
-                <Button key="xem" type="link" size="small" aria-label={r.session.eventName} onClick={() => navigate(`/participant/sessions/${r.session.id}`)}>
+                <Button key="xem" type="link" size="small" aria-label={r.event.name} onClick={() => navigate(`/events/${r.event.id}`)}>
                   <RightOutlined />
                 </Button>,
               ]}
             >
-              <Flex gap={SPACE.lg} align="center" wrap style={{ minWidth: 0 }}>
-                {mono(dayjs(r.session.openedAt).format('DD/MM HH:mm'))}
-                <span>{r.session.eventName}</span>
-                <AttendanceStatusTag status={r.record.status} />
+              <Flex vertical gap={SPACE.xs} style={{ minWidth: 0 }}>
+                <span>{r.event.name}</span>
+                <Flex gap={SPACE.sm} align="center" wrap>
+                  {mono(dayjs(r.event.startsAt).format('HH:mm DD/MM/YYYY'))}
+                  <Typography.Text type="secondary">{r.event.venueName}</Typography.Text>
+                  {r.event.status === EVENT_STATUS.ONGOING ? <EventStatusTag status={r.event.status} /> : null}
+                </Flex>
               </Flex>
             </List.Item>
           )}
@@ -110,7 +120,7 @@ export function ParticipantHomePage() {
       <PageHeader title={L.greeting(ten)} description={L.description} />
       <Flex gap={SPACE.lg} wrap align="flex-start">
         <TheHoSo />
-        <GanDay />
+        <SapToi />
       </Flex>
     </>
   );

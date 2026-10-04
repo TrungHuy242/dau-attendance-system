@@ -168,7 +168,7 @@ console.log('Nguoi tham gia: trang chinh, lich su');
   const { ctx, page, loi } = await moTrang(browser, { email: SV });
   await choXong(page);
   const t = await chu(page);
-  khang(t.includes('Sự kiện gần đây') && t.includes('Hồ sơ khuôn mặt'), 'trang chinh: ho so khuon mat + su kien gan day');
+  khang(t.includes('Sự kiện sắp tới đã đăng ký') && t.includes('Hồ sơ khuôn mặt'), 'trang chinh: ho so khuon mat + su kien sap toi da dang ky');
   await chup(page, 'DOT3A_13_trang-chinh-nguoi-tham-gia');
   await page.getByRole('menuitem', { name: 'Lịch sử tham gia' }).click();
   await choBang(page);

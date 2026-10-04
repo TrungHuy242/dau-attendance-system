@@ -1,6 +1,6 @@
-import { useScopedQuery } from '@/shared/api/scopedQuery';
-import type { FaceProfile, MyAttendanceRow, MySessionDetail } from '@/shared/schemas';
-import { fetchMyAttendance, fetchMyFaceProfile, fetchMySession } from '../api/meApi';
+import { setScopedData, useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
+import type { FaceProfile, MyAttendanceRow, MyRegistration, MySessionDetail } from '@/shared/schemas';
+import { deleteMyFace, fetchMyAttendance, fetchMyFaceProfile, fetchMyRegistrations, fetchMySession, submitFace } from '../api/meApi';
 import { participantKeys } from '../api/queryKeys';
 
 export const useMyFaceProfile = () =>
@@ -16,3 +16,12 @@ export const useMyAttendance = () =>
 
 export const useMySession = (sessionId: string) =>
   useScopedQuery<MySessionDetail>({ queryKey: participantKeys.session(sessionId), queryFn: () => fetchMySession(sessionId) });
+
+export const useMyRegistrations = () =>
+  useScopedQuery<MyRegistration[]>({ queryKey: participantKeys.registrations(), queryFn: fetchMyRegistrations });
+
+/** Gui xong / xoa xong: ghi thang trang thai moi vao cache ho so, khong refetch. */
+const ghiHoSo = (hs: FaceProfile) => setScopedData<FaceProfile | null>(participantKeys.faceProfile(), () => hs);
+
+export const useSubmitFace = () => useScopedMutation({ mutationFn: submitFace, onSuccess: ghiHoSo });
+export const useDeleteMyFace = () => useScopedMutation({ mutationFn: deleteMyFace, onSuccess: ghiHoSo });

@@ -26,8 +26,8 @@ import { RecognitionPage } from '@/features/organizer/pages/RecognitionPage';
 import { ReviewSessionPage } from '@/features/organizer/pages/ReviewSessionPage';
 import { ReportPage } from '@/features/organizer/pages/ReportPage';
 import { ParticipantHomePage } from '@/features/participant/pages/ParticipantHomePage';
+import { FaceProfilePage } from '@/features/participant/pages/FaceProfilePage';
 import { HistoryPage } from '@/features/participant/pages/HistoryPage';
-import { SessionDetailPage } from '@/features/participant/pages/SessionDetailPage';
 
 // Chi ton tai o moi truong dev. Vite loai bo nhanh nay khoi ban build production.
 const devRoutes = import.meta.env.DEV
@@ -107,8 +107,8 @@ export const router = createBrowserRouter([
             children: [
               { path: 'change-password', element: <ChangePasswordPage /> },
               { index: true, element: <ParticipantHomePage /> },
+              { path: 'face-profile', element: <FaceProfilePage /> },
               { path: 'history', element: <HistoryPage /> },
-              { path: 'sessions/:sessionId', element: <SessionDetailPage /> },
             ],
           },
         ],

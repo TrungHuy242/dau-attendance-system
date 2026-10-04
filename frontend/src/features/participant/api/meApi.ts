@@ -3,9 +3,12 @@ import { z } from 'zod';
 import { axiosClient } from '@/shared/api/axiosClient';
 import {
   faceProfileSchema,
+  myRegistrationSchema,
   myAttendanceRowSchema,
   mySessionDetailSchema,
   type FaceProfile,
+  type MyRegistration,
+  type SubmitFaceRequest,
   type MyAttendanceRow,
   type MySessionDetail,
 } from '@/shared/schemas';
@@ -35,4 +38,22 @@ export async function fetchMyAttendance(): Promise<MyAttendanceRow[]> {
 export async function fetchMySession(sessionId: string): Promise<MySessionDetail> {
   const res = await axiosClient.get(`/me/sessions/${encodeURIComponent(sessionId)}`);
   return mySessionDetailSchema.parse(res.data);
+}
+
+/** GET /me/registrations — su kien minh da dang ky (MH-30). */
+export async function fetchMyRegistrations(): Promise<MyRegistration[]> {
+  const res = await axiosClient.get('/me/registrations');
+  return z.array(myRegistrationSchema).parse(res.data);
+}
+
+/** POST /me/face-profile — gui khuon mat kem ve thu thach va dong y (MH-31). */
+export async function submitFace(values: SubmitFaceRequest): Promise<FaceProfile> {
+  const res = await axiosClient.post('/me/face-profile', values);
+  return faceProfileSchema.parse(res.data);
+}
+
+/** DELETE /me/face-profile — BR-28: tu xoa du lieu khuon mat. */
+export async function deleteMyFace(): Promise<FaceProfile> {
+  const res = await axiosClient.delete('/me/face-profile');
+  return faceProfileSchema.parse(res.data);
 }

@@ -28,12 +28,24 @@ const NHIP_KIEM_MS = 100;
 const TIMEOUT_NHAN_DIEN_MS = 8000;
 
 interface Options {
-  sessionId: string;
+  /**
+   * Noi gui khung. Man check-in: `/sessions/:id/recognize`. Man gui khuon mat (MH-31) dung
+   * CUNG vong lap va CUNG may trang thai voi `/me/face-profile/liveness` (BR-25) — khong viet
+   * vong thu hai (CLAUDE.md muc 7).
+   */
+  url: string;
+  /**
+   * Doi phan hoi cua may chu thanh `RecognizeResponse` cho may trang thai. Mac dinh parse bang
+   * schema nhan dien; man gui khuon mat truyen bo chuyen doi rieng.
+   */
+  parse?: (data: unknown) => RecognizeResponse;
   /** Chup mot khung, tra base64 hoac null neu camera chua san sang. */
   captureBase64: () => string | null;
-  /** Moi phan hoi hop le — noi goi chen ban ghi vao cache, phat am thanh. */
-  onResponse: (r: RecognizeResponse) => void;
+  /** Moi phan hoi hop le — noi goi chen ban ghi vao cache, phat am thanh. `data` la phan hoi tho. */
+  onResponse: (r: RecognizeResponse, data: unknown) => void;
 }
+
+const parseMacDinh = (data: unknown) => recognizeResponseSchema.parse(data);
 
 function maLoi(err: unknown): string | null {
   if (!axios.isAxiosError(err)) return null;
@@ -41,13 +53,15 @@ function maLoi(err: unknown): string | null {
   return typeof data?.code === 'string' ? data.code : null;
 }
 
-export function useRecognitionLoop({ sessionId, captureBase64, onResponse }: Options) {
+export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, onResponse }: Options) {
   // Ref de nhip dem luon goi ban MOI NHAT cua callback ma khong phai dung lai interval.
   const chupRef = useRef(captureBase64);
   const nhanRef = useRef(onResponse);
+  const parseRef = useRef(parse);
   useEffect(() => {
     chupRef.current = captureBase64;
     nhanRef.current = onResponse;
+    parseRef.current = parse;
   });
 
   useEffect(() => {
@@ -77,15 +91,15 @@ export function useRecognitionLoop({ sessionId, captureBase64, onResponse }: Opt
       const ctrl = new AbortController();
       dangBay = ctrl;
       axiosClient
-        .post(`/sessions/${sessionId}/recognize`, than, {
+        .post(url, than, {
           signal: ctrl.signal,
           timeout: TIMEOUT_NHAN_DIEN_MS,
         })
         .then((res) => {
           if (daRoi || ctrl.signal.aborted) return;
-          const r = recognizeResponseSchema.parse(res.data);
+          const r = parseRef.current(res.data);
           useRecognitionStore.getState().dispatch({ type: 'RESPONSE', response: r, at: Date.now() });
-          nhanRef.current(r);
+          nhanRef.current(r, res.data);
         })
         .catch((err: unknown) => {
           if (daRoi || ctrl.signal.aborted || axios.isCancel(err)) return;
@@ -115,5 +129,5 @@ export function useRecognitionLoop({ sessionId, captureBase64, onResponse }: Opt
       window.clearInterval(nhip);
       dangBay?.abort();
     };
-  }, [sessionId]);
+  }, [url]);
 }

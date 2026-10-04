@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { FACE_PROFILE_STATUS } from '@/shared/constants/attendance';
+import { ENROLL_LIVENESS_OUTCOME } from '@/shared/constants/face';
 import { idSchema, isoDateTimeSchema, reasonSchema } from './common';
+import { challengeSchema } from './recognition';
 
 /**
  * Ho so khuon mat — KHONG co anh, KHONG co dac trung (BR-27). Moi tai khoan nguoi
@@ -41,3 +43,41 @@ export type DisableFaceProfileRequest = z.infer<typeof disableFaceProfileRequest
 export const deleteFaceProfileRequestSchema = z.object({ reason: reasonSchema });
 
 export type DeleteFaceProfileRequest = z.infer<typeof deleteFaceProfileRequestSchema>;
+
+/**
+ * POST /me/face-profile/liveness — thu thach chong gia mao LUC GUI khuon mat (BR-25), hai pha
+ * nhu nhan dien: khong co challengeId -> mo thu thach; co -> kiem thu thach. Qua thi tra ve
+ * `livenessToken` (dung mot lan, het han sau vai phut) de gui anh.
+ */
+export const enrollLivenessResponseSchema = z
+  .object({
+    outcome: z.enum(ENROLL_LIVENESS_OUTCOME),
+    challenge: challengeSchema.nullable(),
+    livenessToken: z.string().min(1).nullable(),
+    latencyMs: z.number().int().nonnegative(),
+    message: z.string().min(1),
+  })
+  .refine((r) => (r.challenge !== null) === (r.outcome === ENROLL_LIVENESS_OUTCOME.CHALLENGE_PENDING), {
+    message: 'Chi CHALLENGE_PENDING moi kem thu thach',
+    path: ['challenge'],
+  })
+  .refine((r) => (r.livenessToken !== null) === (r.outcome === ENROLL_LIVENESS_OUTCOME.PASSED), {
+    message: 'Chi PASSED moi kem ve',
+    path: ['livenessToken'],
+  });
+
+export type EnrollLivenessResponse = z.infer<typeof enrollLivenessResponseSchema>;
+
+/**
+ * POST /me/face-profile — gui khuon mat (UC-06, UC-07). Danh tinh tu token. BR-23: dong y
+ * phai la `true` tuong minh, kem phien ban noi dung da doc. BR-24: chi nhan khung chup truc
+ * tiep qua thu thach (co ve) — khong co duong nao nhan tep tai len.
+ */
+export const submitFaceRequestSchema = z.object({
+  imageBase64: z.string().min(1),
+  livenessToken: z.string().min(1),
+  consentAccepted: z.literal(true),
+  consentVersion: z.string().min(1),
+});
+
+export type SubmitFaceRequest = z.infer<typeof submitFaceRequestSchema>;
