@@ -1,7 +1,7 @@
 import { Flex, Typography } from 'antd';
 import { CheckOutlined } from '@ant-design/icons';
 import type { RecentEntry } from '@/shared/utils/recognitionMachine';
-import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 
 /**
@@ -24,9 +24,7 @@ export function RecentStrip({ recent }: { recent: RecentEntry[] }) {
           <Typography.Text key={`${r.at}-${i}`} style={{ fontSize: FONT_SIZE.lg }}>
             {i > 0 ? <span style={{ color: PALETTE.textTertiary }}> · </span> : null}
             <CheckOutlined style={{ color: PALETTE.success }} /> {r.fullName}{' '}
-            <span style={{ fontFamily: FONT.mono, fontSize: FONT_SIZE.sm, color: PALETTE.textSecondary }}>
-              {r.maskedCode}
-            </span>
+            <span style={{ fontSize: FONT_SIZE.sm, color: PALETTE.textSecondary }}>{r.organization}</span>
           </Typography.Text>
         ))
       )}

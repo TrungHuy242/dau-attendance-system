@@ -12,7 +12,6 @@ export interface FaceProfileListQuery {
   page: number;
   pageSize: number;
   search: string;
-  classSectionId?: string;
   status?: string;
 }
 
@@ -21,7 +20,7 @@ export interface FaceProfileListQuery {
  *
  * Phan hoi parse qua chinh `faceProfileSchema` — schema do KHONG co truong anh
  * hay embedding. Neu backend lo tay them mot truong `imageUrl`, no se khong lot
- * duoc vao kieu du lieu cua man hinh nay (BR-13, file 01 muc 4.2).
+ * duoc vao kieu du lieu cua man hinh nay (BR-27).
  */
 export async function fetchFaceProfiles(
   q: FaceProfileListQuery,
@@ -31,22 +30,21 @@ export async function fetchFaceProfiles(
       page: q.page,
       pageSize: q.pageSize,
       search: q.search || undefined,
-      classSectionId: q.classSectionId || undefined,
       status: q.status || undefined,
-      sort: 'studentCode:asc',
+      sort: 'fullName:asc',
     },
   });
   return trangSchema.parse(res.data);
 }
 
-/** POST /face-profiles/:studentId/disable — RBAC 4.2 danh 📝. */
-export async function disableFaceProfile(studentId: string, reason: string): Promise<FaceProfile> {
-  const res = await axiosClient.post(`/face-profiles/${studentId}/disable`, { reason });
+/** POST /face-profiles/:userId/disable — bat buoc ly do. */
+export async function disableFaceProfile(userId: string, reason: string): Promise<FaceProfile> {
+  const res = await axiosClient.post(`/face-profiles/${userId}/disable`, { reason });
   return faceProfileSchema.parse(res.data);
 }
 
-/** DELETE /face-profiles/:studentId — xoa embedding, trang thai ve NOT_ENROLLED. */
-export async function deleteFaceProfile(studentId: string, reason: string): Promise<FaceProfile> {
-  const res = await axiosClient.delete(`/face-profiles/${studentId}`, { data: { reason } });
+/** DELETE /face-profiles/:userId — xoa dac trung, trang thai ve NOT_ENROLLED. */
+export async function deleteFaceProfile(userId: string, reason: string): Promise<FaceProfile> {
+  const res = await axiosClient.delete(`/face-profiles/${userId}`, { data: { reason } });
   return faceProfileSchema.parse(res.data);
 }

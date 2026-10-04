@@ -2,7 +2,7 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * KHONG ve bieu do o man hinh nay (STEP7 cap 4). Sau con so, moi con so dan
+ * MH-10 — Tong quan. KHONG ve bieu do o man hinh nay (STEP7 cap 4). Sau con so, moi con so dan
  * toi mot man hinh chi tiet — bieu do o day chi lam dep ma khong tra loi them
  * cau hoi nao.
  */
@@ -15,6 +15,10 @@ import { PageHeader } from '@/shared/components/PageHeader';
 import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { OVERVIEW_LABEL as L } from '../constants/labels';
 import { useOverview } from '../hooks/useOverview';
+
+/** Con so chinh cua the — lon hon bac chu cao nhat (24) de doc luot ca hang the. */
+const SO_LIEU_SIZE = 32;
+const THE_WIDTH = 260;
 
 interface TheProps {
   nhan: string;
@@ -30,7 +34,7 @@ function The({ nhan, gia_tri, phu, mau, den }: TheProps) {
   return (
     <Card
       hoverable
-      style={{ minWidth: 260, flex: '1 1 260px' }}
+      style={{ minWidth: THE_WIDTH, flex: `1 1 ${THE_WIDTH}px` }}
       styles={{ body: { padding: SPACE.base } }}
       onClick={() => navigate(den)}
     >
@@ -45,7 +49,7 @@ function The({ nhan, gia_tri, phu, mau, den }: TheProps) {
         style={{
           fontFamily: FONT.mono,
           fontVariantNumeric: 'tabular-nums',
-          fontSize: 32,
+          fontSize: SO_LIEU_SIZE,
           lineHeight: 1.2,
           marginTop: SPACE.xs,
           color: mau ?? PALETTE.textPrimary,
@@ -85,7 +89,7 @@ export function OverviewPage() {
         {header}
         <Flex gap={SPACE.base} wrap>
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <Card key={i} style={{ minWidth: 260, flex: '1 1 260px' }}>
+            <Card key={i} style={{ minWidth: THE_WIDTH, flex: `1 1 ${THE_WIDTH}px` }}>
               <Skeleton active paragraph={{ rows: 2 }} />
             </Card>
           ))}
@@ -96,40 +100,34 @@ export function OverviewPage() {
 
   // NFR-01: 20% la tin hieu can phan tich. Chi to mau canh bao khi vuot.
   const mauTyLe = data.manualRatePercent > 20 ? PALETTE.warning : PALETTE.textPrimary;
+  // BR-26: con ho so trung cho duyet la viec Admin phai lam — to mau canh bao kem chu o dong phu.
+  const mauChoDuyet = data.faceProfilePendingReviewCount > 0 ? PALETTE.warning : PALETTE.textPrimary;
 
   return (
     <>
       {header}
 
       <Flex gap={SPACE.base} wrap>
-        <The
-          nhan={L.classSections}
-          gia_tri={String(data.classSectionCount)}
-          phu={L.goDetail}
-          den="/admin/classes"
-        />
-        <The
-          nhan={L.students}
-          gia_tri={String(data.studentCount)}
-          phu={L.goDetail}
-          den="/admin/accounts"
-        />
+        <The nhan={L.events} gia_tri={String(data.eventCount)} phu={L.eventSub(data.upcomingEventCount)} den="/admin/events" />
+        <The nhan={L.participants} gia_tri={String(data.participantCount)} phu={L.goDetail} den="/admin/accounts" />
         <The
           nhan={L.faceProfiles}
           gia_tri={`${data.faceProfileActivePercent}%`}
-          phu={L.faceProfileSub(data.faceProfileActiveCount, data.studentCount)}
+          phu={L.faceProfileSub(data.faceProfileActiveCount, data.participantCount)}
           den="/admin/face-profiles"
         />
         <The
-          nhan={L.openSessions}
-          gia_tri={String(data.openSessionCount)}
-          phu={L.openSessionSub}
-          den="/admin/classes"
+          nhan={L.pendingReview}
+          gia_tri={String(data.faceProfilePendingReviewCount)}
+          phu={data.faceProfilePendingReviewCount > 0 ? L.pendingReviewSub : L.pendingReviewNone}
+          mau={mauChoDuyet}
+          den="/admin/face-profiles"
         />
+        <The nhan={L.openSessions} gia_tri={String(data.openSessionCount)} phu={L.openSessionSub} den="/admin/events" />
         <The
           nhan={L.manualRate}
           gia_tri={`${data.manualRatePercent}%`}
-          phu={L.manualRateSub(data.manualStudentSessions, data.totalStudentSessions)}
+          phu={L.manualRateSub(data.manualParticipations, data.totalParticipations)}
           mau={mauTyLe}
           den="/admin/audit-log"
         />

@@ -16,30 +16,30 @@ export const gachNgang = <Typography.Text type="secondary">—</Typography.Text>
 
 /**
  * Cot chung cho ca ba che do (dang mo / da dong / da xac nhan).
- * MSSV DAY DU — khac S-23: day la man hinh rieng cua GV (S23_spec muc 2 chi che o S-23).
+ * Man hinh RIENG cua nguoi quan ly nen hien them MSSV (khach ngoai truong khong co).
  */
 export function baseColumns(): ColumnsType<AttendanceRecord> {
   return [
-    {
-      title: L.studentCode,
-      dataIndex: 'studentCode',
-      key: 'studentCode',
-      sorter: (a, b) => a.studentCode.localeCompare(b.studentCode),
-      defaultSortOrder: 'ascend',
-      render: (code: string) => mono(code),
-    },
     {
       title: L.fullName,
       dataIndex: 'fullName',
       key: 'fullName',
       sorter: (a, b) => a.fullName.localeCompare(b.fullName, 'vi'),
+      defaultSortOrder: 'ascend',
+    },
+    { title: L.organization, dataIndex: 'organization', key: 'organization' },
+    {
+      title: L.studentCode,
+      dataIndex: 'studentCode',
+      key: 'studentCode',
+      render: (code: string | null) => (code ? mono(code) : gachNgang),
     },
     {
       title: L.status,
       dataIndex: 'status',
       key: 'status',
       sorter: (a, b) => a.status.localeCompare(b.status),
-      // Buoi 88 SV ma chi vai nguoi vang: loc de GV tim ngay dong can nhap / diem danh thu cong.
+      // Su kien 88 nguoi ma chi vai nguoi vang: loc de tim ngay dong can check-in thu cong.
       filters: (Object.keys(ATTENDANCE_STATUS_LABEL) as AttendanceStatus[]).map((k) => ({
         text: ATTENDANCE_STATUS_LABEL[k],
         value: k,

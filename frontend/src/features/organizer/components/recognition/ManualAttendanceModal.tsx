@@ -3,23 +3,23 @@ import { Form, Select } from 'antd';
 import { ReasonModal, type ReasonFormValues } from '@/shared/components/ReasonModal';
 import { MANUAL_REASON_LABEL, type ManualReason } from '@/shared/constants/attendance';
 import type { AttendanceRecord } from '@/shared/schemas';
-import { maskStudentCode } from '@/shared/utils/studentCode';
+import { useAuthStore } from '@/shared/stores/authStore';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 
 interface Props {
   open: boolean;
-  /** Chi SV CHUA diem danh — sua nguoi da co ban ghi la viec cua S-25 (Sua sau xac nhan). */
+  /** Chi nguoi CHUA check-in — sua nguoi da co ban ghi la viec cua MH-24 (Sua sau xac nhan). */
   candidates: AttendanceRecord[];
-  /** SV chon san khi mo tu danh sach ben phai (muc 10). */
-  initialStudentId: string | null;
+  /** Nguoi chon san khi mo tu danh sach ben phai. */
+  initialParticipantId: string | null;
   submitting: boolean;
   /**
-   * S-25 la man hinh RIENG cua GV (khong quay ve phia lop) nen hien MSSV day du.
-   * Mac dinh che — S-23 la man hinh cong khai.
+   * MH-24 la man hinh RIENG cua nguoi quan ly nen hien them MSSV. MH-23 quay ve phia
+   * dam dong: chi ho ten + don vi (BR-16).
    */
   fullCode?: boolean;
-  studentPlaceholder?: string;
-  onSubmit: (v: { studentId: string; manualReason: ManualReason; reasonNote: string }) => void;
+  participantPlaceholder?: string;
+  onSubmit: (v: { participantId: string; manualReason: ManualReason; reasonNote: string }) => void;
   onCancel: () => void;
 }
 
@@ -29,22 +29,28 @@ const NGUYEN_NHAN = (Object.keys(MANUAL_REASON_LABEL) as ManualReason[]).map((k)
 }));
 
 /**
- * Diem danh thu cong o S-23 — UC-10, BR-06: bat buoc 1 trong 6 nguyen nhan + ly do.
- * Mo modal nay la vong nhan dien TU TAM DUNG (dac ta muc 10) — do trang goi lo.
+ * Check-in thu cong — UC-15, BR-17: bat buoc 1 trong 6 nguyen nhan + ly do. Mo modal nay
+ * la vong nhan dien TU TAM DUNG — do trang goi lo.
  *
- * Noi goi dat `key` theo lan mo, nen `initialStudentId` doc lai moi lan mo.
+ * BR-18: nguoi quan ly KHONG co trong danh sach chon (khong tu check-in cho minh). Day chi
+ * la giao dien — may chu van chan (CLAUDE.md muc 6).
+ *
+ * Noi goi dat `key` theo lan mo, nen `initialParticipantId` doc lai moi lan mo.
  */
 export function ManualAttendanceModal({
   open,
   candidates,
-  initialStudentId,
+  initialParticipantId,
   submitting,
   fullCode = false,
-  studentPlaceholder = L.manualStudentPlaceholder,
+  participantPlaceholder = L.manualParticipantPlaceholder,
   onSubmit,
   onCancel,
 }: Props) {
-  const [studentId, setStudentId] = useState<string | null>(initialStudentId);
+  const selfId = useAuthStore((s) => s.user?.id);
+  const [participantId, setParticipantId] = useState<string | null>(
+    initialParticipantId === selfId ? null : initialParticipantId,
+  );
 
   return (
     <ReasonModal
@@ -54,26 +60,27 @@ export function ManualAttendanceModal({
       categoryLabel={L.manualReasonLabel}
       categoryOptions={NGUYEN_NHAN}
       okText={L.manualOk}
-      okDisabled={!studentId}
+      okDisabled={!participantId}
       confirmLoading={submitting}
       onCancel={onCancel}
       onSubmit={(v: ReasonFormValues) => {
-        if (!studentId || !v.category) return;
-        onSubmit({ studentId, manualReason: v.category as ManualReason, reasonNote: v.reason });
+        if (!participantId || !v.category) return;
+        onSubmit({ participantId, manualReason: v.category as ManualReason, reasonNote: v.reason });
       }}
       extra={
-        <Form.Item label={L.manualStudent} required>
+        <Form.Item label={L.manualParticipant} required>
           <Select
             showSearch
-            value={studentId ?? undefined}
-            placeholder={studentPlaceholder}
+            value={participantId ?? undefined}
+            placeholder={participantPlaceholder}
             optionFilterProp="label"
-            onChange={(v: string) => setStudentId(v)}
-            // O S-23 man hinh dang quay ve phia lop, nen van che MSSV.
-            options={candidates.map((r) => ({
-              value: r.studentId,
-              label: `${r.fullName} · ${fullCode ? r.studentCode : maskStudentCode(r.studentCode)}`,
-            }))}
+            onChange={(v: string) => setParticipantId(v)}
+            options={candidates
+              .filter((r) => r.participantId !== selfId)
+              .map((r) => ({
+                value: r.participantId,
+                label: [r.fullName, r.organization, fullCode ? r.studentCode : null].filter(Boolean).join(' · '),
+              }))}
           />
         </Form.Item>
       }

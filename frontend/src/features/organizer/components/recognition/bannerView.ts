@@ -14,7 +14,7 @@ export type BannerIcon =
   | 'idle'
   | 'multiple'
   | 'low'
-  | 'notInClass'
+  | 'notRegistered'
   | 'blink'
   | 'turnLeft'
   | 'turnRight'
@@ -30,17 +30,17 @@ export interface BannerView {
   icon: BannerIcon;
   /** Phan chu DAM (ho ten), neu co. */
   name: string | null;
-  /** MSSV da che, neu co — chi ACCEPTED. */
-  maskedCode: string | null;
+  /** Don vi (khoa, truong, co quan) — chi ACCEPTED (BR-16). */
+  organization: string | null;
   text: string;
 }
 
-const view = (tone: BannerTone, icon: BannerIcon, text: string, name: string | null = null, maskedCode: string | null = null): BannerView => ({
+const view = (tone: BannerTone, icon: BannerIcon, text: string, name: string | null = null, organization: string | null = null): BannerView => ({
   tone,
   icon,
   text,
   name,
-  maskedCode,
+  organization,
 });
 
 export function bannerView(m: MachineState): BannerView {
@@ -60,7 +60,7 @@ export function bannerView(m: MachineState): BannerView {
   switch (m.phase) {
     case PHASE.SUCCESS:
       return m.success
-        ? view('success', 'success', L.bannerAccepted, m.success.fullName, m.success.maskedCode)
+        ? view('success', 'success', L.bannerAccepted, m.success.fullName, m.success.organization)
         : view('neutral', 'idle', L.bannerIdle);
     case PHASE.CHALLENGE: {
       if (!m.challenge) return view('neutral', 'idle', L.bannerIdle);
@@ -80,9 +80,9 @@ export function bannerView(m: MachineState): BannerView {
           return view('warning', 'multiple', L.bannerMultiple);
         case 'LOW_CONFIDENCE':
           return view('warning', 'low', L.bannerLow);
-        // KHONG noi ten nguoi duoc nhan ra o lop khac — RBAC 4.2 (muc 7).
-        case 'NOT_IN_CLASS':
-          return view('error', 'notInClass', L.bannerNotInClass);
+        // BR-15 — KHONG noi nguoi duoc nhan ra la ai: ho khong co trong danh sach su kien.
+        case 'NOT_REGISTERED':
+          return view('error', 'notRegistered', L.bannerNotRegistered);
         case 'LIVENESS_FAILED':
           return view('warning', 'liveness', L.bannerLiveness);
         case 'ALREADY_RECORDED':

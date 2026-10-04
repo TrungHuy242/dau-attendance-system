@@ -74,7 +74,7 @@ console.log('Muc 11.3 — token het han giua chung: lam moi MOT lan, gui lai, kh
   khang(sau.some((q) => q.ma === 401), 'co mot request nhan 401');
   khang(refresh.length - lamMoiTruoc === 1, `goi /auth/refresh dung MOT lan (${refresh.length - lamMoiTruoc})`);
   khang(sau.filter((q) => q.ma === 200).length >= 2, 'sau khi lam moi, vong nhan dien chay tiep (200)');
-  khang(page.url().includes('/recognition'), 'van o S-23, KHONG bi day ve dang nhap');
+  khang(page.url().includes('/checkin'), 'van o MH-23, KHONG bi day ve dang nhap');
   khang(!/Mất kết nối/.test(await banner(page)), '401 khong bi tinh la mat mang');
   await ctx.close();
 }
@@ -83,8 +83,8 @@ console.log('Muc 11.4 — buoi bi dong tu noi khac: 409 SESSION_CLOSED -> khoa, 
 {
   const { ctx, page, req } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'FAST', them: [BOC_STREAM] });
   await page.waitForTimeout(1000);
-  await page.evaluate((d) => window.__mock.tra(d, { code: 'SESSION_CLOSED', message: 'Buổi đã đóng' }, 409), REC);
-  await choBanner(page, /Buổi điểm danh đã kết thúc/, 10000);
+  await page.evaluate((d) => window.__mock.tra(d, { code: 'SESSION_CLOSED', message: 'Phiên đã đóng' }, 409), REC);
+  await choBanner(page, /Phiên check-in đã kết thúc/, 10000);
   khang(true, 'banner "Buoi diem danh da ket thuc"');
   const moc = req.length;
   await page.waitForTimeout(2500);
@@ -99,9 +99,9 @@ console.log('Muc 11.5 — mo S-23 cho buoi KHONG con mo: khoa ngay, khong xin ca
     kichBan: 'NO_FACE',
     them: [BOC_STREAM],
     choCamera: false,
-    vao: '/organizer/session/ses-05/recognition',
+    vao: '/organizer/events/ev-05/checkin',
   });
-  await choBanner(page, /Buổi điểm danh đã kết thúc/);
+  await choBanner(page, /Phiên check-in đã kết thúc/);
   await page.waitForTimeout(1500);
   const soStream = await page.evaluate(() => window.__streams.length);
   khang(soStream === 0, `KHONG goi getUserMedia cho buoi da dong (${soStream} lan)`);
@@ -115,7 +115,7 @@ console.log('Muc 11.6 — GV roi trang: huy request dang bay, dung camera, khong
   const dangBay = () => req.some((q) => q.kt === null);
   for (let i = 0; i < 60 && !dangBay(); i += 1) await page.waitForTimeout(50);
   khang(dangBay(), 'co mot request dang bay truoc khi roi trang');
-  await page.getByRole('menuitem', { name: 'Lớp phụ trách' }).click();
+  await page.getByRole('menuitem', { name: 'Sự kiện của tôi' }).click();
   const luiRoi = Date.now();
   await page.waitForTimeout(2500);
   const huy = req.filter((q) => q.hong);

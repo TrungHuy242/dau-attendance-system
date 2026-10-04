@@ -25,7 +25,7 @@ export function ChangeHistoryDrawer({ record, onClose }: { record: AttendanceRec
     <Drawer
       open={record !== null}
       width={RONG}
-      title={record ? L.historyTitle(`${record.fullName} (${record.studentCode})`) : ''}
+      title={record ? L.historyTitle(`${record.fullName} · ${record.organization}`) : ''}
       onClose={onClose}
       destroyOnHidden
     >

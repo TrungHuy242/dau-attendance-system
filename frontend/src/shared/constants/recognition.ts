@@ -6,7 +6,8 @@ export const RECOGNIZE_OUTCOME = {
   NO_FACE: 'NO_FACE',
   LIVENESS_FAILED: 'LIVENESS_FAILED',
   LOW_CONFIDENCE: 'LOW_CONFIDENCE',
-  NOT_IN_CLASS: 'NOT_IN_CLASS',
+  /** Nguoi duoc nhan ra khong co trong danh sach dang ky cua su kien (BR-15). */
+  NOT_REGISTERED: 'NOT_REGISTERED',
   /**
    * A.13 — so khop xong, dang cho thu thach liveness. KHONG tao ban ghi.
    * Chi ACCEPTED moi ghi nhan (BR-04).
@@ -20,22 +21,22 @@ export type RecognizeOutcome = (typeof RECOGNIZE_OUTCOME)[keyof typeof RECOGNIZE
 
 export const RECOGNIZE_OUTCOME_LABEL: Record<RecognizeOutcome, string> = {
   ACCEPTED: 'Đã ghi nhận',
-  ALREADY_RECORDED: 'Đã điểm danh trước đó',
+  ALREADY_RECORDED: 'Đã check-in trước đó',
   NO_FACE: 'Không thấy khuôn mặt',
   LIVENESS_FAILED: 'Không qua kiểm tra người thật',
   LOW_CONFIDENCE: 'Độ tương đồng thấp',
-  NOT_IN_CLASS: 'Không thuộc danh sách lớp',
+  NOT_REGISTERED: 'Chưa đăng ký sự kiện',
   CHALLENGE_PENDING: 'Đang chờ thử thách',
   MULTIPLE_FACES: 'Nhiều khuôn mặt trong khung',
 };
 
-/** Chi hai ket qua nay moi kem danh tinh sinh vien (va ban ghi, A.8). */
-export const OUTCOMES_WITH_STUDENT: RecognizeOutcome[] = [
+/** Chi hai ket qua nay moi kem danh tinh nguoi tham gia (va ban ghi). */
+export const OUTCOMES_WITH_PARTICIPANT: RecognizeOutcome[] = [
   RECOGNIZE_OUTCOME.ACCEPTED,
   RECOGNIZE_OUTCOME.ALREADY_RECORDED,
 ];
 
-/** A.13 — loai thu thach liveness. May chu chon ngau nhien, SV khong doan truoc duoc. */
+/** A.13 — loai thu thach liveness. May chu chon ngau nhien, nguoi dung khong doan truoc duoc. */
 export const CHALLENGE_TYPE = {
   BLINK: 'BLINK',
   TURN_LEFT: 'TURN_LEFT',

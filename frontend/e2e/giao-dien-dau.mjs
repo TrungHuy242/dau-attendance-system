@@ -39,14 +39,14 @@ console.log('S-20 GV');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer' });
   await choBang(page);
-  await chup(page, 'DAU_03_S-20');
+  await chup(page, 'DAU_03_MH-20');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
   await ctx.close();
 }
 
 for (const [kichBan, re, ten] of [
-  ['CHAIN_ACCEPT', /Đã điểm danh$/, 'DAU_04_S-23-accepted'],
-  ['NOT_IN_CLASS', /không có trong danh sách lớp/, 'DAU_05_S-23-not-in-class'],
+  ['CHAIN_ACCEPT', /Đã check-in$/, 'DAU_04_MH-23-accepted'],
+  ['NOT_REGISTERED', /chưa đăng ký sự kiện này/, 'DAU_05_MH-23-not-registered'],
 ]) {
   console.log('S-23 ' + kichBan);
   const { ctx, page, loi } = await vaoS23(browser, { kichBan });
@@ -62,10 +62,10 @@ for (const [kichBan, re, ten] of [
   const chong = hw && hn && !(hw.x + hw.width <= hn.x || hn.x + hn.width <= hw.x || hw.y + hw.height <= hn.y || hn.y + hn.height <= hw.y);
   khang(!chong, 'widget dev khong chong len nut Ket thuc phien');
   khang(await nut.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= window.innerWidth), 'nut "Ket thuc phien" hien du chu');
-  const roi = page.locator('section[aria-label="Đã điểm danh"]');
+  const roi = page.locator('section[aria-label="Đã check-in"]');
   khang((await roi.locator('.ant-tag', { hasText: 'Khuôn mặt' }).count()) === 0, 'Da diem danh: khong con nhan Khuon mat');
   const cat = await roi.locator('span').evaluateAll((ss) => ss.filter((s) => s.scrollWidth > s.clientWidth + 1).length);
-  khang(cat === 0, `ten sinh vien khong bi cat (${cat})`);
+  khang(cat === 0, `ten nguoi tham gia khong bi cat (${cat})`);
   await chup(page, ten);
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
   await ctx.close();
@@ -73,14 +73,14 @@ for (const [kichBan, re, ten] of [
 
 console.log('S-25');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/session/ses-05/review' });
+  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/events/ev-05/results' });
   await choBang(page);
   khang((await mau(page, '.ant-table-row .ant-tag:has(.anticon-scan)', 'color')) === 'rgb(101, 105, 112)', 'nhan Khuon mat tone trung tinh');
   const vf = await mau(page, '.ant-table-row .ant-tag:has(.anticon-scan)', 'borderTopStyle');
   const vt = await mau(page, '.ant-table-row .ant-tag:has(.anticon-edit)', 'borderTopStyle');
   khang(vf === 'solid' && vt === 'dashed', `Khuon mat vien lien, Thu cong vien dut (${vf}/${vt})`);
   khang((await mau(page, 'button.ant-btn-link', 'color')) === XANH_DAU, 'lien ket xanh DAU');
-  await chup(page, 'DAU_06_S-25');
+  await chup(page, 'DAU_06_MH-24');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
   await ctx.close();
 }

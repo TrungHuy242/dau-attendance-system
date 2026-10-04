@@ -16,9 +16,10 @@ import {
 const banGhi = (them: Partial<AttendanceRecord> = {}): AttendanceRecord => ({
   id: 'att-1',
   sessionId: 'ses-1',
-  studentId: 'st-1',
+  participantId: 'u-sv-001',
   studentCode: '2100000001',
   fullName: 'Nguyễn Văn A',
+  organization: 'Khoa Kiến trúc',
   status: 'ABSENT',
   source: null,
   manualReason: null,
@@ -96,7 +97,7 @@ describe('S-25 — doc gia tri lich su', () => {
     ['status', 'PRESENT', 'Có mặt'],
     ['source', 'MANUAL', 'Thủ công'],
     ['source', 'FACE', 'Khuôn mặt'],
-    ['source', null, 'Chưa điểm danh'],
+    ['source', null, 'Chưa check-in'],
     ['truongLa', '3', '3'],
     ['manualReason', 'CAMERA_ERROR', 'Lỗi camera'],
   ] as const)('%s = %s -> %s', (field, value, chu) => {

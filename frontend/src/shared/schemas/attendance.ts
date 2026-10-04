@@ -11,9 +11,11 @@ export const attendanceRecordSchema = z
   .object({
     id: idSchema,
     sessionId: idSchema,
-    studentId: idSchema,
-    studentCode: z.string().min(1),
+    /** Nguoi tham gia = tai khoan (userId). Khong phai MSSV: khach ngoai truong khong co MSSV. */
+    participantId: idSchema,
     fullName: z.string().min(1),
+    organization: z.string().min(1),
+    studentCode: z.string().min(1).nullable(),
     status: z.enum(ATTENDANCE_STATUS),
     /** null khi chua diem danh. */
     source: z.enum(ATTENDANCE_SOURCE).nullable(),
@@ -38,9 +40,9 @@ export const attendanceRecordSchema = z
 
 export type AttendanceRecord = z.infer<typeof attendanceRecordSchema>;
 
-/** POST /sessions/:id/attendance/manual — BR-06, BR-19. */
+/** POST /sessions/:id/attendance/manual — BR-17 (nguyen nhan + ly do), BR-21. */
 export const manualAttendanceRequestSchema = z.object({
-  studentId: idSchema,
+  participantId: idSchema,
   manualReason: z.enum(MANUAL_REASON),
   reasonNote: reasonSchema,
 });
@@ -48,7 +50,7 @@ export const manualAttendanceRequestSchema = z.object({
 export type ManualAttendanceRequest = z.infer<typeof manualAttendanceRequestSchema>;
 
 /**
- * PATCH /attendance/:recordId — BR-07.
+ * PATCH /attendance/:recordId — BR-19.
  * Thieu `reason` thi backend tra 422. Phai sua it nhat mot truong.
  *
  * Hai truong di kem, Phu luc A.14 — moi truong CHI hop le trong dung mot ca, ca
@@ -69,7 +71,7 @@ export const patchAttendanceRequestSchema = z
 
 export type PatchAttendanceRequest = z.infer<typeof patchAttendanceRequestSchema>;
 
-/** Mot dong lich su sua. BR-07 — cu roi moi, ly do, nguoi, thoi gian. */
+/** Mot dong lich su sua. BR-19 — cu roi moi, ly do, nguoi, thoi gian. */
 export const attendanceChangeSchema = z.object({
   id: idSchema,
   recordId: idSchema,

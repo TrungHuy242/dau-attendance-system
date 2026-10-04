@@ -2,51 +2,56 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * S-31 — Thong ke & bao cao cua Giang vien (UC-13, Phu luc A.6.3). Chi tinh buoi DA
- * XAC NHAN. Ban toi gian: bang thay bieu do.
+ * MH-25 — Thong ke va xuat danh sach tham gia (UC-18). Chon mot su kien minh quan ly,
+ * xem so lieu va danh sach, xuat CSV. Ban toi gian: bang thay bieu do.
  */
 import { App, Button, Card, Flex, Form, Select, Typography } from 'antd';
 import { DownloadOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+import dayjs from 'dayjs';
 import { useSearchParams } from 'react-router-dom';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
+import { AttendanceStatusTag } from '@/shared/components/AttendanceStatusTag';
 import { DataTable } from '@/shared/components/DataTable';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
-import type { AttendanceReportRow } from '@/shared/schemas';
+import { SourceTag } from '@/shared/components/SourceTag';
+import { EVENT_STATUS } from '@/shared/constants/events';
+import type { EventReportRow } from '@/shared/schemas';
 import { FONT, SPACE } from '@/shared/theme/tokens';
 import { ReportSummary } from '../components/report/ReportSummary';
 import { REPORT_LABEL as L } from '../constants/labels';
-import { useMyClassSections } from '../hooks/useMyClassSections';
-import { useAttendanceReport, useExportReport } from '../hooks/useReport';
+import { useMyEvents } from '../hooks/useEvents';
+import { useEventReport, useExportReport } from '../hooks/useReport';
 
 const mono = (v: string | number) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
-const LOC_WIDTH = 320;
+const gach = <Typography.Text type="secondary">—</Typography.Text>;
+const LOC_WIDTH = 420;
 
-const columns: ColumnsType<AttendanceReportRow> = [
-  { title: L.studentCode, dataIndex: 'studentCode', key: 'code', sorter: (a, b) => a.studentCode.localeCompare(b.studentCode), defaultSortOrder: 'ascend', render: (v: string) => mono(v) },
-  { title: L.fullName, dataIndex: 'fullName', key: 'name' },
-  { title: L.sessions, dataIndex: 'sessionsTotal', key: 'sessions', align: 'right', render: (v: number) => mono(v) },
-  { title: L.present, dataIndex: 'presentCount', key: 'present', align: 'right', render: (v: number) => mono(v) },
-  { title: L.absent, dataIndex: 'absentCount', key: 'absent', align: 'right', render: (v: number) => mono(v) },
-  { title: L.byFace, dataIndex: 'byFaceCount', key: 'face', align: 'right', render: (v: number) => mono(v) },
-  { title: L.byManual, dataIndex: 'byManualCount', key: 'manual', align: 'right', render: (v: number) => mono(v) },
+const columns: ColumnsType<EventReportRow> = [
+  { title: L.fullName, dataIndex: 'fullName', key: 'name', sorter: (a, b) => a.fullName.localeCompare(b.fullName, 'vi'), defaultSortOrder: 'ascend' },
+  { title: L.organization, dataIndex: 'organization', key: 'org' },
+  { title: L.studentCode, dataIndex: 'studentCode', key: 'code', render: (v: string | null) => (v ? mono(v) : gach) },
+  { title: L.status, key: 'status', render: (_, r) => <AttendanceStatusTag status={r.status} /> },
+  { title: L.source, key: 'source', render: (_, r) => (r.source ? <SourceTag source={r.source} /> : gach) },
+  { title: L.recordedAt, dataIndex: 'recordedAt', key: 'at', render: (v: string | null) => (v ? mono(dayjs(v).format('HH:mm DD/MM')) : gach) },
 ];
 
 export function ReportPage() {
   const { message } = App.useApp();
   const [params, setParams] = useSearchParams();
-  const lop = params.get('classSectionId');
-  const cacLop = useMyClassSections();
-  const bc = useAttendanceReport(lop);
+  const suKienId = params.get('eventId');
+  const cacSuKien = useMyEvents();
+  const bc = useEventReport(suKienId);
   const xuat = useExportReport();
-  const lopHienTai = cacLop.data?.find((c) => c.id === lop);
+  // Ban nhap chua co ai dang ky — khong co gi de thong ke.
+  const chonDuoc = (cacSuKien.data ?? []).filter((e) => e.status !== EVENT_STATUS.DRAFT);
 
   let than;
-  if (cacLop.isError) {
-    than = <ErrorState title={L.errorTitle} description={L.errorDescription} onRetry={() => void cacLop.refetch()} />;
-  } else if (!lop) {
+  if (cacSuKien.isError) {
+    than = <ErrorState title={L.errorTitle} description={L.errorDescription} onRetry={() => void cacSuKien.refetch()} />;
+  } else if (!suKienId) {
     than = (
       <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
         <EmptyState description={L.pickTitle} />
@@ -55,7 +60,7 @@ export function ReportPage() {
     );
   } else if (bc.isError) {
     than = <ErrorState title={L.errorTitle} description={apiErrorMessage(bc.error, L.errorDescription)} onRetry={() => void bc.refetch()} />;
-  } else if (!bc.isPending && bc.data.summary.totalStudentSessions === 0 && bc.data.rows.every((r) => r.sessionsTotal === 0)) {
+  } else if (!bc.isPending && bc.data.summary.sessionStatus === null) {
     than = (
       <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
         <EmptyState description={L.empty} />
@@ -67,7 +72,7 @@ export function ReportPage() {
       <Flex vertical gap={SPACE.lg}>
         {bc.data ? <ReportSummary s={bc.data.summary} /> : null}
         <Card title={L.rowsTitle} size="small">
-          <DataTable<AttendanceReportRow> rowKey="studentId" columns={columns} dataSource={bc.data?.rows} isLoading={bc.isPending} pageSize={20} />
+          <DataTable<EventReportRow> rowKey="participantId" columns={columns} dataSource={bc.data?.rows} isLoading={bc.isPending} pageSize={20} />
         </Card>
       </Flex>
     );
@@ -79,14 +84,14 @@ export function ReportPage() {
         title={L.pageTitle}
         description={L.pageDescription}
         extra={
-          lop ? (
+          suKienId ? (
             <Button
               icon={<DownloadOutlined />}
               loading={xuat.isPending}
-              disabled={!bc.data}
+              disabled={!bc.data || bc.data.summary.sessionStatus === null}
               onClick={() =>
                 xuat.mutate(
-                  { classSectionId: lop, fileName: `chuyen-can-${lopHienTai?.code ?? lop}.csv` },
+                  { eventId: suKienId, fileName: `danh-sach-${bc.data?.summary.eventCode ?? suKienId}.csv` },
                   { onError: (e) => message.error(apiErrorMessage(e, L.exportFailed)) },
                 )
               }
@@ -97,14 +102,16 @@ export function ReportPage() {
         }
       />
       <Form layout="inline" component="div" style={{ marginBottom: SPACE.base }}>
-        <Form.Item label={L.classSection}>
+        <Form.Item label={L.event}>
           <Select
-            value={lop ?? undefined}
-            placeholder={L.classSectionPlaceholder}
-            loading={cacLop.isPending}
-            onChange={(v: string) => setParams({ classSectionId: v })}
+            showSearch
+            optionFilterProp="label"
+            value={suKienId ?? undefined}
+            placeholder={L.eventPlaceholder}
+            loading={cacSuKien.isPending}
+            onChange={(v: string) => setParams({ eventId: v })}
             style={{ minWidth: LOC_WIDTH }}
-            options={(cacLop.data ?? []).map((c) => ({ value: c.id, label: `${c.code} · ${c.name}` }))}
+            options={chonDuoc.map((e) => ({ value: e.id, label: `${e.code} · ${e.name}` }))}
           />
         </Form.Item>
       </Form>

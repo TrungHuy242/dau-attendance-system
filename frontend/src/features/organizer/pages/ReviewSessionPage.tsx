@@ -2,14 +2,14 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * S-25 — Dong & xac nhan buoi (UC-16, UC-17; BR-19). Khep lai luong
- * loi: mo buoi -> nhan dien -> ket thuc -> XAC NHAN. Man hinh RIENG cua GV nen
- * MSSV hien day du (khac S-23).
+ * MH-24 — Ket qua check-in va xac nhan (UC-16, UC-17; BR-18, BR-19). Khep lai luong loi:
+ * mo phien -> check-in -> ket thuc -> XAC NHAN. Man hinh RIENG cua nguoi quan ly nen hien
+ * them MSSV (khac MH-23). Route theo su kien: moi su kien MOT phien (BR-10).
  *
- * Ba che do theo trang thai buoi, trang tu chon:
+ * Ba che do theo trang thai phien, trang tu chon:
  *   OPEN      -> nhac ket thuc phien truoc; bang chi doc.
- *   CLOSED    -> diem danh thu cong nguoi den muon, xac nhan.
- *   CONFIRMED -> chi doc; sua qua ReasonModal, xem lich su.
+ *   CLOSED    -> check-in thu cong nguoi den muon, xac nhan danh sach.
+ *   CONFIRMED -> chi doc; sua qua ReasonModal (tru ban ghi cua chinh minh), xem lich su.
  */
 import { useState, type ReactNode } from 'react';
 import { Alert, App, Button, Flex, Skeleton, Typography } from 'antd';
@@ -31,6 +31,7 @@ import { ConfirmedReview } from '../components/review/ConfirmedReview';
 import { baseColumns, mono } from '../components/review/reviewColumns';
 import { summarize } from '../components/review/reviewLogic';
 import { RECOGNITION_LABEL, REVIEW_LABEL as L } from '../constants/labels';
+import { useEvent } from '../hooks/useEvents';
 import { useCloseSession, useSession, useSessionAttendance } from '../hooks/useRecognitionSession';
 
 /** Mot cap nhan/gia tri o dong phu — nhan lui mot bac, gia tri giu mau chu chinh (nhu S-21). */
@@ -45,7 +46,7 @@ function DongPhu({ session, records }: { session: Session; records: AttendanceRe
   const s = summarize(records);
   return (
     <Flex vertical gap={SPACE.sm}>
-      <span>{session.classSectionName}</span>
+      <span>{session.eventName}</span>
       <Flex gap={SPACE.lg} wrap align="center">
         <SessionStatusTag status={session.status} />
         <NhanGiaTri nhan={L.openedAt}>{mono(dayjs(session.openedAt).format('HH:mm DD/MM/YYYY'))}</NhanGiaTri>
@@ -58,7 +59,7 @@ function DongPhu({ session, records }: { session: Session; records: AttendanceRe
   );
 }
 
-/** Buoi con MO: chua xac nhan duoc. Hai loi ra — quay lai nhan dien, hoac ket thuc tai day. */
+/** Phien con MO: chua xac nhan duoc. Hai loi ra — quay lai check-in, hoac ket thuc tai day. */
 function OpenReview({ session, records }: { session: Session; records: AttendanceRecord[] }) {
   const navigate = useNavigate();
   const { message } = App.useApp();
@@ -74,7 +75,7 @@ function OpenReview({ session, records }: { session: Session; records: Attendanc
         description={L.openDesc}
         action={
           <Flex gap={SPACE.sm}>
-            <Button icon={<PlayCircleOutlined />} onClick={() => navigate(`/organizer/session/${session.id}/recognition`)}>
+            <Button icon={<PlayCircleOutlined />} onClick={() => navigate(`/organizer/events/${session.eventId}/checkin`)}>
               {L.goRecognition}
             </Button>
             <Button type="primary" icon={<PoweroffOutlined />} onClick={() => setHoi(true)}>
@@ -84,7 +85,6 @@ function OpenReview({ session, records }: { session: Session; records: Attendanc
         }
       />
       <DataTable<AttendanceRecord> rowKey="id" columns={baseColumns()} dataSource={records} pageSize={false} />
-      {/* Cung cau chu da chot 24/09/2026 voi nut Ket thuc phien o S-23. */}
       <ConfirmDialog
         open={hoi}
         title={RECOGNITION_LABEL.endTitle}
@@ -106,43 +106,26 @@ function OpenReview({ session, records }: { session: Session; records: Attendanc
   );
 }
 
-export function ReviewSessionPage() {
-  const { sessionId = '' } = useParams();
-  const navigate = useNavigate();
+function ResultsView({ sessionId }: { sessionId: string }) {
   const buoi = useSession(sessionId);
   const bang = useSessionAttendance(sessionId);
 
-  const quayLai = (
-    <Button
-      type="link"
-      size="small"
-      style={{ paddingInline: 0 }}
-      onClick={() => navigate(buoi.data ? `/organizer/classes/${buoi.data.classSectionId}` : '/organizer')}
-    >
-      <LeftOutlined /> {L.backToClass}
-    </Button>
-  );
-
   if (buoi.isError || bang.isError) {
     return (
-      <>
-        {quayLai}
-        <ErrorState
-          title={L.errorTitle}
-          description={apiErrorMessage(buoi.error ?? bang.error, L.errorDescription)}
-          onRetry={() => {
-            if (buoi.isError) void buoi.refetch();
-            if (bang.isError) void bang.refetch();
-          }}
-        />
-      </>
+      <ErrorState
+        title={L.errorTitle}
+        description={apiErrorMessage(buoi.error ?? bang.error, L.errorDescription)}
+        onRetry={() => {
+          if (buoi.isError) void buoi.refetch();
+          if (bang.isError) void bang.refetch();
+        }}
+      />
     );
   }
 
   if (buoi.isPending || bang.isPending) {
     return (
       <>
-        {quayLai}
         <Skeleton active title paragraph={{ rows: 1 }} style={{ marginBottom: SPACE.lg }} />
         <DataTable rowKey="id" columns={[]} dataSource={undefined} isLoading skeletonRows={8} />
       </>
@@ -154,11 +137,7 @@ export function ReviewSessionPage() {
 
   return (
     <>
-      {quayLai}
-      <PageHeader
-        title={L.pageTitle(session.classSectionCode)}
-        description={<DongPhu session={session} records={records} />}
-      />
+      <PageHeader title={L.pageTitle(session.eventCode)} description={<DongPhu session={session} records={records} />} />
 
       {records.length === 0 ? (
         <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
@@ -173,6 +152,49 @@ export function ReviewSessionPage() {
         <ClosedReview key={session.id} session={session} records={records} />
       ) : (
         <ConfirmedReview session={session} records={records} />
+      )}
+    </>
+  );
+}
+
+export function ReviewSessionPage() {
+  const { eventId = '' } = useParams();
+  const navigate = useNavigate();
+  const suKien = useEvent(eventId);
+
+  const quayLai = (
+    <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => navigate(`/organizer/events/${eventId}`)}>
+      <LeftOutlined /> {L.backToEvent}
+    </Button>
+  );
+
+  if (suKien.isError) {
+    return (
+      <>
+        {quayLai}
+        <ErrorState title={L.errorTitle} description={apiErrorMessage(suKien.error, L.errorDescription)} onRetry={() => void suKien.refetch()} />
+      </>
+    );
+  }
+  if (suKien.isPending) {
+    return (
+      <>
+        {quayLai}
+        <Skeleton active title paragraph={{ rows: 6 }} />
+      </>
+    );
+  }
+  const phien = suKien.data.checkinSession;
+  return (
+    <>
+      {quayLai}
+      {phien ? (
+        <ResultsView key={phien.id} sessionId={phien.id} />
+      ) : (
+        <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
+          <EmptyState description={L.noSessionTitle} />
+          <Typography.Text type="secondary">{L.noSessionHint}</Typography.Text>
+        </Flex>
       )}
     </>
   );

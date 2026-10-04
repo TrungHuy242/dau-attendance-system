@@ -1,254 +1,181 @@
-/** Chuoi tieng Viet cua khoi Giang vien. Khong lam da ngon ngu (CLAUDE.md muc 4). */
+/** Chuoi tieng Viet cua khoi Nguoi quan ly su kien. Khong lam da ngon ngu (CLAUDE.md muc 4). */
 
-export const CLASS_SECTION_LABEL = {
-  pageTitle: 'Lớp phụ trách',
-  pageDescription: 'Các lớp học phần bạn được phân công trong học kỳ này',
-  /**
-   * Dong phu khi da co du lieu. Ham chu khong phai chuoi, vi con so o giua
-   * phai duoc boc bang font mono (CLAUDE.md muc 11).
-   */
-  countPrefix: 'Bạn đang phụ trách',
-  countSuffix: 'lớp học phần trong học kỳ này',
+/** MH-20 — Su kien toi quan ly. */
+export const MY_EVENTS_LABEL = {
+  pageTitle: 'Sự kiện tôi quản lý',
+  pageDescription: 'Các sự kiện bạn tạo và phụ trách, kể cả bản nháp',
+  create: 'Tạo sự kiện',
 
-  code: 'Mã lớp',
-  name: 'Tên học phần',
-  credits: 'Tín chỉ',
-  studentCount: 'Sĩ số',
-  actions: '',
-
-  detail: 'Xem chi tiết',
-  noStudent: 'Chưa có sinh viên',
-
-  /** Trang thai rong: giang vien chua duoc phan cong lop nao. */
-  empty: 'Bạn chưa được phân công lớp học phần nào trong học kỳ này.',
-  emptyHint: 'Liên hệ quản trị viên của khoa nếu bạn cho rằng đây là nhầm lẫn.',
-
-  errorTitle: 'Không tải được danh sách lớp',
-  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
-} as const;
-
-/** S-21 — Chi tiet lop hoc phan. */
-export const CLASS_DETAIL_LABEL = {
-  back: 'Lớp phụ trách',
-
-  credits: 'Tín chỉ',
-  studentCount: 'Sĩ số',
-
-  /** Buoi dang mo — dai bang tren dau trang. */
-  openBannerTitle: 'Lớp đang có một buổi điểm danh mở',
-  openBannerDesc: (openedAt: string) =>
-    `Mở lúc ${openedAt}. Buổi này chưa đóng nên chưa thể mở buổi mới.`,
-  goRecognition: 'Vào phiên nhận diện',
-  openSession: 'Mở buổi điểm danh',
-
-  tabStudents: 'Sinh viên & hồ sơ khuôn mặt',
-  tabSessions: 'Buổi điểm danh',
-
-  // --- Tab sinh vien ---
-  studentCode: 'MSSV',
-  fullName: 'Họ và tên',
-  email: 'Email',
-  faceStatus: 'Hồ sơ khuôn mặt',
-  faceUpdatedAt: 'Cập nhật',
-  verifiedBy: 'Người xác nhận',
-  notEnrolledYet: 'Chưa đăng ký',
-  studentsEmpty: 'Lớp chưa có sinh viên nào.',
-  studentsEmptyHint: 'Danh sách sinh viên do quản trị viên quản lý.',
-  studentsError: 'Không tải được danh sách sinh viên',
-  faceHint:
-    'Màn hình này chỉ hiện TRẠNG THÁI hồ sơ. Không có ảnh, không có dữ liệu sinh trắc, không có nút tải ảnh lên (RBAC 4.2).',
-
-  // --- Tab buoi diem danh ---
-  openedAt: 'Mở lúc',
+  code: 'Mã',
+  name: 'Sự kiện',
+  time: 'Thời gian',
+  venue: 'Địa điểm',
   status: 'Trạng thái',
-  present: 'Có mặt',
-  absent: 'Vắng',
-  byFace: 'Khuôn mặt',
-  byManual: 'Thủ công',
-  lecturerName: 'Giảng viên mở buổi',
-  /** Loi vao S-25 tu lich su buoi. */
-  reviewSession: 'Xác nhận buổi',
-  viewSession: 'Xem kết quả',
-  sessionsEmpty: 'Lớp chưa có buổi điểm danh nào.',
-  sessionsEmptyHint: 'Mở buổi đầu tiên để bắt đầu ghi nhận chuyên cần.',
-  sessionsError: 'Không tải được lịch sử buổi điểm danh',
+  registered: 'Đăng ký',
+  session: 'Phiên check-in',
+  noSession: 'Chưa mở',
+  unlimited: 'không giới hạn',
+  detail: 'Chi tiết',
 
-  notFoundTitle: 'Không tìm thấy lớp học phần',
-  notFoundDesc:
-    'Lớp này không nằm trong danh sách bạn được phân công, hoặc mã lớp trên đường dẫn không đúng.',
+  empty: 'Bạn chưa có sự kiện nào.',
+  emptyHint: 'Tạo sự kiện đầu tiên, công bố để mọi người đăng ký, rồi mở phiên check-in khi tới giờ.',
+  errorTitle: 'Không tải được danh sách sự kiện',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
-
-  /**
-   * Ten GV mo buoi chup lai tai thoi diem mo, khong doc qua phan cong hien tai.
-   * Cau nay de GV khong ngac nhien khi thay ten nguoi khac o buoi cu.
-   */
-  lecturerSnapshotHint:
-    'Tên giảng viên là người đã mở buổi tại thời điểm đó, không đổi theo phân công hiện tại.',
 } as const;
 
-/** S-22 — Mo buoi diem danh. */
-export const OPEN_SESSION_LABEL = {
-  pageTitle: 'Mở buổi điểm danh',
-  pageDescription: 'Tạo một buổi mới cho lớp bạn phụ trách',
+/** MH-21 — Tao / sua su kien. */
+export const EVENT_FORM_LABEL = {
+  createTitle: 'Tạo sự kiện',
+  createDescription: 'Sự kiện mới là bản nháp. Công bố ở trang chi tiết khi đã sẵn sàng.',
+  editTitle: (code: string) => `Sửa sự kiện · ${code}`,
+  editDescription: 'Sau khi công bố, đổi thời gian hoặc địa điểm cần nhập lý do và được ghi nhật ký.',
+  back: 'Sự kiện tôi quản lý',
+  backToDetail: 'Chi tiết sự kiện',
 
-  classSection: 'Lớp học phần',
-  classSectionPlaceholder: 'Chọn lớp học phần',
-  classSectionRequired: 'Chọn một lớp học phần',
+  name: 'Tên sự kiện',
+  namePlaceholder: 'Hội thảo Kiến trúc xanh',
+  description: 'Mô tả',
+  startsAt: 'Bắt đầu',
+  endsAt: 'Kết thúc',
+  venueName: 'Địa điểm',
+  venuePlaceholder: 'Hội trường A',
+  venueType: 'Loại địa điểm',
+  capacity: 'Số người tối đa',
+  unlimited: 'Không giới hạn',
+  capacityHint: 'Không hạ được thấp hơn số người đã đăng ký.',
+  registrationDeadline: 'Hạn đăng ký',
+  deadlineHint: 'Không muộn hơn giờ kết thúc. Qua hạn thì nút Đăng ký khóa, người đã đăng ký vẫn hủy được tới hạn.',
+  audience: 'Đối tượng',
+  audienceHint: 'Nội bộ trường: chỉ tài khoản email @dau.edu.vn đã xác nhận mới đăng ký được.',
+  pickTime: 'Chọn ngày giờ',
 
-  submit: 'Mở buổi điểm danh',
+  save: 'Lưu',
+  create: 'Tạo bản nháp',
   cancel: 'Hủy',
-  /**
-   * Duong quay lai o dau trang goi TEN NOI DEN, khong goi la "Huy".
-   * Truoc do ca duong dan nay lan nut duoi form deu ghi "Huy" nhung di hai noi
-   * khac nhau — cung mot chu, hai hanh vi, la mot cau do khong can thiet.
-   */
-  backToClass: 'Chi tiết lớp',
-  backToList: 'Lớp phụ trách',
+  saved: 'Đã lưu sự kiện',
+  created: 'Đã tạo bản nháp',
+  saveFailTitle: 'Chưa lưu được sự kiện',
 
-  successTitle: 'Đã mở buổi điểm danh',
-  successDesc: 'Chuyển sang phiên nhận diện.',
+  reasonTitle: 'Vì sao đổi thời gian hoặc địa điểm?',
+  reasonHint:
+    'Sự kiện đã công bố, người đăng ký đã có kế hoạch theo thời gian và địa điểm cũ. Lý do được ghi vào nhật ký.',
+  reasonOk: 'Lưu thay đổi',
 
-  /**
-   * Tieu de TRUNG TINH cho moi loi may chu tra ve khi mo buoi.
-   *
-   * Truoc day o day ghi cung "Lop nay dang co mot buoi chua dong" (BR-02). Nhung
-   * endpoint con tu choi vi ly do khac — phong chua cau hinh vach ao (A.11) —
-   * va khi do tieu de noi NGUOC lai noi dung ngay ben duoi no. Tieu de khong
-   * duoc doan ly do; ly do la viec cua thong diep may chu.
-   */
-  submitErrorTitle: 'Không mở được buổi điểm danh',
-
-  noClassTitle: 'Bạn chưa được phân công lớp nào',
-  noClassDesc: 'Không có lớp học phần nào để mở buổi điểm danh.',
-  errorTitle: 'Không tải được danh sách lớp',
+  endedTitle: 'Sự kiện đã kết thúc',
+  endedDesc: 'Không sửa được nữa. Kết quả check-in xem ở trang chi tiết sự kiện.',
+  errorTitle: 'Không tải được sự kiện',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
 
-/** S-29 — Dang ky khuon mat (UC-14, UC-18). */
-export const ENROLLMENT_LABEL = {
-  pageTitle: 'Đăng ký khuôn mặt',
-  pageDescription: 'Giám sát sinh viên đăng ký lần đầu hoặc đăng ký lại',
+/** MH-22 — Chi tiet su kien. */
+export const EVENT_DETAIL_LABEL = {
+  back: 'Sự kiện tôi quản lý',
+  time: 'Thời gian',
+  venue: 'Địa điểm',
+  audience: 'Đối tượng',
+  capacity: 'Số chỗ',
+  deadline: 'Hạn đăng ký',
+  registered: (n: number, cap: number | null) => (cap === null ? `${n} người` : `${n} / ${cap} người`),
 
-  classSection: 'Lớp học phần',
-  classSectionPlaceholder: 'Chọn lớp học phần',
-  pickClassHint: 'Chọn một lớp để xem danh sách sinh viên.',
+  edit: 'Sửa',
+  publish: 'Công bố',
+  publishTitle: 'Công bố sự kiện này?',
+  publishContent: 'Sau khi công bố, sự kiện hiện ở danh sách công khai và mọi người đăng ký được.',
+  published: 'Đã công bố sự kiện',
 
-  studentCode: 'MSSV',
+  openSession: 'Mở phiên check-in',
+  openTitle: 'Mở phiên check-in?',
+  openContent: 'Mỗi sự kiện chỉ có một phiên. Mở xong chuyển sang màn hình check-in.',
+  openAfterEnd: 'Lập danh sách tham gia',
+  openAfterEndContent:
+    'Sự kiện đã kết thúc mà chưa có phiên. Danh sách được lập ở trạng thái đã đóng: mọi người đăng ký đều Vắng, bạn check-in thủ công từng người rồi xác nhận.',
+  goCheckin: 'Vào màn hình check-in',
+  goResults: 'Kết quả check-in',
+  /** BR-11 — nut khoa ngoai khung gio, KEM ly do bang chu (CLAUDE.md muc 8). */
+  tooEarly: (gio: string) => `Mở được từ ${gio} — 30 phút trước giờ bắt đầu.`,
+  draftLocked: 'Công bố sự kiện trước khi mở phiên check-in.',
+  sessionStatus: 'Phiên check-in',
+  noSession: 'Chưa mở phiên',
+
+  regTitle: 'Danh sách đăng ký',
+  regHint: 'Hồ sơ khuôn mặt chỉ hiện trạng thái — không có ảnh, không có dữ liệu sinh trắc.',
   fullName: 'Họ và tên',
-  faceStatus: 'Hồ sơ khuôn mặt',
-  consent: 'Đồng ý',
-  consentYes: 'Đã đồng ý',
-  consentNo: 'Chưa đồng ý',
+  organization: 'Đơn vị',
+  studentCode: 'MSSV',
+  email: 'Email',
+  registeredAt: 'Đăng ký lúc',
+  face: 'Hồ sơ khuôn mặt',
+  regEmpty: 'Chưa có ai đăng ký.',
+  regEmptyDraft: 'Bản nháp chưa công bố nên chưa ai đăng ký được.',
+  regError: 'Không tải được danh sách đăng ký',
 
-  enroll: 'Đăng ký',
-  reEnroll: 'Đăng ký lại',
-  selected: 'Đang chọn',
-  blockedNoConsent: 'Chưa đồng ý (BR-11)',
-  blockedDisabled: 'Liên hệ quản trị viên',
-
-  pickStudentTitle: 'Chưa chọn sinh viên',
-  pickStudentHint: 'Chọn một sinh viên ở danh sách để bắt đầu.',
-
-  /** BR-14 — ba buoc, dung thu tu cua UC-14. */
-  steps: 'Đối chiếu thẻ sinh viên với người trước camera · Chụp · Xác nhận',
-
-  capture: 'Chụp ảnh',
-  recapture: 'Chụp lại',
-  qualityPass: (q: string) => `Ảnh đạt yêu cầu · chất lượng ${q}`,
-  qualityFail: (q: string) => `Ảnh chưa đạt · chất lượng ${q}`,
-
-  dupTitle: 'Khuôn mặt rất giống một hồ sơ đã có',
-  dupSameClass: (ten: string, mssv: string, sim: string) =>
-    `Giống hồ sơ của ${ten} (${mssv}), cùng lớp, độ tương đồng ${sim}. Kiểm tra kỹ thẻ sinh viên trước khi xác nhận.`,
-  /** RBAC 4.2 — GV khong duoc xem SV lop khac, nen noi ro VI SAO khong co ten. */
-  dupOtherClass: (sim: string) =>
-    `Giống hồ sơ của một sinh viên ở lớp khác, độ tương đồng ${sim}. Không hiển thị danh tính vì bạn không phụ trách lớp đó. Kiểm tra kỹ thẻ sinh viên trước khi xác nhận.`,
-
-  /** BR-14 — xac minh CA anh se vao ho so, khong chi nguoi dang dung truoc may. */
-  verifyCheckbox: (ten: string, mssv: string) =>
-    `Tôi đã đối chiếu ảnh vừa chụp và người đứng trước camera với thẻ sinh viên của ${ten} (${mssv}).`,
-  previewCaption: 'Ảnh vừa chụp — đây là ảnh sẽ đi vào hồ sơ',
-  previewAlt: (ten: string) => `Ảnh vừa chụp của ${ten}`,
-  cancel: 'Hủy',
-  confirm: 'Xác nhận kích hoạt',
-  confirmNeedCapture: 'Chụp một ảnh đạt yêu cầu trước khi xác nhận.',
-
-  doneTitle: (ten: string) => `Đã kích hoạt hồ sơ khuôn mặt cho ${ten}`,
-  doneHint: 'Sinh viên có thể điểm danh bằng khuôn mặt từ buổi tiếp theo.',
-  pickAnother: 'Chọn sinh viên khác',
-
-  noClassTitle: 'Bạn chưa được phân công lớp nào',
-  noClassDesc: 'Không có sinh viên nào để đăng ký khuôn mặt.',
-  studentsEmpty: 'Lớp chưa có sinh viên nào.',
-  errorTitle: 'Không tải được dữ liệu',
+  notFoundTitle: 'Không tìm thấy sự kiện',
+  errorTitle: 'Không tải được sự kiện',
+  notFoundDesc: 'Sự kiện không thuộc quyền quản lý của bạn, hoặc đường dẫn không đúng.',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
-
-  /** CLAUDE.md muc 8 + BR-18 — noi thang ra, khong de GV tim nut tai anh len. */
-  noUploadNote:
-    'Ảnh chỉ được chụp trực tiếp qua webcam khi có giảng viên giám sát. Hệ thống không nhận ảnh tải lên (BR-18).',
 } as const;
 
-/**
- * S-23 — Phien nhan dien. Banner noi voi SINH VIEN, xung "ban" (dac ta muc 7).
- * Ngan, doc duoc trong mot cai liec, tu khoang cach 1,5-2 m.
- */
+/** MH-23 — Man hinh check-in. Cau tren banner noi voi NGUOI THAM GIA, xung "ban". */
 export const RECOGNITION_LABEL = {
   bannerIdle: 'Mời bạn tiếp theo đứng vào khung',
   bannerMultiple: 'Mỗi lượt một bạn thôi nhé',
   bannerLow: 'Chưa nhận ra bạn — nhìn thẳng vào camera',
-  bannerNotInClass: 'Bạn không có trong danh sách lớp này. Gặp giảng viên nhé',
+  /** BR-15 — khong kem danh tinh. */
+  bannerNotRegistered: 'Bạn chưa đăng ký sự kiện này, gặp ban tổ chức',
   bannerGreeting: 'Chào',
   challengeBlink: 'hãy chớp mắt',
   challengeLeft: 'quay đầu sang trái',
   challengeRight: 'quay đầu sang phải',
   bannerLiveness: 'Chưa xác minh được. Thử lại nhé',
-  bannerAccepted: 'Đã điểm danh',
-  bannerAlready: (gio: string) => `đã điểm danh lúc ${gio}`,
+  bannerAccepted: 'Đã check-in',
+  bannerAlready: (gio: string) => `đã check-in lúc ${gio}`,
   bannerPaused: 'Đang tạm dừng',
-  bannerLocked: 'Buổi điểm danh đã kết thúc',
+  bannerLocked: 'Phiên check-in đã kết thúc',
   bannerOffline: 'Mất kết nối, đang thử lại',
 
   recentTitle: '5 lượt gần nhất',
   recentEmpty: 'Chưa có ai',
 
-  attended: 'Đã điểm danh',
-  notYet: 'Chưa điểm danh',
+  attended: 'Đã check-in',
+  notYet: 'Chưa check-in',
   sourceFace: 'Khuôn mặt',
   sourceManual: 'Thủ công',
-  /** Bam vao mot SV chua diem danh la mo luon modal thu cong (muc 10). */
-  pickToManual: 'Bấm vào tên để điểm danh thủ công',
+  /** Bam vao mot nguoi chua check-in la mo luon modal thu cong. */
+  pickToManual: 'Bấm vào tên để check-in thủ công',
 
   pause: 'Tạm dừng',
   resume: 'Tiếp tục',
   spaceHint: 'Phím Space',
-  manual: 'Điểm danh thủ công',
+  manual: 'Check-in thủ công',
   soundOn: 'Âm thanh: bật',
   soundOff: 'Âm thanh: tắt',
   end: 'Kết thúc phiên',
 
-  manualTitle: 'Điểm danh thủ công',
-  manualStudent: 'Sinh viên',
-  manualStudentPlaceholder: 'Chọn sinh viên chưa điểm danh',
+  manualTitle: 'Check-in thủ công',
+  manualParticipant: 'Người tham gia',
+  manualParticipantPlaceholder: 'Chọn người chưa check-in',
   manualReasonLabel: 'Nguyên nhân',
-  manualHint: 'Bắt buộc chọn nguyên nhân và nhập lý do (BR-06). Bản ghi sẽ mang nhãn "Thủ công".',
+  manualHint: 'Bắt buộc chọn nguyên nhân và nhập lý do (BR-17). Bản ghi sẽ mang nhãn "Thủ công".',
   manualOk: 'Ghi nhận',
 
-  /** Nguyen van, chot 24/09/2026. */
-  endTitle: 'Kết thúc phiên nhận diện?',
+  endTitle: 'Kết thúc phiên check-in?',
   endContent:
-    'Sau khi kết thúc, camera dừng nhận diện. Sinh viên đến muộn sẽ được điểm danh thủ công ở màn hình xác nhận buổi.',
+    'Sau khi kết thúc, camera dừng nhận diện. Người đến muộn sẽ được check-in thủ công ở màn hình kết quả.',
   endOk: 'Kết thúc phiên',
 
-  lockedHint: 'Buổi này không còn mở, camera không bật. Rà soát và xác nhận ở màn hình xác nhận buổi.',
-  goReview: 'Sang màn hình xác nhận buổi',
-  errorTitle: 'Không tải được buổi điểm danh',
+  lockedHint: 'Phiên này không còn mở, camera không bật. Rà soát và xác nhận ở màn hình kết quả.',
+  goReview: 'Sang màn hình kết quả',
+  noSessionTitle: 'Sự kiện chưa có phiên check-in',
+  noSessionHint: 'Mở phiên ở trang chi tiết sự kiện khi tới giờ.',
+  backToEvent: 'Chi tiết sự kiện',
+  errorTitle: 'Không tải được phiên check-in',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
 
-/** S-25 — Dong & xac nhan buoi (UC-16, UC-17). Noi voi GIANG VIEN, man hinh rieng. */
+/** MH-24 — Ket qua check-in va xac nhan (UC-16, UC-17). Man hinh rieng cua nguoi quan ly. */
 export const REVIEW_LABEL = {
-  pageTitle: (code: string) => `Xác nhận buổi · ${code}`,
-  backToClass: 'Chi tiết lớp',
+  pageTitle: (code: string) => `Kết quả check-in · ${code}`,
+  backToEvent: 'Chi tiết sự kiện',
   openedAt: 'Mở lúc',
 
   present: 'Có mặt',
@@ -256,32 +183,34 @@ export const REVIEW_LABEL = {
   byFace: 'Khuôn mặt',
   byManual: 'Thủ công',
 
-  // --- Buoi con MO ---
-  openTitle: 'Buổi vẫn đang mở',
-  openDesc: 'Kết thúc phiên nhận diện trước khi xác nhận. Bảng dưới đây là kết quả tạm thời.',
-  goRecognition: 'Về phiên nhận diện',
+  // --- Phien con MO ---
+  openTitle: 'Phiên vẫn đang mở',
+  openDesc: 'Kết thúc phiên check-in trước khi xác nhận. Bảng dưới đây là kết quả tạm thời.',
+  goRecognition: 'Về màn hình check-in',
   end: 'Kết thúc phiên',
 
-  // --- Buoi DA DONG, chua xac nhan ---
+  // --- Phien DA DONG, chua xac nhan ---
   closedTitle: 'Rà soát trước khi xác nhận',
-  closedDesc:
-    'Kiểm tra danh sách, điểm danh thủ công cho người đến muộn sau khi kết thúc phiên, rồi xác nhận buổi.',
-  manual: 'Điểm danh thủ công',
-  manualHint: 'Sinh viên đến muộn sau khi kết thúc phiên',
-  manualStudentPlaceholder: 'Chọn sinh viên đang vắng',
-  confirm: 'Xác nhận buổi',
-  confirmTitle: 'Xác nhận kết quả buổi này?',
+  closedDesc: 'Kiểm tra danh sách, check-in thủ công cho người đến muộn, rồi xác nhận danh sách tham gia.',
+  manual: 'Check-in thủ công',
+  manualHint: 'Người đến muộn sau khi kết thúc phiên',
+  manualStudentPlaceholder: 'Chọn người đang vắng',
+  confirm: 'Xác nhận danh sách',
+  confirmTitle: 'Xác nhận danh sách tham gia?',
   confirmSummary: 'Kết quả sẽ được chốt:',
-  confirmAfter: 'Sau khi xác nhận, mọi thay đổi đều bắt buộc có lý do và được lưu lịch sử (BR-07).',
-  confirmFailTitle: 'Chưa xác nhận được buổi',
+  confirmAfter: 'Sau khi xác nhận, mọi thay đổi đều bắt buộc có lý do và được lưu lịch sử (BR-19).',
+  confirmFailTitle: 'Chưa xác nhận được danh sách',
 
-  // --- Buoi DA XAC NHAN ---
-  confirmedTitle: (luc: string) => `Buổi đã được xác nhận lúc ${luc}`,
-  confirmedDesc: 'Mọi lần sửa đều bắt buộc có lý do, lưu người sửa và thời điểm (BR-07).',
+  // --- Phien DA XAC NHAN ---
+  confirmedTitle: (luc: string) => `Danh sách đã được xác nhận lúc ${luc}`,
+  confirmedDesc: 'Mọi lần sửa đều bắt buộc có lý do, lưu người sửa và thời điểm (BR-19).',
+  /** BR-18 — khong sua ban ghi cua chinh minh; nut an, may chu van chan. */
+  selfLocked: 'Bản ghi của chính bạn — người quản lý không tự sửa (BR-18)',
 
   // --- Cot bang ---
-  studentCode: 'MSSV',
   fullName: 'Họ và tên',
+  organization: 'Đơn vị',
+  studentCode: 'MSSV',
   status: 'Trạng thái',
   source: 'Nguồn',
   recordedAt: 'Ghi nhận lúc',
@@ -293,9 +222,9 @@ export const REVIEW_LABEL = {
 
   // --- Modal sua ---
   editTitle: (ten: string) => `Sửa kết quả · ${ten}`,
-  editHint: 'Buổi đã xác nhận. Lý do, người sửa và thời điểm sẽ được lưu vào lịch sử (BR-07).',
+  editHint: 'Danh sách đã xác nhận. Lý do, người sửa và thời điểm sẽ được lưu vào lịch sử (BR-19).',
   editToManual:
-    'Chuyển sang Có mặt: bản ghi sẽ mang nhãn "Thủ công" với nguyên nhân bạn chọn, như điểm danh thủ công (BR-06).',
+    'Chuyển sang Có mặt: bản ghi sẽ mang nhãn "Thủ công" với nguyên nhân bạn chọn, như check-in thủ công (BR-17).',
   editManualReasonLabel: 'Nguyên nhân',
   editFaceHint:
     'Bản ghi này do hệ thống nhận diện ghi. Chọn vì sao sửa — "Hệ thống nhận nhầm người" được thống kê riêng là ca nhận nhầm.',
@@ -318,50 +247,53 @@ export const REVIEW_LABEL = {
     source: 'Nguồn',
     manualReason: 'Nguyên nhân',
   } as Record<string, string>,
-  valueNone: 'Chưa điểm danh',
+  valueNone: 'Chưa check-in',
   valueYes: 'Có',
   valueNo: 'Không',
 
-  empty: 'Buổi này chưa có sinh viên nào.',
-  emptyHint: 'Danh sách sinh viên do quản trị viên quản lý.',
-  errorTitle: 'Không tải được buổi điểm danh',
+  empty: 'Sự kiện này chưa có ai đăng ký.',
+  emptyHint: 'Người tham gia tự đăng ký ở trang sự kiện công khai.',
+  noSessionTitle: 'Sự kiện chưa có phiên check-in',
+  noSessionHint: 'Kết quả chỉ có sau khi mở phiên ở trang chi tiết sự kiện.',
+  errorTitle: 'Không tải được kết quả check-in',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
 
-/** S-31 — Thong ke & bao cao (UC-13, A.6.3). */
+/** MH-25 — Thong ke va xuat danh sach (UC-18). */
 export const REPORT_LABEL = {
-  pageTitle: 'Thống kê & báo cáo',
-  pageDescription: 'Chuyên cần theo lớp, tính trên các buổi đã xác nhận',
-  classSection: 'Lớp học phần',
-  classSectionPlaceholder: 'Chọn lớp học phần',
-  pickTitle: 'Chưa chọn lớp',
-  pickHint: 'Chọn một lớp bạn phụ trách để xem thống kê.',
-  export: 'Xuất file',
+  pageTitle: 'Thống kê & xuất danh sách',
+  pageDescription: 'Kết quả tham gia từng sự kiện bạn quản lý',
+  event: 'Sự kiện',
+  eventPlaceholder: 'Chọn sự kiện',
+  pickTitle: 'Chưa chọn sự kiện',
+  pickHint: 'Chọn một sự kiện bạn quản lý để xem thống kê.',
+  export: 'Xuất danh sách',
   exportFailed: 'Chưa xuất được file',
 
-  manualRate: 'Tỷ lệ thủ công (NFR-01)',
-  manualRateHint: (m: number, t: number) => `${m} / ${t} lượt sinh viên–buổi có tham gia điểm danh`,
+  registered: 'Đăng ký',
+  presentLabel: 'Có mặt',
+  manualRate: 'Tỷ lệ thủ công',
+  manualRateHint: (m: number, t: number) => `${m} / ${t} người có mặt được check-in thủ công`,
   manualRateNote: '20% là tín hiệu cần phân tích, không tự kết luận.',
-  falseAccept: 'Ca "nhận nhầm người" GV phát hiện',
-  falseAcceptHint: 'Chỉ đếm ca giảng viên phát hiện và sửa. Ca không ai phát hiện không nằm ở đây.',
+  falseAccept: 'Ca "nhận nhầm người" được phát hiện',
+  falseAcceptHint: 'Chỉ đếm ca người quản lý phát hiện và sửa. Ca không ai phát hiện không nằm ở đây.',
   generatedAt: 'Tính lúc',
+  tentative: 'Phiên chưa xác nhận — số liệu còn có thể thay đổi.',
 
-  byReasonTitle: 'Nguyên nhân điểm danh thủ công',
+  byReasonTitle: 'Nguyên nhân check-in thủ công',
   reason: 'Nguyên nhân',
   count: 'Số lượt',
 
-  rowsTitle: 'Chuyên cần từng sinh viên',
-  studentCode: 'MSSV',
+  rowsTitle: 'Danh sách tham gia',
   fullName: 'Họ và tên',
-  sessions: 'Số buổi',
-  present: 'Có mặt',
-  absent: 'Vắng',
-  byFace: 'Khuôn mặt',
-  byManual: 'Thủ công',
+  organization: 'Đơn vị',
+  studentCode: 'MSSV',
+  status: 'Trạng thái',
+  source: 'Nguồn',
+  recordedAt: 'Ghi nhận lúc',
 
-  empty: 'Lớp này chưa có buổi nào được xác nhận.',
-  emptyHint: 'Số liệu chỉ có sau khi bạn xác nhận buổi ở màn hình Đóng & xác nhận buổi.',
-  errorTitle: 'Không tải được báo cáo',
+  empty: 'Sự kiện này chưa có phiên check-in.',
+  emptyHint: 'Số liệu chỉ có sau khi mở phiên check-in ở trang chi tiết sự kiện.',
+  errorTitle: 'Không tải được thống kê',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
-

@@ -6,7 +6,7 @@ import { UserLayout } from '@/layouts/UserLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ChangePasswordPage } from '@/features/auth/pages/ChangePasswordPage';
 import { ChangePasswordRedirect } from '@/features/auth/pages/ChangePasswordRedirect';
-import { ClassSectionAdminPage } from '@/features/admin/pages/ClassSectionAdminPage';
+import { EventAdminPage } from '@/features/admin/pages/EventAdminPage';
 import { UserAdminPage } from '@/features/admin/pages/UserAdminPage';
 import { FaceProfileAdminPage } from '@/features/admin/pages/FaceProfileAdminPage';
 import { AuditLogPage } from '@/features/admin/pages/AuditLogPage';
@@ -14,14 +14,13 @@ import { OverviewPage } from '@/features/admin/pages/OverviewPage';
 import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
 import { StyleguidePage } from '@/features/dev/pages/StyleguidePage';
-import { ClassDetailPage } from '@/features/organizer/pages/ClassDetailPage';
-import { ClassSectionListPage } from '@/features/organizer/pages/ClassSectionListPage';
-import { EnrollmentPage } from '@/features/organizer/pages/EnrollmentPage';
-import { OpenSessionPage } from '@/features/organizer/pages/OpenSessionPage';
+import { EventDetailPage } from '@/features/organizer/pages/EventDetailPage';
+import { EventFormPage } from '@/features/organizer/pages/EventFormPage';
+import { MyEventsPage } from '@/features/organizer/pages/MyEventsPage';
 import { RecognitionPage } from '@/features/organizer/pages/RecognitionPage';
 import { ReviewSessionPage } from '@/features/organizer/pages/ReviewSessionPage';
 import { ReportPage } from '@/features/organizer/pages/ReportPage';
-import { StudentHomePage } from '@/features/participant/pages/StudentHomePage';
+import { ParticipantHomePage } from '@/features/participant/pages/ParticipantHomePage';
 import { HistoryPage } from '@/features/participant/pages/HistoryPage';
 import { SessionDetailPage } from '@/features/participant/pages/SessionDetailPage';
 
@@ -58,7 +57,7 @@ export const router = createBrowserRouter([
               { path: 'change-password', element: <ChangePasswordPage /> },
               { index: true, element: <OverviewPage /> },
               { path: 'accounts', element: <UserAdminPage /> },
-              { path: 'classes', element: <ClassSectionAdminPage /> },
+              { path: 'events', element: <EventAdminPage /> },
               { path: 'face-profiles', element: <FaceProfileAdminPage /> },
               { path: 'audit-log', element: <AuditLogPage /> },
             ],
@@ -73,12 +72,12 @@ export const router = createBrowserRouter([
             element: <UserLayout />,
             children: [
               { path: 'change-password', element: <ChangePasswordPage /> },
-              { index: true, element: <ClassSectionListPage /> },
-              { path: 'classes/:classId', element: <ClassDetailPage /> },
-              { path: 'session', element: <OpenSessionPage /> },
-              { path: 'session/:sessionId/recognition', element: <RecognitionPage /> },
-              { path: 'session/:sessionId/review', element: <ReviewSessionPage /> },
-              { path: 'enrollment', element: <EnrollmentPage /> },
+              { index: true, element: <MyEventsPage /> },
+              { path: 'events/new', element: <EventFormPage /> },
+              { path: 'events/:eventId', element: <EventDetailPage /> },
+              { path: 'events/:eventId/edit', element: <EventFormPage /> },
+              { path: 'events/:eventId/checkin', element: <RecognitionPage /> },
+              { path: 'events/:eventId/results', element: <ReviewSessionPage /> },
               { path: 'reports', element: <ReportPage /> },
             ],
           },
@@ -92,7 +91,7 @@ export const router = createBrowserRouter([
             element: <UserLayout />,
             children: [
               { path: 'change-password', element: <ChangePasswordPage /> },
-              { index: true, element: <StudentHomePage /> },
+              { index: true, element: <ParticipantHomePage /> },
               { path: 'history', element: <HistoryPage /> },
               { path: 'sessions/:sessionId', element: <SessionDetailPage /> },
             ],

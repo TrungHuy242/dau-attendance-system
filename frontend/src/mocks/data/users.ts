@@ -1,101 +1,94 @@
 import { ROLE } from '@/shared/constants/roles';
-import type { Lecturer, User } from '@/shared/schemas';
-import { students } from './students';
+import type { User } from '@/shared/schemas';
+import { participantSeeds } from './participants';
 
 /** Mat khau chung cho moi tai khoan mock. Chi dung khi phat trien. */
 export const MOCK_PASSWORD = '123456';
 
 export const ADMIN_ID = 'u-admin-01';
-/** Giang vien "dang dang nhap" trong kich ban demo. */
-export const LECTURER_MAIN_ID = 'u-gv-01';
-export const LECTURER_OTHER_ID = 'u-gv-02';
+/** Nguoi quan ly su kien "dang dang nhap" trong kich ban demo. */
+export const ORGANIZER_MAIN_ID = 'u-gv-01';
+export const ORGANIZER_OTHER_ID = 'u-gv-02';
 /**
- * Giang vien MOI, CHUA DUOC PHAN CONG lop nao.
- *
- * Khong phai du lieu ke them cho du: dau hoc ky giang vien nhan tai khoan
- * truoc, phong dao tao phan cong lop sau — khoang giua do la mot trang thai
- * co that cua he thong. Dung de xem man hinh S-20 o trang thai RONG.
- *
- * KHONG gan lop nao cho tai khoan nay. Can them lop de thu thi tao giang vien
- * thu tu, dung dong vao cai nay.
+ * Nguoi quan ly MOI, CHUA co su kien nao — de xem MH-20 o trang thai rong.
+ * Khong gan su kien nao cho tai khoan nay.
  */
-export const LECTURER_UNASSIGNED_ID = 'u-gv-03';
+export const ORGANIZER_EMPTY_ID = 'u-gv-03';
 
 export const admin: User = {
   id: ADMIN_ID,
   fullName: 'Nguyễn Thị Quản Trị',
   email: 'admin@dau.edu.vn',
   roles: [ROLE.ADMIN],
+  organization: 'Phòng Quản trị hệ thống, ĐH Kiến trúc Đà Nẵng',
+  studentCode: null,
+  emailVerified: true,
   isActive: true,
   mustChangePassword: false,
   createdAt: '2026-08-01T08:00:00+07:00',
 };
 
-export const lecturerUsers: User[] = [
+/** Vai tro cong don: nguoi quan ly su kien CUNG la nguoi tham gia (docs/04 muc 1). */
+export const organizerUsers: User[] = [
   {
-    id: LECTURER_MAIN_ID,
+    id: ORGANIZER_MAIN_ID,
     fullName: 'Nguyễn Hữu Giảng',
     email: 'gv.nguyen@dau.edu.vn',
-    roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
-    isActive: true,
-    mustChangePassword: false,
+    organization: 'Khoa Công nghệ thông tin, ĐH Kiến trúc Đà Nẵng',
     createdAt: '2026-08-01T08:05:00+07:00',
   },
   {
-    id: LECTURER_OTHER_ID,
+    id: ORGANIZER_OTHER_ID,
     fullName: 'Đặng Thị Kiều Trinh',
     email: 'gv.dang@dau.edu.vn',
-    roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
-    isActive: true,
-    mustChangePassword: false,
+    organization: 'Khoa Xây dựng, ĐH Kiến trúc Đà Nẵng',
     createdAt: '2026-08-01T08:06:00+07:00',
   },
   {
-    id: LECTURER_UNASSIGNED_ID,
+    id: ORGANIZER_EMPTY_ID,
     fullName: 'Võ Thị Mỹ Duyên',
     email: 'gv.moi@dau.edu.vn',
-    roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
-    isActive: true,
-    mustChangePassword: false,
+    organization: 'Khoa Kiến trúc, ĐH Kiến trúc Đà Nẵng',
     createdAt: '2026-09-15T08:00:00+07:00',
   },
-];
-
-export const lecturers: Lecturer[] = lecturerUsers.map((u) => ({
-  id: u.id,
-  fullName: u.fullName,
-  email: u.email,
+].map((u) => ({
+  ...u,
+  roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
+  studentCode: null,
+  emailVerified: true,
+  isActive: true,
+  mustChangePassword: false,
 }));
 
-export const lecturerById = new Map(lecturers.map((l) => [l.id, l]));
+/** Khoa vai tai khoan de man hinh Admin co du lieu that. */
+const LOCKED_INDEXES = new Set([13, 47, 72]);
+/** Chua xac nhan email (BR-03, BR-06): mot sinh vien va hai khach. */
+export const UNVERIFIED_INDEXES = new Set([79, 93, 94]);
 
-/** Tai khoan dang nhap cua tung sinh vien. Khoa vai tai khoan de man hinh Admin co du lieu that. */
-const LOCKED_STUDENT_INDEXES = new Set([13, 47, 72]);
-
-export const studentUsers: User[] = students.map((s, i) => ({
-  id: `u-sv-${String(i + 1).padStart(3, '0')}`,
-  fullName: s.fullName,
-  email: s.email,
+export const participantUsers: User[] = participantSeeds.map((p) => ({
+  id: p.id,
+  fullName: p.fullName,
+  email: p.email,
   roles: [ROLE.PARTICIPANT],
-  isActive: !LOCKED_STUDENT_INDEXES.has(i),
+  organization: p.organization,
+  studentCode: p.studentCode,
+  emailVerified: !UNVERIFIED_INDEXES.has(p.index),
+  isActive: !LOCKED_INDEXES.has(p.index),
   mustChangePassword: false,
   createdAt: '2026-08-15T09:00:00+07:00',
 }));
 
-export const users: User[] = [admin, ...lecturerUsers, ...studentUsers];
+export const users: User[] = [admin, ...organizerUsers, ...participantUsers];
 
-/** studentId cua tai khoan sinh vien (nguoi tham gia co MSSV). */
-export const studentIdOfUser = new Map(
-  studentUsers.map((u, i) => [u.id, students[i]!.id]),
-);
+export const userById = new Map(users.map((u) => [u.id, u]));
 
 /**
- * Ba tai khoan in san duoi form dang nhap o moi truong dev (STEP5 muc 6).
- * Mat khau chung: MOCK_PASSWORD.
+ * Tai khoan in san duoi form dang nhap o moi truong dev. Mat khau chung: MOCK_PASSWORD.
  */
 export const DEMO_ACCOUNTS = [
   { email: admin.email, label: 'Quản trị viên' },
-  { email: lecturerUsers[0]!.email, label: 'Người quản lý sự kiện' },
-  { email: lecturerUsers[2]!.email, label: 'Người quản lý chưa có lớp' },
-  { email: studentUsers[0]!.email, label: 'Người tham gia' },
+  { email: organizerUsers[0]!.email, label: 'Người quản lý sự kiện' },
+  { email: organizerUsers[2]!.email, label: 'Người quản lý chưa có sự kiện' },
+  { email: participantUsers[0]!.email, label: 'Người tham gia (sinh viên)' },
+  { email: participantUsers[80]!.email, label: 'Khách ngoài trường' },
 ] as const;

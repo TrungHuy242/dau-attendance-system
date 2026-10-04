@@ -15,7 +15,7 @@ import {
   TeamOutlined,
 } from '@ant-design/icons';
 import type { ComponentType } from 'react';
-import { FONT, FONT_SIZE_PUBLIC, LINE_HEIGHT, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
+import { FONT_SIZE_PUBLIC, LINE_HEIGHT, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 import type { BannerIcon, BannerTone, BannerView } from './bannerView';
 
@@ -47,7 +47,7 @@ const BIEU_TUONG: Record<BannerIcon, ComponentType<{ style?: React.CSSProperties
   idle: ScanOutlined,
   multiple: TeamOutlined,
   low: QuestionCircleOutlined,
-  notInClass: StopOutlined,
+  notRegistered: StopOutlined,
   blink: EyeOutlined,
   turnLeft: ArrowLeftOutlined,
   turnRight: ArrowRightOutlined,
@@ -98,8 +98,8 @@ export function RecognitionBanner({ view }: { view: BannerView }) {
           <>
             <strong style={ten}>{view.name}</strong>
             {' · '}
-            <span style={{ fontFamily: FONT.mono, ...cum }}>{view.maskedCode}</span>
-            {/* Chu "Da diem danh" xuong dong rieng — khong con dau "·" treo o cuoi dong tren. */}
+            <span style={cum}>{view.organization}</span>
+            {/* Chu "Da check-in" xuong dong rieng — khong con dau "·" treo o cuoi dong tren. */}
             <span style={{ ...cum, display: 'block' }}>{view.text}</span>
           </>
         ) : view.tone === 'info' && view.name ? (

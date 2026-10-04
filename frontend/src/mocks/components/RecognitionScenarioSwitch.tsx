@@ -5,30 +5,25 @@ import { FONT_SIZE, PALETTE, RADIUS, SHADOW, SPACE } from '@/shared/theme/tokens
 import { khoiPhucSeed } from '../db';
 import { isMockEnabled } from '../env';
 import {
-  ENROLLMENT_SCENARIO_OPTIONS,
   SCENARIO_OPTIONS,
   SPEED_OPTIONS,
-  getEnrollmentScenario,
   getRecognitionSpeed,
   getScenario,
-  setEnrollmentScenario,
   setRecognitionSpeed,
   setScenario,
-  type EnrollmentScenario,
   type RecognitionScenario,
   type RecognitionSpeed,
 } from '../scenario';
 
 /**
  * Bo chuyen kich ban nhan dien — CHI CO O MOI TRUONG DEV (STEP5 muc 5).
- * Man hinh S-23 can thu du 6 outcome ma chua co model AI nao.
+ * Man hinh check-in can thu du cac outcome ma chua co model AI nao.
  *
  * Phai XOA khoi ban demo cuoi cung: chi render khi DEV va mock dang bat.
  */
 export function RecognitionScenarioSwitch() {
   const [value, setValue] = useState<RecognitionScenario>(() => getScenario());
   const [speed, setSpeed] = useState<RecognitionSpeed>(() => getRecognitionSpeed());
-  const [chup, setChup] = useState<EnrollmentScenario>(() => getEnrollmentScenario());
   /**
    * Mac dinh THU GON. Bang du lieu cua cac man hinh quan tri chay sat mep phai,
    * va o dang mo rong widget nay che mat cot cuoi — da gap dung viec do khi
@@ -118,24 +113,6 @@ export function RecognitionScenarioSwitch() {
         onChange={(next) => {
           setSpeed(next);
           setRecognitionSpeed(next);
-        }}
-      />
-
-      {/* S-29 — ep ket qua chup dang ky khuon mat: dat / khong dat / trung cung lop / trung lop khac. */}
-      <Typography.Text
-        type="secondary"
-        style={{ fontSize: FONT_SIZE.xs, display: 'block', marginTop: SPACE.sm }}
-      >
-        Kết quả chụp đăng ký
-      </Typography.Text>
-      <Select<EnrollmentScenario>
-        size="small"
-        style={{ width: '100%', marginTop: SPACE.xs }}
-        value={chup}
-        options={[...ENROLLMENT_SCENARIO_OPTIONS]}
-        onChange={(next) => {
-          setChup(next);
-          setEnrollmentScenario(next);
         }}
       />
 

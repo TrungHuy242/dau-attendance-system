@@ -16,6 +16,12 @@ export const userSchema = z.object({
   fullName: z.string().min(1),
   email: z.email(),
   roles: rolesSchema,
+  /** Don vi: khoa, truong, co quan (BR-04). Hien tren man check-in thay MSSV (BR-16). */
+  organization: z.string().min(1),
+  /** MSSV — chi sinh vien DAU co; khach ngoai truong la null. */
+  studentCode: z.string().min(1).nullable(),
+  /** BR-03 — phai xac nhan email truoc khi gui khuon mat; BR-06 — dang ky su kien noi bo. */
+  emailVerified: z.boolean(),
   isActive: z.boolean(),
   /**
    * `true` khi Admin vua cap lai mat khau tam. Nguoi dung bi ep doi mat khau
@@ -28,23 +34,6 @@ export const userSchema = z.object({
 });
 
 export type User = z.infer<typeof userSchema>;
-
-export const studentSchema = z.object({
-  id: idSchema,
-  studentCode: z.string().min(1),
-  fullName: z.string().min(1),
-  email: z.email(),
-});
-
-export type Student = z.infer<typeof studentSchema>;
-
-export const lecturerSchema = z.object({
-  id: idSchema,
-  fullName: z.string().min(1),
-  email: z.email(),
-});
-
-export type Lecturer = z.infer<typeof lecturerSchema>;
 
 // --- Xac thuc ---
 
@@ -96,6 +85,7 @@ export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 export const createUserRequestSchema = z.object({
   fullName: z.string().trim().min(1, 'Nhập họ tên'),
   email: z.email('Email không hợp lệ'),
+  organization: z.string().trim().min(1, 'Nhập đơn vị'),
   roles: rolesSchema,
 });
 

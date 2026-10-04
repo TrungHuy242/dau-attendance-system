@@ -1,0 +1,94 @@
+import { z } from 'zod';
+import { FACE_PROFILE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
+import { EVENT_AUDIENCE, EVENT_STATUS, EVENT_VENUE_TYPE } from '@/shared/constants/events';
+import { idSchema, isoDateTimeSchema, reasonSchema } from './common';
+
+/**
+ * Su kien — docs/04 muc 8. `status` do MAY CHU tinh tu dong ho (muc 5.1); FE chi hien.
+ * Moi su kien dung MOT phien check-in (BR-10): `checkinSession` la tom tat cua phien do.
+ */
+export const eventSchema = z.object({
+  id: idSchema,
+  /** Ma su kien nguoi dung nhin thay, vd "SK-2026-014". */
+  code: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string(),
+  startsAt: isoDateTimeSchema,
+  endsAt: isoDateTimeSchema,
+  venueName: z.string().min(1),
+  venueType: z.enum(EVENT_VENUE_TYPE),
+  /** null = khong gioi han. */
+  capacity: z.number().int().positive().nullable(),
+  registrationDeadline: isoDateTimeSchema,
+  audience: z.enum(EVENT_AUDIENCE),
+  status: z.enum(EVENT_STATUS),
+  publishedAt: isoDateTimeSchema.nullable(),
+  organizerId: idSchema,
+  organizerName: z.string().min(1),
+  registeredCount: z.number().int().nonnegative(),
+  checkinSession: z
+    .object({
+      id: idSchema,
+      status: z.enum(SESSION_STATUS),
+    })
+    .nullable(),
+  createdAt: isoDateTimeSchema,
+});
+
+export type Event = z.infer<typeof eventSchema>;
+
+/**
+ * Form tao / sua su kien (MH-21). Rang buoc thoi gian kiem ca o day lan o may chu:
+ * may chu la noi chan, form chi de nguoi dung biet sai som.
+ */
+export const eventFormSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Nhập tên sự kiện').max(200, 'Tên tối đa 200 ký tự'),
+    description: z.string().trim().max(2000, 'Mô tả tối đa 2000 ký tự'),
+    startsAt: isoDateTimeSchema,
+    endsAt: isoDateTimeSchema,
+    venueName: z.string().trim().min(1, 'Nhập địa điểm'),
+    venueType: z.enum(EVENT_VENUE_TYPE),
+    capacity: z.number().int().positive('Số người tối đa phải lớn hơn 0').nullable(),
+    registrationDeadline: isoDateTimeSchema,
+    audience: z.enum(EVENT_AUDIENCE),
+  })
+  .refine((v) => Date.parse(v.endsAt) > Date.parse(v.startsAt), {
+    message: 'Giờ kết thúc phải sau giờ bắt đầu',
+    path: ['endsAt'],
+  })
+  .refine((v) => Date.parse(v.registrationDeadline) <= Date.parse(v.endsAt), {
+    message: 'Hạn đăng ký không được sau giờ kết thúc',
+    path: ['registrationDeadline'],
+  });
+
+export type EventForm = z.infer<typeof eventFormSchema>;
+
+/**
+ * PATCH /events/:id — BR-33: sau khi cong bo, doi THOI GIAN hoac DIA DIEM bat buoc ly do.
+ * May chu quyet dinh khi nao can ly do; FE gui kem khi no hoi.
+ */
+export const updateEventRequestSchema = z.object({
+  values: eventFormSchema,
+  reason: reasonSchema.optional(),
+});
+
+export type UpdateEventRequest = z.infer<typeof updateEventRequestSchema>;
+
+/**
+ * Mot dong trong danh sach dang ky — man hinh nguoi quan ly (MH-22). Ho so khuon mat
+ * CHI co TRANG THAI (BR-27): khong anh, khong dac trung.
+ */
+export const registrationRowSchema = z.object({
+  id: idSchema,
+  eventId: idSchema,
+  participantId: idSchema,
+  fullName: z.string().min(1),
+  email: z.email(),
+  organization: z.string().min(1),
+  studentCode: z.string().min(1).nullable(),
+  registeredAt: isoDateTimeSchema,
+  faceProfileStatus: z.enum(FACE_PROFILE_STATUS),
+});
+
+export type RegistrationRow = z.infer<typeof registrationRowSchema>;

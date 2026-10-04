@@ -1,23 +1,18 @@
-import type { Student } from '@/shared/schemas';
-
 /**
- * Pool sinh vien dung chung cho moi lop. TEN VA MSSV LA GIA HOAN TOAN.
+ * Pool nguoi tham gia. TEN, MSSV, EMAIL DEU LA GIA (CLAUDE.md muc 9).
  *
- * !!! POOL PHAI >= SI SO LOP LON NHAT (88) !!!
- * STEP5 muc 7 ban dau ghi 60, nhung mot lop khong the chua cung mot SV hai lan,
- * nen 60 < 88 la bat kha thi. Doi len 95: lop 88 dung 88/95 SV, tong 203 suat
- * chia cho 95 SV la trung binh 2,1 lop moi SV — dung thuc te vi mot SV hoc nhieu hoc phan.
- */
-export const STUDENT_POOL_SIZE = 95;
-
-/**
- * Ten sinh vien gia. Chon co chu dich de phu cac dau tieng Viet KHO:
+ * 95 nguoi: 80 sinh vien DAU (co MSSV, email @dau.edu.vn) va 15 khach ngoai truong
+ * (khong MSSV, email ten mien `.test` — ten mien khong co that, va don vi gia lap).
+ *
+ * Ten chon co chu dich de phu cac dau tieng Viet KHO:
  *   ệ ộ ợ ự ỹ ẩ ẫ ắ ằ ặ ế ề ể ễ ướ ượ ỉ ĩ Đ
- * Seed data dong thoi la du lieu thu font — bang du lieu that se lo ngay
- * neu font thieu glyph to hop, thu ma man hinh styleguide khong bat duoc.
- * (Rieng `ẵ` khong xuat hien tu nhien trong ten nguoi; da phu o STACKED_LINE
- * cua trang /dev/styleguide.)
+ * Seed data dong thoi la du lieu thu font.
  */
+export const PARTICIPANT_POOL_SIZE = 95;
+
+/** Chi so tu day tro di la khach ngoai truong. */
+export const GUEST_FROM = 80;
+
 const FULL_NAMES: readonly string[] = [
   'Nguyễn Tuấn Kiệt',
   'Trần Thị Ngọc Ánh',
@@ -116,17 +111,49 @@ const FULL_NAMES: readonly string[] = [
   'Dương Thành Được',
 ];
 
-/** `st-001` .. `st-095` */
-export const studentId = (index: number) => `st-${String(index + 1).padStart(3, '0')}`;
+const KHOA = [
+  'Khoa Kiến trúc, ĐH Kiến trúc Đà Nẵng',
+  'Khoa Xây dựng, ĐH Kiến trúc Đà Nẵng',
+  'Khoa Công nghệ thông tin, ĐH Kiến trúc Đà Nẵng',
+  'Khoa Quản lý dự án, ĐH Kiến trúc Đà Nẵng',
+] as const;
 
-/** MSSV gia: 2100000001 .. 2100000095 */
-export const studentCode = (index: number) => `21${String(index + 1).padStart(8, '0')}`;
+/** Don vi cua khach — GIA LAP, khong phai to chuc that. */
+const DON_VI_KHACH = [
+  'Công ty Kiến Tạo Việt (giả lập)',
+  'Văn phòng Kiến trúc An Nhiên (giả lập)',
+  'Trường Cao đẳng Miền Trung Mới (giả lập)',
+  'Trường THPT Hải Vân Xanh (giả lập)',
+  'Sở Xây dựng Thành phố Mẫu (giả lập)',
+] as const;
 
-export const students: Student[] = FULL_NAMES.map((fullName, i) => ({
-  id: studentId(i),
-  studentCode: studentCode(i),
-  fullName,
-  email: `sv.${studentCode(i)}@dau.edu.vn`,
-}));
+const pad = (n: number, w: number) => String(n).padStart(w, '0');
 
-export const studentById = new Map(students.map((s) => [s.id, s]));
+export const isGuest = (i: number) => i >= GUEST_FROM;
+
+/** `u-sv-001`..`u-sv-080`, khach `u-kh-001`..`u-kh-015`. */
+export const participantId = (i: number) => (isGuest(i) ? `u-kh-${pad(i - GUEST_FROM + 1, 3)}` : `u-sv-${pad(i + 1, 3)}`);
+
+/** MSSV gia 2100000001..2100000080; khach khong co. */
+export const studentCodeOf = (i: number) => (isGuest(i) ? null : `21${pad(i + 1, 8)}`);
+
+export interface ParticipantSeed {
+  index: number;
+  id: string;
+  fullName: string;
+  email: string;
+  organization: string;
+  studentCode: string | null;
+}
+
+export const participantSeeds: ParticipantSeed[] = FULL_NAMES.map((fullName, i) => {
+  const code = studentCodeOf(i);
+  return {
+    index: i,
+    id: participantId(i),
+    fullName,
+    email: code ? `sv.${code}@dau.edu.vn` : `khach${pad(i - GUEST_FROM + 1, 2)}@truong-ngoai.test`,
+    organization: isGuest(i) ? DON_VI_KHACH[(i - GUEST_FROM) % DON_VI_KHACH.length]! : KHOA[i % KHOA.length]!,
+    studentCode: code,
+  };
+});

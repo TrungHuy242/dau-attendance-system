@@ -3,7 +3,7 @@ import type { AttendanceChange, AttendanceRecord, PatchAttendanceRequest, Sessio
 import { organizerKeys } from '../api/queryKeys';
 import { confirmSession, fetchAttendanceChanges, updateAttendance } from '../api/reviewApi';
 
-/** Xac nhan buoi. Xong thi lam moi buoi + bang + lich su buoi cua lop (S-21). */
+/** Xac nhan danh sach. Xong thi lam moi phien + bang + su kien (tom tat phien o MH-20, MH-22). */
 export function useConfirmSession(session: Session) {
   return useScopedMutation<Session, unknown, void>({
     mutationFn: () => confirmSession(session.id),
@@ -11,7 +11,8 @@ export function useConfirmSession(session: Session) {
       invalidateScoped(
         organizerKeys.session(session.id),
         organizerKeys.sessionAttendance(session.id),
-        organizerKeys.classSessions(session.classSectionId),
+        organizerKeys.event(session.eventId),
+        organizerKeys.myEvents(),
       ),
   });
 }

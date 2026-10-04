@@ -37,3 +37,8 @@ export function apiFieldErrors(error: unknown): Record<string, string> {
   if (!axios.isAxiosError(error)) return {};
   return (error.response?.data as ServerError | undefined)?.details ?? {};
 }
+
+/** Ma HTTP cua loi (404, 403…); khong co response (mat mang) thi undefined. */
+export function apiErrorStatus(error: unknown): number | undefined {
+  return axios.isAxiosError(error) ? error.response?.status : undefined;
+}

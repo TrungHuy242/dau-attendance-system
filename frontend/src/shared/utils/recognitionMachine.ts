@@ -4,7 +4,6 @@ import {
   type RecognizeOutcome,
 } from '@/shared/constants/recognition';
 import type { RecognizeResponse } from '@/shared/schemas';
-import { maskStudentCode } from '@/shared/utils/studentCode';
 
 /**
  * May trang thai cua vong nhan dien S-23 — dac ta S-23 muc 4.
@@ -52,7 +51,7 @@ export type FeedbackOutcome =
   | typeof RECOGNIZE_OUTCOME.NO_FACE
   | typeof RECOGNIZE_OUTCOME.MULTIPLE_FACES
   | typeof RECOGNIZE_OUTCOME.LOW_CONFIDENCE
-  | typeof RECOGNIZE_OUTCOME.NOT_IN_CLASS
+  | typeof RECOGNIZE_OUTCOME.NOT_REGISTERED
   | typeof RECOGNIZE_OUTCOME.ALREADY_RECORDED
   | typeof RECOGNIZE_OUTCOME.LIVENESS_FAILED;
 
@@ -65,7 +64,7 @@ export const FEEDBACK_HOLD_MS: Record<FeedbackOutcome, number> = {
   MULTIPLE_FACES: 1500,
   LOW_CONFIDENCE: 1500,
   LIVENESS_FAILED: 2000,
-  NOT_IN_CLASS: 2500,
+  NOT_REGISTERED: 2500,
   ALREADY_RECORDED: 2500,
 };
 
@@ -89,7 +88,7 @@ export function backoffMs(soLoi: number): number {
 
 export interface RecentEntry {
   fullName: string;
-  maskedCode: string;
+  organization: string;
   at: number;
 }
 
@@ -104,7 +103,7 @@ export interface MachineState {
     type: ChallengeType;
     deadline: number;
     fullName: string;
-    maskedCode: string;
+    organization: string;
   } | null;
   feedback: {
     outcome: FeedbackOutcome;
@@ -113,7 +112,7 @@ export interface MachineState {
     fullName: string | null;
     recordedAt: string | null;
   } | null;
-  success: { fullName: string; maskedCode: string; until: number } | null;
+  success: { fullName: string; organization: string; until: number } | null;
   recent: RecentEntry[];
   /** So lan LOI MANG lien tiep. Ve 0 khi co mot phan hoi hop le. */
   consecutiveErrors: number;
@@ -183,7 +182,7 @@ const LA_PHAN_HOI = new Set<RecognizeOutcome>([
   RECOGNIZE_OUTCOME.NO_FACE,
   RECOGNIZE_OUTCOME.MULTIPLE_FACES,
   RECOGNIZE_OUTCOME.LOW_CONFIDENCE,
-  RECOGNIZE_OUTCOME.NOT_IN_CLASS,
+  RECOGNIZE_OUTCOME.NOT_REGISTERED,
   RECOGNIZE_OUTCOME.ALREADY_RECORDED,
   RECOGNIZE_OUTCOME.LIVENESS_FAILED,
 ]);
@@ -202,7 +201,7 @@ function veFeedback(s: MachineState, r: RecognizeResponse, at: number): MachineS
     feedback: {
       outcome,
       until: at + FEEDBACK_HOLD_MS[outcome],
-      fullName: outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED ? (r.student?.fullName ?? null) : null,
+      fullName: outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED ? (r.participant?.fullName ?? null) : null,
       recordedAt: outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED ? (r.record?.recordedAt ?? null) : null,
     },
   };
@@ -210,15 +209,15 @@ function veFeedback(s: MachineState, r: RecognizeResponse, at: number): MachineS
 
 /** Xu ly phan hoi may chu. Chi goi khi pha dang "song" (khong PAUSED/LOCKED). */
 function nhanPhanHoi(s: MachineState, r: RecognizeResponse, at: number): MachineState {
-  if (r.outcome === RECOGNIZE_OUTCOME.ACCEPTED && r.student) {
-    const maskedCode = maskStudentCode(r.student.studentCode);
+  if (r.outcome === RECOGNIZE_OUTCOME.ACCEPTED && r.participant) {
+    const organization = r.participant.organization;
     return {
       ...s,
       phase: PHASE.SUCCESS,
       challenge: null,
       feedback: null,
-      success: { fullName: r.student.fullName, maskedCode, until: at + SUCCESS_LOCK_MS },
-      recent: [{ fullName: r.student.fullName, maskedCode, at }, ...s.recent].slice(0, RECENT_LIMIT),
+      success: { fullName: r.participant.fullName, organization, until: at + SUCCESS_LOCK_MS },
+      recent: [{ fullName: r.participant.fullName, organization, at }, ...s.recent].slice(0, RECENT_LIMIT),
     };
   }
 
@@ -233,14 +232,14 @@ function nhanPhanHoi(s: MachineState, r: RecognizeResponse, at: number): Machine
         type: r.challenge.type,
         deadline: Date.parse(r.challenge.expiresAt),
         fullName: r.challenge.candidate.fullName,
-        maskedCode: r.challenge.candidate.maskedCode,
+        organization: r.challenge.candidate.organization,
       },
     };
   }
 
   if (LA_PHAN_HOI.has(r.outcome)) {
     /**
-     * Dang giu mot phan hoi can doc (vd. NOT_IN_CLASS) thi mot NO_FACE ngay sau
+     * Dang giu mot phan hoi can doc (vd. NOT_REGISTERED) thi mot NO_FACE ngay sau
      * do KHONG duoc xoa no — nguoi vua bi tu choi buoc ra khoi khung la chuyen
      * binh thuong, va ho van can doc duoc cau "gap giang vien nhe".
      */
@@ -304,11 +303,11 @@ export function recognitionReducer(s: MachineState, e: MachineEvent): MachineSta
       if (s.phase === PHASE.PAUSED) {
         // Ket qua ve muon sau khi da tam dung. Ghi nhan la su that da xay ra o may chu:
         // dua vao "5 luot gan nhat", nhung KHONG doi pha.
-        if (e.response.outcome === RECOGNIZE_OUTCOME.ACCEPTED && e.response.student) {
-          const r = e.response.student;
+        if (e.response.outcome === RECOGNIZE_OUTCOME.ACCEPTED && e.response.participant) {
+          const r = e.response.participant;
           return {
             ...daNhan,
-            recent: [{ fullName: r.fullName, maskedCode: maskStudentCode(r.studentCode), at: e.at }, ...s.recent].slice(0, RECENT_LIMIT),
+            recent: [{ fullName: r.fullName, organization: r.organization, at: e.at }, ...s.recent].slice(0, RECENT_LIMIT),
           };
         }
         return daNhan;

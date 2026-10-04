@@ -4,20 +4,18 @@ import { axiosClient } from '@/shared/api/axiosClient';
 import {
   faceProfileSchema,
   myAttendanceRowSchema,
-  myClassSummarySchema,
   mySessionDetailSchema,
   type FaceProfile,
   type MyAttendanceRow,
-  type MyClassSummary,
   type MySessionDetail,
 } from '@/shared/schemas';
 
 /**
- * Endpoint cua SV — RBAC 4.3. KHONG co tham so studentId o dau ca: danh tinh la
- * cua token. Ham nao nhan studentId o day la sai thiet ke.
+ * Endpoint cua nguoi tham gia. KHONG co tham so id nguoi o dau ca: danh tinh la
+ * cua token. Ham nao nhan participantId o day la sai thiet ke.
  */
 
-/** 404 = chua co ho so -> null (trang thai "Chua dang ky"), khong phai loi. */
+/** 404 = chua co ho so -> null (trang thai "Chua co ho so"), khong phai loi. */
 export async function fetchMyFaceProfile(): Promise<FaceProfile | null> {
   try {
     const res = await axiosClient.get('/me/face-profile');
@@ -28,14 +26,9 @@ export async function fetchMyFaceProfile(): Promise<FaceProfile | null> {
   }
 }
 
-export async function fetchMyClassSections(): Promise<MyClassSummary[]> {
-  const res = await axiosClient.get('/me/class-sections');
-  return z.array(myClassSummarySchema).parse(res.data);
-}
-
-/** `classSectionId` de trong = moi lop. Loc o MAY CHU, cung duong S-41 di. */
-export async function fetchMyAttendance(classSectionId?: string): Promise<MyAttendanceRow[]> {
-  const res = await axiosClient.get('/me/attendance', { params: classSectionId ? { classSectionId } : undefined });
+/** Ket qua cua minh o cac su kien da dong / da xac nhan phien (MH-32). */
+export async function fetchMyAttendance(): Promise<MyAttendanceRow[]> {
+  const res = await axiosClient.get('/me/attendance');
   return z.array(myAttendanceRowSchema).parse(res.data);
 }
 

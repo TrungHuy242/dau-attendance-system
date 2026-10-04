@@ -8,8 +8,11 @@ import {
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { ROLE, type Role } from '@/shared/constants/roles';
-import type { ClassSection, User } from '@/shared/schemas';
-import { appendAuditLog, db, findClassSection, findFaceProfile, findUser, setPassword } from '../db';
+import { EVENT_STATUS } from '@/shared/constants/events';
+import type { User } from '@/shared/schemas';
+import { eventStatusAt } from '@/shared/utils/events';
+import { appendAuditLog, db, findEvent, findFaceProfile, findUser, sessionOfEvent, setPassword } from '../db';
+import { suKienRa } from '../suKien';
 import { bumpTokenVersion, guard } from '../session';
 import { hasRole, isValidRoleSet, primaryRole } from '@/shared/utils/roles';
 import {
@@ -35,41 +38,6 @@ function sinhMatKhauTam(): string {
   let ra = '';
   for (let i = 0; i < 12; i += 1) ra += bang[Math.floor(Math.random() * bang.length)];
   return ra;
-}
-
-/**
- * Kiem du lieu lop hoc phan cho ca POST va PATCH.
- * `boQuaId` la lop dang sua — ma lop trung voi CHINH NO thi khong tinh la trung.
- */
-function kiemLopHocPhan(
-  body: Record<string, unknown> | null,
-  boQuaId: string | null,
-): Response | null {
-  const details: Record<string, string> = {};
-
-  const code = String(body?.code ?? '').trim();
-  const name = String(body?.name ?? '').trim();
-  const credits = Number(body?.credits);
-
-  if (!code) details.code = 'Nhập mã lớp học phần';
-  if (!name) details.name = 'Nhập tên học phần';
-  if (!Number.isInteger(credits) || credits <= 0) details.credits = 'Số tín chỉ phải là số nguyên dương';
-
-  if (Object.keys(details).length > 0) {
-    return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
-  }
-
-  // Ma lop la dinh danh nguoi dung nhin thay, khong duoc trung.
-  const trung = db.classSections.find(
-    (c) => c.code.toLowerCase() === code.toLowerCase() && c.id !== boQuaId,
-  );
-  if (trung) {
-    return errorResponse(API_ERROR_CODE.CONFLICT, `Mã lớp "${code}" đã tồn tại.`, {
-      code: 'Mã lớp đã tồn tại',
-    });
-  }
-
-  return null;
 }
 
 const auditAs = (
@@ -127,6 +95,7 @@ export const adminHandlers = [
     const body = await readJson<{
       fullName?: string;
       email?: string;
+      organization?: string;
       roles?: Role[];
       reason?: string;
     }>(request);
@@ -139,6 +108,7 @@ export const adminHandlers = [
     const details: Record<string, string> = {};
     if (!body?.fullName?.trim()) details.fullName = 'Nhập họ tên';
     if (!body?.email?.includes('@')) details.email = 'Email không hợp lệ';
+    if (!body?.organization?.trim()) details.organization = 'Nhập đơn vị';
     if (!body?.roles || !isValidRoleSet(body.roles)) details.roles = 'Chọn vai trò';
     if (Object.keys(details).length) {
       return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
@@ -155,8 +125,13 @@ export const adminHandlers = [
       fullName: body!.fullName!.trim(),
       email: body!.email!.trim(),
       roles: [...body!.roles!],
+      organization: body!.organization!.trim(),
+      studentCode: null,
+      // Admin tao ho (BR-35): email do Admin nhap, coi la da xac nhan.
+      emailVerified: true,
       isActive: true,
-      mustChangePassword: false,
+      // BR-35 — mat khau tam: bat doi lan dau, dung lai co che cu.
+      mustChangePassword: true,
       createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
     };
     db.users.push(user);
@@ -280,143 +255,83 @@ export const adminHandlers = [
     return HttpResponse.json({ temporaryPassword: matKhauTam });
   }),
 
-  // --- Lop hoc phan (UC-03, UC-05) ---
+  // --- Tat ca su kien (MH-12) — Admin CHI XEM, cong mot thao tac doi nguoi quan ly ---
 
-  http.get('*/api/class-sections', async ({ request }) => {
+  /** GET /admin/events — moi su kien, ca ban nhap (docs/04 muc 4), moi nhat truoc. */
+  http.get('*/api/admin/events', async ({ request }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
-
+    const rows = db.events.slice().sort((a, b) => b.startsAt.localeCompare(a.startsAt)).map(suKienRa);
     return HttpResponse.json(
-      paginate(db.classSections, readListParams(request), {
-        searchable: (c) => [c.code, c.name, c.lecturerName ?? ''],
-        sortValue: (c, f) =>
-          f === 'code' ? c.code : f === 'studentCount' ? c.studentCount : c.name,
+      paginate(rows, readListParams(request), {
+        searchable: (e) => [e.code, e.name, e.organizerName, e.venueName],
+        sortValue: (e, f) => (f === 'name' ? e.name : e.startsAt),
       }),
     );
   }),
 
   /**
-   * POST /class-sections — STEP5 muc 4 co quy dinh nhung dot 3 chi lam GET.
-   * Bo sung o buoc 7 khi S-12 can toi.
+   * PUT /events/:id/organizer — doi nguoi quan ly, bat buoc ly do (BR-05). Admin khong sua
+   * noi dung su kien: viec nghiep vu la cua nguoi quan ly.
+   * BR-09: phien dang MO thi khong doi (409) — doi giua chung la keo ghe khoi nguoi dang ngoi.
    */
-  http.post('*/api/class-sections', async ({ request }) => {
+  http.put('*/api/events/:id/organizer', async ({ request, params }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
 
-    const body = await readJson<Record<string, unknown>>(request);
-    const loi = kiemLopHocPhan(body, null);
-    if (loi) return loi;
-
-    const cls: ClassSection = {
-      id: `cls-${String(db.classSections.length + 1).padStart(2, '0')}-${Date.now().toString(36)}`,
-      code: String(body!.code).trim(),
-      name: String(body!.name).trim(),
-      credits: Number(body!.credits),
-      lecturerId: null,
-      lecturerName: null,
-      studentCount: 0,
-    };
-
-    db.classSections.push(cls);
-    db.enrollments.set(cls.id, []);
-    auditAs(g.user, 'CLASS_SECTION_CREATE', 'ClassSection', cls.id, cls.code, null);
-
-    return HttpResponse.json(cls, { status: 201 });
-  }),
-
-  /** PATCH /class-sections/:id — sua thong tin lop. CHI ADMIN, da chan boi `guard` o tren. */
-  http.patch('*/api/class-sections/:id', async ({ request, params }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.ADMIN]);
-    if (!g.ok) return g.response;
-
-    const cls = findClassSection(String(params.id));
-    if (!cls) return notFound('Không tìm thấy lớp học phần.');
-
-    const body = await readJson<Record<string, unknown>>(request);
-    const loi = kiemLopHocPhan(body, cls.id);
-    if (loi) return loi;
-
-    cls.code = String(body!.code).trim();
-    cls.name = String(body!.name).trim();
-    cls.credits = Number(body!.credits);
-
-    auditAs(g.user, 'CLASS_SECTION_UPDATE', 'ClassSection', cls.id, cls.code, null);
-    return HttpResponse.json(cls);
-  }),
-
-  http.get('*/api/class-sections/:id/students', async ({ request, params }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.ADMIN, ROLE.ORGANIZER]);
-    if (!g.ok) return g.response;
-
-    const cls = findClassSection(String(params.id));
-    if (!cls) return notFound('Không tìm thấy lớp học phần.');
-
-    // RBAC 4.1 — GV chi xem duoc danh sach SV cua lop minh phu trach.
-    if (!hasRole(g.user, ROLE.ADMIN) && cls.lecturerId !== g.user.id) {
-      return errorResponse(API_ERROR_CODE.FORBIDDEN, 'Bạn không phụ trách lớp học phần này.');
+    const e = findEvent(String(params.id));
+    if (!e) return notFound('Không tìm thấy sự kiện.');
+    const body = await readJson<{ organizerId?: string; reason?: string }>(request);
+    if (!body?.reason || body.reason.trim().length < MIN_REASON) {
+      return validationError('Thao tác này bắt buộc nhập lý do.', {
+        reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự`,
+      });
     }
-
-    const ids = new Set(db.enrollments.get(cls.id) ?? []);
-    const rows = db.students.filter((s) => ids.has(s.id));
-
-    return HttpResponse.json(
-      paginate(rows, readListParams(request), {
-        searchable: (s) => [s.studentCode, s.fullName, s.email],
-        sortValue: (s, f) => (f === 'fullName' ? s.fullName : s.studentCode),
-      }),
-    );
+    if (eventStatusAt(e, Date.now()) === EVENT_STATUS.ENDED) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, 'Sự kiện đã kết thúc, không đổi người quản lý nữa.');
+    }
+    if (sessionOfEvent(e.id)?.status === SESSION_STATUS.OPEN) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, 'Phiên check-in đang mở. Đóng phiên trước khi đổi người quản lý.');
+    }
+    const moi = body.organizerId ? findUser(body.organizerId) : undefined;
+    if (!moi || !hasRole(moi, ROLE.ORGANIZER) || !moi.isActive) {
+      return validationError('Người quản lý không hợp lệ.', { organizerId: 'Chọn một người quản lý sự kiện' });
+    }
+    e.organizerId = moi.id;
+    e.organizerName = moi.fullName;
+    auditAs(g.user, 'EVENT_ORGANIZER_CHANGE', 'Event', e.id, `${e.code} · ${e.name}`, body.reason.trim());
+    return HttpResponse.json(suKienRa(e));
   }),
 
   // --- Ho so khuon mat (UC-06) ---
 
   http.get('*/api/face-profiles', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.ADMIN, ROLE.ORGANIZER]);
+    // Nguoi quan ly xem trang thai ho so qua danh sach dang ky su kien cua minh (MH-22).
+    const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
 
-    const classSectionId = queryParam(request, 'classSectionId');
     const status = queryParam(request, 'status') as FaceProfileStatus | null;
-
-    // BR-16 — GV chi xem trang thai ho so cua SV lop minh phu trach.
-    if (!hasRole(g.user, ROLE.ADMIN)) {
-      if (!classSectionId) {
-        return validationError('Giảng viên phải chọn một lớp học phần.', {
-          classSectionId: 'Bắt buộc',
-        });
-      }
-      const cls = findClassSection(classSectionId);
-      if (!cls) return notFound('Không tìm thấy lớp học phần.');
-      if (cls.lecturerId !== g.user.id) {
-        return errorResponse(API_ERROR_CODE.FORBIDDEN, 'Bạn không phụ trách lớp học phần này.');
-      }
-    }
-
     let rows = db.faceProfiles;
-    if (classSectionId) {
-      const ids = new Set(db.enrollments.get(classSectionId) ?? []);
-      rows = rows.filter((p) => ids.has(p.studentId));
-    }
     if (status) rows = rows.filter((p) => p.status === status);
 
     return HttpResponse.json(
       paginate(rows, readListParams(request), {
-        searchable: (p) => [p.studentCode, p.fullName],
-        sortValue: (p, f) => (f === 'fullName' ? p.fullName : p.studentCode),
+        searchable: (p) => [p.fullName, p.email, p.organization],
+        sortValue: (p, f) => (f === 'organization' ? p.organization : p.fullName),
       }),
     );
   }),
 
-  /** BR-13 — chi ADMIN vo hieu hoa, bat buoc ly do + Audit Log. */
-  http.post('*/api/face-profiles/:studentId/disable', async ({ request, params }) => {
+  /** BR-27 — chi ADMIN vo hieu hoa, bat buoc ly do + nhat ky. */
+  http.post('*/api/face-profiles/:userId/disable', async ({ request, params }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
 
-    const profile = findFaceProfile(String(params.studentId));
+    const profile = findFaceProfile(String(params.userId));
     if (!profile) return notFound('Không tìm thấy hồ sơ khuôn mặt.');
 
     const body = await readJson<{ reason?: string }>(request);
@@ -433,20 +348,20 @@ export const adminHandlers = [
       g.user,
       'FACE_PROFILE_DISABLE',
       'FaceProfile',
-      profile.studentId,
-      `${profile.studentCode} · ${profile.fullName}`,
+      profile.userId,
+      `${profile.fullName} · ${profile.email}`,
       body.reason.trim(),
     );
     return HttpResponse.json(profile);
   }),
 
-  /** BR-11 — xoa embedding, trang thai ve NOT_ENROLLED. Ban ghi hanh dong van nam lai trong log. */
-  http.delete('*/api/face-profiles/:studentId', async ({ request, params }) => {
+  /** BR-23, BR-27 — xoa dac trung, trang thai ve NOT_ENROLLED. Dong nhat ky van nam lai. */
+  http.delete('*/api/face-profiles/:userId', async ({ request, params }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
 
-    const profile = findFaceProfile(String(params.studentId));
+    const profile = findFaceProfile(String(params.userId));
     if (!profile) return notFound('Không tìm thấy hồ sơ khuôn mặt.');
 
     const body = await readJson<{ reason?: string }>(request);
@@ -458,7 +373,6 @@ export const adminHandlers = [
 
     profile.status = FACE_PROFILE_STATUS.NOT_ENROLLED;
     profile.version = 0;
-    profile.verifiedByName = null;
     profile.hasConsent = false;
     profile.updatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
 
@@ -466,8 +380,8 @@ export const adminHandlers = [
       g.user,
       'FACE_PROFILE_DELETE',
       'FaceProfile',
-      profile.studentId,
-      `${profile.studentCode} · ${profile.fullName}`,
+      profile.userId,
+      `${profile.fullName} · ${profile.email}`,
       body.reason.trim(),
     );
     return HttpResponse.json(profile);
@@ -513,32 +427,27 @@ export const adminHandlers = [
     const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
 
-    const soHoSoActive = db.faceProfiles.filter(
-      (p) => p.status === FACE_PROFILE_STATUS.ACTIVE,
-    ).length;
+    const bayGioMs = Date.now();
+    const congBo = db.events.filter((e) => e.publishedAt);
+    const nguoiThamGia = db.users.filter((u) => hasRole(u, ROLE.PARTICIPANT));
+    const soActive = db.faceProfiles.filter((p) => p.status === FACE_PROFILE_STATUS.ACTIVE).length;
 
-    const buoiDaXacNhan = db.sessions.filter((s) => s.status === SESSION_STATUS.CONFIRMED);
-    const idDaXacNhan = new Set(buoiDaXacNhan.map((s) => s.id));
-
-    /** NFR-01 — cung cong thuc voi reports.ts, don vi la cap (sinh vien, buoi). */
-    const thamGia = db.attendance.filter(
-      (r) => idDaXacNhan.has(r.sessionId) && r.status === ATTENDANCE_STATUS.PRESENT,
-    );
+    /** BR-21 — cung cong thuc voi reports.ts, don vi la cap (nguoi, su kien), phien da xac nhan. */
+    const daXacNhan = new Set(db.sessions.filter((s) => s.status === SESSION_STATUS.CONFIRMED).map((s) => s.id));
+    const thamGia = db.attendance.filter((r) => daXacNhan.has(r.sessionId) && r.status === ATTENDANCE_STATUS.PRESENT);
     const thuCong = thamGia.filter((r) => r.source === ATTENDANCE_SOURCE.MANUAL);
 
     return HttpResponse.json({
-      classSectionCount: db.classSections.length,
-      studentCount: db.students.length,
-      faceProfileActiveCount: soHoSoActive,
-      faceProfileActivePercent: db.students.length
-        ? Number(((soHoSoActive / db.students.length) * 100).toFixed(1))
-        : 0,
+      eventCount: congBo.length,
+      upcomingEventCount: congBo.filter((e) => eventStatusAt(e, bayGioMs) === EVENT_STATUS.REGISTRATION_OPEN).length,
+      participantCount: nguoiThamGia.length,
+      faceProfileActiveCount: soActive,
+      faceProfileActivePercent: nguoiThamGia.length ? Number(((soActive / nguoiThamGia.length) * 100).toFixed(1)) : 0,
+      faceProfilePendingReviewCount: db.faceProfiles.filter((p) => p.status === FACE_PROFILE_STATUS.PENDING_REVIEW).length,
       openSessionCount: db.sessions.filter((s) => s.status === SESSION_STATUS.OPEN).length,
-      manualRatePercent: thamGia.length
-        ? Number(((thuCong.length / thamGia.length) * 100).toFixed(2))
-        : 0,
-      totalStudentSessions: thamGia.length,
-      manualStudentSessions: thuCong.length,
+      manualRatePercent: thamGia.length ? Number(((thuCong.length / thamGia.length) * 100).toFixed(2)) : 0,
+      totalParticipations: thamGia.length,
+      manualParticipations: thuCong.length,
       generatedAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
     });
   }),

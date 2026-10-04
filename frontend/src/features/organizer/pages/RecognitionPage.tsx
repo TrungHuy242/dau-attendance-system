@@ -2,11 +2,16 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * S-23 — Phien nhan dien (docs/S23_spec.md). Man hinh CONG KHAI: laptop quay ve
- * phia lop, moi thu o day ca lop doc duoc (muc 1). MSSV luon DA CHE (muc 2).
+ * MH-23 — Man hinh check-in (giu phan lon S-23, docs/S23_spec.md). Man hinh CONG KHAI:
+ * may quay ve phia dam dong, moi thu o day ai cung doc duoc. Luot thanh cong chi hien
+ * ho ten + don vi (BR-16) — khong email, so dien thoai, MSSV.
+ *
+ * Route theo su kien (`/organizer/events/:eventId/checkin`): moi su kien MOT phien (BR-10),
+ * trang lay phien tu su kien roi moi chay vong nhan dien.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Flex, Skeleton, Typography } from 'antd';
+import { EmptyState } from '@/shared/components/EmptyState';
 import { RightOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { setScopedData } from '@/shared/api/scopedQuery';
@@ -28,6 +33,7 @@ import { RecentStrip } from '../components/recognition/RecentStrip';
 import { RecognitionBanner } from '../components/recognition/RecognitionBanner';
 import { bannerView } from '../components/recognition/bannerView';
 import { RECOGNITION_LABEL as L } from '../constants/labels';
+import { useEvent } from '../hooks/useEvents';
 import {
   useCloseSession,
   useManualAttendance,
@@ -48,14 +54,13 @@ const CHIEU_CAO_TRANG = `calc(100vh - ${HEADER_HEIGHT + SPACE.base * 2}px)`;
 const laPhanTuTuongTac = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.closest('input, textarea, select, button, [role="dialog"], [contenteditable]') !== null);
 
-export function RecognitionPage() {
-  const { sessionId = '' } = useParams();
+function CheckinView({ sessionId, eventId }: { sessionId: string; eventId: string }) {
   const navigate = useNavigate();
   const buoi = useSession(sessionId);
   const bang = useSessionAttendance(sessionId);
   const { machine, dispatch, start, stop } = useRecognitionStore();
   const [amThanh, setAmThanh] = useState(readSoundEnabled);
-  const [thuCong, setThuCong] = useState<{ lan: number; studentId: string | null } | null>(null);
+  const [thuCong, setThuCong] = useState<{ lan: number; participantId: string | null } | null>(null);
   const [xacNhanDong, setXacNhanDong] = useState(false);
   const ghiThuCong = useManualAttendance(sessionId);
   const dongBuoi = useCloseSession(sessionId);
@@ -84,7 +89,7 @@ export function RecognitionPage() {
       if (r.outcome === 'ACCEPTED' && r.record) chenBanGhi(r.record);
       if (!amThanh) return;
       if (r.outcome === 'ACCEPTED') playTone('success');
-      if (r.outcome === 'NOT_IN_CLASS' || r.outcome === 'LIVENESS_FAILED') playTone('failure');
+      if (r.outcome === 'NOT_REGISTERED' || r.outcome === 'LIVENESS_FAILED') playTone('failure');
     },
     [amThanh, chenBanGhi],
   );
@@ -130,9 +135,9 @@ export function RecognitionPage() {
       dispatch({ type: 'RESUME', at: Date.now() });
     }
   };
-  const moThuCong = (studentId: string | null) => {
+  const moThuCong = (participantId: string | null) => {
     dungChoHopThoai();
-    setThuCong({ lan: Date.now(), studentId });
+    setThuCong({ lan: Date.now(), participantId });
   };
   const dongThuCong = () => {
     setThuCong(null);
@@ -143,7 +148,7 @@ export function RecognitionPage() {
     dongBuoi.mutate(undefined, {
       onSuccess: () => {
         dispatch({ type: 'SESSION_CLOSED', at: Date.now() });
-        navigate(`/organizer/session/${sessionId}/review`);
+        navigate(`/organizer/events/${eventId}/results`);
       },
     });
 
@@ -174,7 +179,7 @@ export function RecognitionPage() {
               <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
                 {L.lockedHint}
               </Typography.Text>
-              <Button type="primary" onClick={() => navigate(`/organizer/session/${sessionId}/review`)}>
+              <Button type="primary" onClick={() => navigate(`/organizer/events/${eventId}/results`)}>
                 {L.goReview} <RightOutlined />
               </Button>
             </Flex>
@@ -186,10 +191,10 @@ export function RecognitionPage() {
         {/* Cot phai TU CUON ben trong, khong day ca trang dai ra. */}
         <div style={{ flex: `0 0 ${COT_PHAI}px`, minWidth: 0, overflowY: 'auto' }}>
           <AttendanceSidebar
-            classCode={buoi.data.classSectionCode}
+            eventCode={buoi.data.eventCode}
             records={bang.data}
             pickDisabled={daKhoa}
-            onPickStudent={moThuCong}
+            onPickParticipant={moThuCong}
           />
         </div>
       </Flex>
@@ -216,7 +221,7 @@ export function RecognitionPage() {
           key={thuCong.lan}
           open
           candidates={chuaDiemDanh}
-          initialStudentId={thuCong.studentId}
+          initialParticipantId={thuCong.participantId}
           submitting={ghiThuCong.isPending}
           onCancel={dongThuCong}
           onSubmit={(v) =>
@@ -244,4 +249,28 @@ export function RecognitionPage() {
       />
     </Flex>
   );
+}
+
+export function RecognitionPage() {
+  const { eventId = '' } = useParams();
+  const navigate = useNavigate();
+  const suKien = useEvent(eventId);
+
+  if (suKien.isError) {
+    return <ErrorState title={L.errorTitle} description={L.errorDescription} onRetry={() => void suKien.refetch()} />;
+  }
+  if (suKien.isPending) return <Skeleton active paragraph={{ rows: 10 }} />;
+
+  const phien = suKien.data.checkinSession;
+  if (!phien) {
+    return (
+      <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
+        <EmptyState description={L.noSessionTitle} />
+        <Typography.Text type="secondary">{L.noSessionHint}</Typography.Text>
+        <Button onClick={() => navigate(`/organizer/events/${eventId}`)}>{L.backToEvent}</Button>
+      </Flex>
+    );
+  }
+  // `key` theo phien: doi phien thi dung lai vong nhan dien tu dau.
+  return <CheckinView key={phien.id} sessionId={phien.id} eventId={eventId} />;
 }

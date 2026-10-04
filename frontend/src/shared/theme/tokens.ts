@@ -173,14 +173,26 @@ export const SOURCE_TONE = {
 /** Trạng thái hồ sơ khuôn mặt. */
 export const FACE_PROFILE_TONE = {
   NOT_ENROLLED: TONE.slate,
-  PENDING: TONE.warning,
+  /** Cho Admin duyet trung (BR-26) — dai am, dung cho duoc danh rieng (CLAUDE.md muc 11). */
+  PENDING_REVIEW: TONE.warning,
   ACTIVE: TONE.success,
   DISABLED: TONE.error,
   REPLACED: TONE.violet,
 } as const satisfies Record<string, StatusTone>;
 
 /**
- * Trạng thái buổi điểm danh.
+ * Vong doi su kien. Ban nhap va da ket thuc la trung tinh; "Mo dang ky" va "Dang dien ra"
+ * la hai trang thai can chu y — phan biet nhau bang icon va chu, khong chi bang mau.
+ */
+export const EVENT_STATUS_TONE = {
+  DRAFT: TONE.slate,
+  REGISTRATION_OPEN: TONE.primary,
+  ONGOING: TONE.success,
+  ENDED: TONE.slate,
+} as const satisfies Record<string, StatusTone>;
+
+/**
+ * Trạng thái phiên check-in.
  * `CLOSED` dùng tone trung tính: buổi đã đóng không phải lỗi, chỉ là chưa chốt.
  * Chỉ `CONFIRMED` mới là trạng thái "xong".
  */

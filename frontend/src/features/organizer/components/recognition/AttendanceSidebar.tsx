@@ -4,16 +4,16 @@ import { SourceTag } from '@/shared/components/SourceTag';
 import { ATTENDANCE_SOURCE } from '@/shared/constants/attendance';
 import type { AttendanceRecord } from '@/shared/schemas';
 import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
-import { maskStudentCode } from '@/shared/utils/studentCode';
+import { useAuthStore } from '@/shared/stores/authStore';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 
 interface Props {
-  classCode: string;
+  eventCode: string;
   records: AttendanceRecord[];
-  /** Bam vao SV chua diem danh -> mo modal thu cong voi SV do chon san (muc 10). */
-  onPickStudent: (studentId: string) => void;
+  /** Bam vao nguoi chua check-in -> mo modal thu cong voi nguoi do chon san. */
+  onPickParticipant: (participantId: string) => void;
   /**
-   * Buoi da khoa: khong con diem danh thu cong o day duoc (viec do sang S-25).
+   * Phien da khoa: khong con check-in thu cong o day duoc (viec do sang MH-24).
    * Phai KHOA HAN danh sach — de nguyen nut va dong goi y thi trong nhu bam duoc
    * ma bam vao khong co gi xay ra.
    */
@@ -23,11 +23,12 @@ interface Props {
 const mono = (v: string) => <span style={{ fontFamily: FONT.mono }}>{v}</span>;
 
 /**
- * Cot phai cua S-23. MSSV DA CHE — man hinh quay ve phia ca lop (dac ta muc 2).
- * KHONG hien trang thai ho so khuon mat, KHONG hien dong y, KHONG hien so tiet
- * vang: ca ba deu la thong tin rieng, xem day du o S-21 / S-25.
+ * Cot phai cua MH-23. Ho ten + don vi — man hinh quay ve phia dam dong (BR-16): khong
+ * email, khong so dien thoai, khong MSSV, khong trang thai ho so khuon mat.
+ * BR-18: dong cua chinh nguoi quan ly khong bam duoc (khong tu check-in thu cong).
  */
-export function AttendanceSidebar({ classCode, records, onPickStudent, pickDisabled = false }: Props) {
+export function AttendanceSidebar({ eventCode, records, onPickParticipant, pickDisabled = false }: Props) {
+  const selfId = useAuthStore((s) => s.user?.id);
   const chua = records.filter((r) => r.source === null).sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
   const roi = records
     .filter((r) => r.source !== null)
@@ -37,7 +38,7 @@ export function AttendanceSidebar({ classCode, records, onPickStudent, pickDisab
     <Flex vertical gap={SPACE.base} style={{ minWidth: 0 }}>
       <div>
         <Typography.Text strong style={{ fontFamily: FONT.mono, fontSize: FONT_SIZE.lg }}>
-          {classCode}
+          {eventCode}
         </Typography.Text>
         <div style={{ fontSize: FONT_SIZE.xl }}>
           {L.attended}{' '}
@@ -63,20 +64,20 @@ export function AttendanceSidebar({ classCode, records, onPickStudent, pickDisab
               type="text"
               size="small"
               block
-              disabled={pickDisabled}
-              onClick={() => onPickStudent(r.studentId)}
+              disabled={pickDisabled || r.participantId === selfId}
+              onClick={() => onPickParticipant(r.participantId)}
               style={{ paddingInline: SPACE.xs }}
             >
               {/*
-                Mot hang ngang TRAN nut: icon + ten sat trai, MSSV sat phai. De AntD
-                tu can thi ten bi CAN GIUA, lech voi cot "Da diem danh" ben duoi.
+                Mot hang ngang TRAN nut: icon + ten sat trai, don vi sat phai. De AntD
+                tu can thi ten bi CAN GIUA, lech voi cot "Da check-in" ben duoi.
               */}
               <Flex component="span" justify="space-between" align="center" gap={SPACE.sm} style={{ width: '100%', minWidth: 0 }}>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   <UserAddOutlined /> {r.fullName}
                 </span>
-                <span style={{ fontFamily: FONT.mono, color: PALETTE.textSecondary, flexShrink: 0 }}>
-                  {maskStudentCode(r.studentCode)}
+                <span style={{ color: PALETTE.textSecondary, fontSize: FONT_SIZE.sm, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {r.organization}
                 </span>
               </Flex>
             </Button>
@@ -91,12 +92,10 @@ export function AttendanceSidebar({ classCode, records, onPickStudent, pickDisab
         <Flex vertical gap={SPACE.xs} style={{ marginTop: SPACE.xs }}>
           {roi.map((r) => (
             <Flex key={r.id} justify="space-between" align="center" gap={SPACE.sm}>
-              {/* Ten KHONG cat: cho xuong dong thay vi "..." — GV can doc du ten de doi chieu. */}
+              {/* Ten KHONG cat: cho xuong dong thay vi "..." — can doc du ten de doi chieu. */}
               <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 {r.fullName}{' '}
-                <span style={{ fontFamily: FONT.mono, color: PALETTE.textSecondary, fontSize: FONT_SIZE.sm, whiteSpace: 'nowrap' }}>
-                  {maskStudentCode(r.studentCode)}
-                </span>
+                <span style={{ color: PALETTE.textSecondary, fontSize: FONT_SIZE.sm }}>{r.organization}</span>
               </span>
               {/* Chi ngoai le moi mang nhan: Khuon mat la mac dinh, chi Thu cong hien nhan. */}
               {r.source === ATTENDANCE_SOURCE.MANUAL ? <SourceTag source={ATTENDANCE_SOURCE.MANUAL} /> : null}

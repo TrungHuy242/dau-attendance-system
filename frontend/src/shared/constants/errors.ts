@@ -25,7 +25,7 @@ export const API_ERROR_FALLBACK_MESSAGE: Record<ApiErrorCode, string> = {
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
   NOT_FOUND: 'Không tìm thấy dữ liệu yêu cầu.',
   VALIDATION_ERROR: 'Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.',
-  SESSION_CLOSED: 'Buổi điểm danh đã đóng, không thay đổi được nữa.',
+  SESSION_CLOSED: 'Phiên check-in đã đóng, không thay đổi được nữa.',
   CONFLICT: 'Thao tác xung đột với trạng thái hiện tại.',
   BUSINESS_RULE_VIOLATION: 'Thao tác vi phạm quy tắc nghiệp vụ.',
   INTERNAL_ERROR: 'Hệ thống gặp sự cố. Vui lòng thử lại sau.',

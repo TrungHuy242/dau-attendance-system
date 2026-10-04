@@ -33,3 +33,18 @@ export function hashUnit(key: string): number {
 /** So nguyen tat dinh trong [min, max]. */
 export const hashInt = (key: string, min: number, max: number) =>
   min + Math.floor(hashUnit(key) * (max - min + 1));
+
+/** Moc ISO `...+07:00` tu mili giay. */
+export const vnIso = (ms: number) => addMinutes(new Date(ms).toISOString(), 0);
+
+/**
+ * Moc "bay gio" cua seed, lam tron xuong 5 phut. Su kien sap toi / dang dien ra tinh
+ * TUONG DOI moc nay de luc nao mo demo cung dung trang thai (dang dien ra, sap toi...).
+ * Ngay co dinh thi qua mot tuan la moi su kien thanh "Da ket thuc".
+ */
+export const SEED_NOW = Math.floor(Date.now() / 300_000) * 300_000;
+
+/** Moc cach SEED_NOW `phut` phut. */
+export const tuBayGio = (phut: number) => vnIso(SEED_NOW + phut * 60_000);
+
+export const NGAY = 24 * 60;

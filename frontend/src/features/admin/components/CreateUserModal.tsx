@@ -18,17 +18,19 @@ interface Props {
 /**
  * Tao tai khoan di qua `ReasonModal` chu khong mot modal rieng: RBAC 4.1 danh 📝
  * cho "Tao / khoa / reset mat khau tai khoan", nen ly do la bat buoc y het hai
- * thao tac kia. Ba truong ho so nam trong khe `extra`, phia tren o ly do.
+ * thao tac kia. Bon truong ho so nam trong khe `extra`, phia tren o ly do.
  */
 export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCancel }: Props) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [organization, setOrganization] = useState('');
   // Vai tro "cao nhat"; tap vai tro gui di lay tu ROLE_SET (BR-01, BR-35).
   const [role, setRole] = useState<Role>(ROLE.PARTICIPANT);
 
   const dong = () => {
     setFullName('');
     setEmail('');
+    setOrganization('');
     setRole(ROLE.PARTICIPANT);
     onCancel();
   };
@@ -41,7 +43,10 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
       okText={L.create}
       confirmLoading={submitting}
       onSubmit={(values: ReasonFormValues) => {
-        onSubmit({ fullName: fullName.trim(), email: email.trim(), roles: ROLE_SET[role] }, values.reason);
+        onSubmit(
+          { fullName: fullName.trim(), email: email.trim(), organization: organization.trim(), roles: ROLE_SET[role] },
+          values.reason,
+        );
       }}
       onCancel={dong}
       extra={
@@ -70,6 +75,19 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
               onChange={(e) => setEmail(e.target.value)}
               placeholder="ten@dau.edu.vn"
               style={{ fontFamily: FONT.mono }}
+            />
+          </Form.Item>
+
+          <Form.Item
+            label={L.organization}
+            required
+            validateStatus={fieldErrors.organization ? 'error' : undefined}
+            help={fieldErrors.organization}
+          >
+            <Input
+              value={organization}
+              onChange={(e) => setOrganization(e.target.value)}
+              placeholder={L.organizationPlaceholder}
             />
           </Form.Item>
 

@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const THU_MUC = path.dirname(fileURLToPath(import.meta.url));
-const BO = ['s23-dot2', 's23-dot3', 'giao-dien-dau', 'phan-trang', 'mock-bi-bo-qua', 'chuyen-huong'];
+const BO = ['s23-dot2', 's23-dot3', 'giao-dien-dau', 'phan-trang', 'mock-bi-bo-qua', 'chuyen-huong', 'su-kien'];
 
 const loc = process.argv.slice(2);
 const chon = loc.length ? BO.filter((b) => loc.some((l) => b.includes(l))) : BO;

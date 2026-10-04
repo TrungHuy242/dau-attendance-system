@@ -1,10 +1,10 @@
 /**
- * Hop dong API giua FE va BE. Nguon chan ly: STEP5_mock_api.md muc 2-5 + Phu luc A.
+ * Hop dong API giua FE va BE. Nguon chan ly: docs/04 muc 8 (phac thao) + STEP5 cho phan giu lai.
  * Moi kieu TS suy bang z.infer, khong khai bao hai lan (CLAUDE.md muc 4).
  */
 export * from './common';
 export * from './user';
-export * from './classSection';
+export * from './event';
 export * from './session';
 export * from './attendance';
 export * from './faceProfile';

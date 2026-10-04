@@ -25,8 +25,8 @@ export const RECOGNITION_SCENARIO = {
   NO_FACE: 'NO_FACE',
   MULTIPLE_FACES: 'MULTIPLE_FACES',
   LOW_CONFIDENCE: 'LOW_CONFIDENCE',
-  NOT_IN_CLASS: 'NOT_IN_CLASS',
-  /** Mot khuon mat khop SV trong lop nhung LECH TAM — luat 2 loai truoc khi so khop. */
+  NOT_REGISTERED: 'NOT_REGISTERED',
+  /** Mot khuon mat khop nguoi da dang ky nhung LECH TAM — luat 2 loai truoc khi so khop. */
   OFF_CENTER: 'OFF_CENTER',
 } as const;
 
@@ -39,7 +39,7 @@ const STORAGE_KEY = 'dau.mock.recognitionScenario';
 
 /** Pha 1 — mo hinh nhin thay gi trong khung hinh. */
 export const PERCEPTION = {
-  /** Mot khuon mat, khop mot SV TRONG lop. */
+  /** Mot khuon mat, khop mot nguoi DA DANG KY su kien. */
   MATCH: 'MATCH',
   /** Mot khuon mat, do tuong dong khong du. */
   LOW: 'LOW',
@@ -47,8 +47,8 @@ export const PERCEPTION = {
   NONE: 'NONE',
   /** Nhieu hon mot khuon mat — luat 1. */
   MULTIPLE: 'MULTIPLE',
-  /** Mot khuon mat, khop mot SV KHONG thuoc lop nay. */
-  OTHER_CLASS: 'OTHER_CLASS',
+  /** Mot khuon mat, khop mot nguoi KHONG dang ky su kien nay. */
+  UNREGISTERED: 'UNREGISTERED',
 } as const;
 
 export type Perception = (typeof PERCEPTION)[keyof typeof PERCEPTION];
@@ -66,7 +66,7 @@ export const RANDOM_DISTRIBUTION: ReadonlyArray<{ perception: Perception; weight
   { perception: PERCEPTION.LOW, weight: 10 },
   { perception: PERCEPTION.NONE, weight: 10 },
   { perception: PERCEPTION.MULTIPLE, weight: 5 },
-  { perception: PERCEPTION.OTHER_CLASS, weight: 5 },
+  { perception: PERCEPTION.UNREGISTERED, weight: 5 },
 ];
 
 /** Pha 2 — trong thu thach, mo hinh nhin thay gi. */
@@ -93,11 +93,11 @@ export const SCENARIO_OPTIONS: ReadonlyArray<{ value: RecognitionScenario; label
   { value: 'CHAIN_ACCEPT', label: 'Chuỗi: thử thách → Đã ghi nhận' },
   { value: 'CHAIN_IMPOSTOR', label: 'Chuỗi: thử thách → đổi người → Thất bại' },
   { value: 'CHAIN_TIMEOUT', label: 'Chuỗi: thử thách → hết giờ' },
-  { value: 'ALREADY_RECORDED', label: 'Ép: Đã điểm danh trước đó' },
+  { value: 'ALREADY_RECORDED', label: 'Ép: Đã check-in trước đó' },
   { value: 'NO_FACE', label: 'Ép: Không thấy khuôn mặt' },
   { value: 'MULTIPLE_FACES', label: 'Ép: Nhiều khuôn mặt' },
   { value: 'LOW_CONFIDENCE', label: 'Ép: Độ tương đồng thấp' },
-  { value: 'NOT_IN_CLASS', label: 'Ép: Không thuộc danh sách lớp' },
+  { value: 'NOT_REGISTERED', label: 'Ép: Chưa đăng ký sự kiện' },
   { value: 'OFF_CENTER', label: 'Ép: Mặt đứng lệch khỏi khung' },
 ];
 
@@ -149,57 +149,6 @@ export function setRecognitionSpeed(value: RecognitionSpeed): void {
 
 export function recognizeDelayMs(): number {
   return getRecognitionSpeed() === 'SLOW' ? RECOGNIZE_DELAY_SLOW_MS : RECOGNIZE_DELAY_FAST_MS;
-}
-
-/**
- * Kich ban cho `POST /enrollment/capture` (S-29).
- *
- * Truoc day ket qua chup la NGAU NHIEN hoan toan: 25% bao trung, va co `sameClass`
- * cung tung dong xu — doc lap voi SV duoc chon. Man hinh khong the chup lai dung
- * mot trang thai, va test khong the khang dinh gi. Gio ep duoc tung ca.
- */
-export const ENROLLMENT_SCENARIO = {
-  RANDOM: 'RANDOM',
-  PASS: 'PASS',
-  LOW_QUALITY: 'LOW_QUALITY',
-  DUPLICATE_SAME_CLASS: 'DUPLICATE_SAME_CLASS',
-  DUPLICATE_OTHER_CLASS: 'DUPLICATE_OTHER_CLASS',
-} as const;
-
-export type EnrollmentScenario = (typeof ENROLLMENT_SCENARIO)[keyof typeof ENROLLMENT_SCENARIO];
-
-export const ENROLLMENT_SCENARIO_OPTIONS: ReadonlyArray<{ value: EnrollmentScenario; label: string }> = [
-  { value: 'RANDOM', label: 'Ngẫu nhiên' },
-  { value: 'PASS', label: 'Ép: Ảnh đạt, không trùng' },
-  { value: 'LOW_QUALITY', label: 'Ép: Ảnh không đạt' },
-  { value: 'DUPLICATE_SAME_CLASS', label: 'Ép: Trùng SV cùng lớp' },
-  { value: 'DUPLICATE_OTHER_CLASS', label: 'Ép: Trùng SV lớp khác' },
-];
-
-const ENROLLMENT_KEY = 'dau.mock.enrollmentScenario';
-let currentEnrollment: EnrollmentScenario | null = null;
-
-export function getEnrollmentScenario(): EnrollmentScenario {
-  if (currentEnrollment) return currentEnrollment;
-  try {
-    const raw = localStorage.getItem(ENROLLMENT_KEY);
-    if (raw && ENROLLMENT_SCENARIO_OPTIONS.some((o) => o.value === raw)) {
-      currentEnrollment = raw as EnrollmentScenario;
-      return currentEnrollment;
-    }
-  } catch {
-    /* khong co localStorage — dung mac dinh */
-  }
-  return ENROLLMENT_SCENARIO.RANDOM;
-}
-
-export function setEnrollmentScenario(value: EnrollmentScenario): void {
-  currentEnrollment = value;
-  try {
-    localStorage.setItem(ENROLLMENT_KEY, value);
-  } catch {
-    /* khong co localStorage — van giu trong bo nho */
-  }
 }
 
 /**
@@ -261,8 +210,8 @@ export function perceptionForScan(scenario: RecognitionScenario): Perception {
       return PERCEPTION.MULTIPLE;
     case 'LOW_CONFIDENCE':
       return PERCEPTION.LOW;
-    case 'NOT_IN_CLASS':
-      return PERCEPTION.OTHER_CLASS;
+    case 'NOT_REGISTERED':
+      return PERCEPTION.UNREGISTERED;
     case 'RANDOM':
       return drawRandomPerception();
     default:

@@ -4,7 +4,7 @@ import { MIN_PASSWORD_LENGTH } from '@/shared/schemas';
 
 export const LOGIN_LABEL = {
   appName: 'Điểm danh DAU',
-  appTagline: 'Hệ thống điểm danh bằng nhận diện khuôn mặt',
+  appTagline: 'Điểm danh sự kiện bằng nhận diện khuôn mặt',
   email: 'Email',
   emailPlaceholder: 'ten@dau.edu.vn',
   password: 'Mật khẩu',

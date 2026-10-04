@@ -1,5 +1,5 @@
 import { HttpResponse, http } from 'msw';
-import { ATTENDANCE_SOURCE, ATTENDANCE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
+import { ATTENDANCE_SOURCE, ATTENDANCE_STATUS, FACE_PROFILE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { ROLE } from '@/shared/constants/roles';
 import {
@@ -11,8 +11,8 @@ import {
 import type { AttendanceRecord, Challenge, RecognizeResponse } from '@/shared/schemas';
 import { CENTER_ZONE } from '@/shared/constants/camera';
 import { isFaceInZone } from '@/shared/utils/camera';
-import { maskStudentCode } from '@/shared/utils/studentCode';
-import { db, findSession, recomputeSessionStats, type ChallengeState } from '../db';
+import { db, findFaceProfile, findSession, recomputeSessionStats, type ChallengeState } from '../db';
+import { tuDongDongPhien } from '../suKien';
 import {
   CHALLENGE_PERCEPTION,
   PERCEPTION,
@@ -29,12 +29,12 @@ import { delayMs, errorResponse, readJson, validationError } from '../utils';
 /**
  * POST /sessions/:id/recognize — HAI PHA tren cung mot endpoint (Phu luc A.13).
  *
- *   Pha 1 (khong co challengeId): so khop. Khop mot SV trong lop, chua diem danh
+ *   Pha 1 (khong co challengeId): so khop. Khop mot nguoi DA DANG KY su kien, chua check-in
  *     -> tao thu thach, tra CHALLENGE_PENDING. KHONG tao ban ghi.
  *   Pha 2 (co challengeId): kiem han, KIEM LAI DANH TINH o MOI khung, roi moi
  *     kiem thu thach. Qua het -> ghi ban ghi, tra ACCEPTED.
  *
- * FE KHONG BAO GIO gui studentId (CLAUDE.md muc 6). Ung vien la ai chi may chu biet.
+ * FE KHONG BAO GIO gui id nguoi tham gia (CLAUDE.md muc 6). Ung vien la ai chi may chu biet.
  */
 
 const bayGio = () => new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
@@ -50,7 +50,7 @@ function phanHoi(
 ): RecognizeResponse {
   return {
     outcome,
-    student: null,
+    participant: null,
     similarityScore: null,
     livenessPassed: null,
     message: outcome,
@@ -75,13 +75,13 @@ function ghiNhan(banGhi: AttendanceRecord, sessionId: string, similarity: number
 }
 
 function thuThachGuiFE(tt: ChallengeState): Challenge {
-  const sv = db.attendance.find((r) => r.sessionId === tt.sessionId && r.studentId === tt.studentId)!;
+  const nguoi = db.attendance.find((r) => r.sessionId === tt.sessionId && r.participantId === tt.participantId)!;
   return {
     challengeId: tt.challengeId,
     type: tt.type,
     expiresAt: isoTu(tt.expiresAtMs),
-    // CHI ho ten + MSSV da che. KHONG studentId, KHONG record (A.13 muc 6.3).
-    candidate: { fullName: sv.fullName, maskedCode: maskStudentCode(sv.studentCode) },
+    // CHI ho ten + don vi (BR-16). KHONG id nguoi, KHONG ban ghi (A.13 muc 6.3).
+    candidate: { fullName: nguoi.fullName, organization: nguoi.organization },
   };
 }
 
@@ -98,9 +98,10 @@ export const recognizeHandlers = [
     const scope = guardSessionScope(g.user, sessionId);
     if (scope) return scope;
 
+    tuDongDongPhien(sessionId);
     const session = findSession(sessionId)!;
     if (session.status !== SESSION_STATUS.OPEN) {
-      return errorResponse(API_ERROR_CODE.SESSION_CLOSED, 'Buổi điểm danh đã đóng, không ghi nhận thêm được.');
+      return errorResponse(API_ERROR_CODE.SESSION_CLOSED, 'Phiên check-in đã đóng, không ghi nhận thêm được.');
     }
 
     const body = await readJson<{ imageBase64?: string; challengeId?: string }>(request);
@@ -121,7 +122,7 @@ export const recognizeHandlers = [
       if (!tt || tt.sessionId !== sessionId || tt.usedAt !== null) {
         return errorResponse(
           API_ERROR_CODE.BUSINESS_RULE_VIOLATION,
-          'Mã thử thách không hợp lệ cho buổi này hoặc đã được dùng.',
+          'Mã thử thách không hợp lệ cho phiên này hoặc đã được dùng.',
         );
       }
 
@@ -145,10 +146,10 @@ export const recognizeHandlers = [
        */
       const nguoiDangThay =
         thay === CHALLENGE_PERCEPTION.OTHER_PERSON
-          ? (db.attendance.find((r) => r.sessionId === sessionId && r.studentId !== tt.studentId)?.studentId ??
-            'nguoi-la')
-          : tt.studentId;
-      if (nguoiDangThay !== tt.studentId) {
+          ? (db.attendance.find((r) => r.sessionId === sessionId && r.participantId !== tt.participantId)
+              ?.participantId ?? 'nguoi-la')
+          : tt.participantId;
+      if (nguoiDangThay !== tt.participantId) {
         tt.usedAt = Date.now();
         return HttpResponse.json(
           phanHoi(RECOGNIZE_OUTCOME.LIVENESS_FAILED, batDau, {
@@ -166,13 +167,13 @@ export const recognizeHandlers = [
       }
 
       tt.usedAt = Date.now();
-      const banGhi = db.attendance.find((r) => r.sessionId === sessionId && r.studentId === tt.studentId)!;
+      const banGhi = db.attendance.find((r) => r.sessionId === sessionId && r.participantId === tt.participantId)!;
       const similarity = Number((0.78 + Math.random() * 0.2).toFixed(3));
       ghiNhan(banGhi, sessionId, similarity);
 
       return HttpResponse.json(
         phanHoi(RECOGNIZE_OUTCOME.ACCEPTED, batDau, {
-          student: { id: banGhi.studentId, studentCode: banGhi.studentCode, fullName: banGhi.fullName },
+          participant: { id: banGhi.participantId, fullName: banGhi.fullName, organization: banGhi.organization },
           similarityScore: similarity,
           livenessPassed: true,
           message: 'Đã ghi nhận',
@@ -206,15 +207,20 @@ export const recognizeHandlers = [
         }),
       );
     }
-    if (thay === PERCEPTION.OTHER_CLASS) {
-      // KHONG noi ten nguoi duoc nhan ra o lop khac — RBAC 4.2.
+    if (thay === PERCEPTION.UNREGISTERED) {
+      // BR-15 — KHONG noi nguoi duoc nhan ra la ai: ho khong co trong danh sach su kien nay.
       return HttpResponse.json(
-        phanHoi(RECOGNIZE_OUTCOME.NOT_IN_CLASS, batDau, { message: 'Không thuộc danh sách lớp.' }),
+        phanHoi(RECOGNIZE_OUTCOME.NOT_REGISTERED, batDau, { message: 'Chưa đăng ký sự kiện.' }),
       );
     }
 
-    // MATCH — mot SV trong lop. Ai thi do "mo hinh" chon, trong so con lai.
-    const cacDong = db.attendance.filter((r) => r.sessionId === sessionId);
+    /**
+     * MATCH — BR-12: chi so khop trong danh sach DA DANG KY cua DUNG su kien nay (ban ghi
+     * cua chinh phien) va co ho so khuon mat ACTIVE. Khong so voi toan he thong.
+     */
+    const cacDong = db.attendance.filter(
+      (r) => r.sessionId === sessionId && findFaceProfile(r.participantId)?.status === FACE_PROFILE_STATUS.ACTIVE,
+    );
     const chuaDiemDanh = cacDong.filter((r) => r.source === null);
     const daDiemDanh = cacDong.filter((r) => r.source !== null);
     const nguoi =
@@ -226,24 +232,24 @@ export const recognizeHandlers = [
       return HttpResponse.json(phanHoi(RECOGNIZE_OUTCOME.NO_FACE, batDau, { message: 'Không thấy khuôn mặt.' }));
     }
 
-    // BR-05 — da co ban ghi thi dung o day, khong mo thu thach.
+    // BR-14 — da co ban ghi thi dung o day, khong mo thu thach.
     if (nguoi.source !== null) {
       return HttpResponse.json(
         phanHoi(RECOGNIZE_OUTCOME.ALREADY_RECORDED, batDau, {
-          student: { id: nguoi.studentId, studentCode: nguoi.studentCode, fullName: nguoi.fullName },
+          participant: { id: nguoi.participantId, fullName: nguoi.fullName, organization: nguoi.organization },
           similarityScore: nguoi.similarityScore,
           livenessPassed: nguoi.livenessPassed,
-          message: 'Đã điểm danh trước đó.',
+          message: 'Đã check-in trước đó.',
           record: { ...nguoi },
         }),
       );
     }
 
-    // Chua diem danh -> mo thu thach. KHONG ghi ban ghi o day (BR-04).
+    // Chua check-in -> mo thu thach. KHONG ghi ban ghi o day (BR-13).
     const tt: ChallengeState = {
       challengeId: `ch-${crypto.randomUUID()}`,
       sessionId,
-      studentId: nguoi.studentId,
+      participantId: nguoi.participantId,
       type: CAC_LOAI_THU_THACH[Math.floor(Math.random() * CAC_LOAI_THU_THACH.length)]!,
       expiresAtMs: Date.now() + challengeTtlMs(kichBan),
       usedAt: null,

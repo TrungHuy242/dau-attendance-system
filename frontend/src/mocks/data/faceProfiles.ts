@@ -1,66 +1,67 @@
 import { FACE_PROFILE_STATUS, type FaceProfileStatus } from '@/shared/constants/attendance';
 import type { FaceProfile } from '@/shared/schemas';
-import { students } from './students';
-import { lecturerUsers } from './users';
+import { participantSeeds } from './participants';
+import { ORGANIZER_EMPTY_ID, ORGANIZER_MAIN_ID, ORGANIZER_OTHER_ID, organizerUsers } from './users';
 
 /**
- * Ho so khuon mat — CHI TRANG THAI. Khong anh, khong embedding (BR-13, BR-16, TC-10).
+ * Ho so khuon mat — CHI TRANG THAI. Khong anh, khong dac trung (BR-27). Moi nguoi tham
+ * gia mot ho so, dung cho moi su kien (BR-22). Admin khong co (BR-02).
  *
- * Phan bo 95 sinh vien theo 5 trang thai. Cac SV dau pool deu ACTIVE de buoi diem danh
- * co du nguoi nhan dien duoc; cac trang thai con lai don ve cuoi pool.
+ * Phan bo theo chi so pool: dau pool ACTIVE de phien check-in co nguoi nhan dien duoc;
+ * mot vai khach ngoai truong (88..92) cung ACTIVE de banner hien don vi ngoai truong.
  */
-const STATUS_PLAN: Array<{ status: FaceProfileStatus; count: number }> = [
-  { status: FACE_PROFILE_STATUS.ACTIVE, count: 60 },
-  { status: FACE_PROFILE_STATUS.PENDING, count: 8 },
-  { status: FACE_PROFILE_STATUS.DISABLED, count: 7 },
-  { status: FACE_PROFILE_STATUS.REPLACED, count: 5 },
-  { status: FACE_PROFILE_STATUS.NOT_ENROLLED, count: 15 },
-];
-
-/**
- * BR-11 — sinh vien CHUA DONG Y thi khong duoc ACTIVE.
- * Sau khi rut dong y: xoa embedding, trang thai ve NOT_ENROLLED (STEP5 Phu luc A.1).
- * Sau chi so nay deu nam trong nhom NOT_ENROLLED cuoi pool.
- */
-const NO_CONSENT_INDEXES = new Set([80, 83, 86, 89, 92, 94]);
-
-function buildStatuses(): FaceProfileStatus[] {
-  const out: FaceProfileStatus[] = [];
-  for (const { status, count } of STATUS_PLAN) {
-    for (let i = 0; i < count; i += 1) out.push(status);
-  }
-  return out;
+function trangThai(i: number): FaceProfileStatus {
+  if (i === 60 || i === 61) return FACE_PROFILE_STATUS.PENDING_REVIEW;
+  if (i >= 68 && i <= 74) return FACE_PROFILE_STATUS.DISABLED;
+  if (i >= 75 && i <= 79) return FACE_PROFILE_STATUS.REPLACED;
+  if ((i >= 80 && i <= 87) || i >= 93) return FACE_PROFILE_STATUS.NOT_ENROLLED;
+  return FACE_PROFILE_STATUS.ACTIVE;
 }
 
-const statuses = buildStatuses();
+/**
+ * BR-23 — CHUA DONG Y thi khong duoc ACTIVE. Rut dong y: xoa dac trung, ve NOT_ENROLLED.
+ * Cac chi so nay deu nam trong nhom NOT_ENROLLED.
+ */
+const NO_CONSENT = new Set([80, 83, 86, 93, 94]);
 
-export const faceProfiles: FaceProfile[] = students.map((s, i) => {
-  const hasConsent = !NO_CONSENT_INDEXES.has(i);
-  const status = hasConsent
-    ? statuses[i]!
-    : // BR-11: khong dong y thi bat buoc ve NOT_ENROLLED, du ke hoach phan bo noi gi.
-      FACE_PROFILE_STATUS.NOT_ENROLLED;
+const ngay = (i: number) => `2026-09-${String((i % 10) + 1).padStart(2, '0')}T09:30:00+07:00`;
 
-  const enrolled = status !== FACE_PROFILE_STATUS.NOT_ENROLLED;
-  const verified =
-    status === FACE_PROFILE_STATUS.ACTIVE || status === FACE_PROFILE_STATUS.REPLACED;
-
+const cuaNguoiThamGia: FaceProfile[] = participantSeeds.map((p) => {
+  const hasConsent = !NO_CONSENT.has(p.index);
+  const status = hasConsent ? trangThai(p.index) : FACE_PROFILE_STATUS.NOT_ENROLLED;
+  const daGui = status !== FACE_PROFILE_STATUS.NOT_ENROLLED;
   return {
-    studentId: s.id,
-    studentCode: s.studentCode,
-    fullName: s.fullName,
+    userId: p.id,
+    fullName: p.fullName,
+    email: p.email,
+    organization: p.organization,
     status,
-    /** REPLACED la ho so cu bi thay the nen version cao hon (UC-18). */
-    version: status === FACE_PROFILE_STATUS.REPLACED ? 2 : enrolled ? 1 : 0,
-    updatedAt: enrolled ? `2026-09-${String(((i % 10) + 1)).padStart(2, '0')}T09:30:00+07:00` : null,
-    /** BR-14 — ho so chi ACTIVE sau khi GV xac nhan, nen luu ten nguoi xac nhan. */
-    verifiedByName: verified ? lecturerUsers[i % 2]!.fullName : null,
+    version: status === FACE_PROFILE_STATUS.REPLACED ? 2 : daGui ? 1 : 0,
+    updatedAt: daGui ? ngay(p.index) : null,
     hasConsent,
   };
 });
 
-export const faceProfileByStudentId = new Map(faceProfiles.map((p) => [p.studentId, p]));
+/** Nguoi quan ly cung la nguoi tham gia: nguoi chinh CHUA gui khuon mat, nguoi kia da gui. */
+const KE_HOACH_QUAN_LY: Record<string, FaceProfileStatus> = {
+  [ORGANIZER_MAIN_ID]: FACE_PROFILE_STATUS.NOT_ENROLLED,
+  [ORGANIZER_OTHER_ID]: FACE_PROFILE_STATUS.ACTIVE,
+  [ORGANIZER_EMPTY_ID]: FACE_PROFILE_STATUS.NOT_ENROLLED,
+};
 
-/** BR-03, BR-23 — chi so khop / theo doi SV co ho so ACTIVE. */
-export const hasActiveFaceProfile = (studentId: string) =>
-  faceProfileByStudentId.get(studentId)?.status === FACE_PROFILE_STATUS.ACTIVE;
+const cuaNguoiQuanLy: FaceProfile[] = organizerUsers.map((u, i) => {
+  const status = KE_HOACH_QUAN_LY[u.id]!;
+  const daGui = status !== FACE_PROFILE_STATUS.NOT_ENROLLED;
+  return {
+    userId: u.id,
+    fullName: u.fullName,
+    email: u.email,
+    organization: u.organization,
+    status,
+    version: daGui ? 1 : 0,
+    updatedAt: daGui ? ngay(i) : null,
+    hasConsent: daGui,
+  };
+});
+
+export const faceProfiles: FaceProfile[] = [...cuaNguoiQuanLy, ...cuaNguoiThamGia];

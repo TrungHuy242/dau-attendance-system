@@ -2,9 +2,9 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * S-42 — Chi tiet mot buoi cua Sinh vien. RBAC 4.3: chi buoi co ban ghi cua chinh
- * minh; buoi khac -> 404 (khong lo buoi co ton tai). BR-29: thoi luong la UOC TINH,
- * kem so su kien GV da hieu chinh. Khong hien diem tuong dong hay ghi chu cua GV.
+ * MH-32 (dong mo rong) — Chi tiet ket qua cua minh o mot su kien. Chi phien co ban ghi
+ * cua chinh minh; phien khac -> 404 (khong lo phien co ton tai). Khong hien diem tuong
+ * dong hay ghi chu cua nguoi quan ly.
  */
 import type { ReactNode } from 'react';
 import { Alert, Button, Card, Descriptions, Flex, Skeleton, Typography } from 'antd';
@@ -59,10 +59,10 @@ export function SessionDetailPage() {
     <>
       {quayLai}
       <PageHeader
-        title={L.title(session.classSectionCode)}
+        title={session.eventName}
         description={
           <Flex gap={SPACE.lg} wrap align="center">
-            <span>{session.classSectionName}</span>
+            <span style={{ fontFamily: FONT.mono }}>{session.eventCode}</span>
             <SessionStatusTag status={session.status} />
             <span>
               {L.openedAt} {mono(dayjs(session.openedAt).format('HH:mm DD/MM/YYYY'))}

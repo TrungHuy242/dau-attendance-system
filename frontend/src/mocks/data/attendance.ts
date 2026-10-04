@@ -5,52 +5,42 @@ import {
   type ManualReason,
 } from '@/shared/constants/attendance';
 import type { AttendanceChange, AttendanceRecord } from '@/shared/schemas';
-import { enrollments } from './classSections';
 import {
+  EVENT_SEEDS,
   SESSION_CLOSED_ID,
-  SESSION_DEFS,
   SESSION_MANUAL_HIGH_ID,
   SESSION_MANUAL_ZERO_ID,
   SESSION_NORMAL_ID,
   SESSION_OPEN_ID,
-  type SessionDef,
-} from './sessionDefs';
-import { students } from './students';
+  SESSION_OTHER_ID,
+  mocCua,
+  registrantIdsOf,
+} from './events';
+import { participantSeeds } from './participants';
 import { addMinutes, hashInt } from './time';
-import { lecturerUsers } from './users';
+import { ORGANIZER_MAIN_ID, organizerUsers, userById } from './users';
 
-/** Cau ly do mau cho tung nguyen nhan thu cong. BR-06 bat buoc co ly do. */
+/** Cau ly do mau cho tung nguyen nhan thu cong. BR-17 bat buoc co ly do. */
 const REASON_NOTE: Record<ManualReason, string> = {
-  RECOGNITION_FAILED: 'Thử nhận diện 3 lượt không khớp, đã đối chiếu thẻ sinh viên',
+  RECOGNITION_FAILED: 'Thử nhận diện 3 lượt không khớp, đã đối chiếu giấy tờ',
   LIVENESS_FAILED: 'Không qua kiểm tra người thật do ngược sáng, đã xác minh trực tiếp',
-  CAMERA_ERROR: 'Camera mất kết nối giữa buổi, điểm danh bù bằng tay',
-  NOT_ENROLLED: 'Sinh viên chưa đăng ký khuôn mặt, đã đối chiếu thẻ sinh viên',
-  PROFILE_DISABLED: 'Hồ sơ khuôn mặt đang bị vô hiệu hóa, chờ đăng ký lại',
-  MANUAL_CHOICE: 'Giảng viên chủ động ghi nhận do lớp đông, tiết kiệm thời gian',
+  CAMERA_ERROR: 'Camera mất kết nối giữa chừng, check-in bù bằng tay',
+  NO_FACE_PROFILE: 'Người tham gia chưa gửi khuôn mặt, đã đối chiếu giấy tờ',
+  PROFILE_DISABLED: 'Hồ sơ khuôn mặt đang bị vô hiệu hóa, chờ gửi lại',
+  MANUAL_CHOICE: 'Người quản lý chủ động ghi nhận do đông người, tiết kiệm thời gian',
 };
 
-/** Vai SV co ke hoach co mat/vang rieng o cls-05 (khong theo cac tap ben duoi). */
-const ABSENCE_PLANS: Record<number, Record<string, { present: boolean }>> = {
-  80: { [SESSION_MANUAL_HIGH_ID]: { present: false }, [SESSION_NORMAL_ID]: { present: true } },
-  81: { [SESSION_MANUAL_HIGH_ID]: { present: false }, [SESSION_NORMAL_ID]: { present: true } },
-  82: { [SESSION_MANUAL_HIGH_ID]: { present: true }, [SESSION_NORMAL_ID]: { present: false } },
-  83: { [SESSION_MANUAL_HIGH_ID]: { present: false }, [SESSION_NORMAL_ID]: { present: false } },
-};
+const indexById = new Map(participantSeeds.map((p) => [p.id, p.index]));
 
-// ---------------------------------------------------------------------------
-// Rang buoc 2 — hai cuc cua chi so NFR-01
-// ---------------------------------------------------------------------------
-
-/** ses-03: 8 sinh vien vang han (khong vao mau so NFR-01). */
-const HIGH_SESSION_ABSENT = new Set([60, 61, 62, 63, 64, 80, 81, 83]);
+/** ses-03: 8 nguoi dang ky ma khong den (khong vao mau so ty le thu cong). */
+const HIGH_ABSENT = new Set([60, 61, 62, 63, 64, 80, 81, 83]);
 
 /**
- * ses-03: 24 sinh vien diem danh thu cong / 80 sinh vien tham gia = 30,0%.
- * Chia deu 4 nguoi cho moi nguyen nhan, va chon nguoi KHOP voi trang thai ho so:
- * PROFILE_DISABLED roi vao nhom ho so DISABLED (68..74), NOT_ENROLLED roi vao
- * nhom chua dang ky (80..94) — de du lieu khong tu mau thuan.
+ * ses-03: 24 check-in thu cong / 80 nguoi co mat = 30,0%. Chia deu 4 nguoi moi nguyen
+ * nhan, va chon nguoi KHOP voi trang thai ho so: PROFILE_DISABLED roi vao nhom ho so
+ * DISABLED (68..74), NO_FACE_PROFILE roi vao nhom chua gui khuon mat (80..87).
  */
-const HIGH_SESSION_MANUAL: Record<number, ManualReason> = {
+const HIGH_MANUAL: Record<number, ManualReason> = {
   0: MANUAL_REASON.RECOGNITION_FAILED,
   1: MANUAL_REASON.RECOGNITION_FAILED,
   2: MANUAL_REASON.RECOGNITION_FAILED,
@@ -71,23 +61,20 @@ const HIGH_SESSION_MANUAL: Record<number, ManualReason> = {
   69: MANUAL_REASON.PROFILE_DISABLED,
   70: MANUAL_REASON.PROFILE_DISABLED,
   71: MANUAL_REASON.PROFILE_DISABLED,
-  82: MANUAL_REASON.NOT_ENROLLED,
-  84: MANUAL_REASON.NOT_ENROLLED,
-  85: MANUAL_REASON.NOT_ENROLLED,
-  86: MANUAL_REASON.NOT_ENROLLED,
+  82: MANUAL_REASON.NO_FACE_PROFILE,
+  84: MANUAL_REASON.NO_FACE_PROFILE,
+  85: MANUAL_REASON.NO_FACE_PROFILE,
+  86: MANUAL_REASON.NO_FACE_PROFILE,
 };
 
-/** ses-02: 4 sinh vien vang, 36 nguoi con lai deu nhan dien bang khuon mat -> thu cong 0%. */
-const ZERO_SESSION_ABSENT = new Set([36, 37, 38, 39]);
+/** ses-02: 4 nguoi vang, 36 nguoi con lai deu bang khuon mat -> thu cong 0%. */
+const ZERO_ABSENT = new Set([36, 37, 38, 39]);
 
-/** ses-01 dang mo: 12 sinh vien cuoi danh sach chua diem danh. */
-const OPEN_SESSION_NOT_YET = new Set([28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]);
+/** ses-01 dang mo: nguoi chua toi luot van chua co nguon. Gom ca nguoi quan ly (di tham gia). */
+const OPEN_NOT_YET = new Set([28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 91, 92]);
 
-/** ses-04 va ses-05: vai sinh vien vang, khong lien quan toi 4 ca cua rang buoc 1. */
-const NORMAL_SESSION_ABSENT = new Set([20, 21, 22, 40, 41, 82, 83]);
-const CLOSED_SESSION_ABSENT = new Set([30, 31, 55, 56, 57]);
-
-const studentIndexById = new Map(students.map((s, i) => [s.id, i]));
+const NORMAL_ABSENT = new Set([20, 21, 22, 40, 41, 82, 83]);
+const CLOSED_ABSENT = new Set([30, 31, 55, 56, 57]);
 
 interface Cell {
   present: boolean;
@@ -95,36 +82,43 @@ interface Cell {
   manualReason: ManualReason | null;
 }
 
-function planCell(def: SessionDef, idx: number): Cell {
-  const plan = ABSENCE_PLANS[idx]?.[def.id];
+const hashUnit01 = (key: string) => hashInt(key, 0, 999) / 1000;
 
-  const absentSet =
-    def.id === SESSION_MANUAL_HIGH_ID
-      ? HIGH_SESSION_ABSENT
-      : def.id === SESSION_MANUAL_ZERO_ID
-        ? ZERO_SESSION_ABSENT
-        : def.id === SESSION_NORMAL_ID
-          ? NORMAL_SESSION_ABSENT
-          : def.id === SESSION_CLOSED_ID
-            ? CLOSED_SESSION_ABSENT
-            : new Set<number>();
+function planCell(sessionId: string, participantId: string): Cell {
+  const idx = indexById.get(participantId);
 
-  // Buoi dang mo: nguoi chua toi luot van chua co bang ghi nguon nao.
-  if (def.id === SESSION_OPEN_ID && OPEN_SESSION_NOT_YET.has(idx)) {
+  // Nguoi quan ly chinh di tham gia: chua co ho so khuon mat -> o ses-06 duoc nguoi
+  // quan ly KHAC check-in thu cong; o ses-01 (su kien cua chinh minh) chua toi luot.
+  if (participantId === ORGANIZER_MAIN_ID) {
+    return sessionId === SESSION_OTHER_ID
+      ? { present: true, source: ATTENDANCE_SOURCE.MANUAL, manualReason: MANUAL_REASON.NO_FACE_PROFILE }
+      : { present: false, source: null, manualReason: null };
+  }
+  if (idx === undefined) return { present: false, source: null, manualReason: null };
+
+  if (sessionId === SESSION_OPEN_ID && OPEN_NOT_YET.has(idx)) {
     return { present: false, source: null, manualReason: null };
   }
 
-  const present = plan ? plan.present : !absentSet.has(idx);
-
-  if (!present) return { present: false, source: null, manualReason: null };
+  const absent =
+    sessionId === SESSION_MANUAL_HIGH_ID
+      ? HIGH_ABSENT
+      : sessionId === SESSION_MANUAL_ZERO_ID
+        ? ZERO_ABSENT
+        : sessionId === SESSION_NORMAL_ID
+          ? NORMAL_ABSENT
+          : sessionId === SESSION_CLOSED_ID
+            ? CLOSED_ABSENT
+            : new Set<number>();
+  if (absent.has(idx)) return { present: false, source: null, manualReason: null };
 
   const manualReason =
-    def.id === SESSION_MANUAL_HIGH_ID
-      ? (HIGH_SESSION_MANUAL[idx] ?? null)
-      : def.id === SESSION_MANUAL_ZERO_ID
+    sessionId === SESSION_MANUAL_HIGH_ID
+      ? (HIGH_MANUAL[idx] ?? null)
+      : sessionId === SESSION_MANUAL_ZERO_ID
         ? null
-        : // Cac buoi con lai tron nguon mot cach tat dinh, khoang 12% thu cong.
-          hashUnit01(`${def.id}:${idx}:src`) < 0.12
+        : // Cac phien con lai tron nguon tat dinh, khoang 12% thu cong.
+          hashUnit01(`${sessionId}:${idx}:src`) < 0.12
           ? MANUAL_REASON.RECOGNITION_FAILED
           : null;
 
@@ -135,83 +129,71 @@ function planCell(def: SessionDef, idx: number): Cell {
   };
 }
 
-const hashUnit01 = (key: string) => hashInt(key, 0, 999) / 1000;
+/** Ban ghi da bi sua sau xac nhan — de man hinh hien lich su thay doi (BR-19). */
+const CORRECTED = new Set([`${SESSION_MANUAL_HIGH_ID}:5`, `${SESSION_MANUAL_HIGH_ID}:82`]);
 
-/** Bang ghi da bi GV sua — de man hinh hien icon lich su thay doi (BR-07). */
-const CORRECTED = new Set([
-  `${SESSION_MANUAL_HIGH_ID}:5`,
-  `${SESSION_MANUAL_HIGH_ID}:82`,
-]);
+export const recordIdOf = (sessionId: string, n: number) => `att-${sessionId.slice(4)}-${String(n).padStart(3, '0')}`;
 
 function buildRecords(): AttendanceRecord[] {
   const out: AttendanceRecord[] = [];
-
-  for (const def of SESSION_DEFS) {
-    const roster = enrollments.get(def.classSectionId) ?? [];
-
-    roster.forEach((sid) => {
-      const idx = studentIndexById.get(sid)!;
-      const s = students[idx]!;
-      const cell = planCell(def, idx);
-      const recorded = cell.source !== null;
-
+  for (const e of EVENT_SEEDS) {
+    if (!e.session) continue;
+    const sessionId = e.session.id;
+    const moMoc = mocCua(e).startsAt;
+    registrantIdsOf(e).forEach((pid, i) => {
+      const u = userById.get(pid)!;
+      const cell = planCell(sessionId, pid);
+      const idx = indexById.get(pid);
       out.push({
-        id: `att-${def.id.slice(4)}-${String(idx + 1).padStart(3, '0')}`,
-        sessionId: def.id,
-        studentId: s.id,
-        studentCode: s.studentCode,
-        fullName: s.fullName,
+        id: recordIdOf(sessionId, i + 1),
+        sessionId,
+        participantId: pid,
+        fullName: u.fullName,
+        organization: u.organization,
+        studentCode: u.studentCode,
         status: cell.present ? ATTENDANCE_STATUS.PRESENT : ATTENDANCE_STATUS.ABSENT,
         source: cell.source,
         manualReason: cell.manualReason,
         reasonNote: cell.manualReason ? REASON_NOTE[cell.manualReason] : null,
-        // BR-06: diem tuong dong phai null khi diem danh thu cong.
+        // BR-17: diem tuong dong phai null khi check-in thu cong.
         similarityScore:
-          cell.source === ATTENDANCE_SOURCE.FACE
-            ? hashInt(`${def.id}:${idx}:sim`, 720, 985) / 1000
-            : null,
+          cell.source === ATTENDANCE_SOURCE.FACE ? hashInt(`${sessionId}:${pid}:sim`, 720, 985) / 1000 : null,
         livenessPassed: cell.source === ATTENDANCE_SOURCE.FACE ? true : null,
-        recordedAt: recorded ? addMinutes(def.openedAt, hashInt(`${def.id}:${idx}:t`, 1, 25)) : null,
-        hasCorrections: CORRECTED.has(`${def.id}:${idx}`),
+        recordedAt: cell.source ? addMinutes(moMoc, hashInt(`${sessionId}:${pid}:t`, -10, 25)) : null,
+        hasCorrections: idx !== undefined && CORRECTED.has(`${sessionId}:${idx}`),
       });
     });
   }
-
   return out;
 }
 
 export const attendanceRecords: AttendanceRecord[] = buildRecords();
 
-export const attendanceRecordsOfSession = (sessionId: string) =>
-  attendanceRecords.filter((r) => r.sessionId === sessionId);
+const banGhi = (sessionId: string, idx: number) =>
+  attendanceRecords.find((r) => r.sessionId === sessionId && indexById.get(r.participantId) === idx)!;
 
-export const attendanceRecordById = new Map(attendanceRecords.map((r) => [r.id, r]));
-
-/** BR-07 — moi lan sua luu cu roi moi, ly do, nguoi, thoi gian. */
+/** BR-19 — moi lan sua luu cu roi moi, ly do, nguoi, thoi gian. */
 export const attendanceChanges: AttendanceChange[] = [
   {
     id: 'chg-001',
-    recordId: `att-03-006`,
+    recordId: banGhi(SESSION_MANUAL_HIGH_ID, 5).id,
     field: 'status',
     oldValue: 'ABSENT',
     newValue: 'PRESENT',
-    reason: 'Sinh viên có mặt nhưng camera không nhận diện được, đã đối chiếu thẻ sinh viên',
+    reason: 'Người tham gia có mặt nhưng camera không nhận diện được, đã đối chiếu giấy tờ',
     faceCorrectionKind: null,
-    changedByName: lecturerUsers[0]!.fullName,
-    changedAt: '2026-09-08T17:05:00+07:00',
+    changedByName: organizerUsers[0]!.fullName,
+    changedAt: addMinutes(mocCua(EVENT_SEEDS[2]!).endsAt, 20),
   },
   {
     id: 'chg-002',
-    recordId: `att-03-083`,
+    recordId: banGhi(SESSION_MANUAL_HIGH_ID, 82).id,
     field: 'status',
     oldValue: 'ABSENT',
     newValue: 'PRESENT',
-    reason: 'Sinh viên chưa đăng ký khuôn mặt, đối chiếu thẻ rồi ghi nhận có mặt',
+    reason: 'Người tham gia chưa gửi khuôn mặt, đối chiếu giấy tờ rồi ghi nhận có mặt',
     faceCorrectionKind: null,
-    changedByName: lecturerUsers[0]!.fullName,
-    changedAt: '2026-09-08T17:12:00+07:00',
+    changedByName: organizerUsers[0]!.fullName,
+    changedAt: addMinutes(mocCua(EVENT_SEEDS[2]!).endsAt, 27),
   },
 ];
-
-export const attendanceChangesOfRecord = (recordId: string) =>
-  attendanceChanges.filter((c) => c.recordId === recordId);

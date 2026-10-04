@@ -12,21 +12,21 @@ export const sessionStatsSchema = z.object({
 
 export type SessionStats = z.infer<typeof sessionStatsSchema>;
 
+/**
+ * Phien check-in — moi su kien dung MOT phien (BR-10). Trang thai phien la mot may
+ * rieng, tach khoi vong doi su kien (docs/04 muc 5.2, 5.3).
+ */
 export const sessionSchema = z.object({
   id: idSchema,
-  classSectionId: idSchema,
-  classSectionCode: z.string().min(1),
-  classSectionName: z.string().min(1),
+  eventId: idSchema,
+  eventCode: z.string().min(1),
+  eventName: z.string().min(1),
   /**
-   * Giang vien DA MO buoi nay, chup lai tai thoi diem mo.
-   *
-   * KHONG doc qua `classSection.lecturerId` luc hien thi: phan cong co the doi
-   * giua hoc ky, va khi do moi buoi da dien ra se hien ten nguoi khong he day
-   * buoi do. Audit Log ghi viec doi phan cong, con day ghi su that lich su.
-   * Them 22/09/2026, ngoai pham vi STEP5 muc 2.
+   * Nguoi quan ly DA MO phien, chup lai tai thoi diem mo (BR-09): doi nguoi quan ly ve
+   * sau khong sua nguoc ten tren ket qua da xac nhan.
    */
-  lecturerId: idSchema.nullable(),
-  lecturerName: z.string().nullable(),
+  organizerId: idSchema,
+  organizerName: z.string().min(1),
   status: z.enum(SESSION_STATUS),
   openedAt: isoDateTimeSchema,
   closedAt: isoDateTimeSchema.nullable(),
@@ -35,10 +35,3 @@ export const sessionSchema = z.object({
 });
 
 export type Session = z.infer<typeof sessionSchema>;
-
-/** POST /sessions — chi GV phu trach; toi da 1 buoi OPEN moi lop. */
-export const createSessionRequestSchema = z.object({
-  classSectionId: idSchema,
-});
-
-export type CreateSessionRequest = z.infer<typeof createSessionRequestSchema>;

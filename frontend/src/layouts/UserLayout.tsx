@@ -5,10 +5,9 @@ import { hasRole } from '@/shared/utils/roles';
 import { AppShell } from './AppShell';
 
 const NHOM_QUAN_LY = [
-  { key: '/organizer', label: 'Lớp phụ trách' },
-  { key: '/organizer/session', label: 'Buổi điểm danh' },
-  { key: '/organizer/enrollment', label: 'Đăng ký khuôn mặt' },
-  { key: '/organizer/reports', label: 'Thống kê & báo cáo' },
+  { key: '/organizer', label: 'Sự kiện của tôi' },
+  { key: '/organizer/events/new', label: 'Tạo sự kiện' },
+  { key: '/organizer/reports', label: 'Thống kê & xuất danh sách' },
 ];
 
 const NHOM_THAM_GIA = [

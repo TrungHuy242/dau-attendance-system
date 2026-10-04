@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, App, Button, Flex } from 'antd';
-import { EditOutlined, HistoryOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Flex, Tooltip } from 'antd';
+import { EditOutlined, HistoryOutlined, LockOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { DataTable } from '@/shared/components/DataTable';
+import { useAuthStore } from '@/shared/stores/authStore';
 import type { AttendanceRecord, Session } from '@/shared/schemas';
 import { PALETTE, SPACE } from '@/shared/theme/tokens';
 import { REVIEW_LABEL as L } from '../../constants/labels';
@@ -19,11 +20,13 @@ interface Props {
 }
 
 /**
- * Buoi DA XAC NHAN — UC-12. Chi doc; moi thay doi di qua "Sua" (ReasonModal, BR-07)
- * va de lai dau vet o "Lich su".
+ * Phien DA XAC NHAN — UC-17. Chi doc; moi thay doi di qua "Sua" (ReasonModal, BR-19) va de
+ * lai dau vet o "Lich su". BR-18: ban ghi cua chinh nguoi quan ly khong co nut Sua — may chu
+ * van chan, day chi la giao dien.
  */
 export function ConfirmedReview({ session, records }: Props) {
   const { message } = App.useApp();
+  const selfId = useAuthStore((s) => s.user?.id);
   const [dangSua, setDangSua] = useState<AttendanceRecord | null>(null);
   const [xemLichSu, setXemLichSu] = useState<AttendanceRecord | null>(null);
   const capNhat = useUpdateAttendance(session.id);
@@ -35,9 +38,17 @@ export function ConfirmedReview({ session, records }: Props) {
       key: 'actions',
       render: (_, r) => (
         <Flex gap={SPACE.xs} wrap={false}>
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => setDangSua(r)}>
-            {L.edit}
-          </Button>
+          {r.participantId === selfId ? (
+            <Tooltip title={L.selfLocked}>
+              <Button type="link" size="small" icon={<LockOutlined />} disabled aria-label={L.selfLocked}>
+                {L.edit}
+              </Button>
+            </Tooltip>
+          ) : (
+            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => setDangSua(r)}>
+              {L.edit}
+            </Button>
+          )}
           {/* Chi hien khi DA co lan sua — nut mo ra mot lich su rong la nut thua. */}
           {r.hasCorrections ? (
             <Button type="link" size="small" icon={<HistoryOutlined />} onClick={() => setXemLichSu(r)}>

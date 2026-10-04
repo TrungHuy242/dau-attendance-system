@@ -1,32 +1,37 @@
 /** Chuoi tieng Viet cua khoi Quan tri. Khong lam da ngon ngu (CLAUDE.md muc 4). */
 
-export const CLASS_SECTION_ADMIN_LABEL = {
-  pageTitle: 'Lớp học phần',
-  pageDescription: 'Danh sách lớp học phần của toàn trường',
+/** MH-12 — Tat ca su kien. Admin chi xem va doi nguoi quan ly (BR-05). */
+export const EVENT_ADMIN_LABEL = {
+  pageTitle: 'Tất cả sự kiện',
+  pageDescription: 'Mọi sự kiện trong hệ thống, kể cả bản nháp. Nội dung sự kiện do người quản lý sửa.',
 
-  code: 'Mã lớp',
-  name: 'Tên học phần',
-  credits: 'Tín chỉ',
-  studentCount: 'Sĩ số',
-  lecturer: 'Giảng viên',
+  code: 'Mã',
+  name: 'Sự kiện',
+  time: 'Thời gian',
+  status: 'Trạng thái',
+  organizer: 'Người quản lý',
+  registered: 'Đăng ký',
+  session: 'Phiên check-in',
+  noSession: 'Chưa mở',
+  unlimited: 'không giới hạn',
+  searchPlaceholder: 'Tìm theo mã, tên sự kiện, người quản lý hoặc địa điểm',
 
-  create: 'Thêm lớp học phần',
-  edit: 'Sửa',
-  searchPlaceholder: 'Tìm theo mã lớp, tên học phần hoặc giảng viên',
+  changeOrganizer: 'Đổi người quản lý',
+  changeShort: 'Đổi',
+  changeTitle: (code: string) => `Đổi người quản lý · ${code}`,
+  changeHint: 'Người quản lý mới nhận toàn quyền với sự kiện này. Lý do được ghi vào nhật ký.',
+  newOrganizer: 'Người quản lý mới',
+  newOrganizerPlaceholder: 'Chọn người quản lý sự kiện',
+  currentOrganizer: (ten: string) => `Hiện tại: ${ten}`,
+  /** BR-09 — khoa kem ly do bang chu. */
+  lockedEnded: 'Sự kiện đã kết thúc',
+  lockedOpen: 'Phiên đang mở — đóng phiên trước',
+  changed: 'Đã đổi người quản lý',
 
-  noLecturer: 'Chưa phân công',
-  noStudent: 'Chưa có sinh viên',
-
-  modalCreateTitle: 'Thêm lớp học phần',
-  modalEditTitle: 'Sửa lớp học phần',
-
-  createSuccess: 'Đã thêm lớp học phần',
-  updateSuccess: 'Đã cập nhật lớp học phần',
-
-  errorTitle: 'Không tải được danh sách lớp học phần',
+  errorTitle: 'Không tải được danh sách sự kiện',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
-  empty: 'Chưa có lớp học phần nào trong hệ thống.',
-  emptySearch: 'Không tìm thấy lớp học phần nào khớp với từ khóa.',
+  empty: 'Chưa có sự kiện nào trong hệ thống.',
+  emptySearch: 'Không tìm thấy sự kiện nào khớp với từ khóa.',
 } as const;
 
 export const USER_ADMIN_LABEL = {
@@ -35,6 +40,8 @@ export const USER_ADMIN_LABEL = {
 
   fullName: 'Họ tên',
   email: 'Email',
+  organization: 'Đơn vị',
+  organizationPlaceholder: 'Khoa Kiến trúc, Phòng Đào tạo…',
   role: 'Vai trò',
   status: 'Trạng thái',
   createdAt: 'Ngày tạo',
@@ -59,7 +66,7 @@ export const USER_ADMIN_LABEL = {
   /** RBAC 4.1 danh 📝 cho ca ba thao tac — ly do la bat buoc. */
   createHint: 'Tài khoản mới được ghi vào Audit Log. Ghi rõ vì sao cần tạo tài khoản này.',
   lockHint:
-    'Tài khoản bị khóa không đăng nhập được nữa. Giảng viên đang phụ trách lớp sẽ không mở được buổi điểm danh. Thao tác được ghi vào Audit Log.',
+    'Tài khoản bị khóa không đăng nhập được nữa. Người quản lý bị khóa không mở được phiên check-in cho sự kiện của mình. Thao tác được ghi vào Audit Log.',
   unlockHint: 'Mở khóa cho phép tài khoản đăng nhập trở lại. Thao tác được ghi vào Audit Log.',
   resetHint:
     'Cấp lại mật khẩu sẽ đăng xuất người dùng khỏi mọi thiết bị đang đăng nhập, và bắt họ đổi mật khẩu ở lần đăng nhập kế tiếp. Thao tác được ghi vào Audit Log.',
@@ -89,37 +96,35 @@ export const USER_ADMIN_LABEL = {
 
 export const FACE_PROFILE_ADMIN_LABEL = {
   pageTitle: 'Hồ sơ khuôn mặt',
-  pageDescription: 'Trạng thái hồ sơ khuôn mặt của sinh viên',
+  pageDescription: 'Trạng thái hồ sơ khuôn mặt của người tham gia',
 
-  studentCode: 'MSSV',
   fullName: 'Họ tên',
+  organization: 'Đơn vị',
+  email: 'Email',
   status: 'Trạng thái',
   consent: 'Đã đồng ý',
   version: 'Phiên bản',
-  verifiedBy: 'Người xác nhận',
   updatedAt: 'Cập nhật',
 
   hasConsent: 'Đã đồng ý',
   noConsent: 'Chưa đồng ý',
-  notVerified: 'Chưa xác nhận',
 
   disable: 'Vô hiệu hóa',
   remove: 'Xóa dữ liệu',
 
-  allClasses: 'Tất cả lớp học phần',
   allStatuses: 'Tất cả trạng thái',
-  searchPlaceholder: 'Tìm theo MSSV hoặc họ tên',
+  searchPlaceholder: 'Tìm theo họ tên, email hoặc đơn vị',
 
   modalDisableTitle: 'Vô hiệu hóa hồ sơ khuôn mặt',
   modalDeleteTitle: 'Xóa dữ liệu khuôn mặt',
 
   disableHint:
-    'Hồ sơ bị vô hiệu hóa sẽ không dùng để nhận diện nữa; sinh viên phải điểm danh thủ công cho tới khi đăng ký lại. Thao tác được ghi vào Audit Log.',
+    'Hồ sơ bị vô hiệu hóa sẽ không dùng để nhận diện nữa; người tham gia phải được check-in thủ công cho tới khi gửi khuôn mặt lại. Thao tác được ghi vào Audit Log.',
   /** Xoa la khong dao nguoc duoc — cau chu phai noi that ro dieu do. */
   deleteHint:
-    'Thao tác này xóa vĩnh viễn dữ liệu khuôn mặt của sinh viên và KHÔNG khôi phục được. Trạng thái hồ sơ sẽ về "Chưa đăng ký" và sinh viên phải đăng ký lại từ đầu. Thao tác được ghi vào Audit Log.',
-  deleteConfirmLabel: 'Gõ lại MSSV để xác nhận',
-  deleteConfirmWrong: 'MSSV chưa khớp',
+    'Thao tác này xóa vĩnh viễn dữ liệu khuôn mặt của người này và KHÔNG khôi phục được. Trạng thái hồ sơ sẽ về "Chưa có hồ sơ" và họ phải gửi khuôn mặt lại từ đầu. Thao tác được ghi vào Audit Log.',
+  deleteConfirmLabel: 'Gõ lại email để xác nhận',
+  deleteConfirmWrong: 'Email chưa khớp',
 
   disableSuccess: 'Đã vô hiệu hóa hồ sơ',
   deleteSuccess: 'Đã xóa dữ liệu khuôn mặt',
@@ -144,25 +149,27 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   USER_LOCK: 'Khóa tài khoản',
   USER_UNLOCK: 'Mở khóa tài khoản',
   USER_RESET_PASSWORD: 'Cấp lại mật khẩu',
-  CLASS_SECTION_CREATE: 'Tạo lớp học phần',
-  CLASS_SECTION_UPDATE: 'Sửa lớp học phần',
-  FACE_PROFILE_CONFIRM: 'Xác nhận hồ sơ khuôn mặt',
+  EVENT_CREATE: 'Tạo sự kiện',
+  EVENT_UPDATE: 'Sửa sự kiện',
+  EVENT_PUBLISH: 'Công bố sự kiện',
+  EVENT_ORGANIZER_CHANGE: 'Đổi người quản lý sự kiện',
+  FACE_PROFILE_CONFIRM: 'Duyệt hồ sơ khuôn mặt',
   FACE_PROFILE_DISABLE: 'Vô hiệu hóa hồ sơ khuôn mặt',
   FACE_PROFILE_DELETE: 'Xóa dữ liệu khuôn mặt',
-  FACE_PROFILE_REPLACE: 'Đăng ký lại khuôn mặt',
-  SESSION_OPEN: 'Mở buổi điểm danh',
-  SESSION_CLOSE: 'Đóng buổi điểm danh',
-  SESSION_CONFIRM: 'Xác nhận buổi điểm danh',
-  ATTENDANCE_MANUAL: 'Điểm danh thủ công',
-  ATTENDANCE_UPDATE: 'Sửa kết quả điểm danh',
+  FACE_PROFILE_REPLACE: 'Gửi lại khuôn mặt',
+  SESSION_OPEN: 'Mở phiên check-in',
+  SESSION_CLOSE: 'Đóng phiên check-in',
+  SESSION_CONFIRM: 'Xác nhận danh sách tham gia',
+  ATTENDANCE_MANUAL: 'Check-in thủ công',
+  ATTENDANCE_UPDATE: 'Sửa kết quả check-in',
 };
 
 export const TARGET_TYPE_LABEL: Record<string, string> = {
   User: 'Tài khoản',
-  ClassSection: 'Lớp học phần',
+  Event: 'Sự kiện',
   FaceProfile: 'Hồ sơ khuôn mặt',
-  Session: 'Buổi điểm danh',
-  AttendanceRecord: 'Bản ghi điểm danh',
+  Session: 'Phiên check-in',
+  AttendanceRecord: 'Kết quả check-in',
 };
 
 export const AUDIT_LABEL = {
@@ -205,18 +212,21 @@ export const AUDIT_LABEL = {
 
 export const OVERVIEW_LABEL = {
   pageTitle: 'Tổng quan',
-  pageDescription: 'Số liệu tổng hợp của toàn trường',
+  pageDescription: 'Số liệu tổng hợp các sự kiện của toàn trường',
 
-  classSections: 'Lớp học phần',
-  students: 'Sinh viên',
+  events: 'Sự kiện đã công bố',
+  participants: 'Người tham gia',
   faceProfiles: 'Hồ sơ khuôn mặt hợp lệ',
-  openSessions: 'Buổi đang mở',
-  manualRate: 'Tỷ lệ điểm danh thủ công',
+  pendingReview: 'Hồ sơ chờ duyệt trùng',
+  openSessions: 'Phiên check-in đang mở',
+  manualRate: 'Tỷ lệ check-in thủ công',
 
-  faceProfileSub: (soActive: number, tong: number) => `${soActive} trên ${tong} sinh viên`,
-  openSessionSub: 'Mỗi lớp tối đa một buổi mở cùng lúc',
-  manualRateSub: (thuCong: number, tong: number) =>
-    `${thuCong} trên ${tong} lượt (sinh viên, buổi) đã xác nhận`,
+  eventSub: (sapToi: number) => `${sapToi} sự kiện sắp diễn ra`,
+  faceProfileSub: (soActive: number, tong: number) => `${soActive} trên ${tong} người tham gia`,
+  pendingReviewSub: 'Cần quản trị viên xem xét',
+  pendingReviewNone: 'Không có hồ sơ nào phải xem',
+  openSessionSub: 'Mỗi sự kiện một phiên',
+  manualRateSub: (thuCong: number, tong: number) => `${thuCong} trên ${tong} lượt tham gia đã xác nhận`,
 
   /** NFR-01 — 20% la tin hieu can phan tich, khong phai nguong that bai. */
   manualRateNote:

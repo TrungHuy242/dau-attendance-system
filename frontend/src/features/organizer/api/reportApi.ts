@@ -1,10 +1,10 @@
 import { axiosClient } from '@/shared/api/axiosClient';
-import { attendanceReportResponseSchema, type AttendanceReportResponse } from '@/shared/schemas';
+import { eventReportResponseSchema, type EventReportResponse } from '@/shared/schemas';
 
-/** GET /reports/attendance — GV BAT BUOC truyen lop va chi lop duoc phan cong (A.6.3). */
-export async function fetchAttendanceReport(classSectionId: string): Promise<AttendanceReportResponse> {
-  const res = await axiosClient.get('/reports/attendance', { params: { classSectionId } });
-  return attendanceReportResponseSchema.parse(res.data);
+/** GET /reports/events/:id — chi su kien minh quan ly (may chu tra 403 neu khong). */
+export async function fetchEventReport(eventId: string): Promise<EventReportResponse> {
+  const res = await axiosClient.get(`/reports/events/${eventId}`);
+  return eventReportResponseSchema.parse(res.data);
 }
 
 /** Ba byte BOM UTF-8: EF BB BF. */
@@ -22,14 +22,11 @@ export async function withUtf8Bom(blob: Blob): Promise<Blob> {
 }
 
 /**
- * GET /reports/attendance/export — tai file ve may. Object URL thu hoi NGAY sau khi
- * bam tai: khong giu du lieu SV trong bo nho lau hon can thiet.
+ * GET /reports/events/:id/export — tai file ve may. Object URL thu hoi NGAY sau khi bam
+ * tai: khong giu du lieu nguoi tham gia trong bo nho lau hon can thiet.
  */
-export async function downloadAttendanceReport(classSectionId: string, fileName: string): Promise<void> {
-  const res = await axiosClient.get<Blob>('/reports/attendance/export', {
-    params: { classSectionId },
-    responseType: 'blob',
-  });
+export async function downloadEventReport(eventId: string, fileName: string): Promise<void> {
+  const res = await axiosClient.get<Blob>(`/reports/events/${eventId}/export`, { responseType: 'blob' });
   const url = URL.createObjectURL(await withUtf8Bom(res.data));
   try {
     const a = document.createElement('a');

@@ -1,7 +1,7 @@
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { ROLE, type Role } from '@/shared/constants/roles';
 import type { User } from '@/shared/schemas';
-import { db, findClassSection, findUser } from './db';
+import { db, findEvent, findUser } from './db';
 import { errorResponse, forbidden, notFound } from './utils';
 import { hasAnyRole, hasRole } from '@/shared/utils/roles';
 
@@ -167,45 +167,26 @@ export function guard(request: Request, allow?: Role[]): Guard {
 }
 
 /**
- * RBAC pham vi — file 01 muc 4: "role check chua du, moi quyen 🔸 phai kiem tra
- * pham vi o backend". GV goi API voi lop khong phu trach -> 403.
+ * Pham vi theo SU KIEN — "kiem vai tro chua du, moi quyen pham vi phai kiem o may chu"
+ * (docs/04 muc 4). ADMIN xem duoc moi su kien; nguoi quan ly chi su kien CUA MINH;
+ * nguoi tham gia khong co quyen o nhom endpoint quan ly.
  *
- * ADMIN di qua duoc moi lop. SINH VIEN khong co quyen o nhom endpoint nay.
+ * Su kien khong ton tai -> 404. Ban nhap cua nguoi khac cung 404 (khong lo ban nhap ton tai).
  */
-export function guardClassScope(user: User, classSectionId: string): Response | null {
-  const cls = findClassSection(classSectionId);
-  if (!cls) return notFound('Không tìm thấy lớp học phần.');
-
+export function guardEventScope(user: User, eventId: string): Response | null {
+  const e = findEvent(eventId);
+  if (!e) return notFound('Không tìm thấy sự kiện.');
   if (hasRole(user, ROLE.ADMIN)) return null;
-
   if (hasRole(user, ROLE.ORGANIZER)) {
-    if (cls.lecturerId !== user.id) {
-      return forbidden('Bạn không phụ trách lớp học phần này.');
-    }
-    return null;
+    if (e.organizerId === user.id) return null;
+    return e.publishedAt ? forbidden('Bạn không quản lý sự kiện này.') : notFound('Không tìm thấy sự kiện.');
   }
-
   return forbidden();
 }
 
-/** Kiem pham vi theo buoi hoc: lay lop cua buoi roi kiem tiep. */
+/** Pham vi theo phien check-in: lay su kien cua phien roi kiem tiep. */
 export function guardSessionScope(user: User, sessionId: string): Response | null {
   const session = db.sessions.find((s) => s.id === sessionId);
-  if (!session) return notFound('Không tìm thấy buổi điểm danh.');
-  return guardClassScope(user, session.classSectionId);
-}
-
-/**
- * studentId cua tai khoan sinh vien dang dang nhap.
- *
- * Tra bang `studentIdOfUser` — anh xa TUONG MINH userId -> studentId khai trong
- * `data/users.ts`. TUYET DOI khong tra bang vi tri trong mang: truoc day ham nay
- * lam the, va no chi dung nho `studentUsers` tinh co duoc sinh 1:1 theo index tu
- * `students`. Mot thao tac them hay xoa tai khoan lam lech index la sinh vien A
- * nhin thay ket qua diem danh cua sinh vien B — hong am, khong bao loi.
- * Xem test "RBAC 4.3" trong `__tests__/handlers.test.ts`.
- */
-export function studentIdOf(user: User): string | null {
-  if (!hasRole(user, ROLE.PARTICIPANT)) return null;
-  return db.studentIdOfUser.get(user.id) ?? null;
+  if (!session) return notFound('Không tìm thấy phiên check-in.');
+  return guardEventScope(user, session.eventId);
 }

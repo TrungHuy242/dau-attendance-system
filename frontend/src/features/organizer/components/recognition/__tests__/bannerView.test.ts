@@ -22,10 +22,10 @@ const phanHoi = (outcome: NonNullable<MachineState['feedback']>['outcome'], them
 const thuThach = (type: 'BLINK' | 'TURN_LEFT' | 'TURN_RIGHT'): MachineState => ({
   ...coSo(),
   phase: PHASE.CHALLENGE,
-  challenge: { challengeId: 'ch-1', type, deadline: 0, fullName: 'Nguyễn Tuấn Kiệt', maskedCode: '2100****81' },
+  challenge: { challengeId: 'ch-1', type, deadline: 0, fullName: 'Nguyễn Tuấn Kiệt', organization: 'Khoa Kiến trúc' },
 });
 
-describe('Banner S-23 — bang dac ta muc 7', () => {
+describe('Banner MH-23 — bang dac ta muc 7', () => {
   it('SCANNING, khong co ai: trung tinh, "Moi ban tiep theo dung vao khung"', () => {
     expect(bannerView(coSo())).toMatchObject({ tone: 'neutral', text: 'Mời bạn tiếp theo đứng vào khung' });
   });
@@ -45,9 +45,9 @@ describe('Banner S-23 — bang dac ta muc 7', () => {
     });
   });
 
-  it('NOT_IN_CLASS: loi, va KHONG co ten ai', () => {
-    const v = bannerView(phanHoi('NOT_IN_CLASS'));
-    expect(v).toMatchObject({ tone: 'error', text: 'Bạn không có trong danh sách lớp này. Gặp giảng viên nhé' });
+  it('NOT_REGISTERED: loi, va KHONG co ten ai', () => {
+    const v = bannerView(phanHoi('NOT_REGISTERED'));
+    expect(v).toMatchObject({ tone: 'error', text: 'Bạn chưa đăng ký sự kiện này, gặp ban tổ chức' });
     expect(v.name).toBeNull();
   });
 
@@ -67,14 +67,14 @@ describe('Banner S-23 — bang dac ta muc 7', () => {
     const s: MachineState = {
       ...coSo(),
       phase: PHASE.SUCCESS,
-      success: { fullName: 'Nguyễn Tuấn Kiệt', maskedCode: '2100****81', until: 0 },
+      success: { fullName: 'Nguyễn Tuấn Kiệt', organization: 'Khoa Kiến trúc', until: 0 },
     };
     expect(bannerView(s)).toMatchObject({
       tone: 'success',
       icon: 'success',
       name: 'Nguyễn Tuấn Kiệt',
-      maskedCode: '2100****81',
-      text: 'Đã điểm danh',
+      organization: 'Khoa Kiến trúc',
+      text: 'Đã check-in',
     });
   });
 
@@ -85,7 +85,7 @@ describe('Banner S-23 — bang dac ta muc 7', () => {
     expect(v.tone).toBe('info');
     expect(v.tone).not.toBe('success');
     expect(v.name).toBe('Nguyễn Tuấn Kiệt');
-    expect(v.text).toMatch(/^đã điểm danh lúc \d{2}:\d{2}$/);
+    expect(v.text).toMatch(/^đã check-in lúc \d{2}:\d{2}$/);
   });
 
   it('PAUSED: trung tinh "Dang tam dung", bat ke ly do', () => {
@@ -95,10 +95,10 @@ describe('Banner S-23 — bang dac ta muc 7', () => {
     }
   });
 
-  it('LOCKED: trung tinh "Buoi diem danh da ket thuc"', () => {
+  it('LOCKED: trung tinh "Phien check-in da ket thuc"', () => {
     expect(bannerView({ ...coSo(), phase: PHASE.LOCKED })).toMatchObject({
       tone: 'neutral',
-      text: 'Buổi điểm danh đã kết thúc',
+      text: 'Phiên check-in đã kết thúc',
     });
   });
 
@@ -121,7 +121,7 @@ describe('Banner S-23 — bang dac ta muc 7', () => {
       coSo(),
       phanHoi('ALREADY_RECORDED', { fullName: 'A', recordedAt: null }),
       thuThach('BLINK'),
-      { ...coSo(), phase: PHASE.SUCCESS, success: { fullName: 'A', maskedCode: '2100****81', until: 0 } } as MachineState,
+      { ...coSo(), phase: PHASE.SUCCESS, success: { fullName: 'A', organization: 'Khoa Kiến trúc', until: 0 } } as MachineState,
     ];
     for (const s of cac) {
       expect(JSON.stringify(bannerView(s))).not.toMatch(/\d{10}/);

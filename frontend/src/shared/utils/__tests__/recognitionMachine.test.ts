@@ -20,12 +20,12 @@ import {
 
 // ---------- Du lieu mau ----------
 const T0 = 1_000_000;
-const SV = { id: 'st-1', studentCode: '2100000081', fullName: 'Nguyễn Tuấn Kiệt' };
+const SV = { id: 'u-sv-001', fullName: 'Nguyễn Tuấn Kiệt', organization: 'Khoa Kiến trúc' };
 
 function phanHoi(outcome: RecognizeResponse['outcome'], them: Partial<RecognizeResponse> = {}): RecognizeResponse {
   return {
     outcome,
-    student: null,
+    participant: null,
     similarityScore: null,
     livenessPassed: null,
     latencyMs: 10,
@@ -42,11 +42,11 @@ const thuThach = (id = 'ch-1', hetHanSau = 5000): RecognizeResponse =>
       challengeId: id,
       type: 'BLINK',
       expiresAt: new Date(T0 + hetHanSau).toISOString(),
-      candidate: { fullName: SV.fullName, maskedCode: '2100****81' },
+      candidate: { fullName: SV.fullName, organization: 'Khoa Kiến trúc' },
     },
   });
 
-const daGhiNhan = (sv = SV) => phanHoi('ACCEPTED', { student: sv, livenessPassed: true });
+const daGhiNhan = (sv = SV) => phanHoi('ACCEPTED', { participant: sv, livenessPassed: true });
 
 /** Chay mot chuoi su kien tu trang thai `s`. */
 const chay = (s: MachineState, ...events: MachineEvent[]) => events.reduce(r, s);
@@ -84,7 +84,7 @@ describe('May trang thai S-23 — cac canh chuyen cua muc 4', () => {
       type: 'BLINK',
       deadline: T0 + 5000,
       fullName: SV.fullName,
-      maskedCode: '2100****81',
+      organization: 'Khoa Kiến trúc',
     });
   });
 
@@ -99,10 +99,10 @@ describe('May trang thai S-23 — cac canh chuyen cua muc 4', () => {
     expect(s.challenge?.challengeId).toBe('ch-1');
   });
 
-  it('CHALLENGE --ACCEPTED--> SUCCESS, ten + MSSV DA CHE', () => {
+  it('CHALLENGE --ACCEPTED--> SUCCESS, ten + don vi (khong MSSV — BR-16)', () => {
     const s = guiVaNhan(dangThuThach(), daGhiNhan(), T0 + 500);
     expect(s.phase).toBe(PHASE.SUCCESS);
-    expect(s.success).toMatchObject({ fullName: SV.fullName, maskedCode: '2100****81' });
+    expect(s.success).toMatchObject({ fullName: SV.fullName, organization: 'Khoa Kiến trúc' });
     expect(s.challenge).toBeNull();
   });
 
@@ -132,12 +132,12 @@ describe('May trang thai S-23 — cac canh chuyen cua muc 4', () => {
     expect(het.feedback?.outcome).toBe('LIVENESS_FAILED');
   });
 
-  it.each(['NO_FACE', 'MULTIPLE_FACES', 'LOW_CONFIDENCE', 'NOT_IN_CLASS', 'ALREADY_RECORDED'] as const)(
+  it.each(['NO_FACE', 'MULTIPLE_FACES', 'LOW_CONFIDENCE', 'NOT_REGISTERED', 'ALREADY_RECORDED'] as const)(
     'SCANNING --%s--> FEEDBACK',
     (outcome) => {
       const res =
         outcome === 'ALREADY_RECORDED'
-          ? phanHoi(outcome, { student: SV, record: null })
+          ? phanHoi(outcome, { participant: SV, record: null })
           : phanHoi(outcome);
       const s = guiVaNhan(dangQuet(), res, T0);
       expect(s.phase).toBe(PHASE.FEEDBACK);
@@ -146,8 +146,8 @@ describe('May trang thai S-23 — cac canh chuyen cua muc 4', () => {
   );
 
   it('FEEDBACK --het thoi gian giu--> SCANNING', () => {
-    const s = guiVaNhan(dangQuet(), phanHoi('NOT_IN_CLASS'), T0);
-    const giu = FEEDBACK_HOLD_MS.NOT_IN_CLASS;
+    const s = guiVaNhan(dangQuet(), phanHoi('NOT_REGISTERED'), T0);
+    const giu = FEEDBACK_HOLD_MS.NOT_REGISTERED;
     expect(r(s, { type: 'TICK', at: T0 + 150 + giu - 1 }).phase).toBe(PHASE.FEEDBACK);
     expect(r(s, { type: 'TICK', at: T0 + 150 + giu }).phase).toBe(PHASE.SCANNING);
   });
@@ -158,10 +158,10 @@ describe('May trang thai S-23 — cac canh chuyen cua muc 4', () => {
     expect(r(s, { type: 'TICK', at: T0 + 150 }).phase).toBe(PHASE.SCANNING);
   });
 
-  it('NO_FACE ngay sau NOT_IN_CLASS KHONG xoa loi nhan dang can doc', () => {
-    let s = guiVaNhan(dangQuet(), phanHoi('NOT_IN_CLASS'), T0);
+  it('NO_FACE ngay sau NOT_REGISTERED KHONG xoa loi nhan dang can doc', () => {
+    let s = guiVaNhan(dangQuet(), phanHoi('NOT_REGISTERED'), T0);
     s = guiVaNhan(s, phanHoi('NO_FACE'), T0 + 500);
-    expect(s.feedback?.outcome).toBe('NOT_IN_CLASS');
+    expect(s.feedback?.outcome).toBe('NOT_REGISTERED');
   });
 
   it('SUCCESS --sau dung 3 giay--> SCANNING', () => {
@@ -275,16 +275,16 @@ describe('Khoa 3 giay sau moi lan thanh cong — muc 5 luat 3', () => {
 });
 
 describe('5 luot gan nhat — CLAUDE.md muc 8', () => {
-  it('giu toi da 5, moi nhat dau tien, MSSV da che', () => {
+  it('giu toi da 5, moi nhat dau tien, ten + don vi', () => {
     let s = dangQuet();
     for (let i = 1; i <= 7; i += 1) {
-      const sv = { id: `st-${i}`, studentCode: `210000000${i}`, fullName: `SV ${i}` };
+      const sv = { id: `u-sv-00${i}`, fullName: `SV ${i}`, organization: `Khoa ${i}` };
       s = guiVaNhan(s, thuThach(`ch-${i}`, 60_000), T0 + i * 10_000);
       s = guiVaNhan(s, daGhiNhan(sv), T0 + i * 10_000 + 400);
       s = r(s, { type: 'TICK', at: T0 + i * 10_000 + 5000 });
     }
     expect(s.recent).toHaveLength(RECENT_LIMIT);
-    expect(s.recent[0]).toMatchObject({ fullName: 'SV 7', maskedCode: '2100****07' });
+    expect(s.recent[0]).toMatchObject({ fullName: 'SV 7', organization: 'Khoa 7' });
     expect(s.recent.map((x) => x.fullName)).toEqual(['SV 7', 'SV 6', 'SV 5', 'SV 4', 'SV 3']);
   });
 

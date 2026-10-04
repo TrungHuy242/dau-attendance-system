@@ -14,7 +14,8 @@ export const ATTENDANCE_SOURCE_LABEL: Record<AttendanceSource, string> = {
 
 export const FACE_PROFILE_STATUS = {
   NOT_ENROLLED: 'NOT_ENROLLED',
-  PENDING: 'PENDING',
+  /** Trung ho so cua tai khoan khac — cho Admin duyet (BR-26). Thay PENDING cu. */
+  PENDING_REVIEW: 'PENDING_REVIEW',
   ACTIVE: 'ACTIVE',
   DISABLED: 'DISABLED',
   REPLACED: 'REPLACED',
@@ -24,15 +25,15 @@ export type FaceProfileStatus =
   (typeof FACE_PROFILE_STATUS)[keyof typeof FACE_PROFILE_STATUS];
 
 export const FACE_PROFILE_STATUS_LABEL: Record<FaceProfileStatus, string> = {
-  NOT_ENROLLED: 'Chưa đăng ký',
-  PENDING: 'Chờ xác nhận',
+  NOT_ENROLLED: 'Chưa có hồ sơ',
+  PENDING_REVIEW: 'Chờ duyệt trùng',
   ACTIVE: 'Hợp lệ',
   DISABLED: 'Vô hiệu hóa',
   REPLACED: 'Đã thay thế',
 };
 
 /**
- * Nguyen nhan diem danh thu cong — 6 gia tri, [CHOT] 19/09/2026 (STEP5 Phu luc A.6.4).
+ * Nguyen nhan check-in thu cong — 6 gia tri (docs/04 muc 7).
  * LIVENESS_FAILED tach khoi RECOGNITION_FAILED de biet that bai do liveness hay do model:
  * hai nguyen nhan can hai huong cai thien khac nhau, la du lieu cho chuong thuc nghiem.
  */
@@ -40,7 +41,7 @@ export const MANUAL_REASON = {
   RECOGNITION_FAILED: 'RECOGNITION_FAILED',
   LIVENESS_FAILED: 'LIVENESS_FAILED',
   CAMERA_ERROR: 'CAMERA_ERROR',
-  NOT_ENROLLED: 'NOT_ENROLLED',
+  NO_FACE_PROFILE: 'NO_FACE_PROFILE',
   PROFILE_DISABLED: 'PROFILE_DISABLED',
   MANUAL_CHOICE: 'MANUAL_CHOICE',
 } as const;
@@ -51,9 +52,9 @@ export const MANUAL_REASON_LABEL: Record<ManualReason, string> = {
   RECOGNITION_FAILED: 'Nhận diện thất bại',
   LIVENESS_FAILED: 'Không qua kiểm tra người thật',
   CAMERA_ERROR: 'Lỗi camera',
-  NOT_ENROLLED: 'Chưa đăng ký khuôn mặt',
+  NO_FACE_PROFILE: 'Chưa có hồ sơ khuôn mặt',
   PROFILE_DISABLED: 'Hồ sơ khuôn mặt bị vô hiệu hóa',
-  MANUAL_CHOICE: 'Giảng viên chủ động chọn',
+  MANUAL_CHOICE: 'Người quản lý chủ động chọn',
 };
 
 /**
@@ -74,7 +75,7 @@ export type FaceCorrectionKind = (typeof FACE_CORRECTION_KIND)[keyof typeof FACE
 
 export const FACE_CORRECTION_KIND_LABEL: Record<FaceCorrectionKind, string> = {
   MISIDENTIFIED: 'Hệ thống nhận nhầm người',
-  LEFT_AFTER_CHECKIN: 'Sinh viên rời lớp sau khi điểm danh',
+  LEFT_AFTER_CHECKIN: 'Rời sự kiện sau khi check-in',
   OTHER: 'Lý do khác',
 };
 
@@ -93,7 +94,7 @@ export const SESSION_STATUS_LABEL: Record<SessionStatus, string> = {
 };
 
 /**
- * Trang thai diem danh cua mot sinh vien trong mot buoi.
+ * Trang thai tham gia cua mot nguoi trong mot su kien (ABSENT = da dang ky ma khong den).
  * Bo sung 19/09/2026 — STEP5 Phu luc A.2.
  */
 export const ATTENDANCE_STATUS = {

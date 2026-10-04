@@ -55,7 +55,7 @@ export function EditRecordModal({ record, submitting, onSubmit, onCancel }: Prop
   return (
     <ReasonModal
       open
-      title={L.editTitle(`${record.fullName} (${record.studentCode})`)}
+      title={L.editTitle(`${record.fullName} · ${record.organization}`)}
       hint={L.editHint}
       okText={L.editOk}
       okDisabled={khongDoi}

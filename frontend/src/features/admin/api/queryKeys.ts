@@ -6,8 +6,10 @@ import { scopedKey } from '@/shared/api/queryKeys';
  */
 export const adminKeys = {
   all: () => scopedKey(['admin']),
-  classSections: (params: unknown) => scopedKey(['admin', 'class-sections', params]),
-  lecturers: () => scopedKey(['admin', 'users', 'lecturers']),
+  /** Tien to — lam moi moi trang cua danh sach su kien. */
+  eventsAll: () => scopedKey(['admin', 'events']),
+  events: (params: unknown) => scopedKey(['admin', 'events', params]),
+  organizers: () => scopedKey(['admin', 'users', 'organizers']),
   users: (params: unknown) => scopedKey(['admin', 'users', params]),
   faceProfiles: (params: unknown) => scopedKey(['admin', 'face-profiles', params]),
   auditLogs: (params: unknown) => scopedKey(['admin', 'audit-logs', params]),

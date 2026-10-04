@@ -38,7 +38,8 @@ mkdirSync(OUT, { recursive: true });
 export const GV = 'gv.nguyen@dau.edu.vn';
 export const ADMIN = 'admin@dau.edu.vn';
 export const SV = 'sv.2100000001@dau.edu.vn';
-/** Buoi dang mo cua GV mau — dung cho moi kiem S-23. */
+/** Su kien dang dien ra cua nguoi quan ly mau, va phien dang mo cua no — dung cho moi kiem MH-23. */
+export const EV_MO = 'ev-01';
 export const SES_MO = 'ses-01';
 export const REC = `/sessions/${SES_MO}/recognize`;
 /** Loc dung request nhan dien — KHONG loc bang chuoi '/recognize' (trung file module recognize.ts cua Vite). */
@@ -133,7 +134,7 @@ export const chup = async (page, ten, fullPage = false) => {
   await page.screenshot({ path: path.join(OUT, `${ten}.png`), fullPage });
 };
 
-/** Banner S-23 (vung `role=status`). */
+/** Banner MH-23 (vung `role=status`). */
 export const banner = (page) => page.locator('[role="status"]').first().innerText();
 export const choBanner = (page, re, ms = 15000) =>
   page.waitForFunction(
@@ -141,9 +142,9 @@ export const choBanner = (page, re, ms = 15000) =>
     re.source,
     { timeout: ms },
   );
-/** Vao S-23 va doi khung huong dan camera hien (camera gia da chay). */
+/** Vao MH-23 va doi khung huong dan camera hien (camera gia da chay). */
 export async function vaoS23(browser, opts = {}) {
-  const t = await moTrang(browser, { vao: `/organizer/session/${SES_MO}/recognition`, ...opts });
+  const t = await moTrang(browser, { vao: `/organizer/events/${EV_MO}/checkin`, ...opts });
   if (opts.choCamera !== false) await t.page.locator('[data-testid="khung-huong-dan"]').waitFor({ timeout: 20000 });
   else await t.page.locator('[role="status"]').first().waitFor({ timeout: 20000 });
   return t;

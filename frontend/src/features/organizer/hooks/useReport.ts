@@ -1,18 +1,18 @@
 import { useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
-import type { AttendanceReportResponse } from '@/shared/schemas';
+import type { EventReportResponse } from '@/shared/schemas';
 import { organizerKeys } from '../api/queryKeys';
-import { downloadAttendanceReport, fetchAttendanceReport } from '../api/reportApi';
+import { downloadEventReport, fetchEventReport } from '../api/reportApi';
 
-export function useAttendanceReport(classSectionId: string | null) {
-  return useScopedQuery<AttendanceReportResponse>({
-    queryKey: organizerKeys.report(classSectionId ?? ''),
-    queryFn: () => fetchAttendanceReport(classSectionId!),
-    enabled: classSectionId !== null,
+export function useEventReport(eventId: string | null) {
+  return useScopedQuery<EventReportResponse>({
+    queryKey: organizerKeys.report(eventId ?? ''),
+    queryFn: () => fetchEventReport(eventId!),
+    enabled: eventId !== null,
   });
 }
 
 export function useExportReport() {
-  return useScopedMutation<void, unknown, { classSectionId: string; fileName: string }>({
-    mutationFn: ({ classSectionId, fileName }) => downloadAttendanceReport(classSectionId, fileName),
+  return useScopedMutation<void, unknown, { eventId: string; fileName: string }>({
+    mutationFn: ({ eventId, fileName }) => downloadEventReport(eventId, fileName),
   });
 }

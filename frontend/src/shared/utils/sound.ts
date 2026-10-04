@@ -8,7 +8,7 @@
 
 export type ToneKind = 'success' | 'failure';
 
-/** "ting" cao va ngan cho ACCEPTED; tieng tram ngan cho NOT_IN_CLASS, LIVENESS_FAILED. */
+/** "ting" cao va ngan cho ACCEPTED; tieng tram ngan cho NOT_REGISTERED, LIVENESS_FAILED. */
 const TONE: Record<ToneKind, { hz: number; ms: number; type: OscillatorType }> = {
   success: { hz: 1320, ms: 140, type: 'sine' },
   failure: { hz: 220, ms: 220, type: 'triangle' },

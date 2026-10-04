@@ -1,7 +1,7 @@
 import { Card, Flex, Table, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { MANUAL_REASON_LABEL, type ManualReason } from '@/shared/constants/attendance';
-import type { AttendanceReportSummary } from '@/shared/schemas';
+import type { EventReportSummary } from '@/shared/schemas';
 import { FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { REPORT_LABEL as L } from '../../constants/labels';
 
@@ -25,11 +25,10 @@ function TheSo({ nhan, so, chu }: { nhan: string; so: string; chu: string }) {
 }
 
 /**
- * Chi so van hanh cua lop: NFR-01 (ty le thu cong, don vi cap SV–buoi) va so ca "nhan
- * nham nguoi" GV phat hien (Phu luc A.14). Bang nguyen nhan thay cho bieu do — ban
- * toi gian cua bao cao tien do 25/09/2026.
+ * So lieu mot su kien: dang ky / co mat, ty le thu cong (BR-21, don vi cap nguoi–su kien) va
+ * so ca "nhan nham nguoi" duoc phat hien. Bang nguyen nhan thay cho bieu do.
  */
-export function ReportSummary({ s }: { s: AttendanceReportSummary }) {
+export function ReportSummary({ s }: { s: EventReportSummary }) {
   const nguyenNhan = (Object.keys(s.manualByReason) as ManualReason[]).map((k) => ({
     key: k,
     reason: MANUAL_REASON_LABEL[k],
@@ -39,10 +38,16 @@ export function ReportSummary({ s }: { s: AttendanceReportSummary }) {
   return (
     <Flex vertical gap={SPACE.base}>
       <Flex gap={SPACE.base} wrap>
+        <TheSo nhan={L.registered} so={String(s.registeredCount)} chu={s.eventName} />
+        <TheSo
+          nhan={L.presentLabel}
+          so={`${s.presentCount}/${s.presentCount + s.absentCount}`}
+          chu={s.sessionStatus === 'CONFIRMED' ? `${s.byFace} khuôn mặt · ${s.byManual} thủ công` : L.tentative}
+        />
         <TheSo
           nhan={L.manualRate}
           so={`${s.manualRatePercent}%`}
-          chu={`${L.manualRateHint(s.manualStudentSessions, s.totalStudentSessions)}. ${L.manualRateNote}`}
+          chu={`${L.manualRateHint(s.manualParticipations, s.totalParticipations)}. ${L.manualRateNote}`}
         />
         <TheSo nhan={L.falseAccept} so={String(s.faceFalseAcceptCount)} chu={L.falseAcceptHint} />
       </Flex>

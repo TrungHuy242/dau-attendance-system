@@ -65,7 +65,7 @@ export const CAMERA_ERROR_TEXT: Record<CameraErrorKind, { title: string; hint: s
   },
   UNKNOWN: {
     title: 'Không mở được camera',
-    hint: 'Tải lại trang rồi thử lại. Nếu vẫn lỗi, dùng điểm danh thủ công.',
+    hint: 'Tải lại trang rồi thử lại. Nếu vẫn lỗi, nhờ người quản lý check-in thủ công.',
   },
 };
 

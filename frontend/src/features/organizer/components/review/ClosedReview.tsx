@@ -4,6 +4,7 @@ import { CheckOutlined, EditOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { setScopedData } from '@/shared/api/scopedQuery';
+import { useAuthStore } from '@/shared/stores/authStore';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { DataTable } from '@/shared/components/DataTable';
 import { ATTENDANCE_STATUS } from '@/shared/constants/attendance';
@@ -23,30 +24,32 @@ interface Props {
 }
 
 /**
- * Buoi DA DONG, chua xac nhan. GV ra soat, diem danh thu cong nguoi den muon, roi
+ * Phien DA DONG, chua xac nhan. Nguoi quan ly ra soat, check-in thu cong nguoi den muon, roi
  * xac nhan danh sach. Trang thai + nguon la du lieu cua may chu, nam trong cache
  * Query — man hinh khong giu ban sao nao (CLAUDE.md muc 8).
  */
 export function ClosedReview({ session, records }: Props) {
   const { message } = App.useApp();
+  const selfId = useAuthStore((s) => s.user?.id);
   const [moXacNhan, setMoXacNhan] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  const [thuCong, setThuCong] = useState<{ lan: number; studentId: string | null } | null>(null);
+  const [thuCong, setThuCong] = useState<{ lan: number; participantId: string | null } | null>(null);
   const xacNhan = useConfirmSession(session);
   const ghiThuCong = useManualAttendance(session.id);
 
   const dangVang = records.filter((r) => r.status === ATTENDANCE_STATUS.ABSENT && r.source === null);
-  const moThuCong = (studentId: string | null) =>
-    setThuCong((cu) => ({ lan: (cu?.lan ?? 0) + 1, studentId }));
+  const moThuCong = (participantId: string | null) =>
+    setThuCong((cu) => ({ lan: (cu?.lan ?? 0) + 1, participantId }));
 
   const columns: ColumnsType<AttendanceRecord> = [
     ...baseColumns(),
     {
       title: L.actions,
       key: 'actions',
+      // BR-18: dong cua chinh nguoi quan ly khong co nut thu cong (may chu van chan).
       render: (_, r) =>
-        r.status === ATTENDANCE_STATUS.ABSENT && r.source === null ? (
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => moThuCong(r.studentId)}>
+        r.status === ATTENDANCE_STATUS.ABSENT && r.source === null && r.participantId !== selfId ? (
+          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => moThuCong(r.participantId)}>
             {L.manual}
           </Button>
         ) : null,
@@ -85,8 +88,8 @@ export function ClosedReview({ session, records }: Props) {
           open
           fullCode
           candidates={dangVang}
-          initialStudentId={thuCong.studentId}
-          studentPlaceholder={L.manualStudentPlaceholder}
+          initialParticipantId={thuCong.participantId}
+          participantPlaceholder={L.manualStudentPlaceholder}
           submitting={ghiThuCong.isPending}
           onCancel={() => setThuCong(null)}
           onSubmit={(v) =>
