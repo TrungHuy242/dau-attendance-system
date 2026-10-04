@@ -11,8 +11,8 @@ export const queryClient = new QueryClient({
  * DON CACHE KHI DOI NGUOI DUNG — ca bao mat, khong phai toi uu.
  *
  * `queryClient` song suot vong doi trang, con `clearSession()` chi don Zustand.
- * Truoc khi co doan nay: dang xuat giang vien A roi dang nhap giang vien B thi B
- * doc trung ket qua con trong cache cua A — danh sach lop cua nguoi khac hien ra
+ * Truoc khi co doan nay: dang xuat nguoi quan ly A roi dang nhap nguoi quan ly B thi B
+ * doc trung ket qua con trong cache cua A — danh sach su kien cua nguoi khac hien ra
  * duoi ten minh. May tinh dung chung o van phong khoa la dung kich ban do.
  * Vi pham CLAUDE.md muc 6: du lieu khong duoc ro giua hai phien.
  *

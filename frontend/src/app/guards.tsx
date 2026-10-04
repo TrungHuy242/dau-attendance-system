@@ -18,7 +18,7 @@ export function RequireAuth() {
  * doi mat khau.
  *
  * DAY CHI LA GIAO DIEN. Cho chan that nam o server: moi endpoint tra 403
- * `PASSWORD_CHANGE_REQUIRED` tru bon duong toi thieu (STEP5 Phu luc A.4.1).
+ * `PASSWORD_CHANGE_REQUIRED` tru bon duong toi thieu de doi mat khau (`mocks/session.ts`).
  * Guard nay chi de nguoi dung khong phai nhin mot man hinh day loi 403 roi tu
  * doan phai lam gi — no dan ho toi dung cho, chu khong bao ve du lieu.
  */

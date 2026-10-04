@@ -4,10 +4,10 @@ import { RECOGNITION_LABEL as L } from '../../constants/labels';
 
 /**
  * Trang thai may -> noi dung banner. HAM THUAN, test bang Vitest dung tung dong
- * cua bang dac ta S-23 muc 7. Component chi ve, khong tu quyet cau chu hay tone.
+ * cua bang trang thai banner MH-23. Component chi ve, khong tu quyet cau chu hay tone.
  */
 
-/** Tone cua dac ta muc 7. `info` = trung tinh (CLAUDE.md muc 8), KHONG xanh nhu thanh cong. */
+/** Tone cua banner. `info` = trung tinh (CLAUDE.md muc 8), KHONG xanh nhu thanh cong. */
 export type BannerTone = 'neutral' | 'warning' | 'error' | 'main' | 'success' | 'info';
 
 export type BannerIcon =

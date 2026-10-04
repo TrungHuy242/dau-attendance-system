@@ -16,7 +16,7 @@ interface Props {
 }
 
 /**
- * Tao tai khoan di qua `ReasonModal` chu khong mot modal rieng: RBAC 4.1 danh 📝
+ * Tao tai khoan di qua `ReasonModal` chu khong mot modal rieng: ma tran phan quyen danh 📝
  * cho "Tao / khoa / reset mat khau tai khoan", nen ly do la bat buoc y het hai
  * thao tac kia. Bon truong ho so nam trong khe `extra`, phia tren o ly do.
  */

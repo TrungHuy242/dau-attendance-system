@@ -14,13 +14,13 @@ const NET_KHUNG = 2;
 interface Props {
   camera: CameraHandle;
   /**
-   * Lat guong NHU CAMERA SELFIE — S-23, noi SV nhin chinh minh (dac ta muc 3).
-   * S-29 KHONG lat: GV doi chieu mat voi anh the, ma anh the khong lat.
+   * Lat guong NHU CAMERA SELFIE — MH-23, noi nguoi tham gia nhin chinh minh.
+   * Anh xem truoc (MH-31) KHONG lat: anh gui di la anh that, khong phai anh guong.
    * Chi lat PHAN HIEN THI; khung gui may chu van la khung goc (xem useCamera).
    */
   mirror?: boolean;
   /**
-   * Ve khung huong dan dung bang vung trung tam may chu dung de loc (S-23 muc 5
+   * Ve khung huong dan dung bang vung trung tam may chu dung de loc (luat 2
    * luat 2). Truyen CHINH hang so `CENTER_ZONE`, khong tu dat so.
    */
   guideZone?: CenterZone;
@@ -29,7 +29,7 @@ interface Props {
 }
 
 /**
- * Khung camera dung chung cho S-29 va S-23.
+ * Khung camera dung chung cho MH-31 va MH-23.
  *
  * The <video> LUON duoc render, ke ca khi dang xin quyen hay dang loi — chi an
  * di. `useCamera` gan stream vao `videoRef` ngay khi `getUserMedia` tra ve; neu
@@ -100,7 +100,7 @@ export function CameraView({ camera, mirror = false, guideZone, maxWidth = KHUNG
            * `contain`, KHONG `cover`. `cover` cat hai mep cua khung 16:9 cho vua
            * hop 4:3, trong khi anh gui len may chu la NGUYEN khung — nguoi dung o
            * mep khong hien tren hinh truc tiep nhung van nam trong anh gui di.
-           * Lo ra nho anh xem truoc cua S-29. Thay gi thi gui dung cai do.
+           * Lo ra nho anh xem truoc cua man gui khuon mat. Thay gi thi gui dung cai do.
            */
           objectFit: 'contain',
           transform: mirror ? 'scaleX(-1)' : undefined,

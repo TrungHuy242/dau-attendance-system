@@ -69,7 +69,7 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
     if (buoi.data && buoi.data.status !== SESSION_STATUS.OPEN) dispatch({ type: 'SESSION_CLOSED', at: Date.now() });
   }, [buoi.data, dispatch]);
 
-  /** Chen/thay mot ban ghi vao bang — A.8: khong refetch sau moi luot. */
+  /** Chen/thay mot ban ghi vao bang — khong refetch sau moi luot. */
   const chenBanGhi = useCallback(
     (rec: AttendanceRecord) =>
       setScopedData<AttendanceRecord[]>(organizerKeys.sessionAttendance(sessionId), (cu) => cu?.map((r) => (r.id === rec.id ? rec : r))),

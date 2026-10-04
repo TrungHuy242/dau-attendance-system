@@ -5,7 +5,7 @@ import { SESSION_STATUS_LABEL, type SessionStatus } from '@/shared/constants/att
 import { SESSION_TONE } from '@/shared/theme/tokens';
 
 /**
- * Nhan trang thai buoi diem danh.
+ * Nhan trang thai phien check-in.
  * Icon khac nhau ve HINH DANG, khong chi khac mau: chup man hinh chuyen sang
  * den trang van phai doc duoc (CLAUDE.md muc 11).
  */

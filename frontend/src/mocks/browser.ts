@@ -6,7 +6,7 @@ export { isMockEnabled };
 
 /**
  * PHAI `await` truoc khi render, neu khong request dau tien lot ra ngoai
- * truoc luc Service Worker kip kiem soat trang (STEP5 muc 8).
+ * truoc luc Service Worker kip kiem soat trang .
  *
  * `import.meta.env.DEV` duoc Vite thay bang hang so luc build, nen o ban
  * production ca than ham nay tro thanh code chet va BI LOAI BO — msw cung
@@ -126,7 +126,7 @@ async function ganMocKiemThu(worker: SetupWorker): Promise<void> {
    * Hai mau, khong phai mot. Mot mau khop DUNG duong do (query string khong
    * tinh), mau kia them dau sao o cuoi de khop moi duong con ben duoi. Chi dang
    * ky mot trong hai thi hoac bo sot duong chinh xac, hoac bo sot duong con —
-   * da dinh dung cai bay nay khi chup trang thai rong cua S-21.
+   * da dinh dung cai bay nay khi chup trang thai rong cua mot man chi tiet.
    *
    * (Khong viet vi du co dau sao va dau gach cheo trong chu thich khoi nay:
    * cap ky tu do dong chu thich giua chung, va ca file hong ngay tai do.)
@@ -159,7 +159,7 @@ async function ganMocKiemThu(worker: SetupWorker): Promise<void> {
         );
       },
       /**
-       * MAT MANG THAT (S-23 muc 11): request khong nhan duoc phan hoi nao — khac
+       * MAT MANG THAT: request khong nhan duoc phan hoi nao — khac
        * voi mot ma 5xx. `thoi()` la "co mang lai".
        */
       matMang(duong: string) {

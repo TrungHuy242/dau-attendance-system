@@ -27,7 +27,7 @@ export const userSchema = z.object({
    * `true` khi Admin vua cap lai mat khau tam. Nguoi dung bi ep doi mat khau
    * truoc khi lam bat cu viec gi khac — chan o CA server lan router, vi an nut
    * tren giao dien khong phai la phan quyen (CLAUDE.md muc 6).
-   * Them 22/09/2026, ngoai STEP5 muc 2.
+   * Them 22/09/2026.
    */
   mustChangePassword: z.boolean(),
   createdAt: isoDateTimeSchema,
@@ -80,7 +80,7 @@ export const changePasswordRequestSchema = z
 
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
-// --- Quan ly tai khoan (Admin, UC-02) ---
+// --- Quan ly tai khoan (Admin, UC-19) ---
 
 export const createUserRequestSchema = z.object({
   fullName: z.string().trim().min(1, 'Nhập họ tên'),

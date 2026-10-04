@@ -7,7 +7,7 @@ import type { RecognizeResponse } from '@/shared/schemas';
 import { useRecognitionStore } from '@/shared/stores/recognitionStore';
 import { PAUSE_REASON, PHASE } from '@/shared/utils/recognitionMachine';
 
-/** Khung camera S-23 — rong hon S-29 vi day la trung tam man hinh, xem tu 1,5-2 m. */
+/** Khung camera MH-23 — rong hon man gui khuon mat vi day la trung tam man hinh, xem tu 1,5-2 m. */
 const KHUNG_CAMERA = 960;
 
 interface Props {
@@ -18,8 +18,8 @@ interface Props {
 }
 
 /**
- * Phan "song" cua S-23: camera + vong nhan dien. Tach rieng de trang cha chi can
- * THOI render component nay la camera tat va request dang bay bi huy (khi buoi bi
+ * Phan "song" cua MH-23: camera + vong nhan dien. Tach rieng de trang cha chi can
+ * THOI render component nay la camera tat va request dang bay bi huy (khi phien bi
  * khoa, khi roi trang) — khong phai nho tat tung thu.
  */
 export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9' }: Props) {
@@ -29,7 +29,7 @@ export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9' 
   const pauseReason = useRecognitionStore((s) => s.machine.pauseReason);
 
   // Camera san sang lan dau (hoac vua hoi phuc sau loi) -> bat dau quet.
-  // Tam dung do GV, do tab an, do modal thu cong thi KHONG tu chay lai.
+  // Tam dung do nguoi quan ly, do tab an, do modal thu cong thi KHONG tu chay lai.
   useEffect(() => {
     if (camera.state.kind === 'active' && phase === PHASE.PAUSED &&
         (pauseReason === PAUSE_REASON.INITIAL || pauseReason === PAUSE_REASON.CAMERA)) {
@@ -40,7 +40,7 @@ export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9' 
     }
   }, [camera.state.kind, phase, pauseReason, dispatch]);
 
-  // Tab bi an -> PAUSED, dung gui khung. Hien lai thi GV phai bam Tiep tuc (muc 4).
+  // Tab bi an -> PAUSED, dung gui khung. Hien lai thi nguoi quan ly phai bam Tiep tuc.
   useEffect(() => {
     const khiDoi = () => {
       if (document.visibilityState === 'hidden') {

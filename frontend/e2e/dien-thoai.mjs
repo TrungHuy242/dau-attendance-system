@@ -1,7 +1,7 @@
 // Dot 3b — MH-23 tren dien thoai, bo cuc DOC 390x844 (CLAUDE.md muc 7): camera truoc,
 // camera tren, banner duoi, danh sach ben canh va dai "5 luot gan nhat" an.
 // Chay: node e2e/dien-thoai.mjs
-import { choBanner, chup, khang, ketThuc, loiThat, moTrinhDuyet, vaoS23 } from './lib/chung.mjs';
+import { choBanner, chup, khang, ketThuc, loiThat, moTrinhDuyet, vaoCheckin } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
 const DOC = { width: 390, height: 844 };
@@ -18,7 +18,7 @@ const hop = (page, sel) => page.locator(sel).first().boundingBox();
 
 console.log('MH-23 dien thoai — bo cuc doc, camera truoc');
 {
-  const { ctx, page, loi } = await vaoS23(browser, { kichBan: 'CHAIN_ACCEPT', viewport: DOC, them: [GHI_RANG_BUOC] });
+  const { ctx, page, loi } = await vaoCheckin(browser, { kichBan: 'CHAIN_ACCEPT', viewport: DOC, them: [GHI_RANG_BUOC] });
   const rb = await page.evaluate(() => window.__rangBuoc);
   khang(rb.length > 0 && rb.every((c) => c.video?.facingMode === 'user'), `camera TRUOC: facingMode "user" (${JSON.stringify(rb.map((c) => c.video?.facingMode))})`);
 
@@ -50,7 +50,7 @@ console.log('MH-23 dien thoai — bo cuc doc, camera truoc');
 
 console.log('MH-23 dien thoai — thu thach chong gia mao');
 {
-  const { ctx, page, loi } = await vaoS23(browser, { kichBan: 'CHAIN_ACCEPT', tocDo: 'SLOW', viewport: DOC });
+  const { ctx, page, loi } = await vaoCheckin(browser, { kichBan: 'CHAIN_ACCEPT', tocDo: 'SLOW', viewport: DOC });
   await choBanner(page, /hãy chớp mắt|quay đầu sang/);
   // Treo moi request nhan dien sau do: vong lap chi gui MOT request mot luc, nen banner
   // dung yen o trang thai thu thach du lau de chup (khong doi sang "Da check-in").
@@ -68,7 +68,7 @@ console.log('MH-23 dien thoai — thu thach chong gia mao');
 
 console.log('MH-23 dien thoai — NOT_REGISTERED, thanh dieu khien');
 {
-  const { ctx, page, loi } = await vaoS23(browser, { kichBan: 'NOT_REGISTERED', viewport: DOC });
+  const { ctx, page, loi } = await vaoCheckin(browser, { kichBan: 'NOT_REGISTERED', viewport: DOC });
   await choBanner(page, /chưa đăng ký sự kiện này/);
   const t = await page.locator('[role="status"]').first().innerText();
   khang(t.includes('gặp ban tổ chức') && !/\d{10}|@/.test(t), 'BR-15: "chua dang ky... gap ban to chuc", khong danh tinh');
@@ -85,7 +85,7 @@ console.log('MH-23 dien thoai — NOT_REGISTERED, thanh dieu khien');
 
 console.log('MH-23 man ngang — van giu danh sach ben canh va 5 luot gan nhat');
 {
-  const { ctx, page } = await vaoS23(browser, { kichBan: 'NO_FACE' });
+  const { ctx, page } = await vaoCheckin(browser, { kichBan: 'NO_FACE' });
   khang((await page.locator('section[aria-label="Đã check-in"]').count()) === 1, 'man rong: danh sach ben canh HIEN');
   khang((await page.getByText('5 lượt gần nhất').count()) === 1, 'man rong: dai "5 luot gan nhat" HIEN');
   await ctx.close();

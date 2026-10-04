@@ -120,7 +120,7 @@ def main() -> int:
             # Chay vitest THANG bang node, KHONG qua `npx`: tren Windows `npx` la file
             # .cmd, chay qua cmd.exe, va dau `|` trong bo loc `-t "a|b"` (khong co
             # khoang trang nen khong duoc boc ngoac kep) bi hieu thanh ONG DAN.
-            # Da gap 24/09/2026: bo loc "recognize|S-23" chay lenh "S-23".
+            # Da gap 24/09/2026: bo loc "recognize|MH-23" chay lenh "MH-23".
             lenh = ["node", str(FE / "node_modules" / "vitest" / "vitest.mjs"), "run"]
             if tham_so.loc:
                 lenh += ["-t", tham_so.loc]

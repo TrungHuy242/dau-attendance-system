@@ -19,18 +19,18 @@ export const attendanceRecordSchema = z
     status: z.enum(ATTENDANCE_STATUS),
     /** null khi chua diem danh. */
     source: z.enum(ATTENDANCE_SOURCE).nullable(),
-    /** BR-06 — bat buoc khi source = MANUAL. */
+    /** BR-17 — bat buoc khi source = MANUAL. */
     manualReason: z.enum(MANUAL_REASON).nullable(),
     reasonNote: z.string().nullable(),
     /** null khi source = MANUAL. */
     similarityScore: z.number().min(0).max(1).nullable(),
     livenessPassed: z.boolean().nullable(),
     recordedAt: isoDateTimeSchema.nullable(),
-    /** De hien icon lich su sua. BR-07. */
+    /** De hien icon lich su sua. BR-19. */
     hasCorrections: z.boolean(),
   })
   .refine((r) => r.source !== ATTENDANCE_SOURCE.MANUAL || r.manualReason !== null, {
-    message: 'BR-06: nguon MANUAL bat buoc co nguyen nhan',
+    message: 'BR-17: nguon MANUAL bat buoc co nguyen nhan',
     path: ['manualReason'],
   })
   .refine((r) => r.source !== ATTENDANCE_SOURCE.MANUAL || r.similarityScore === null, {
@@ -53,10 +53,10 @@ export type ManualAttendanceRequest = z.infer<typeof manualAttendanceRequestSche
  * PATCH /attendance/:recordId — BR-19.
  * Thieu `reason` thi backend tra 422. Phai sua it nhat mot truong.
  *
- * Hai truong di kem, Phu luc A.14 — moi truong CHI hop le trong dung mot ca, ca
+ * Hai truong di kem (BR-19) — moi truong CHI hop le trong dung mot ca, ca
  * khac gui len thi 400 (khong de FE bia so FA cho ban ghi khong phai khuon mat):
  * - `manualReason`: BAT BUOC khi Vang -> Co mat ma ban ghi chua co nguon. Ban ghi
- *   thanh Thu cong voi dung nguyen nhan GV chon — khong tu gan MANUAL_CHOICE, vi
+ *   thanh Thu cong voi dung nguyen nhan nguoi quan ly chon — khong tu gan MANUAL_CHOICE, vi
  *   tu gan lam lech `manualByReason` cua NFR-01.
  * - `faceCorrectionKind`: BAT BUOC khi Co mat -> Vang ma nguon la FACE.
  */
@@ -80,7 +80,7 @@ export const attendanceChangeSchema = z.object({
   newValue: z.string().nullable(),
   reason: z.string().min(1),
   /**
-   * Phu luc A.14 — chi co tren dong `status` cua lan sua Co mat -> Vang voi ban ghi
+   * BR-19 — chi co tren dong `status` cua lan sua Co mat -> Vang voi ban ghi
    * FACE. Con lai null. La nguon dem `faceFalseAcceptCount`.
    */
   faceCorrectionKind: z.enum(FACE_CORRECTION_KIND).nullable(),

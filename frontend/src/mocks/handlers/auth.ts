@@ -38,7 +38,7 @@ export const authHandlers = [
 
     // Khong phan biet "sai email" va "sai mat khau" — tranh do email ton tai hay khong.
     // So voi mat khau DANG CO HIEU LUC, khong voi hang so: sau khi doi mat khau
-    // thi mat khau cu phai that bai (STEP6 muc 5).
+    // thi mat khau cu phai that bai .
     if (!user || password !== passwordOf(user.id)) {
       return errorResponse(API_ERROR_CODE.UNAUTHORIZED, 'Email hoặc mật khẩu không đúng.');
     }
@@ -101,7 +101,7 @@ export const authHandlers = [
 
     /**
      * Sai mat khau hien tai -> 422 BUSINESS_RULE_VIOLATION kem `details`, de man
-     * hinh gan loi dung duoi o do (STEP6 muc 3). Khong dung thong bao chung
+     * hinh gan loi dung duoi o do . Khong dung thong bao chung
      * chung: nguoi dung phai biet o NAO sai, khong phai doan.
      */
     if (body?.currentPassword !== passwordOf(g.user.id)) {
@@ -130,7 +130,7 @@ export const authHandlers = [
     bumpTokenVersion(g.user.id);
 
     /**
-     * Doi mat khau lam moi token cu mat hieu luc (file 01 muc 5: tang
+     * Doi mat khau lam moi token cu mat hieu luc (tang
      * `token_version`). Mo phong bang cach quen refresh token ngay tai day, nen
      * FE khong the tu cuu phien — dung phai dang nhap lai.
      */

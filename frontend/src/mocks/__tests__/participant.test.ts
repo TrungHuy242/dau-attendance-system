@@ -3,7 +3,7 @@ import { eventSchema, faceProfileSchema, myAttendanceRowSchema, mySessionDetailS
 import { z } from 'zod';
 import { db } from '../db';
 import {
-  GV_MAIN,
+  QL_CHINH,
   KHACH,
   KHACH_CHUA_XAC_NHAN,
   SV,
@@ -162,7 +162,7 @@ describe('Nguoi tham gia chi xem du lieu cua chinh minh', () => {
   });
 
   it('vai tro cong don: nguoi quan ly goi /me/attendance -> 200, thay ket qua o su kien nguoi khac quan ly', async () => {
-    const { accessToken, user } = await login(GV_MAIN);
+    const { accessToken, user } = await login(QL_CHINH);
     const ds = z.array(myAttendanceRowSchema).parse(await (await goi(accessToken, '/me/attendance')).json());
     expect(ds.some((d) => d.session.eventId === 'ev-06')).toBe(true);
     expect(ds.every((d) => d.record.participantId === user.id)).toBe(true);

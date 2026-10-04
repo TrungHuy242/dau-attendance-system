@@ -5,7 +5,7 @@ import { REVIEW_LABEL as L } from '../../constants/labels';
 import { mono } from './reviewColumns';
 import { summarize } from './reviewLogic';
 
-/** Noi dung hop thoai xac nhan: GV thay dung con so se bi chot truoc khi bam. */
+/** Noi dung hop thoai xac nhan: nguoi quan ly thay dung con so se bi chot truoc khi bam. */
 export function ConfirmSummary({ records }: { records: AttendanceRecord[] }) {
   const s = summarize(records);
   return (

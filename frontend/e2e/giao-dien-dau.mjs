@@ -1,6 +1,6 @@
 // Nhan dien xanh DAU + 5 loi sua truoc bao cao (30/09/2026). Chup DAU_01..06.
 // Chay: node e2e/giao-dien-dau.mjs
-import { ADMIN, GV, choBang, choBanner, chup, khang, ketThuc, loiThat, mau, moTrang, moTrinhDuyet, vaoS23 } from './lib/chung.mjs';
+import { ADMIN, QL, choBang, choBanner, chup, khang, ketThuc, loiThat, mau, moTrang, moTrinhDuyet, vaoCheckin } from './lib/chung.mjs';
 
 const XANH_DAU = 'rgb(10, 90, 181)';
 const browser = await moTrinhDuyet();
@@ -19,7 +19,7 @@ console.log('Dang nhap');
   await ctx.close();
 }
 
-console.log('S-10 Admin');
+console.log('MH-10 Admin');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: ADMIN, vao: '/admin' });
   await page.locator('.ant-card').first().waitFor();
@@ -30,14 +30,14 @@ console.log('S-10 Admin');
   const top = await page.locator('.ant-layout-sider').first().evaluate((el) => el.getBoundingClientRect().top);
   khang(top >= 56, `menu trai nam DUOI header (top ${top})`);
   khang((await mau(page, '.ant-menu-item-selected', 'color')) === XANH_DAU, 'muc menu dang chon xanh DAU');
-  await chup(page, 'DAU_02_S-10');
+  await chup(page, 'DAU_02_MH-10');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
   await ctx.close();
 }
 
-console.log('S-20 GV');
+console.log('MH-20 Nguoi quan ly');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer' });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer' });
   await choBang(page);
   await chup(page, 'DAU_03_MH-20');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
@@ -48,13 +48,13 @@ for (const [kichBan, re, ten] of [
   ['CHAIN_ACCEPT', /Đã check-in$/, 'DAU_04_MH-23-accepted'],
   ['NOT_REGISTERED', /chưa đăng ký sự kiện này/, 'DAU_05_MH-23-not-registered'],
 ]) {
-  console.log('S-23 ' + kichBan);
-  const { ctx, page, loi } = await vaoS23(browser, { kichBan });
+  console.log('MH-23 ' + kichBan);
+  const { ctx, page, loi } = await vaoCheckin(browser, { kichBan });
   await choBanner(page, re, 20000);
-  khang((await mau(page, '.ant-layout-header', 'backgroundColor')) === XANH_DAU, 'S-23: header xanh DAU (nhu moi man)');
-  khang(await page.locator('.ant-layout-header img[alt^="Logo"]').isVisible(), 'S-23: co logo tren header');
+  khang((await mau(page, '.ant-layout-header', 'backgroundColor')) === XANH_DAU, 'MH-23: header xanh DAU (nhu moi man)');
+  khang(await page.locator('.ant-layout-header img[alt^="Logo"]').isVisible(), 'MH-23: co logo tren header');
   const cao = await page.locator('.ant-layout-header').first().evaluate((el) => el.getBoundingClientRect().height);
-  khang(cao === 56, `S-23: header giu dung 56px (${cao})`);
+  khang(cao === 56, `MH-23: header giu dung 56px (${cao})`);
   // Widget dev o goc duoi TRAI, khong chong len nut "Ket thuc phien".
   const nut = page.getByRole('button', { name: 'Kết thúc phiên' });
   const hn = await nut.boundingBox();
@@ -71,9 +71,9 @@ for (const [kichBan, re, ten] of [
   await ctx.close();
 }
 
-console.log('S-25');
+console.log('MH-24');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/events/ev-05/results' });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-05/results' });
   await choBang(page);
   khang((await mau(page, '.ant-table-row .ant-tag:has(.anticon-scan)', 'color')) === 'rgb(101, 105, 112)', 'nhan Khuon mat tone trung tinh');
   const vf = await mau(page, '.ant-table-row .ant-tag:has(.anticon-scan)', 'borderTopStyle');

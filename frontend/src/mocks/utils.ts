@@ -21,7 +21,7 @@ export function mockDelay(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Ma HTTP tuong ung voi tung ma loi nghiep vu. STEP5 muc 3. */
+/** Ma HTTP tuong ung voi tung ma loi nghiep vu. */
 const HTTP_STATUS: Record<ApiErrorCode, number> = {
   VALIDATION_ERROR: 400,
   UNAUTHORIZED: 401,
@@ -89,7 +89,7 @@ export const normalize = (s: string) =>
     .replace(/Đ/g, 'D')
     .toLowerCase();
 
-/** Bao phan trang chung cho moi endpoint danh sach. STEP5 muc 3. */
+/** Bao phan trang chung cho moi endpoint danh sach. */
 export function paginate<T>(
   items: T[],
   params: ListParams,

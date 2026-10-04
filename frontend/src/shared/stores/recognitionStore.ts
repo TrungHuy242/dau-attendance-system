@@ -7,9 +7,9 @@ import {
 } from '@/shared/utils/recognitionMachine';
 
 /**
- * TRANG THAI MAY cua phien nhan dien S-23 — CLAUDE.md muc 8: Zustand CHI giu trang
+ * TRANG THAI MAY cua man check-in MH-23 — CLAUDE.md muc 8: Zustand CHI giu trang
  * thai may (dang quet / tam dung / thu thach / sessionId dang mo). DU LIEU (bang
- * diem danh, thong tin buoi) nam o TanStack Query. Khong bao gio hai noi cung giu
+ * diem danh, thong tin phien) nam o TanStack Query. Khong bao gio hai noi cung giu
  * mot su that.
  *
  * Store chi la vo boc: moi chuyen trang thai di qua `recognitionReducer` thuan,
@@ -19,7 +19,7 @@ interface RecognitionStore {
   sessionId: string | null;
   machine: MachineState;
   dispatch: (e: MachineEvent) => void;
-  /** Mo man hinh cho mot buoi: bat dau lai tu dau, khong mang theo gi cua buoi truoc. */
+  /** Mo man hinh cho mot phien: bat dau lai tu dau, khong mang theo gi cua phien truoc. */
   start: (sessionId: string) => void;
   stop: () => void;
 }

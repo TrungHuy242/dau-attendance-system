@@ -66,7 +66,7 @@ export function LoginPage() {
     <Layout style={{ minHeight: '100vh' }}>
       {/*
         Dai header xanh DAU toan chieu rong, logo ben trai — giong trang dang nhap cua
-        cong truong (design.md muc 2.0). KHONG dung anh chup sinh vien that lam nen.
+        cong truong (design.md muc 2.0). KHONG dung anh chup nguoi that lam nen.
       */}
       <Flex
         align="center"

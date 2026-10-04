@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { adminOverviewSchema, auditLogSchema, eventSchema, faceProfileSchema, paginatedSchema, userSchema } from '@/shared/schemas';
 import { db } from '../db';
-import { ADMIN, GV_EMPTY, GV_MAIN, GV_OTHER, SV, dungMayChu, goi, login } from './mayChu';
+import { ADMIN, QL_MOI, QL_CHINH, QL_KHAC, SV, dungMayChu, goi, login } from './mayChu';
 
 dungMayChu();
 
@@ -20,7 +20,7 @@ describe('MH-12 — tat ca su kien (Admin chi xem va doi nguoi quan ly)', () => 
   });
 
   it('nguoi quan ly va nguoi tham gia -> 403', async () => {
-    expect((await goi((await login(GV_MAIN)).accessToken, '/admin/events')).status).toBe(403);
+    expect((await goi((await login(QL_CHINH)).accessToken, '/admin/events')).status).toBe(403);
     expect((await goi((await login(SV)).accessToken, '/admin/events')).status).toBe(403);
   });
 
@@ -68,7 +68,7 @@ describe('MH-12 — tat ca su kien (Admin chi xem va doi nguoi quan ly)', () => 
   });
 
   it('chi Admin doi duoc — nguoi quan ly tu doi -> 403', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     expect((await goi(accessToken, '/events/ev-07/organizer', 'PUT', { organizerId: 'u-gv-03', reason: 'Tự chuyển giao' })).status).toBe(403);
   });
 });
@@ -120,7 +120,7 @@ describe('MH-13 — ho so khuon mat (chi trang thai)', () => {
   });
 
   it('BR-27: nguoi quan ly su kien KHONG xem, vo hieu hoa hay xoa ho so -> 403', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const hoSo = db.faceProfiles.find((p) => p.status === 'ACTIVE')!;
     expect((await goi(accessToken, '/face-profiles')).status).toBe(403);
     expect((await goi(accessToken, `/face-profiles/${hoSo.userId}/disable`, 'POST', { reason: 'Thử vượt quyền' })).status).toBe(403);
@@ -174,7 +174,7 @@ describe('MH-14 — nhat ky he thong', () => {
   });
 
   it('nguoi quan ly khong xem duoc nhat ky -> 403; khong co endpoint sua hay xoa nhat ky', async () => {
-    expect((await goi((await login(GV_MAIN)).accessToken, '/audit-logs')).status).toBe(403);
+    expect((await goi((await login(QL_CHINH)).accessToken, '/audit-logs')).status).toBe(403);
     const { accessToken } = await login(ADMIN);
     const mot = db.auditLogs[0]!;
     for (const method of ['PATCH', 'DELETE', 'PUT']) {
@@ -207,7 +207,7 @@ describe('MH-10 — GET /admin/overview', () => {
   });
 
   it('nguoi quan ly khong xem duoc tong quan toan truong -> 403', async () => {
-    expect((await goi((await login(GV_OTHER)).accessToken, '/admin/overview')).status).toBe(403);
-    expect((await goi((await login(GV_EMPTY)).accessToken, '/admin/overview')).status).toBe(403);
+    expect((await goi((await login(QL_KHAC)).accessToken, '/admin/overview')).status).toBe(403);
+    expect((await goi((await login(QL_MOI)).accessToken, '/admin/overview')).status).toBe(403);
   });
 });

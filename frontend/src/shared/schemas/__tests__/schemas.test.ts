@@ -40,7 +40,7 @@ describe('BR-23 — chi gui khuon mat khi co dong y ro rang', () => {
 
 describe('BR-16 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh, va chi ten + don vi', () => {
   const participant = { id: 'u-sv-001', fullName: 'Nguyễn Tuấn Kiệt', organization: 'Khoa Kiến trúc' };
-  /** Phu luc A.8 — ban ghi di kem, de FE chen thang vao cache thay vi refetch. */
+  /** Ban ghi di kem, de FE chen thang vao cache thay vi refetch. */
   const record = {
     id: 'att-1',
     sessionId: 'ses-1',
@@ -83,18 +83,18 @@ describe('BR-16 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh, va chi t
   });
 
   /**
-   * Phu luc A.8 — `record` la thu FE chen thang vao cache. Neu no rong hoac tro
+   * `record` la thu FE chen thang vao cache. Neu no rong hoac tro
    * nham nguoi thi danh sach tren man hinh check-in sai ma khong ai bao loi.
    */
-  it('A.8: chan ACCEPTED ma thieu ban ghi di kem', () => {
+  it('ban ghi di kem: chan ACCEPTED ma thieu ban ghi di kem', () => {
     expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'ACCEPTED', participant, record: null })).toThrow();
   });
 
-  it('A.8: chan NO_FACE ma lai kem ban ghi', () => {
+  it('ban ghi di kem: chan NO_FACE ma lai kem ban ghi', () => {
     expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'NO_FACE', participant: null, record })).toThrow();
   });
 
-  /** A.13 — thu thach chi di kem CHALLENGE_PENDING, va ung vien khong duoc lo gi them. */
+  /** BR-13 — thu thach chi di kem CHALLENGE_PENDING, va ung vien khong duoc lo gi them. */
   const thuThach = {
     challengeId: 'ch-1',
     type: 'BLINK',
@@ -102,17 +102,17 @@ describe('BR-16 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh, va chi t
     candidate: { fullName: 'Nguyễn Tuấn Kiệt', organization: 'Khoa Kiến trúc' },
   };
 
-  it('A.13: cho qua CHALLENGE_PENDING kem thu thach, khong danh tinh, khong ban ghi', () => {
+  it('BR-13: cho qua CHALLENGE_PENDING kem thu thach, khong danh tinh, khong ban ghi', () => {
     expect(() =>
       recognizeResponseSchema.parse({ ...base, outcome: 'CHALLENGE_PENDING', participant: null, challenge: thuThach }),
     ).not.toThrow();
   });
 
-  it('A.13: chan CHALLENGE_PENDING ma thieu thu thach', () => {
+  it('BR-13: chan CHALLENGE_PENDING ma thieu thu thach', () => {
     expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'CHALLENGE_PENDING', participant: null })).toThrow();
   });
 
-  it('A.13: chan thu thach di kem outcome khac', () => {
+  it('BR-13: chan thu thach di kem outcome khac', () => {
     expect(() =>
       recognizeResponseSchema.parse({ ...base, outcome: 'NO_FACE', participant: null, challenge: thuThach }),
     ).toThrow();
@@ -129,13 +129,13 @@ describe('BR-16 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh, va chi t
     ).toThrow();
   });
 
-  it('A.13: chan CHALLENGE_PENDING ma lai kem danh tinh day du', () => {
+  it('BR-13: chan CHALLENGE_PENDING ma lai kem danh tinh day du', () => {
     expect(() =>
       recognizeResponseSchema.parse({ ...base, outcome: 'CHALLENGE_PENDING', participant, challenge: thuThach }),
     ).toThrow();
   });
 
-  it('A.8: chan ban ghi cua NGUOI KHAC voi danh tinh vua nhan', () => {
+  it('ban ghi di kem: chan ban ghi cua NGUOI KHAC voi danh tinh vua nhan', () => {
     expect(() =>
       recognizeResponseSchema.parse({
         ...base,

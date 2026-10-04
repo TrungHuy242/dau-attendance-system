@@ -14,7 +14,7 @@ import type { AttendanceChange, AttendanceRecord, PatchAttendanceRequest } from 
 import { REVIEW_LABEL as L } from '../../constants/labels';
 
 /**
- * Logic thuan cua S-25 — test bang Vitest. Component chi ve.
+ * Logic thuan cua MH-24 — test bang Vitest. Component chi ve.
  */
 
 export interface ReviewSummary {
@@ -68,7 +68,7 @@ export function buildAttendancePatch(
 }
 
 /**
- * Hai ca lan sua can them MOT lua chon co cau truc, ngoai chu ly do (Phu luc A.14).
+ * Hai ca lan sua can them MOT lua chon co cau truc, ngoai chu ly do (BR-19).
  * Chi de phan biet trong FE — khong phai chuoi cua may chu.
  */
 export const CORRECTION_PROMPT = {

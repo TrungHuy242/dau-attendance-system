@@ -22,7 +22,7 @@ export type ScopedKey = readonly unknown[] & { readonly [KHOA_CO_PHAM_VI]: true 
  * GAN user.id VAO DAU MOI KHOA CACHE.
  *
  * Day la luoi an toan thu hai ben canh viec don cache luc doi nguoi dung
- * (xem `queryClient.ts`). Hai lop nay chan hai kieu hong khac nhau:
+ * (xem `queryClient.ts`). Hai tang nay chan hai kieu hong khac nhau:
  *
  *   - Don cache hong  -> khoa van khac nhau nen nguoi moi khong doc trung.
  *   - Khoa quen gan   -> cache van bi don nen khong con gi de doc trung.

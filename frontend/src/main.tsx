@@ -10,7 +10,7 @@ import 'antd/dist/reset.css';
 
 async function main() {
   // PHAI await truoc khi render: khong thi request dau tien lot ra mang that
-  // truoc luc Service Worker kip kiem soat trang (STEP5 muc 8).
+  // truoc luc Service Worker kip kiem soat trang (xem `mocks/browser.ts`).
   await startMockWorker();
 
   // KHONG await: `isBootstrapping` da la true san, `RequireAuth` hien Spin trong

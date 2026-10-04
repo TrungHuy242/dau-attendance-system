@@ -21,9 +21,9 @@ export async function fetchSessionAttendance(sessionId: string): Promise<Attenda
 }
 
 /**
- * POST /sessions/:id/attendance/manual — UC-10, BR-06: bat buoc nguyen nhan + ly do.
+ * POST /sessions/:id/attendance/manual — UC-15, BR-17: bat buoc nguyen nhan + ly do.
  *
- * Day la CHO DUY NHAT FE gui `studentId`, va la dung: GV chon nguoi bang tay, co ly
+ * Day la CHO DUY NHAT FE gui `participantId`, va la dung: nguoi quan ly chon nguoi bang tay, co ly
  * do, co Audit Log. Duong nhan dien tu dong thi KHONG BAO GIO gui (CLAUDE.md muc 6).
  */
 export async function recordManualAttendance(
@@ -34,7 +34,7 @@ export async function recordManualAttendance(
   return attendanceRecordSchema.parse(res.data);
 }
 
-/** POST /sessions/:id/close — "Ket thuc phien" o S-23 (chot 24/09/2026). */
+/** POST /sessions/:id/close — "Ket thuc phien" o MH-23 (chot 24/09/2026). */
 export async function closeSession(sessionId: string): Promise<Session> {
   const res = await axiosClient.post(`/sessions/${sessionId}/close`);
   return sessionSchema.parse(res.data);

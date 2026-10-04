@@ -61,7 +61,7 @@ export function ChangePasswordPage() {
 
     onSuccess: () => {
       /**
-       * Doi mat khau lam moi token cu mat hieu luc (file 01 muc 5 — token_version).
+       * Doi mat khau lam moi token cu mat hieu luc (token_version).
        * Giu nguoi dung o lai bang mot phien da chet chi de ho gap 401 o thao tac
        * tiep theo, nen dua thang ve trang dang nhap.
        *

@@ -62,7 +62,7 @@ const dangThuThach = () => guiVaNhan(dangQuet(), thuThach(), T0);
 
 // =====================================================================
 
-describe('May trang thai S-23 — cac canh chuyen cua muc 4', () => {
+describe('May trang thai MH-23 — cac canh chuyen', () => {
   it('khoi dau o PAUSED (INITIAL); mo man hinh / Tiep tuc -> SCANNING', () => {
     const s = createInitialState();
     expect(s.phase).toBe(PHASE.PAUSED);
@@ -114,7 +114,7 @@ describe('May trang thai S-23 — cac canh chuyen cua muc 4', () => {
   });
 
   /**
-   * Ca DOI NGUOI giua thu thach: may chu tra LIVENESS_FAILED (A.13 muc 6.3).
+   * Ca DOI NGUOI giua thu thach: may chu tra LIVENESS_FAILED (BR-13).
    * Client phai bo thu thach cu — gui tiep ma cu la gui thay cho mot nguoi khong
    * con dung do.
    */
@@ -172,7 +172,7 @@ describe('May trang thai S-23 — cac canh chuyen cua muc 4', () => {
   });
 
   it.each([PHASE.SCANNING, PHASE.CHALLENGE, PHASE.FEEDBACK, PHASE.SUCCESS] as const)(
-    'bat ky (%s) --GV tam dung / tab an / loi camera--> PAUSED',
+    'bat ky (%s) --nguoi quan ly tam dung / tab an / loi camera--> PAUSED',
     (pha) => {
       const theoPha: Record<string, () => MachineState> = {
         SCANNING: dangQuet,
@@ -188,7 +188,7 @@ describe('May trang thai S-23 — cac canh chuyen cua muc 4', () => {
     },
   );
 
-  it('tab an roi hien lai: KHONG tu chay lai — chi RESUME cua GV moi chay', () => {
+  it('tab an roi hien lai: KHONG tu chay lai — chi RESUME cua nguoi quan ly moi chay', () => {
     let s = r(dangQuet(), { type: 'PAUSE', reason: PAUSE_REASON.HIDDEN, at: T0 });
     for (let t = 1; t <= 20; t += 1) s = r(s, { type: 'TICK', at: T0 + t * 1000 });
     expect(s.phase).toBe(PHASE.PAUSED);
@@ -303,7 +303,7 @@ describe('5 luot gan nhat — CLAUDE.md muc 8', () => {
   });
 });
 
-describe('Mat mang — gian nhip va phuc hoi (dac ta muc 11)', () => {
+describe('Mat mang — gian nhip va phuc hoi', () => {
   const loiMang = (s: MachineState, at: number) =>
     chay(s, { type: 'FRAME_SENT', at }, { type: 'REQUEST_FAILED', at: at + 50, reason: 'NETWORK' });
 

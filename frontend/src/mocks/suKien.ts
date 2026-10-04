@@ -1,5 +1,4 @@
 import { SESSION_STATUS } from '@/shared/constants/attendance';
-import { EVENT_STATUS } from '@/shared/constants/events';
 import type { Event } from '@/shared/schemas';
 import { checkinWindow, eventStatusAt, CHECKIN_WINDOW } from '@/shared/utils/events';
 import type { EventRecord } from './data';
@@ -34,8 +33,5 @@ export function suKienRa(e: EventRecord): Event {
     checkinSession: phien ? { id: phien.id, status: phien.status } : null,
   };
 }
-
-/** Su kien da cong bo (khong phai ban nhap). */
-export const daCongBo = (e: EventRecord) => eventStatusAt(e, Date.now()) !== EVENT_STATUS.DRAFT;
 
 export { bayGio };

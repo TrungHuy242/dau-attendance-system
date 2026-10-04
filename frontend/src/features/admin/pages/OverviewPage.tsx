@@ -2,7 +2,7 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * MH-10 — Tong quan. KHONG ve bieu do o man hinh nay (STEP7 cap 4). Sau con so, moi con so dan
+ * MH-10 — Tong quan. KHONG ve bieu do o man hinh nay. Sau con so, moi con so dan
  * toi mot man hinh chi tiet — bieu do o day chi lam dep ma khong tra loi them
  * cau hoi nao.
  */

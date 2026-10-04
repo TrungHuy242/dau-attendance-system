@@ -21,7 +21,7 @@ import {
 const TONE_LINE = 'a à á ả ã ạ — ă â ê ô ơ ư đ — Ă Â Ê Ô Ơ Ư Đ';
 /** Dấu chồng lên nhau, chỗ dễ lỗi nhất khi font thiếu glyph tổ hợp. */
 const STACKED_LINE = 'ệ ộ ợ ự ỹ ẩ ẫ ắ ằ ẳ ẵ ặ ế ề ể ễ ướ ượ ỉ ĩ';
-const SENTENCE_LINE = 'Nguyễn Thị Quỳnh Như đã điểm danh lúc 07h05 — vắng 2 tiết.';
+const SENTENCE_LINE = 'Nguyễn Thị Quỳnh Như đã check-in lúc 07:05 — Khoa Kiến trúc.';
 const DIGIT_LINE = '0123456789 Il1 O0 — MSSV 2100000001 · 27/10/2026 · 1.234.567 ₫';
 
 const SECTION: CSSProperties = { marginBottom: SPACE.lg };
@@ -106,7 +106,7 @@ export function StyleguidePage() {
           </Col>
           <Col xs={24} lg={12}>
             <Divider orientation="left" style={{ marginTop: 0 }}>
-              JetBrains Mono — MSSV, mã lớp, số liệu
+              JetBrains Mono — MSSV, mã sự kiện, số liệu
             </Divider>
             <SpecimenRow label="6 thanh điệu + 7 chữ riêng" text={TONE_LINE} family={FONT.mono} />
             <SpecimenRow label="Dấu chồng" text={STACKED_LINE} family={FONT.mono} />
@@ -153,7 +153,7 @@ export function StyleguidePage() {
               icon, và kiểu viền liền/đứt; không phải màu.
             </Typography.Paragraph>
 
-            <Typography.Text strong>Nguồn điểm danh</Typography.Text>
+            <Typography.Text strong>Nguồn check-in</Typography.Text>
             <div style={{ margin: `${SPACE.sm}px 0 ${SPACE.base}px` }}>
               <Space wrap>
                 <SourceTag source={ATTENDANCE_SOURCE.FACE} />
@@ -233,7 +233,7 @@ export function StyleguidePage() {
         </Col>
         <Col xs={24} lg={8}>
           <Card title="Trạng thái: rỗng" style={{ height: '100%' }}>
-            <EmptyState description="Chưa có buổi điểm danh nào" />
+            <EmptyState description="Chưa có sự kiện nào" />
           </Card>
         </Col>
         <Col xs={24} lg={8}>
@@ -258,9 +258,9 @@ export function StyleguidePage() {
 
         <ConfirmDialog
           open={confirmOpen}
-          title="Đóng buổi điểm danh?"
-          content="Sau khi đóng, sinh viên không điểm danh được nữa. Bạn vẫn sửa được kết quả trước khi xác nhận."
-          okText="Đóng buổi"
+          title="Kết thúc phiên check-in?"
+          content="Sau khi kết thúc, camera dừng nhận diện. Bạn vẫn check-in thủ công được trước khi xác nhận."
+          okText="Kết thúc phiên"
           onConfirm={() => setConfirmOpen(false)}
           onCancel={() => setConfirmOpen(false)}
         />

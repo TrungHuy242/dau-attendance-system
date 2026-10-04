@@ -34,7 +34,7 @@ import { RECOGNITION_LABEL, REVIEW_LABEL as L } from '../constants/labels';
 import { useEvent } from '../hooks/useEvents';
 import { useCloseSession, useSession, useSessionAttendance } from '../hooks/useRecognitionSession';
 
-/** Mot cap nhan/gia tri o dong phu — nhan lui mot bac, gia tri giu mau chu chinh (nhu S-21). */
+/** Mot cap nhan/gia tri o dong phu — nhan lui mot bac, gia tri giu mau chu chinh (nhu MH-22). */
 const NhanGiaTri = ({ nhan, children }: { nhan: string; children: ReactNode }) => (
   <span>
     <span style={{ fontSize: FONT_SIZE.sm, color: PALETTE.textSecondary }}>{nhan}</span>{' '}

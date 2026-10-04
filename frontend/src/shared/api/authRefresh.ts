@@ -53,7 +53,7 @@ async function callRefresh(client: AxiosInstance): Promise<AuthResponse> {
  *
  * Request thu nhat tao lan goi that; request thu hai, thu ba... nhan lai chinh
  * Promise do va cung cho mot ket qua. Khong co chuyen 5 request 401 sinh ra
- * 5 luot refresh (STEP5 muc 6).
+ * 5 luot refresh.
  */
 export function refreshSession(client: AxiosInstance): Promise<AuthResponse> {
   inFlightRefresh ??= callRefresh(client);
@@ -112,7 +112,7 @@ export function attachAuthInterceptors(client: AxiosInstance): void {
 }
 
 /**
- * Khoi phuc phien luc mo app (STEP5 muc 6).
+ * Khoi phuc phien luc mo app.
  *
  * Thay cho ban va tam o buoc 3 (`setBootstrapped()` vo dieu kien, F5 la mat phien).
  * `client` truyen vao chu khong import `axiosClient` de tranh vong phu thuoc

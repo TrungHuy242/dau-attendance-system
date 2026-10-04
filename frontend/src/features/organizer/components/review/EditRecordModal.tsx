@@ -32,10 +32,10 @@ const NGUYEN_NHAN = lamLuaChon(MANUAL_REASON_LABEL);
 const VI_SAO_SUA = lamLuaChon(FACE_CORRECTION_KIND_LABEL);
 
 /**
- * Sua ket qua SAU KHI buoi da xac nhan — UC-12, BR-07. Dung ReasonModal: ly do bat
+ * Sua ket qua SAU KHI phien da xac nhan — UC-17, BR-19. Dung ReasonModal: ly do bat
  * buoc, toi thieu 5 ky tu. Chi gui truong da doi; khong doi gi thi khoa nut Luu.
  *
- * Hai ca hoi them MOT lua chon co cau truc (Phu luc A.14), dung o "nguyen nhan"
+ * Hai ca hoi them MOT lua chon co cau truc (BR-19), dung o "nguyen nhan"
  * cua ReasonModal:
  * - Vang -> Co mat, ban ghi chua co nguon: 1 trong 6 MANUAL_REASON, nhu diem danh
  *   thu cong. Khong tu gan MANUAL_CHOICE — lam lech `manualByReason` cua NFR-01.

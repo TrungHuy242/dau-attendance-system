@@ -1,4 +1,4 @@
-/** Ket qua mot luot nhan dien. STEP5 muc 5, Phu luc A.13. */
+/** Ket qua mot luot nhan dien (hai pha: so khop -> thu thach -> ghi nhan, BR-13). */
 
 export const RECOGNIZE_OUTCOME = {
   ACCEPTED: 'ACCEPTED',
@@ -9,11 +9,11 @@ export const RECOGNIZE_OUTCOME = {
   /** Nguoi duoc nhan ra khong co trong danh sach dang ky cua su kien (BR-15). */
   NOT_REGISTERED: 'NOT_REGISTERED',
   /**
-   * A.13 — so khop xong, dang cho thu thach liveness. KHONG tao ban ghi.
-   * Chi ACCEPTED moi ghi nhan (BR-04).
+   * So khop xong, dang cho thu thach liveness. KHONG tao ban ghi.
+   * Chi ACCEPTED moi ghi nhan (BR-13).
    */
   CHALLENGE_PENDING: 'CHALLENGE_PENDING',
-  /** A.13 — nhieu hon mot khuon mat trong khung: khong so khop, khong quyet gi. */
+  /** Nhieu hon mot khuon mat trong khung: khong so khop, khong quyet gi. */
   MULTIPLE_FACES: 'MULTIPLE_FACES',
 } as const;
 
@@ -36,7 +36,7 @@ export const OUTCOMES_WITH_PARTICIPANT: RecognizeOutcome[] = [
   RECOGNIZE_OUTCOME.ALREADY_RECORDED,
 ];
 
-/** A.13 — loai thu thach liveness. May chu chon ngau nhien, nguoi dung khong doan truoc duoc. */
+/** Loai thu thach chong gia mao. May chu chon ngau nhien, nguoi dung khong doan truoc duoc. */
 export const CHALLENGE_TYPE = {
   BLINK: 'BLINK',
   TURN_LEFT: 'TURN_LEFT',
@@ -45,5 +45,5 @@ export const CHALLENGE_TYPE = {
 
 export type ChallengeType = (typeof CHALLENGE_TYPE)[keyof typeof CHALLENGE_TYPE];
 
-/** A.13 — thu thach het han sau 5 giay neu may chu khong noi khac. */
+/** Thu thach het han sau 5 giay neu may chu khong noi khac. */
 export const CHALLENGE_TTL_MS = 5000;

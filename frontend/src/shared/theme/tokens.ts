@@ -20,9 +20,9 @@ export const PALETTE = {
 
   /**
    * Cobalt dieu chinh theo nhan dien DAU — 30/09/2026 (design.md muc 2.0).
-   * XANH DAU do tu header cong thong tin sinh vien CHINH THUC cua truong. (Lan doi
+   * XANH DAU do tu header cong thong tin CHINH THUC cua truong. (Lan doi
    * truoc lay do tu pixel logo la suy luan sai — do chi nam trong anh logo.)
-   * Dung cho: thanh header toan chieu rong, dai header trang dang nhap, vach S-23.
+   * Dung cho: thanh header toan chieu rong, dai header trang dang nhap.
    */
   dauBlue: '#0a5ab5',
   /** Chu va icon tren nen xanh DAU — 6.55:1 (AA). */
@@ -36,7 +36,7 @@ export const PALETTE = {
   primaryActive: '#084a95',
   /** Nen muc menu dang chon, nhan "dang mo"; chu xanh DAU tren nen nay 5.76:1. */
   primaryBg: '#e7eff9',
-  /** Vien trang tri (nhan "dang mo", nhan "Ban", banner thu thach S-23) — khong mang chu. */
+  /** Vien trang tri (nhan "dang mo", nhan "Ban", banner thu thach MH-23) — khong mang chu. */
   primaryBorder: '#b3cbe9',
 
   // Xanh info Cobalt #006ddd DA BO (30/09/2026): chi cach xanh DAU dE00 = 7.8.
@@ -63,7 +63,7 @@ export const PALETTE = {
   slateBorder: '#d6d9de',
 } as const;
 
-/** Chữ. Inter cho giao diện, JetBrains Mono cho MSSV / mã lớp / số liệu / mốc thời gian. */
+/** Chữ. Inter cho giao diện, JetBrains Mono cho MSSV / mã sự kiện / số liệu / mốc thời gian. */
 export const FONT = {
   sans: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
   mono: "'JetBrains Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace",
@@ -80,8 +80,8 @@ export const FONT_SIZE = {
 } as const;
 
 /**
- * NGOAI LE — bac chu "man hinh cong khai", CHI S-23 duoc dung (design.md muc 3).
- * S-23 quay ve phia ca lop, nguoi doc dung cach 1,5-2 m; thang 6 bac o tren toi da
+ * NGOAI LE — bac chu "man hinh cong khai", CHI man check-in MH-23 duoc dung (design.md muc 3).
+ * MH-23 quay ve phia dam dong, nguoi doc dung cach 1,5-2 m; thang 6 bac o tren toi da
  * 24px khong doc duoc tu khoang cach do. oxlint chan import o moi noi khac.
  * Gia tri TAM THOI — se chot lai sau khi dung thu cach laptop 2 m.
  */
@@ -124,7 +124,7 @@ export const SPACE = {
 export const STROKE = {
   hairline: 1,
   edge: 3,
-  /** Vach xanh DAU mong o mep tren header S-23 — thay cho ca thanh mau (design.md muc 2.0). */
+  /** Vach xanh DAU mong o mep tren header MH-23 — thay cho ca thanh mau (design.md muc 2.0). */
   brandBar: 4,
 } as const;
 
@@ -193,7 +193,7 @@ export const EVENT_STATUS_TONE = {
 
 /**
  * Trạng thái phiên check-in.
- * `CLOSED` dùng tone trung tính: buổi đã đóng không phải lỗi, chỉ là chưa chốt.
+ * `CLOSED` dùng tone trung tính: phiên đã đóng không phải lỗi, chỉ là chưa chốt.
  * Chỉ `CONFIRMED` mới là trạng thái "xong".
  */
 export const SESSION_TONE = {
@@ -204,7 +204,7 @@ export const SESSION_TONE = {
 } as const satisfies Record<string, StatusTone>;
 
 /**
- * Trạng thái điểm danh của một sinh viên trong một buổi.
+ * Trạng thái check-in của một người trong một sự kiện.
  * Trong bảng điểm danh, NGOẠI LỆ mới cần nổi bật: Có mặt là trạng thái thường —
  * tone trung tính; chỉ Vắng mang màu (dải ấm, đúng chỗ được dành riêng — CLAUDE.md
  * mục 11). Chốt 25/09/2026: 83 nhãn xanh làm 5 dòng vắng chìm mất.

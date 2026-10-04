@@ -1,11 +1,11 @@
 // Moi bang co phan trang phai noi tieng Viet ("20 / trang"), khong "20 / page".
 // Loi goc (30/09/2026): locale vi_VN ban CommonJS qua bo gop Vite 8. Chay: node e2e/phan-trang.mjs
-import { ADMIN, GV, SV, khang, ketThuc, moTrang, moTrinhDuyet } from './lib/chung.mjs';
+import { ADMIN, QL, SV, khang, ketThuc, moTrang, moTrinhDuyet } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
 const DANH_SACH = [
   [ADMIN, ['/admin/events', '/admin/face-profiles', '/admin/audit-log']],
-  [GV, ['/organizer/events/ev-03', '/organizer/reports?eventId=ev-03']],
+  [QL, ['/organizer/events/ev-03', '/organizer/reports?eventId=ev-03']],
   [SV, ['/participant/history']],
 ];
 

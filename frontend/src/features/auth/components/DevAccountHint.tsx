@@ -3,7 +3,7 @@ import { DEMO_ACCOUNTS, MOCK_PASSWORD } from '@/mocks/data';
 import { FONT, FONT_SIZE, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
 
 /**
- * Danh sach tai khoan mock in duoi form dang nhap (STEP5 muc 6).
+ * Danh sach tai khoan mock in duoi form dang nhap, chi o moi truong dev.
  *
  * File nay CHI duoc nap qua `React.lazy` sau cong `import.meta.env.DEV` trong
  * `LoginPage`. O ban production nhanh do la hang so `false`, Rollup cat bo ca

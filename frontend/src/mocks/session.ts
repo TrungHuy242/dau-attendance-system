@@ -6,7 +6,7 @@ import { errorResponse, forbidden, notFound } from './utils';
 import { hasAnyRole, hasRole } from '@/shared/utils/roles';
 
 /**
- * Phien gia lap cua lop mock.
+ * Phien gia lap cua tang mock.
  *
  * KHAC BIET CO CHU DICH SO VOI BACKEND THAT: refresh token o day nam trong mot
  * cookie THUONG (khong HttpOnly) cong them ban sao o localStorage, vi Service Worker
@@ -19,11 +19,11 @@ const REFRESH_BACKUP_KEY = 'dau.mock.refresh';
 export const ACCESS_TOKEN_PREFIX = 'mock-access.';
 
 /**
- * PHIEN BAN TOKEN cua tung tai khoan — mo phong `token_version` o file 01 muc 5.
+ * PHIEN BAN TOKEN cua tung tai khoan — mo phong `token_version` (docs/04 muc 6 — an toan phien).
  *
  * Tang so nay la moi token DA phat cho tai khoan do mat hieu luc ngay lap tuc,
  * ke ca refresh token. Dung khi doi mat khau va khi Admin cap lai mat khau:
- * giang vien dang dang nhap o may van phong khoa phai bi day ra, khong the
+ * nguoi quan ly dang dang nhap o may van phong khoa phai bi day ra, khong the
  * tiep tuc lam viec bang mot phien ma chu tai khoan khong con kiem soat.
  *
  * Trang thai nam trong `db` de `resetDb()` don sach giua cac ca test.

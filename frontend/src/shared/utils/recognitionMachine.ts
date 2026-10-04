@@ -6,7 +6,7 @@ import {
 import type { RecognizeResponse } from '@/shared/schemas';
 
 /**
- * May trang thai cua vong nhan dien S-23 — dac ta S-23 muc 4.
+ * May trang thai cua vong nhan dien MH-23.
  *
  * REDUCER THUAN: khong React, khong camera, khong dong ho. Thoi gian di vao qua
  * truong `at` cua moi su kien, nen test dieu khien duoc tung mili giay.
@@ -29,7 +29,7 @@ export const PAUSE_REASON = {
   /** Vua mo man hinh, camera chua san sang. */
   INITIAL: 'INITIAL',
   USER: 'USER',
-  /** Tab bi an — hien lai thi GV phai bam Tiep tuc, KHONG tu chay lai. */
+  /** Tab bi an — hien lai thi nguoi quan ly phai bam Tiep tuc, KHONG tu chay lai. */
   HIDDEN: 'HIDDEN',
   CAMERA: 'CAMERA',
   /** Mo modal diem danh thu cong — tu tam dung (muc 10). */
@@ -56,7 +56,7 @@ export type FeedbackOutcome =
   | typeof RECOGNIZE_OUTCOME.LIVENESS_FAILED;
 
 /**
- * Thoi gian GIU mot phan hoi tren banner du SV kip doc.
+ * Thoi gian GIU mot phan hoi tren banner du nguoi tham gia kip doc.
  * NO_FACE = 0: khong ai dung truoc may la binh thuong (muc 4), khong giu gi ca.
  */
 export const FEEDBACK_HOLD_MS: Record<FeedbackOutcome, number> = {
@@ -72,7 +72,7 @@ export const FEEDBACK_HOLD_MS: Record<FeedbackOutcome, number> = {
 export const RECENT_LIMIT = 5;
 
 /**
- * Mat mang — dac ta muc 11. KHONG ban banner loi moi khung: 1-2 lan loi lien tiep
+ * Mat mang — KHONG ban banner loi moi khung: 1-2 lan loi lien tiep
  * la im lang. Tu lan thu 3 moi hien "Mat ket noi, dang thu lai" va gian nhip
  * 1s -> 2s -> 4s, tran 8s. Co mot phan hoi hop le la ve nhip thuong ngay.
  */
@@ -241,7 +241,7 @@ function nhanPhanHoi(s: MachineState, r: RecognizeResponse, at: number): Machine
     /**
      * Dang giu mot phan hoi can doc (vd. NOT_REGISTERED) thi mot NO_FACE ngay sau
      * do KHONG duoc xoa no — nguoi vua bi tu choi buoc ra khoi khung la chuyen
-     * binh thuong, va ho van can doc duoc cau "gap giang vien nhe".
+     * binh thuong, va ho van can doc duoc cau "gap ban to chuc".
      */
     if (
       r.outcome === RECOGNIZE_OUTCOME.NO_FACE &&
@@ -258,7 +258,7 @@ function nhanPhanHoi(s: MachineState, r: RecognizeResponse, at: number): Machine
 }
 
 export function recognitionReducer(s: MachineState, e: MachineEvent): MachineState {
-  // LOCKED la diem cuoi: buoi khong con OPEN thi khong gi keo no ra duoc.
+  // LOCKED la diem cuoi: phien khong con OPEN thi khong gi keo no ra duoc.
   if (s.phase === PHASE.LOCKED) {
     return e.type === 'RESPONSE' || e.type === 'REQUEST_FAILED' ? { ...s, inFlight: false } : s;
   }
@@ -272,7 +272,7 @@ export function recognitionReducer(s: MachineState, e: MachineEvent): MachineSta
       /**
        * `inFlight` GIU NGUYEN. Tam dung KHONG huy request dang bay: may chu co the
        * da ghi nhan, va phan hoi ve muon van phai vao "5 luot gan nhat" va vao bang.
-       * Dat lai `inFlight = false` o day thi GV bam Tiep tuc ngay la reducer cho gui
+       * Dat lai `inFlight = false` o day thi nguoi quan ly bam Tiep tuc ngay la reducer cho gui
        * request thu hai trong khi request cu con bay — vo luat mot-request-mot-luc.
        */
       return { ...s, phase: PHASE.PAUSED, pauseReason: e.reason, challenge: null, feedback: null, success: null };

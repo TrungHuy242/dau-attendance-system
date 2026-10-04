@@ -11,7 +11,7 @@ import {
   drawRandomPerception,
   setScenario,
 } from '../scenario';
-import { GV_MAIN, GV_OTHER, SV, dungMayChu, goi, login } from './mayChu';
+import { QL_CHINH, QL_KHAC, SV, dungMayChu, goi, login } from './mayChu';
 
 dungMayChu();
 
@@ -27,7 +27,7 @@ const soBanGhi = (sessionId = SES_MO) => db.attendance.filter((x) => x.sessionId
 
 describe('Nhip rieng cua recognize', () => {
   it('recognize tra loi duoi 400ms — duoi san cua moi handler khac', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     setScenario('NO_FACE');
     const t0 = Date.now();
     await nhanDien(accessToken, {});
@@ -50,14 +50,14 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
     ['OFF_CENTER', 'NO_FACE'],
   ] as const)('pha 1 — kich ban %s tra %s, dung hop dong', async (kichBan, mongDoi) => {
     setScenario(kichBan);
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const { status, body } = await nhanDien(accessToken, {});
     expect(status).toBe(200);
     expect(recognizeResponseSchema.parse(body).outcome).toBe(mongDoi);
   });
 
-  it('A.13: pha 1 KHONG BAO GIO tra ACCEPTED — ghi nhan chi sau thu thach', async () => {
-    const { accessToken } = await login(GV_MAIN);
+  it('BR-13: pha 1 KHONG BAO GIO tra ACCEPTED — ghi nhan chi sau thu thach', async () => {
+    const { accessToken } = await login(QL_CHINH);
     for (let i = 0; i < 12; i += 1) {
       expect(recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body).outcome).not.toBe('ACCEPTED');
     }
@@ -65,7 +65,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
 
   it('BR-13: CHALLENGE_PENDING KHONG tao ban ghi, KHONG kem danh tinh', async () => {
     setScenario('CHAIN_ACCEPT');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const truoc = soBanGhi();
     const parsed = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body);
     expect(parsed.outcome).toBe('CHALLENGE_PENDING');
@@ -80,7 +80,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
    */
   it('BR-16: ung vien CHI co ho ten + don vi — khong id, khong email, khong MSSV', async () => {
     setScenario('CHAIN_ACCEPT');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const { body, tho } = await nhanDien(accessToken, {});
     const challenge = body!.challenge as Record<string, unknown>;
     expect(Object.keys(challenge.candidate as object).sort()).toEqual(['fullName', 'organization']);
@@ -89,9 +89,9 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
     expect(tho).not.toContain('@');
   });
 
-  it('A.13: luong day du — CHALLENGE_PENDING -> ACCEPTED, ban ghi nguon FACE, dung nguoi', async () => {
+  it('BR-13: luong day du — CHALLENGE_PENDING -> ACCEPTED, ban ghi nguon FACE, dung nguoi', async () => {
     setScenario('CHAIN_ACCEPT');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const truoc = soBanGhi();
     const pha1 = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body);
     const pha2 = recognizeResponseSchema.parse(
@@ -106,9 +106,9 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
     expect(soBanGhi()).toBe(truoc + 1);
   });
 
-  it('A.13: DOI NGUOI giua thu thach -> LIVENESS_FAILED, KHONG ghi nhan', async () => {
+  it('BR-13: DOI NGUOI giua thu thach -> LIVENESS_FAILED, KHONG ghi nhan', async () => {
     setScenario('CHAIN_IMPOSTOR');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const truoc = soBanGhi();
     const pha1 = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body);
     const pha2 = recognizeResponseSchema.parse(
@@ -120,9 +120,9 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
     expect(soBanGhi()).toBe(truoc);
   });
 
-  it('A.13: thu thach HET HAN -> LIVENESS_FAILED, khong ghi nhan', async () => {
+  it('BR-13: thu thach HET HAN -> LIVENESS_FAILED, khong ghi nhan', async () => {
     setScenario('CHAIN_TIMEOUT');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const truoc = soBanGhi();
     const pha1 = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body);
     const pha2 = recognizeResponseSchema.parse(
@@ -132,9 +132,9 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
     expect(soBanGhi()).toBe(truoc);
   });
 
-  it('A.13: challengeId DUNG MOT LAN — gui lai sau khi da ghi nhan -> 422', async () => {
+  it('BR-13: challengeId DUNG MOT LAN — gui lai sau khi da ghi nhan -> 422', async () => {
     setScenario('CHAIN_ACCEPT');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const id = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body).challenge!.challengeId;
     expect(recognizeResponseSchema.parse((await nhanDien(accessToken, { challengeId: id })).body).outcome).toBe('ACCEPTED');
     const lanHai = await nhanDien(accessToken, { challengeId: id });
@@ -142,9 +142,9 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
     expect((lanHai.body as { code: string }).code).toBe('BUSINESS_RULE_VIOLATION');
   });
 
-  it('A.13: challengeId cua PHIEN KHAC -> 422, khong ghi nhan o phien nao', async () => {
+  it('BR-13: challengeId cua PHIEN KHAC -> 422, khong ghi nhan o phien nao', async () => {
     setScenario('CHAIN_ACCEPT');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     // ev-07 nam trong khung mo phien — mo qua API, lay id tu phan hoi.
     const phienKhac = sessionSchema.parse(await (await goi(accessToken, '/events/ev-07/session', 'POST')).json()).id;
 
@@ -159,7 +159,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
 
   it('luat 2: mat LECH TAM bi loai truoc khi so khop — NO_FACE, khong thu thach, khong ten', async () => {
     setScenario('OFF_CENTER');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const soThuThach = db.challenges.size;
     const parsed = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body);
     expect(parsed.outcome).toBe('NO_FACE');
@@ -170,7 +170,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
 
   it('luat 1: MULTIPLE_FACES khong so khop — khong danh tinh, khong thu thach, khong diem', async () => {
     setScenario('MULTIPLE_FACES');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const parsed = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body);
     expect(parsed.participant).toBeNull();
     expect(parsed.challenge).toBeNull();
@@ -179,7 +179,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
 
   it('BR-15: NOT_REGISTERED KHONG noi nguoi duoc nhan ra la ai', async () => {
     setScenario('NOT_REGISTERED');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const { tho } = await nhanDien(accessToken, {});
     const parsed = recognizeResponseSchema.parse(JSON.parse(tho));
     expect(parsed.participant).toBeNull();
@@ -189,7 +189,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
 
   it('BR-14: ALREADY_RECORDED tra ban ghi DA CO, khong mo thu thach, khong ghi them', async () => {
     setScenario('ALREADY_RECORDED');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const truoc = soBanGhi();
     const parsed = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body);
     expect(parsed.challenge).toBeNull();
@@ -198,7 +198,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
   });
 
   it('cac ket qua that bai o pha 1 KHONG kem ban ghi', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     for (const k of ['NO_FACE', 'MULTIPLE_FACES', 'LOW_CONFIDENCE', 'NOT_REGISTERED'] as const) {
       setScenario(k);
       expect(recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body).record, k).toBeNull();
@@ -207,7 +207,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
 
   it('che do RANDOM chay qua HTTP, ca hai pha, luon dung hop dong', async () => {
     setScenario(SCENARIO_RANDOM);
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     for (let i = 0; i < 8; i += 1) {
       const pha1 = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body);
       if (pha1.challenge) {
@@ -220,7 +220,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
 
   it('CLAUDE.md muc 6: gui kem participantId cung KHONG anh huong danh tinh tra ve', async () => {
     setScenario('NOT_REGISTERED');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     // FE that khong bao gio gui truong nay; mock co tinh bo qua no.
     const { body } = await nhanDien(accessToken, { participantId: 'u-sv-001' });
     expect(body!.outcome).toBe('NOT_REGISTERED');
@@ -228,14 +228,14 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
   });
 
   it('phien da dong thi khong nhan dien them duoc nua -> 409 SESSION_CLOSED', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const res = await goi(accessToken, '/sessions/ses-03/recognize', 'POST', { imageBase64: 'x' });
     expect(res.status).toBe(409);
     expect((await res.json()).code).toBe('SESSION_CLOSED');
   });
 
   it('pham vi: nguoi quan ly KHAC -> 403; nguoi tham gia -> 403', async () => {
-    const khac = await login(GV_OTHER);
+    const khac = await login(QL_KHAC);
     expect((await goi(khac.accessToken, `/sessions/${SES_MO}/recognize`, 'POST', { imageBase64: 'x' })).status).toBe(403);
     const sv = await login(SV);
     expect((await goi(sv.accessToken, `/sessions/${SES_MO}/recognize`, 'POST', { imageBase64: 'x' })).status).toBe(403);
@@ -266,7 +266,7 @@ describe('BR-12 — so khop trong danh sach dang ky cua dung su kien', () => {
     setScenario('CHAIN_ACCEPT');
     const conLai = chiConMotNguoi();
     const ten = db.users.find((u) => u.id === conLai)!.fullName;
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     for (let i = 0; i < 5; i += 1) {
       const pha1 = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body);
       expect(pha1.challenge?.candidate.fullName, `lan ${i + 1}`).toBe(ten);
@@ -277,7 +277,7 @@ describe('BR-12 — so khop trong danh sach dang ky cua dung su kien', () => {
     setScenario('CHAIN_ACCEPT');
     const conLai = chiConMotNguoi();
     db.faceProfiles.find((p) => p.userId === conLai)!.status = FACE_PROFILE_STATUS.DISABLED;
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const parsed = recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body);
     // Khong con ai cho check-in hop le: mock thay mot nguoi DA check-in (ALREADY_RECORDED).
     expect(parsed.outcome).not.toBe('CHALLENGE_PENDING');
@@ -293,7 +293,7 @@ describe('BR-12 — so khop trong danh sach dang ky cua dung su kien', () => {
 describe('MH-23 — duong man hinh check-in', () => {
   it('MH-20 -> MH-22 -> MH-23: su kien dang dien ra -> phien -> ACCEPTED -> bang thay ban ghi FACE', async () => {
     setScenario('CHAIN_ACCEPT');
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const ds = z.array(eventSchema).parse(await (await goi(accessToken, '/organizer/events')).json());
     const dangMo = ds.find((e) => e.checkinSession?.status === 'OPEN');
     expect(dangMo, 'phai co mot su kien dang mo phien de demo MH-23').toBeDefined();

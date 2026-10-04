@@ -31,7 +31,7 @@ const banGhi = (them: Partial<AttendanceRecord> = {}): AttendanceRecord => ({
   ...them,
 });
 
-describe('S-25 — tom tat', () => {
+describe('MH-24 — tom tat', () => {
   it('tach Khuon mat / Thu cong trong so co mat', () => {
     const s = summarize([
       banGhi({ status: 'PRESENT', source: 'FACE' }),
@@ -41,12 +41,12 @@ describe('S-25 — tom tat', () => {
     expect(s).toEqual({ total: 3, present: 2, absent: 1, byFace: 1, byManual: 1 });
   });
 
-  it('co mat -> vang (GV sua) van giu nguon nhung KHONG dem vao co mat', () => {
+  it('co mat -> vang (nguoi quan ly sua) van giu nguon nhung KHONG dem vao co mat', () => {
     expect(summarize([banGhi({ status: 'ABSENT', source: 'FACE' })]).byFace).toBe(0);
   });
 });
 
-describe('S-25 — sua sau xac nhan (BR-07)', () => {
+describe('MH-24 — sua sau xac nhan (BR-19)', () => {
   const goc = banGhi();
 
   it('khong doi gi -> null (nut Luu khoa)', () => {
@@ -61,14 +61,14 @@ describe('S-25 — sua sau xac nhan (BR-07)', () => {
     });
   });
 
-  it('A.14: Vang -> Co mat, chua co nguon: THIEU nguyen nhan -> null, KHONG tu gan MANUAL_CHOICE', () => {
+  it('BR-19: Vang -> Co mat, chua co nguon: THIEU nguyen nhan -> null, KHONG tu gan MANUAL_CHOICE', () => {
     const nhap = { status: 'PRESENT' } as const;
     expect(correctionPrompt(goc, nhap)).toBe(CORRECTION_PROMPT.MANUAL_REASON);
     expect(buildAttendancePatch(goc, nhap, 'Có mặt thật')).toBeNull();
     expect(buildAttendancePatch(goc, nhap, 'Có mặt thật', 'KHONG_CO')).toBeNull();
   });
 
-  it('A.14: Co mat (FACE) -> Vang: hoi "Vi sao sua?", gui faceCorrectionKind', () => {
+  it('BR-19: Co mat (FACE) -> Vang: hoi "Vi sao sua?", gui faceCorrectionKind', () => {
     const mat = banGhi({ status: 'PRESENT', source: 'FACE', similarityScore: 0.9 });
     const nhap = { status: 'ABSENT' } as const;
     expect(correctionPrompt(mat, nhap)).toBe(CORRECTION_PROMPT.FACE_CORRECTION);
@@ -80,7 +80,7 @@ describe('S-25 — sua sau xac nhan (BR-07)', () => {
     });
   });
 
-  it('A.14: cac ca khac KHONG hoi gi them', () => {
+  it('BR-19: cac ca khac KHONG hoi gi them', () => {
     const thuCong = banGhi({ status: 'PRESENT', source: 'MANUAL', manualReason: 'CAMERA_ERROR' });
     expect(correctionPrompt(thuCong, { status: 'ABSENT' })).toBeNull();
     // Vang nhung da co nguon FACE (lan sua truoc) -> Co mat: khong hoi nguyen nhan thu cong.
@@ -91,7 +91,7 @@ describe('S-25 — sua sau xac nhan (BR-07)', () => {
   });
 });
 
-describe('S-25 — doc gia tri lich su', () => {
+describe('MH-24 — doc gia tri lich su', () => {
   it.each([
     ['status', 'ABSENT', 'Vắng'],
     ['status', 'PRESENT', 'Có mặt'],
@@ -105,7 +105,7 @@ describe('S-25 — doc gia tri lich su', () => {
   });
 });
 
-describe('S-25 — gom lich su theo lan sua', () => {
+describe('MH-24 — gom lich su theo lan sua', () => {
   const dong = (id: string, field: string, changedAt: string, reason: string): AttendanceChange => ({
     id,
     recordId: 'att-1',
@@ -114,7 +114,7 @@ describe('S-25 — gom lich su theo lan sua', () => {
     newValue: 'x',
     reason,
     faceCorrectionKind: null,
-    changedByName: 'GV A',
+    changedByName: 'Người quản lý A',
     changedAt,
   });
 

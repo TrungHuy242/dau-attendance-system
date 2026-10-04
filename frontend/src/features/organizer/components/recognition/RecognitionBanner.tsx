@@ -20,10 +20,10 @@ import { RECOGNITION_LABEL as L } from '../../constants/labels';
 import type { BannerIcon, BannerTone, BannerView } from './bannerView';
 
 /**
- * Co chu banner — bac "man hinh cong khai" cua design.md (chot 24/09/2026, CHI S-23):
+ * Co chu banner — bac "man hinh cong khai" cua design.md (chot 24/09/2026, CHI MH-23):
  * - displayLg: ho ten + dau tich trong ACCEPTED / CHALLENGE_PENDING,
  * - displayMd: cau huong dan.
- * Doc duoc tu 1,5-2 m (dac ta muc 3). Gia tri tam, se chot sau khi dung thu 2 m.
+ * Doc duoc tu 1,5-2 m. Gia tri tam, se chot sau khi dung thu 2 m.
  */
 const { displayLg: CO_LON, displayMd: CO_VUA } = FONT_SIZE_PUBLIC;
 /**

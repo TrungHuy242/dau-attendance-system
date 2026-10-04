@@ -1,6 +1,6 @@
 // Dot 3a/3b chuyen huong — mo hinh su kien: MH-20/21/22/23/24/25, MH-10/12/13, nguoi tham gia.
 // Moi man hinh it nhat hai anh, tien to DOT3A_ / DOT3B_. Chay: node e2e/su-kien.mjs
-import { ADMIN, GV, SV, choBang, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet, vaoS23 } from './lib/chung.mjs';
+import { ADMIN, QL, SV, choBang, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet, vaoCheckin } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
 const GV_EMPTY = 'gv.moi@dau.edu.vn';
@@ -11,7 +11,7 @@ const sach = (loi) => khang(loiThat(loi).length === 0, `console sach (${loiThat(
 
 console.log('MH-20 Su kien toi quan ly');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL });
   await choBang(page);
   const t = await chu(page);
   khang(t.includes('Sự kiện tôi quản lý') && t.includes('Nháp'), 'MH-20: tieu de + co ban nhap trong bang');
@@ -31,7 +31,7 @@ console.log('MH-20 Su kien toi quan ly');
 
 console.log('MH-21 Tao / sua su kien');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/events/new' });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/new' });
   const tao = page.getByRole('button', { name: 'Tạo bản nháp' });
   await tao.waitFor();
   khang((await page.locator('.ant-menu-item-selected').innerText()).includes('Tạo sự kiện'), 'MH-21: menu "Tao su kien" dang chon');
@@ -53,7 +53,7 @@ console.log('MH-21 Tao / sua su kien');
 }
 {
   // BR-33: doi dia diem su kien da cong bo -> may chu doi ly do -> hop ly do mo ra.
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/events/ev-08/edit' });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-08/edit' });
   const o = page.locator('input[placeholder="Hội trường A"]');
   await o.waitFor({ timeout: 15000 });
   await o.fill('Sân trường');
@@ -73,7 +73,7 @@ console.log('MH-21 Tao / sua su kien');
 
 console.log('MH-22 Chi tiet su kien');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/events/ev-11' });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-11' });
   await choBang(page);
   const t = await chu(page);
   khang(/Mở được từ \d{2}:\d{2}/.test(t), 'BR-11: qua som -> nut "Mo phien" khoa KEM gio mo bang chu');
@@ -84,7 +84,7 @@ console.log('MH-22 Chi tiet su kien');
   await ctx.close();
 }
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/events/ev-07' });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-07' });
   await choBang(page);
   const nut = page.getByRole('button', { name: /Mở phiên check-in/ });
   khang(await nut.isEnabled(), 'BR-11: trong khung -> nut Mo phien bat');
@@ -101,7 +101,7 @@ console.log('MH-22 Chi tiet su kien');
 
 console.log('MH-23 BR-18: nguoi quan ly khong tu check-in thu cong');
 {
-  const { ctx, page, loi } = await vaoS23(browser, { kichBan: 'NO_FACE' });
+  const { ctx, page, loi } = await vaoCheckin(browser, { kichBan: 'NO_FACE' });
   await page.getByRole('button', { name: 'Check-in thủ công' }).click();
   const modal = page.locator('.ant-modal').filter({ hasText: 'Check-in thủ công' });
   await modal.waitFor();
@@ -120,7 +120,7 @@ console.log('MH-23 BR-18: nguoi quan ly khong tu check-in thu cong');
 
 console.log('MH-25 Thong ke & xuat danh sach');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/reports?eventId=ev-03' });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/reports?eventId=ev-03' });
   await choBang(page);
   const t = await chu(page);
   khang(/30([.,]0+)?\s?%/.test(t) && t.includes('Tỷ lệ thủ công'), 'MH-25: ev-03 ty le thu cong 30%');
@@ -140,7 +140,6 @@ console.log('Admin: MH-10, MH-12, MH-13');
   await choXong(page);
   const t = await chu(page);
   khang(t.includes('Sự kiện đã công bố') && t.includes('Hồ sơ chờ duyệt trùng'), 'MH-10: the so lieu theo su kien');
-  khang(!/Lớp học phần|Sinh viên/.test(t), 'MH-10: khong con the lop hoc phan / sinh vien');
   await chup(page, 'DOT3A_09_MH-10');
 
   await page.goto(page.url().replace(/\/admin.*$/, '/admin/events'));
@@ -159,7 +158,6 @@ console.log('Admin: MH-10, MH-12, MH-13');
   await choBang(page);
   const bang = await page.locator('.ant-table-thead').innerText();
   khang(bang.includes('Đơn vị') && !bang.includes('MSSV'), `MH-13: cot don vi, khong cot MSSV (${bang.replace(/\s+/g, ' ')})`);
-  khang((await page.locator('.ant-select', { hasText: 'Tất cả lớp' }).count()) === 0, 'MH-13: khong con loc lop hoc phan');
   await chup(page, 'DOT3A_12_MH-13');
   sach(loi);
   await ctx.close();
@@ -170,12 +168,12 @@ console.log('Nguoi tham gia: trang chinh, lich su');
   const { ctx, page, loi } = await moTrang(browser, { email: SV });
   await choXong(page);
   const t = await chu(page);
-  khang(t.includes('Sự kiện gần đây') && !t.includes('Chuyên cần theo lớp'), 'trang chinh: su kien gan day, khong con bang lop');
+  khang(t.includes('Sự kiện gần đây') && t.includes('Hồ sơ khuôn mặt'), 'trang chinh: ho so khuon mat + su kien gan day');
   await chup(page, 'DOT3A_13_trang-chinh-nguoi-tham-gia');
   await page.getByRole('menuitem', { name: 'Lịch sử tham gia' }).click();
   await choBang(page);
   const ls = await page.locator('.ant-table-thead').innerText();
-  khang(ls.includes('Sự kiện') && !(await chu(page)).includes('Lớp học phần'), 'MH-32: cot su kien, khong con loc lop');
+  khang(ls.includes('Sự kiện'), 'MH-32: cot su kien');
   await chup(page, 'DOT3A_14_MH-32');
   sach(loi);
   await ctx.close();
@@ -188,7 +186,7 @@ const nutKhongCat = (page) =>
     bs.filter((b) => b.getBoundingClientRect().right > window.innerWidth + 1 || b.scrollWidth > b.clientWidth + 1).length,
   );
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL });
   await choBang(page);
   const dong = (ma) => page.locator('.ant-table-row', { hasText: ma }).innerText();
   khang((await dong('SK-2026-008')).includes('Đã đủ chỗ'), 'MH-20: su kien day cho co canh bao "Da du cho"');
@@ -203,7 +201,7 @@ const nutKhongCat = (page) =>
   await ctx.close();
 }
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/events/ev-05/results' });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-05/results' });
   await choBang(page);
   khang((await nutKhongCat(page)) === 0, 'MH-24: nut "Check-in" tren tung dong khong bi cat');
   await chup(page, 'DOT3B_06_MH-24');

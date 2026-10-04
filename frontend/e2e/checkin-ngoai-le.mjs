@@ -1,4 +1,4 @@
-// S-23 dot 3 — loi va ngoai le (dac ta S-23 muc 11; CLAUDE.md muc 6, 7).
+// MH-23 — loi va ngoai le cua man check-in (CLAUDE.md muc 6, 7).
 // Dung lai 30/09/2026 sau khi ban cu o thu muc tam bi mat. Chay: node e2e/s23-dot3.mjs
 import {
   BOC_STREAM,
@@ -12,7 +12,7 @@ import {
   khoangGui,
   loiThat,
   moTrinhDuyet,
-  vaoS23,
+  vaoCheckin,
 } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
@@ -23,7 +23,7 @@ for (const [ten, tieuDe] of [
   ['NotFoundError', 'Không tìm thấy camera'],
   ['NotReadableError', 'Camera đang bị ứng dụng khác sử dụng'],
 ]) {
-  const { ctx, page, req } = await vaoS23(browser, { kichBan: 'NO_FACE', them: [GIA_LOI_CAMERA(ten)], choCamera: false });
+  const { ctx, page, req } = await vaoCheckin(browser, { kichBan: 'NO_FACE', them: [GIA_LOI_CAMERA(ten)], choCamera: false });
   await page.getByText(tieuDe).first().waitFor({ timeout: 15000 });
   khang(await page.getByRole('button', { name: /Thử lại/ }).first().isVisible(), `${ten}: bao "${tieuDe}" kem nut Thu lai`);
   await page.waitForTimeout(1500);
@@ -33,13 +33,13 @@ for (const [ten, tieuDe] of [
 
 console.log('Muc 11.2 — mat mang: gian nhip 1/2/4/8s (tran 8s), roi phuc hoi');
 {
-  const { ctx, page, req, loi } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
+  const { ctx, page, req, loi } = await vaoCheckin(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
   await page.waitForTimeout(1200);
   const batDau = req.length;
   await page.evaluate((d) => window.__mock.matMang(d), REC);
   await choBanner(page, /Mất kết nối, đang thử lại/, 10000);
   khang(true, 'tu lan loi thu 3: banner "Mat ket noi, dang thu lai"');
-  await chup(page, 'E2E_S-23_3_mat-ket-noi');
+  await chup(page, 'E2E_MH-23_3_mat-ket-noi');
   // Du lau de thay tran 8s hai lan: 3 lan loi o nhip thuong, roi 1 + 2 + 4 + 8 + 8 giay.
   await page.waitForTimeout(24000);
   const loiMang = req.slice(batDau).filter((q) => q.hong);
@@ -64,7 +64,7 @@ console.log('Muc 11.2 — mat mang: gian nhip 1/2/4/8s (tran 8s), roi phuc hoi')
 
 console.log('Muc 11.3 — token het han giua chung: lam moi MOT lan, gui lai, khong dang xuat');
 {
-  const { ctx, page, req, refresh } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
+  const { ctx, page, req, refresh } = await vaoCheckin(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
   await page.waitForTimeout(1000);
   const moc = req.length;
   const lamMoiTruoc = refresh.length;
@@ -79,23 +79,23 @@ console.log('Muc 11.3 — token het han giua chung: lam moi MOT lan, gui lai, kh
   await ctx.close();
 }
 
-console.log('Muc 11.4 — buoi bi dong tu noi khac: 409 SESSION_CLOSED -> khoa, ngung gui');
+console.log('Phien bi dong tu noi khac: 409 SESSION_CLOSED -> khoa, ngung gui');
 {
-  const { ctx, page, req } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'FAST', them: [BOC_STREAM] });
+  const { ctx, page, req } = await vaoCheckin(browser, { kichBan: 'NO_FACE', tocDo: 'FAST', them: [BOC_STREAM] });
   await page.waitForTimeout(1000);
   await page.evaluate((d) => window.__mock.tra(d, { code: 'SESSION_CLOSED', message: 'Phiên đã đóng' }, 409), REC);
   await choBanner(page, /Phiên check-in đã kết thúc/, 10000);
-  khang(true, 'banner "Buoi diem danh da ket thuc"');
+  khang(true, 'banner "Phien check-in da ket thuc"');
   const moc = req.length;
   await page.waitForTimeout(2500);
   khang(req.length === moc, `khong gui them khung nao (${req.length - moc})`);
-  await chup(page, 'E2E_S-23_4_buoi-da-dong');
+  await chup(page, 'E2E_MH-23_4_phien-da-dong');
   await ctx.close();
 }
 
-console.log('Muc 11.5 — mo S-23 cho buoi KHONG con mo: khoa ngay, khong xin camera');
+console.log('Mo man check-in cho phien KHONG con mo: khoa ngay, khong xin camera');
 {
-  const { ctx, page, req } = await vaoS23(browser, {
+  const { ctx, page, req } = await vaoCheckin(browser, {
     kichBan: 'NO_FACE',
     them: [BOC_STREAM],
     choCamera: false,
@@ -104,14 +104,14 @@ console.log('Muc 11.5 — mo S-23 cho buoi KHONG con mo: khoa ngay, khong xin ca
   await choBanner(page, /Phiên check-in đã kết thúc/);
   await page.waitForTimeout(1500);
   const soStream = await page.evaluate(() => window.__streams.length);
-  khang(soStream === 0, `KHONG goi getUserMedia cho buoi da dong (${soStream} lan)`);
+  khang(soStream === 0, `KHONG goi getUserMedia cho phien da dong (${soStream} lan)`);
   khang(req.length === 0, `khong gui khung nao (${req.length})`);
   await ctx.close();
 }
 
-console.log('Muc 11.6 — GV roi trang: huy request dang bay, dung camera, khong gui them');
+console.log('Nguoi quan ly roi trang: huy request dang bay, dung camera, khong gui them');
 {
-  const { ctx, page, req } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'SLOW', them: [BOC_STREAM] });
+  const { ctx, page, req } = await vaoCheckin(browser, { kichBan: 'NO_FACE', tocDo: 'SLOW', them: [BOC_STREAM] });
   const dangBay = () => req.some((q) => q.kt === null);
   for (let i = 0; i < 60 && !dangBay(); i += 1) await page.waitForTimeout(50);
   khang(dangBay(), 'co mot request dang bay truoc khi roi trang');
@@ -127,4 +127,4 @@ console.log('Muc 11.6 — GV roi trang: huy request dang bay, dung camera, khong
 }
 
 await browser.close();
-ketThuc('S-23 dot 3');
+ketThuc('Check-in: loi va ngoai le');

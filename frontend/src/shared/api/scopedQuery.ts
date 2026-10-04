@@ -47,7 +47,7 @@ export function useScopedMutation<
 /**
  * Lam moi mot hay nhieu nhanh cache. Nhan `ScopedKey` nen khong the lo tay
  * `invalidateQueries()` trong — thao tac se xoa sach cache cua moi nguoi dung
- * dang nam trong bo nho, khong chi cua minh (STEP5 muc 8).
+ * dang nam trong bo nho, khong chi cua minh.
  */
 export function invalidateScoped(...keys: readonly ScopedKey[]): Promise<void> {
   return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))).then(
@@ -61,8 +61,8 @@ export function getScopedData<T>(key: ScopedKey): T | undefined {
 }
 
 /**
- * Ghi thang vao cache, KHONG goi mang. Dung cho vong nhan dien S-23: ban ghi vua
- * tao den trong phan hoi `recognize` (Phu luc A.8) nen chen thang vao bang, thay
+ * Ghi thang vao cache, KHONG goi mang. Dung cho vong nhan dien MH-23: ban ghi vua
+ * tao den trong phan hoi `recognize` nen chen thang vao bang, thay
  * vi refetch ca bang toi 3 lan/giay.
  */
 export function setScopedData<T>(key: ScopedKey, updater: (old: T | undefined) => T | undefined): void {

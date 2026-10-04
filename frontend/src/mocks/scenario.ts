@@ -2,11 +2,11 @@ import { CHALLENGE_TTL_MS } from '@/shared/constants/recognition';
 import type { Rect } from '@/shared/utils/camera';
 
 /**
- * Bo chuyen kich ban nhan dien — CHI CO O MOI TRUONG DEV (STEP5 muc 5, S-23 muc 13).
+ * Bo chuyen kich ban nhan dien — CHI CO O MOI TRUONG DEV (man check-in MH-23 can thu du cac ket qua khi chua co model AI).
  * Chua co model AI nao, nen mock cho phep ep ket qua. Luu localStorage de giu qua F5.
  *
  * TACH HAI VIEC, co chu dich:
- * - Kich ban quyet dinh "MO HINH NHIN THAY GI" (mot khuon mat khop SV X, hai
+ * - Kich ban quyet dinh "MO HINH NHIN THAY GI" (mot khuon mat khop nguoi X, hai
  *   khuon mat, nguoi khac dung vao giua thu thach...).
  * - Handler quyet dinh "MAY CHU LAM GI VOI CAI NHIN THAY DO" (tao thu thach, kiem
  *   danh tinh lien tuc, ghi ban ghi...).
@@ -56,8 +56,8 @@ export type Perception = (typeof PERCEPTION)[keyof typeof PERCEPTION];
 /**
  * Ty le cua che do RANDOM o pha 1. De xuat 24/09/2026, CHO DUYET.
  *
- * Giu hinh dang 70/10/10/5/5 cu cua STEP5 muc 5, chi doi mot o: 5% LIVENESS_FAILED
- * cua pha 1 chuyen thanh MULTIPLE_FACES — vi voi thu tu moi (A.13), liveness chi
+ * Giu hinh dang 70/10/10/5/5 cu, chi doi mot o: 5% LIVENESS_FAILED
+ * cua pha 1 chuyen thanh MULTIPLE_FACES — vi voi hai pha (BR-13), liveness chi
  * con xay ra O PHA 2, trong thu thach. Ty le truot liveness nam o
  * `CHALLENGE_DISTRIBUTION` ben duoi.
  */
@@ -239,7 +239,7 @@ export function perceptionForChallenge(scenario: RecognitionScenario): Challenge
 
 /**
  * Thoi han thu thach. CHAIN_TIMEOUT cho han 1ms — lan gui tiep theo (it nhat 150ms
- * sau, A.9) chac chan da qua han. May chu van kiem han THAT; kich ban chi rut ngan no.
+ * sau) chac chan da qua han. May chu van kiem han THAT; kich ban chi rut ngan no.
  */
 export function challengeTtlMs(scenario: RecognitionScenario): number {
   return scenario === 'CHAIN_TIMEOUT' ? 1 : CHALLENGE_TTL_MS;

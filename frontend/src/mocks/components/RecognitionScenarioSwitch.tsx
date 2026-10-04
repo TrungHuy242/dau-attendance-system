@@ -17,7 +17,7 @@ import {
 } from '../scenario';
 
 /**
- * Bo chuyen kich ban nhan dien — CHI CO O MOI TRUONG DEV (STEP5 muc 5).
+ * Bo chuyen kich ban nhan dien — CHI CO O MOI TRUONG DEV .
  * Man hinh check-in can thu du cac outcome ma chua co model AI nao.
  *
  * Phai XOA khoi ban demo cuoi cung: chi render khi DEV va mock dang bat.
@@ -28,7 +28,7 @@ export function RecognitionScenarioSwitch() {
   /**
    * Mac dinh THU GON. Bang du lieu cua cac man hinh quan tri chay sat mep phai,
    * va o dang mo rong widget nay che mat cot cuoi — da gap dung viec do khi
-   * chup man hinh S-13.
+   * chup mot man quan tri.
    */
   const [mo, setMo] = useState(false);
   /**
@@ -48,7 +48,7 @@ export function RecognitionScenarioSwitch() {
           icon={<ExperimentOutlined />}
           onClick={() => setMo(true)}
           // Goc DUOI TRAI, tren vung trong cua menu trai — o goc phai no de len nut
-          // "Ket thuc phien" (S-23) va goc bang (S-25). Sua 30/09/2026.
+          // "Ket thuc phien" (MH-23) va goc bang (MH-24). Sua 30/09/2026.
           style={{
             position: 'fixed',
             ...goc,

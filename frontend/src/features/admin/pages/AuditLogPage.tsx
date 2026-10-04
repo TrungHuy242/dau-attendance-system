@@ -2,7 +2,7 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * File 01 muc 4.4 — Audit Log CHI DOC.
+ * MH-14 — Nhat ky CHI DOC (BR-31).
  * KHONG nut sua, KHONG nut xoa, KHONG nut xuat file. Khong co ca o dang an:
  * mot nut an van la mot endpoint co that o dau do, va day la noi khong duoc
  * co endpoint nhu vay.

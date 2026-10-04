@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 
-/** ISO 8601 co mui gio. FE hien thi bang Day.js, khong tu cong tru gio. STEP5 muc 3. */
+/** ISO 8601 co mui gio. FE hien thi bang Day.js, khong tu cong tru gio. */
 export const isoDateTimeSchema = z.iso.datetime({ offset: true });
 
 /** Dinh danh dang chuoi do backend sinh. */
 export const idSchema = z.string().min(1);
 
 /**
- * Ly do bat buoc cho moi thao tac co nhan 📝 trong ma tran RBAC (file 01 muc 4).
+ * Ly do bat buoc cho moi thao tac co nhan 📝 trong ma tran phan quyen (docs/04 muc 4).
  * Toi thieu 5 ky tu de chan ly do kieu "ok", "x".
  */
 export const reasonSchema = z
@@ -17,7 +17,7 @@ export const reasonSchema = z
   .min(5, 'Nhập lý do, tối thiểu 5 ký tự')
   .max(300, 'Lý do tối đa 300 ký tự');
 
-/** Bao loi chung cho moi ma 4xx/5xx. STEP5 muc 3 + Phu luc A.4. */
+/** Bao loi chung cho moi ma 4xx/5xx. */
 export const apiErrorSchema = z.object({
   code: z.enum(API_ERROR_CODE),
   message: z.string(),
@@ -27,7 +27,7 @@ export const apiErrorSchema = z.object({
 
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
-/** Bao phan trang cho moi endpoint danh sach. STEP5 muc 3. */
+/** Bao phan trang cho moi endpoint danh sach. */
 export function paginatedSchema<T extends z.ZodTypeAny>(itemSchema: T) {
   return z.object({
     items: z.array(itemSchema),

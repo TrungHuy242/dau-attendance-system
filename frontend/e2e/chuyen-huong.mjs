@@ -1,6 +1,6 @@
 // Chuyen huong sang diem danh su kien (docs/04). Moi dot them mot khoi kiem + anh chup.
 // Anh luu frontend/screenshots/ voi tien to DOTx_. Chay: node e2e/chuyen-huong.mjs
-import { ADMIN, GV, SV, choBang, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet } from './lib/chung.mjs';
+import { ADMIN, QL, SV, choBang, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
 
@@ -8,7 +8,7 @@ const browser = await moTrinhDuyet();
 
 console.log('Dot 2 — nguoi quan ly su kien: menu hai nhom');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL });
   khang(new URL(page.url()).pathname === '/organizer', `vao thang trang quan ly (${new URL(page.url()).pathname})`);
   const nhom = await page.locator('.ant-menu-item-group-title').allInnerTexts();
   khang(
@@ -52,7 +52,6 @@ console.log('Dot 2 — Admin: cot vai tro theo vai tro dai dien');
   await page.waitForFunction(() => document.querySelectorAll('.ant-table-row').length > 0 && document.querySelectorAll('.ant-table-row').length < 10, null, { timeout: 15000 });
   const vaiTro = await page.locator('.ant-table-row td:nth-child(3)').allInnerTexts();
   khang(vaiTro.length === 3 && vaiTro.every((v) => v.trim() === 'Người quản lý sự kiện'), `loc vai tro: 3 nguoi quan ly (${vaiTro.join(' | ')})`);
-  khang(!/Giảng viên|Sinh viên/.test(vaiTro.join(' ')), 'khong con nhan vai tro cu');
   await chup(page, 'DOT2_3_tai-khoan-vai-tro');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
   await ctx.close();

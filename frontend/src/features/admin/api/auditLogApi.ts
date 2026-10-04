@@ -41,7 +41,7 @@ export async function fetchAuditLogs(q: AuditLogListQuery): Promise<Paginated<Au
 
 /**
  * Lich su sua ket qua diem danh cua mot ban ghi.
- * Dung cho Drawer chi tiet: hanh dong sua diem danh phai hien gia tri CU -> MOI,
+ * Dung cho Drawer chi tiet: hanh dong sua ket qua check-in phai hien gia tri CU -> MOI,
  * khong chi noi "co ai do da sua" (CLAUDE.md muc 8).
  */
 export async function fetchAttendanceChanges(recordId: string): Promise<AttendanceChange[]> {

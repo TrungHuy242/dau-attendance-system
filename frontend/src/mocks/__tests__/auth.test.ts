@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { db } from '../db';
 import { MOCK_DELAY_MAX_MS, MOCK_DELAY_MIN_MS } from '../utils';
-import { ADMIN, GV_MAIN, GV_OTHER, SV, api, dungMayChu, goi, login, withToken } from './mayChu';
+import { ADMIN, QL_CHINH, QL_KHAC, SV, api, dungMayChu, goi, login, withToken } from './mayChu';
 
 dungMayChu();
 
@@ -11,7 +11,7 @@ describe('UC-01 — dang nhap', () => {
   it('UC-01: ba tai khoan mock dang nhap duoc, moi tai khoan dung vai tro', async () => {
     // Vai tro cong don (docs/04 muc 1): nguoi quan ly su kien CUNG la nguoi tham gia.
     expect((await login(ADMIN)).user.roles).toEqual(['ADMIN']);
-    expect((await login(GV_MAIN)).user.roles).toEqual(['PARTICIPANT', 'ORGANIZER']);
+    expect((await login(QL_CHINH)).user.roles).toEqual(['PARTICIPANT', 'ORGANIZER']);
     expect((await login(SV)).user.roles).toEqual(['PARTICIPANT']);
   });
 
@@ -39,7 +39,7 @@ describe('Do tre gia — 400-900ms cho MOI handler TRU recognize', () => {
    * khung hinh bi bo. Cac endpoint con lai VAN phai cham, de con nhin thay Skeleton.
    */
   it('moi endpoint deu tre trong khoang 400-900ms', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     for (const path of ['/auth/me', '/organizer/events', '/sessions/ses-01']) {
       const t0 = Date.now();
       await api(path, withToken(accessToken));
@@ -51,31 +51,31 @@ describe('Do tre gia — 400-900ms cho MOI handler TRU recognize', () => {
 });
 
 /**
- * S-02 Doi mat khau. Doi mat khau phai co TAC DUNG THAT: dang nhap lai bang mat khau cu
+ * MH-04 Doi mat khau. Doi mat khau phai co TAC DUNG THAT: dang nhap lai bang mat khau cu
  * phai that bai.
  */
-describe('S-02 — POST /auth/change-password', () => {
+describe('MH-04 — POST /auth/change-password', () => {
   const MOI = 'matkhaumoi2026';
   const doi = (token: string, currentPassword: string, newPassword: string) =>
     goi(token, '/auth/change-password', 'POST', { currentPassword, newPassword });
   const dangNhapTho = (email: string, password: string) =>
     api('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
 
-  it('S-02: doi xong thi mat khau CU that bai, mat khau MOI dang nhap duoc', async () => {
-    const { accessToken } = await login(GV_MAIN);
+  it('MH-04: doi xong thi mat khau CU that bai, mat khau MOI dang nhap duoc', async () => {
+    const { accessToken } = await login(QL_CHINH);
     expect((await doi(accessToken, '123456', MOI)).status).toBe(204);
-    expect((await dangNhapTho(GV_MAIN, '123456')).status).toBe(401);
-    expect((await dangNhapTho(GV_MAIN, MOI)).status).toBe(200);
+    expect((await dangNhapTho(QL_CHINH, '123456')).status).toBe(401);
+    expect((await dangNhapTho(QL_CHINH, MOI)).status).toBe(200);
   });
 
-  it('S-02: doi mat khau cua MINH khong anh huong tai khoan khac', async () => {
-    const { accessToken } = await login(GV_MAIN);
+  it('MH-04: doi mat khau cua MINH khong anh huong tai khoan khac', async () => {
+    const { accessToken } = await login(QL_CHINH);
     await doi(accessToken, '123456', MOI);
-    expect((await dangNhapTho(GV_OTHER, '123456')).status).toBe(200);
+    expect((await dangNhapTho(QL_KHAC, '123456')).status).toBe(200);
   });
 
-  it('S-02: sai mat khau hien tai -> 422 kem details.currentPassword', async () => {
-    const { accessToken } = await login(GV_MAIN);
+  it('MH-04: sai mat khau hien tai -> 422 kem details.currentPassword', async () => {
+    const { accessToken } = await login(QL_CHINH);
     const res = await doi(accessToken, 'sai-bet', MOI);
     expect(res.status).toBe(422);
     const body = (await res.json()) as { code: string; details?: Record<string, string> };
@@ -83,27 +83,27 @@ describe('S-02 — POST /auth/change-password', () => {
     expect(body.details?.currentPassword).toBeTruthy();
   });
 
-  it('S-02: mat khau moi duoi 8 ky tu -> 400 kem details.newPassword', async () => {
-    const { accessToken } = await login(GV_MAIN);
+  it('MH-04: mat khau moi duoi 8 ky tu -> 400 kem details.newPassword', async () => {
+    const { accessToken } = await login(QL_CHINH);
     const res = await doi(accessToken, '123456', 'ngan12');
     expect(res.status).toBe(400);
     expect(((await res.json()) as { details?: Record<string, string> }).details?.newPassword).toBeTruthy();
   });
 
-  it('S-02: mat khau moi trung mat khau hien tai -> 400', async () => {
-    const { accessToken } = await login(GV_MAIN);
+  it('MH-04: mat khau moi trung mat khau hien tai -> 400', async () => {
+    const { accessToken } = await login(QL_CHINH);
     await doi(accessToken, '123456', MOI);
-    const { accessToken: tokenMoi } = await login(GV_MAIN, MOI);
+    const { accessToken: tokenMoi } = await login(QL_CHINH, MOI);
     expect((await doi(tokenMoi, MOI, MOI)).status).toBe(400);
   });
 
-  it('S-02: doi mat khau lam refresh token mat hieu luc', async () => {
-    const { accessToken } = await login(GV_MAIN);
+  it('MH-04: doi mat khau lam refresh token mat hieu luc', async () => {
+    const { accessToken } = await login(QL_CHINH);
     await doi(accessToken, '123456', MOI);
     expect((await api('/auth/refresh', { method: 'POST' })).status).toBe(401);
   });
 
-  it('S-02: chua dang nhap thi khong goi duoc -> 401', async () => {
+  it('MH-04: chua dang nhap thi khong goi duoc -> 401', async () => {
     const res = await api('/auth/change-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -125,8 +125,8 @@ describe('MH-11 — reset mat khau va co mustChangePassword', () => {
     const { temporaryPassword } = (await res.json()) as { temporaryPassword: string };
     expect(temporaryPassword).toHaveLength(12);
 
-    expect((await login(GV_MAIN)).accessToken).toBeUndefined();
-    expect((await login(GV_MAIN, temporaryPassword)).accessToken).toBeTruthy();
+    expect((await login(QL_CHINH)).accessToken).toBeUndefined();
+    expect((await login(QL_CHINH, temporaryPassword)).accessToken).toBeTruthy();
     const ds = await goi(accessToken, '/users?pageSize=200');
     expect(JSON.stringify(await ds.json())).not.toContain(temporaryPassword);
   });
@@ -136,7 +136,7 @@ describe('MH-11 — reset mat khau va co mustChangePassword', () => {
     const { temporaryPassword } = (await (await reset(admin.accessToken, GV_ID, 'Quên mật khẩu')).json()) as {
       temporaryPassword: string;
     };
-    const { accessToken, user } = await login(GV_MAIN, temporaryPassword);
+    const { accessToken, user } = await login(QL_CHINH, temporaryPassword);
     expect(user.mustChangePassword).toBe(true);
 
     // Day la cho chan THAT. Guard cua router khong lien quan.
@@ -150,7 +150,7 @@ describe('MH-11 — reset mat khau va co mustChangePassword', () => {
     const { temporaryPassword } = (await (await reset(admin.accessToken, GV_ID, 'Quên mật khẩu')).json()) as {
       temporaryPassword: string;
     };
-    const { accessToken } = await login(GV_MAIN, temporaryPassword);
+    const { accessToken } = await login(QL_CHINH, temporaryPassword);
     expect((await goi(accessToken, '/auth/me')).status).toBe(200);
     expect((await api('/auth/refresh', { method: 'POST' })).status).toBe(200);
     expect(
@@ -158,13 +158,13 @@ describe('MH-11 — reset mat khau va co mustChangePassword', () => {
         .status,
     ).toBe(204);
 
-    const sau = await login(GV_MAIN, 'matkhaumoi2026');
+    const sau = await login(QL_CHINH, 'matkhaumoi2026');
     expect(sau.user.mustChangePassword).toBe(false);
     expect((await goi(sau.accessToken, '/organizer/events')).status).toBe(200);
   });
 
   it('reset VO HIEU phien dang mo cua nguoi bi reset (token_version)', async () => {
-    const { accessToken: tokenGV } = await login(GV_MAIN);
+    const { accessToken: tokenGV } = await login(QL_CHINH);
     expect((await goi(tokenGV, '/organizer/events')).status).toBe(200);
     // Gui tuong minh qua header Cookie: lop mock chi co mot o nho refresh dung chung.
     const refreshCuaGV = { Cookie: 'dau_refresh=u-gv-01~1' };
@@ -191,7 +191,7 @@ describe('MH-11 — reset mat khau va co mustChangePassword', () => {
     const { accessToken } = await login(ADMIN);
     expect((await reset(accessToken, 'u-admin-01', 'Thử tự cấp lại cho mình')).status).toBe(422);
     expect((await goi(accessToken, `/users/${GV_ID}/reset-password`, 'POST', {})).status).toBe(400);
-    expect((await login(GV_MAIN)).accessToken).toBeTruthy();
+    expect((await login(QL_CHINH)).accessToken).toBeTruthy();
   });
 });
 

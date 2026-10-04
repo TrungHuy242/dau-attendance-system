@@ -2,7 +2,7 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * MH-23 — Man hinh check-in (giu phan lon S-23, docs/S23_spec.md). Man hinh CONG KHAI:
+ * MH-23 — Man hinh check-in (dung lai phan lon man nhan dien cua ban truoc). Man hinh CONG KHAI:
  * may quay ve phia dam dong, moi thu o day ai cung doc duoc. Luot thanh cong chi hien
  * ho ten + don vi (BR-16) — khong email, so dien thoai, MSSV.
  *

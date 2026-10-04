@@ -16,7 +16,7 @@ export const recognizeRequestSchema = z.object({
   /** JPEG base64, chat luong ~0.8, canh dai toi da 640px. CLAUDE.md muc 7. */
   imageBase64: z.string().min(1),
   /**
-   * A.13 — hai pha tren CUNG mot endpoint. Khong co: pha nhan dien. Co: khung
+   * BR-13 — hai pha tren CUNG mot endpoint. Khong co: pha nhan dien. Co: khung
    * hinh nay thuoc thu thach dang dien ra. Day KHONG phai id nguoi: FE khong
    * biet ung vien la ai, chi cam ma thu thach may chu vua cap (CLAUDE.md muc 6).
    */
@@ -38,7 +38,7 @@ export const recognizedParticipantSchema = z.object({
 export type RecognizedParticipant = z.infer<typeof recognizedParticipantSchema>;
 
 /**
- * A.13 — ung vien cua thu thach. CHI ho ten va don vi (BR-16).
+ * Ung vien cua thu thach. CHI ho ten va don vi (BR-16).
  *
  * `.strict()`: co them bat ky truong nao (nhat la id nguoi) la parse hong ngay.
  * De mac dinh thi Zod LANG LE BO truong la, va mot may chu lo id o day se khong bao
@@ -69,19 +69,19 @@ export const recognizeResponseSchema = z
     similarityScore: z.number().min(0).max(1).nullable(),
     livenessPassed: z.boolean().nullable(),
     latencyMs: z.number().int().nonnegative(),
-    /** Tieng Viet, hien thang cho GV doc. */
+    /** Tieng Viet, hien thang cho nguoi quan ly doc. */
     message: z.string().min(1),
     /**
-     * Phu luc A.8 — ban ghi diem danh sau luot nay.
+     * Ban ghi check-in sau luot nay.
      * ACCEPTED: ban ghi VUA TAO. ALREADY_RECORDED: ban ghi DA CO tu truoc.
      *
      * Co truong nay thi FE chen thang vao cache bang `setQueryData`, khong phai
      * `refetch` sau moi luot. Vong nhan dien chay toi 3 lan/giay — refetch ca bang
      * theo nhip do la tu lam nghen chinh minh.
-     * Chi refetch o hai thoi diem: mo man hinh, va dong buoi.
+     * Chi refetch o hai thoi diem: mo man hinh, va dong phien.
      */
     record: attendanceRecordSchema.nullable(),
-    /** A.13 — chi co khi `outcome = CHALLENGE_PENDING`. */
+    /** BR-13 — chi co khi `outcome = CHALLENGE_PENDING`. */
     challenge: challengeSchema.nullable(),
   })
   .refine((r) => (r.participant !== null) === OUTCOMES_WITH_PARTICIPANT.includes(r.outcome), {
@@ -97,7 +97,7 @@ export const recognizeResponseSchema = z
     path: ['record'],
   })
   .refine((r) => (r.challenge !== null) === (r.outcome === RECOGNIZE_OUTCOME.CHALLENGE_PENDING), {
-    message: 'A.13: chi CHALLENGE_PENDING moi kem thu thach',
+    message: 'BR-13: chi CHALLENGE_PENDING moi kem thu thach',
     path: ['challenge'],
   });
 

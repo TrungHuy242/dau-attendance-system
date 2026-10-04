@@ -6,7 +6,7 @@ interface PageHeaderProps {
   title: string;
   /**
    * Dòng phụ ngay dưới tiêu đề. Đây là chỗ đặt số liệu tóm tắt của màn hình
-   * ("Bạn đang phụ trách 2 lớp học phần"), không phải vùng bên phải.
+   * ("Bạn đang quản lý 9 sự kiện"), không phải vùng bên phải.
    * Nhận ReactNode để chèn được số liệu bằng font mono.
    */
   description?: ReactNode;

@@ -1,4 +1,4 @@
-/** Tap ma loi DONG. STEP5 Phu luc A.4 — khong them gia tri moi. */
+/** Tap ma loi DONG (CLAUDE.md muc 5) — khong them gia tri moi. */
 
 export const API_ERROR_CODE = {
   UNAUTHORIZED: 'UNAUTHORIZED',
@@ -12,7 +12,7 @@ export const API_ERROR_CODE = {
   /**
    * Tai khoan dang dung mat khau tam do Admin cap lai. Moi endpoint deu tra ma
    * nay, TRU nhom /auth toi thieu can de doi mat khau. Them 22/09/2026, mo rong
-   * tap dong 8 ma cua Phu luc A.4.
+   * tap dong 8 ma API_ERROR_CODE.
    */
   PASSWORD_CHANGE_REQUIRED: 'PASSWORD_CHANGE_REQUIRED',
 } as const;

@@ -10,13 +10,13 @@ import {
   type Session,
 } from '@/shared/schemas';
 
-/** POST /sessions/:id/confirm — chot danh sach cua buoi da dong. */
+/** POST /sessions/:id/confirm — chot danh sach cua phien da dong. */
 export async function confirmSession(sessionId: string): Promise<Session> {
   const res = await axiosClient.post(`/sessions/${sessionId}/confirm`);
   return sessionSchema.parse(res.data);
 }
 
-/** PATCH /attendance/:recordId — UC-12, BR-07: moi lan sua luu cu -> moi, ly do, nguoi, luc. */
+/** PATCH /attendance/:recordId — UC-17, BR-19: moi lan sua luu cu -> moi, ly do, nguoi, luc. */
 export async function updateAttendance(recordId: string, body: PatchAttendanceRequest): Promise<AttendanceRecord> {
   const res = await axiosClient.patch(`/attendance/${recordId}`, body);
   return attendanceRecordSchema.parse(res.data);

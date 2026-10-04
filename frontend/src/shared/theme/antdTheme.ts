@@ -5,7 +5,7 @@ import alertStyles from './alert.module.css';
 import { FONT, FONT_SIZE, LINE_HEIGHT, PALETTE, RADIUS, SHADOW, SPACE, STROKE } from './tokens';
 
 /**
- * Chieu cao thanh tieu de cua layout. Lo ra thanh hang so vi S-23 can tinh "mot
+ * Chieu cao thanh tieu de cua layout. Lo ra thanh hang so vi MH-23 can tinh "mot
  * khung nhin tru header" — chep so 56 sang do la hai noi phai nho cung doi.
  */
 export const HEADER_HEIGHT = 56;
@@ -78,7 +78,7 @@ export const antdTheme: ThemeConfig = {
   components: {
     Layout: {
       bodyBg: PALETTE.bgLayout,
-      // Header mang nhan dien DAU (design.md muc 2.0). S-23 ghi de thanh vach mong.
+      // Header mang nhan dien DAU (design.md muc 2.0). MH-23 dung chung header.
       headerBg: PALETTE.dauBlue,
       siderBg: PALETTE.bgContainer,
       headerHeight: HEADER_HEIGHT,
@@ -128,7 +128,7 @@ export const antdTheme: ThemeConfig = {
     /**
      * Alert info: nen TRUNG TINH, vien hairline — khong to ca khoi bang mau chinh
      * (ngan sach mau chinh < 5%, design.md muc 2.3). Mau info chi con o icon va vach
-     * trai, xem `alertConfig` ben duoi. Chot 25/09/2026 sau audit S-25.
+     * trai, xem `alertConfig` ben duoi. Chot 25/09/2026 sau audit man ket qua.
      */
     Alert: {
       colorInfoBg: PALETTE.bgContainer,

@@ -1,4 +1,4 @@
-/** Moi moc thoi gian trong seed deu o mui gio Viet Nam. STEP5 muc 3: ISO 8601 co mui gio. */
+/** Moi moc thoi gian trong seed deu o mui gio Viet Nam. ISO 8601 co mui gio. */
 export const TZ_OFFSET = '+07:00';
 
 const TZ_MS = 7 * 60 * 60 * 1000;
@@ -13,9 +13,6 @@ export function addMinutes(iso: string, minutes: number): string {
     TZ_OFFSET
   );
 }
-
-export const minutesBetween = (fromIso: string, toIso: string) =>
-  Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 60_000);
 
 /**
  * Bam tat dinh tu chuoi ra so 0..1. Dung thay Math.random de seed on dinh

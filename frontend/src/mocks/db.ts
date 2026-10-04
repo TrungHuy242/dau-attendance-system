@@ -41,7 +41,7 @@ export interface MockDb {
    */
   tokenVersions: Map<string, number>;
   /**
-   * Thu thach liveness dang mo, khoa la `challengeId` (Phu luc A.13).
+   * Thu thach liveness dang mo, khoa la `challengeId` (BR-13).
    *
    * `participantId` cua ung vien CHI nam o day, phia may chu. Phan hoi gui FE chi co
    * ho ten va don vi — FE khong bao gio biet ung vien la ai (CLAUDE.md muc 6).
@@ -91,7 +91,7 @@ const KHOA_LUU = 'dau.mock.db.v2';
 
 const CAC_MAP = ['passwords', 'tokenVersions', 'challenges'] as const;
 
-/** Chi luu o DEV. O ban production ca lop mock da bi loai bo, nhung van chan cho chac. */
+/** Chi luu o DEV. O ban production ca tang mock da bi loai bo, nhung van chan cho chac. */
 const duocLuu = () => import.meta.env.DEV;
 
 function docKho(): MockDb | null {

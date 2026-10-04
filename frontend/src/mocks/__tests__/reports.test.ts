@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MANUAL_REASON } from '@/shared/constants/attendance';
 import { eventReportResponseSchema, eventSchema } from '@/shared/schemas';
 import { z } from 'zod';
-import { ADMIN, GV_MAIN, GV_OTHER, SV, dungMayChu, goi, login } from './mayChu';
+import { ADMIN, QL_CHINH, QL_KHAC, SV, dungMayChu, goi, login } from './mayChu';
 
 dungMayChu();
 
@@ -12,7 +12,7 @@ describe('MH-25 — thong ke va xuat danh sach', () => {
    * cua DUNG su kien do bang id tu phan hoi.
    */
   it('duong man hinh: MH-20 -> id tu phan hoi -> thong ke + xuat file cung su kien', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const ds = z.array(eventSchema).parse(await (await goi(accessToken, '/organizer/events')).json());
     const coPhien = ds.filter((e) => e.status !== 'DRAFT' && e.checkinSession !== null);
     expect(coPhien.length).toBeGreaterThan(0);
@@ -31,7 +31,7 @@ describe('MH-25 — thong ke va xuat danh sach', () => {
   });
 
   it('su kien chua co phien -> thong ke rong, sessionStatus = null', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const bc = eventReportResponseSchema.parse(await (await goi(accessToken, '/reports/events/ev-08')).json());
     expect(bc.summary.sessionStatus).toBeNull();
     expect(bc.rows).toEqual([]);
@@ -39,7 +39,7 @@ describe('MH-25 — thong ke va xuat danh sach', () => {
   });
 
   it('BR-21: ev-03 ty le thu cong 30% va phan bo du 6 nguyen nhan', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const { summary } = eventReportResponseSchema.parse(await (await goi(accessToken, '/reports/events/ev-03')).json());
     expect(summary.manualRatePercent).toBe(30);
     expect(summary.totalParticipations).toBe(80);
@@ -48,7 +48,7 @@ describe('MH-25 — thong ke va xuat danh sach', () => {
   });
 
   it('file xuat: khach ngoai truong de trong MSSV; KHONG co email hay so dien thoai', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const csv = await (await goi(accessToken, '/reports/events/ev-01/export')).text();
     expect(csv).not.toContain('@');
     const tieuDe = csv.replace(/^﻿/, '').split('\n')[0]!;
@@ -57,7 +57,7 @@ describe('MH-25 — thong ke va xuat danh sach', () => {
   });
 
   it('pham vi: nguoi quan ly KHAC -> 403; nguoi tham gia -> 403; Admin xem duoc', async () => {
-    const khac = await login(GV_OTHER);
+    const khac = await login(QL_KHAC);
     expect((await goi(khac.accessToken, '/reports/events/ev-03')).status).toBe(403);
     expect((await goi(khac.accessToken, '/reports/events/ev-03/export')).status).toBe(403);
     expect((await goi((await login(SV)).accessToken, '/reports/events/ev-03')).status).toBe(403);

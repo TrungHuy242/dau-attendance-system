@@ -1,6 +1,6 @@
-// S-23 dot 2 — luong chinh cua vong nhan dien (dac ta S-23 muc 4, 7, 10; CLAUDE.md muc 7, 8).
+// MH-23 — luong chinh cua vong nhan dien o man check-in (CLAUDE.md muc 7, 8).
 // Dung lai 30/09/2026 sau khi ban cu o thu muc tam bi mat. Chay: node e2e/s23-dot2.mjs
-import { EV_MO, REC, banner, chu, chup, choBanner, khang, ketThuc, khoangGui, loiThat, moTrinhDuyet, vaoS23 } from './lib/chung.mjs';
+import { EV_MO, REC, banner, chu, chup, choBanner, khang, ketThuc, khoangGui, loiThat, moTrinhDuyet, vaoCheckin } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
 /** Nhip toi thieu giua hai lan gui: tran 3 lan/giay = 334ms, tru sai so dong ho. */
@@ -8,7 +8,7 @@ const NHIP_MIN = 320;
 
 console.log('Mot request tai mot thoi diem (toc do CHAM 600ms, khung moi den trong luc dang ban)');
 {
-  const { ctx, page, req, loi } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'SLOW' });
+  const { ctx, page, req, loi } = await vaoCheckin(browser, { kichBan: 'NO_FACE', tocDo: 'SLOW' });
   await page.waitForTimeout(6000);
   const xong = req.filter((q) => q.kt !== null);
   // Hai request CHONG nhau neu cai sau bat dau truoc khi cai truoc xong.
@@ -23,7 +23,7 @@ console.log('Mot request tai mot thoi diem (toc do CHAM 600ms, khung moi den tro
 
 console.log('Tran 3 lan/giay o toc do NHANH (150ms) — tran tren, khong phai nhip co dinh');
 {
-  const { ctx, page, req } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
+  const { ctx, page, req } = await vaoCheckin(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
   await page.waitForTimeout(4000);
   const kg = khoangGui(req);
   const tocDo = req.length / 4;
@@ -34,11 +34,11 @@ console.log('Tran 3 lan/giay o toc do NHANH (150ms) — tran tren, khong phai nh
 
 console.log('Thu thach -> Da diem danh, roi KHOA 3 giay');
 {
-  const { ctx, page, req, loi } = await vaoS23(browser, { kichBan: 'CHAIN_ACCEPT', tocDo: 'FAST' });
+  const { ctx, page, req, loi } = await vaoCheckin(browser, { kichBan: 'CHAIN_ACCEPT', tocDo: 'FAST' });
   const truoc = await page.locator('section[aria-label="Đã check-in"] > div > div').count();
   await choBanner(page, /hãy chớp mắt|quay đầu sang/);
   khang(true, 'CHALLENGE_PENDING: banner hien thu thach kem ten');
-  await chup(page, 'E2E_S-23_1_thu-thach');
+  await chup(page, 'E2E_MH-23_1_thu-thach');
   await choBanner(page, /Đã check-in$/);
   // Dem NGAY luc ACCEPTED dau tien — kich ban CHAIN_ACCEPT se ghi nhan nguoi tiep theo sau khoa.
   const sauSo = await page.locator('section[aria-label="Đã check-in"] > div > div').count();
@@ -48,7 +48,7 @@ console.log('Thu thach -> Da diem danh, roi KHOA 3 giay');
     `ACCEPTED: ho ten + don vi, khong MSSV, khong email (${dongs.join(' | ')})`,
   );
   khang(dongs.every((d) => !d.endsWith('·')), 'ACCEPTED: khong con dau "·" cuoi dong');
-  await chup(page, 'E2E_S-23_2_da-diem-danh');
+  await chup(page, 'E2E_MH-23_2_da-check-in');
   // Khoa 3 giay: request ke tiep sau phan hoi ACCEPTED phai cach it nhat ~3s.
   await page.waitForTimeout(4000);
   const iA = req.findIndex((q) => q.outcome === 'ACCEPTED');
@@ -67,7 +67,7 @@ console.log('Thu thach -> Da diem danh, roi KHOA 3 giay');
 
 console.log('ALREADY_RECORDED: tone trung tinh, KHONG them dong moi');
 {
-  const { ctx, page } = await vaoS23(browser, { kichBan: 'ALREADY_RECORDED', tocDo: 'FAST' });
+  const { ctx, page } = await vaoCheckin(browser, { kichBan: 'ALREADY_RECORDED', tocDo: 'FAST' });
   const truoc = await page.locator('section[aria-label="Đã check-in"] > div > div').count();
   await choBanner(page, /đã check-in lúc \d{2}:\d{2}$/);
   await page.waitForTimeout(1500);
@@ -80,7 +80,7 @@ console.log('ALREADY_RECORDED: tone trung tinh, KHONG them dong moi');
 
 console.log('Diem danh thu cong: mo modal -> vong nhan dien TU TAM DUNG');
 {
-  const { ctx, page, req } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
+  const { ctx, page, req } = await vaoCheckin(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
   await page.waitForTimeout(1000);
   await page.getByRole('button', { name: 'Check-in thủ công' }).click();
   const modal = page.locator('.ant-modal').filter({ hasText: 'Check-in thủ công' });
@@ -105,9 +105,9 @@ console.log('Diem danh thu cong: mo modal -> vong nhan dien TU TAM DUNG');
   await ctx.close();
 }
 
-console.log('Ket thuc phien -> sang man hinh xac nhan buoi');
+console.log('Ket thuc phien -> sang man hinh ket qua');
 {
-  const { ctx, page } = await vaoS23(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
+  const { ctx, page } = await vaoCheckin(browser, { kichBan: 'NO_FACE', tocDo: 'FAST' });
   await page.getByRole('button', { name: 'Kết thúc phiên' }).click();
   const hop = page.locator('.ant-modal').filter({ hasText: 'Kết thúc phiên check-in?' });
   await hop.waitFor();
@@ -123,4 +123,4 @@ console.log('Ket thuc phien -> sang man hinh xac nhan buoi');
 
 void REC;
 await browser.close();
-ketThuc('S-23 dot 2');
+ketThuc('Check-in: luong chinh');

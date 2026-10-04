@@ -58,12 +58,12 @@ export const MANUAL_REASON_LABEL: Record<ManualReason, string> = {
 };
 
 /**
- * Vi sao GV sua mot ban ghi KHUON MAT tu Co mat -> Vang. Phu luc A.14 (25/09/2026).
+ * Vi sao nguoi quan ly sua mot ban ghi KHUON MAT tu Co mat -> Vang (BR-19, 25/09/2026).
  *
  * Luu thanh TRUONG RIENG tren AttendanceChange, khong chi nam trong chu ly do:
- * MISIDENTIFIED la ca he thong chap nhan nham nguoi (FA thuc dia, file 01 muc 6.4)
+ * MISIDENTIFIED la ca he thong chap nhan nham nguoi (FA thuc dia, BR-20)
  * — ca nguy hiem nhat, ty le thu cong khong bat duoc. Day la nguon so lieu duy
- * nhat cho no o lop B (`faceFalseAcceptCount` trong bao cao).
+ * nhat cho no o tang B (`faceFalseAcceptCount` trong bao cao).
  */
 export const FACE_CORRECTION_KIND = {
   MISIDENTIFIED: 'MISIDENTIFIED',
@@ -95,7 +95,7 @@ export const SESSION_STATUS_LABEL: Record<SessionStatus, string> = {
 
 /**
  * Trang thai tham gia cua mot nguoi trong mot su kien (ABSENT = da dang ky ma khong den).
- * Bo sung 19/09/2026 — STEP5 Phu luc A.2.
+ * Bo sung 19/09/2026.
  */
 export const ATTENDANCE_STATUS = {
   PRESENT: 'PRESENT',

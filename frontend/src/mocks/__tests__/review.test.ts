@@ -9,7 +9,7 @@ import {
 } from '@/shared/schemas';
 import { z } from 'zod';
 import { db } from '../db';
-import { GV_MAIN, GV_OTHER, dungMayChu, goi, login } from './mayChu';
+import { QL_CHINH, QL_KHAC, dungMayChu, goi, login } from './mayChu';
 
 dungMayChu();
 
@@ -41,7 +41,7 @@ describe('MH-24 — dong va xac nhan phien', () => {
    * id phien tu phan hoi -> bang -> xac nhan -> sua mot dong lay id tu bang -> lich su.
    */
   it('duong man hinh: MH-20 -> MH-24 xac nhan -> sua -> lich su', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const { sessionId } = await phienTheoTrangThai(accessToken, 'CLOSED');
     const phien = sessionSchema.parse(await (await goi(accessToken, `/sessions/${sessionId}`)).json());
 
@@ -73,14 +73,14 @@ describe('MH-24 — dong va xac nhan phien', () => {
   });
 
   it('chi xac nhan phien CLOSED: OPEN -> 409, CONFIRMED -> 409', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     expect((await xacNhan(accessToken, 'ses-01')).status).toBe(409);
     expect((await xacNhan(accessToken, 'ses-05')).status).toBe(200);
     expect((await xacNhan(accessToken, 'ses-05')).status).toBe(409);
   });
 
   it('dong phien dang mo -> CLOSED; dong lan hai -> 409', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const res = await goi(accessToken, '/sessions/ses-01/close', 'POST');
     expect(res.status).toBe(200);
     expect(sessionSchema.parse(await res.json()).status).toBe('CLOSED');
@@ -88,9 +88,9 @@ describe('MH-24 — dong va xac nhan phien', () => {
   });
 
   it('pham vi: nguoi quan ly KHAC -> 403 o xac nhan, sua, lich su va check-in thu cong', async () => {
-    const chu = await login(GV_MAIN);
+    const chu = await login(QL_CHINH);
     const bang = await docBang(chu.accessToken, 'ses-05');
-    const { accessToken } = await login(GV_OTHER);
+    const { accessToken } = await login(QL_KHAC);
     expect((await xacNhan(accessToken, 'ses-05')).status).toBe(403);
     expect((await sua(accessToken, bang[0]!.id, { status: 'PRESENT', reason: 'Thử sửa sự kiện khác' })).status).toBe(403);
     expect((await goi(accessToken, `/attendance/${bang[0]!.id}/changes`)).status).toBe(403);
@@ -100,7 +100,7 @@ describe('MH-24 — dong va xac nhan phien', () => {
 
 describe('BR-17 — check-in thu cong', () => {
   it('BR-17: thieu ly do hoac nguyen nhan -> 400 kem loi theo tung truong', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const res = await goi(accessToken, '/sessions/ses-01/attendance/manual', 'POST', { participantId: 'u-sv-030' });
     expect(res.status).toBe(400);
     const { details } = (await res.json()) as { details: Record<string, string> };
@@ -109,7 +109,7 @@ describe('BR-17 — check-in thu cong', () => {
   });
 
   it('BR-17: day du -> ghi nhan nguon MANUAL, diem tuong dong ve null', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const res = await thuCong(accessToken, 'ses-01', 'u-sv-030');
     expect(res.status).toBe(200);
     const rec = attendanceRecordSchema.parse(await res.json());
@@ -118,14 +118,14 @@ describe('BR-17 — check-in thu cong', () => {
   });
 
   it('khach ngoai truong (khong MSSV) van check-in thu cong duoc', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const rec = attendanceRecordSchema.parse(await (await thuCong(accessToken, 'ses-01', 'u-kh-009')).json());
     expect(rec.studentCode).toBeNull();
     expect(rec.status).toBe('PRESENT');
   });
 
   it('nguoi KHONG dang ky su kien -> 404, khong tao dong moi', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const truoc = db.attendance.length;
     // u-sv-061 khong nam trong danh sach dang ky ev-01 (chi so 0..39, 88..92).
     expect((await thuCong(accessToken, 'ses-01', 'u-sv-061')).status).toBe(404);
@@ -133,7 +133,7 @@ describe('BR-17 — check-in thu cong', () => {
   });
 
   it('phien CLOSED van duoc (den muon); CONFIRMED thi 409', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const vang = (await docBang(accessToken, 'ses-05')).filter((r) => r.status === 'ABSENT' && r.source === null);
     expect(vang.length).toBeGreaterThanOrEqual(2);
     expect((await thuCong(accessToken, 'ses-05', vang[0]!.participantId)).status).toBe(200);
@@ -149,7 +149,7 @@ describe('BR-17 — check-in thu cong', () => {
  */
 describe('BR-18 — chan tu check-in va tu sua ket qua', () => {
   it('BR-18: tu check-in thu cong cho chinh minh -> 403, ban ghi nguyen ven', async () => {
-    const { accessToken, user } = await login(GV_MAIN);
+    const { accessToken, user } = await login(QL_CHINH);
     const truoc = db.attendance.find((r) => r.sessionId === 'ses-01' && r.participantId === user.id)!;
     expect(truoc.source).toBeNull();
 
@@ -161,7 +161,7 @@ describe('BR-18 — chan tu check-in va tu sua ket qua', () => {
   });
 
   it('BR-18: tu sua ket qua cua chinh minh -> 403, khong co lich su', async () => {
-    const { accessToken, user } = await login(GV_MAIN);
+    const { accessToken, user } = await login(QL_CHINH);
     const cuaMinh = (await docBang(accessToken, 'ses-01')).find((r) => r.participantId === user.id)!;
     const res = await sua(accessToken, cuaMinh.id, {
       status: 'PRESENT',
@@ -174,8 +174,8 @@ describe('BR-18 — chan tu check-in va tu sua ket qua', () => {
 
   it('BR-18: o su kien NGUOI KHAC quan ly, nguoi do check-in thu cong cho minh duoc', async () => {
     // u-gv-01 dang ky ev-06 cua u-gv-02. Nguoi quan ly ev-06 la u-gv-02 — khong xung dot.
-    const khac = await login(GV_OTHER);
-    const chu = (await login(GV_MAIN)).user.id;
+    const khac = await login(QL_KHAC);
+    const chu = (await login(QL_CHINH)).user.id;
     const dong = (await docBang(khac.accessToken, 'ses-06')).find((r) => r.participantId === chu);
     expect(dong).toBeDefined();
     // ses-06 da xac nhan: sua kem ly do thay vi check-in thu cong.
@@ -184,18 +184,18 @@ describe('BR-18 — chan tu check-in va tu sua ket qua', () => {
   });
 });
 
-describe('BR-19, Phu luc A.14 — sua sau xac nhan', () => {
+describe('BR-19 — sua sau xac nhan, loai sua co cau truc', () => {
   const baoCao = async (token: string, eventId: string) =>
     eventReportResponseSchema.parse(await (await goi(token, `/reports/events/${eventId}`)).json()).summary;
 
   it('BR-19: sua ma thieu ly do -> 422', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const bang = await docBang(accessToken, 'ses-03');
     expect((await sua(accessToken, bang[0]!.id, { status: 'ABSENT' })).status).toBe(422);
   });
 
   it('Vang -> Co mat, chua co nguon, THIEU nguyen nhan -> 400, ban ghi nguyen ven', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const vang = (await docBang(accessToken, 'ses-05')).find((r) => r.status === 'ABSENT' && r.source === null)!;
     const res = await sua(accessToken, vang.id, { status: 'PRESENT', reason: 'Có mặt, camera không nhận' });
     expect(res.status).toBe(400);
@@ -206,7 +206,7 @@ describe('BR-19, Phu luc A.14 — sua sau xac nhan', () => {
   });
 
   it('Co mat (FACE) -> Vang, THIEU "Vi sao sua?" -> 400; co loai sua -> GIU nguon FACE', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const { sessionId } = await phienTheoTrangThai(accessToken, 'CONFIRMED');
     const mat = (await docBang(accessToken, sessionId)).find((r) => r.source === 'FACE' && r.status === 'PRESENT')!;
     const thieu = await sua(accessToken, mat.id, { status: 'ABSENT', reason: 'Sửa lại kết quả' });
@@ -224,7 +224,7 @@ describe('BR-19, Phu luc A.14 — sua sau xac nhan', () => {
   });
 
   it('MISIDENTIFIED: luu tren dong status, faceFalseAcceptCount tang dung 1', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const { eventId, sessionId } = await phienTheoTrangThai(accessToken, 'CONFIRMED');
     const truoc = await baoCao(accessToken, eventId);
     const mat = (await docBang(accessToken, sessionId)).find((r) => r.source === 'FACE' && r.status === 'PRESENT')!;
@@ -242,7 +242,7 @@ describe('BR-19, Phu luc A.14 — sua sau xac nhan', () => {
   });
 
   it('loai sua KHAC "nhan nham" khong vao faceFalseAcceptCount', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const { eventId, sessionId } = await phienTheoTrangThai(accessToken, 'CONFIRMED');
     const truoc = await baoCao(accessToken, eventId);
     const mat = (await docBang(accessToken, sessionId)).find((r) => r.source === 'FACE' && r.status === 'PRESENT')!;
@@ -251,7 +251,7 @@ describe('BR-19, Phu luc A.14 — sua sau xac nhan', () => {
   });
 
   it('gui truong KHONG thuoc ca cua no -> 400 (khong de bia so FA); trang thai la -> 400', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const { sessionId } = await phienTheoTrangThai(accessToken, 'CONFIRMED');
     const bang = await docBang(accessToken, sessionId);
     const mat = bang.find((r) => r.source === 'FACE' && r.status === 'PRESENT')!;

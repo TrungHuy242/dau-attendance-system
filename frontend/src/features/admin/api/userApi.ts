@@ -33,7 +33,7 @@ export async function fetchUsers(q: UserQuery): Promise<Paginated<User>> {
   return trangUserSchema.parse(res.data);
 }
 
-/** RBAC 4.1 danh 📝 — bat buoc ly do. */
+/** Thao tac mang nhan 📝 trong ma tran phan quyen (docs/04 muc 4) — bat buoc ly do. */
 export async function createUser(values: CreateUserRequest, reason: string): Promise<User> {
   const res = await axiosClient.post('/users', { ...values, reason });
   return userSchema.parse(res.data);

@@ -1,5 +1,5 @@
 /**
- * Hop dong API giua FE va BE. Nguon chan ly: docs/04 muc 8 (phac thao) + STEP5 cho phan giu lai.
+ * Hop dong API giua FE va BE. Nguon chan ly: docs/04 muc 8 (phac thao).
  * Moi kieu TS suy bang z.infer, khong khai bao hai lan (CLAUDE.md muc 4).
  */
 export * from './common';

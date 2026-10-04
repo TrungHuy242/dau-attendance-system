@@ -9,7 +9,7 @@ import {
 } from '../camera';
 
 /**
- * Vung trung tam — dac ta S-23 muc 5 luat 2. Khung FE ve va vung may chu loc PHAI
+ * Vung trung tam — luat 2 cua man check-in MH-23. Khung FE ve va vung may chu loc PHAI
  * trung nhau. Lech thi SV dung dung khung ma van bi bao NO_FACE.
  */
 describe('Vung trung tam — mot hang so, FE va may chu dung chung', () => {

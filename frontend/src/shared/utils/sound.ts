@@ -1,8 +1,8 @@
 /**
- * Am thanh ket qua nhan dien — dac ta S-23 muc 9.
+ * Am thanh ket qua nhan dien o man check-in MH-23.
  * Sinh bang Web Audio API (oscillator): khong tep am thanh, khong thu vien.
  *
- * Ly do co am thanh: SV dung cach man hinh va khong phai luc nao cung nhin dung
+ * Ly do co am thanh: nguoi tham gia dung cach man hinh va khong phai luc nao cung nhin dung
  * cho. Tieng "ting" / tieng tram cho biet ket qua ma khong can nhin.
  */
 
@@ -19,7 +19,7 @@ let ctx: AudioContext | null = null;
 /**
  * Trinh duyet chi cho phat am thanh sau mot thao tac cua nguoi dung. AudioContext
  * tao luc chua co thao tac se o trang thai `suspended`; `resume()` o lan phat dau.
- * GV luon bam it nhat mot nut truoc khi nhan dien chay, nen thuc te khong mat tieng.
+ * Nguoi quan ly luon bam it nhat mot nut truoc khi nhan dien chay, nen thuc te khong mat tieng.
  */
 export function playTone(kind: ToneKind): void {
   try {

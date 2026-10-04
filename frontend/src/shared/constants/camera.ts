@@ -1,6 +1,6 @@
 /**
  * Camera — CLAUDE.md muc 7.
- * Dung chung cho S-29 (dang ky khuon mat) va S-23 (phien nhan dien).
+ * Dung chung cho MH-31 (gui khuon mat) va MH-23 (check-in).
  */
 
 /** JPEG chat luong ~0.8, canh dai toi da 640px. */
@@ -26,10 +26,10 @@ export const CAMERA_ERROR = {
 export type CameraErrorKind = (typeof CAMERA_ERROR)[keyof typeof CAMERA_ERROR];
 
 /**
- * VUNG TRUNG TAM — dac ta S-23 muc 5, luat 2. MOT hang so, DUNG CHUNG:
- * - FE ve khung huong dan theo no (S-23),
+ * VUNG TRUNG TAM — luat 2 cua man check-in. MOT hang so, DUNG CHUNG:
+ * - FE ve khung huong dan theo no (MH-23),
  * - may chu (mock) loc khuon mat theo no truoc khi so khop.
- * Lech nhau thi SV dung dung khung huong dan ma van bi bao NO_FACE, va khong ai
+ * Lech nhau thi nguoi tham gia dung dung khung huong dan ma van bi bao NO_FACE, va khong ai
  * hieu tai sao.
  *
  * Ty le theo KHUNG HINH (0..1), khong theo pixel man hinh. Can giua ca hai chieu,

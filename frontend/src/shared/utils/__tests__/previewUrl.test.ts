@@ -22,13 +22,13 @@ function taoApiGia() {
 const anh = () => new Blob(['x'], { type: 'image/jpeg' });
 
 /**
- * Bon duong thu hoi object URL cua anh xem truoc S-29.
+ * Bon duong thu hoi object URL cua anh xem truoc MH-31 (BR-30).
  *
- * Phu: LOGIC cua o giu URL. KHONG phu: viec `EnrollmentPanel` co goi dung ham o
+ * Phu: LOGIC cua o giu URL. KHONG phu: viec man gui khuon mat co goi dung ham o
  * dung duong hay khong — phan do do bang Playwright (boc URL.createObjectURL /
  * revokeObjectURL trong trinh duyet that).
  */
-describe('Anh xem truoc S-29 — object URL bi thu hoi o ca 4 duong', () => {
+describe('Anh xem truoc MH-31 — object URL bi thu hoi o ca 4 duong', () => {
   it('duong 1 — CHUP LAI: dat anh moi thu hoi ngay anh cu', () => {
     const g = taoApiGia();
     const o = createPreviewSlot(g.api);

@@ -27,7 +27,7 @@ import { guard, guardSessionScope } from '../session';
 import { delayMs, errorResponse, readJson, validationError } from '../utils';
 
 /**
- * POST /sessions/:id/recognize — HAI PHA tren cung mot endpoint (Phu luc A.13).
+ * POST /sessions/:id/recognize — HAI PHA tren cung mot endpoint (BR-13).
  *
  *   Pha 1 (khong co challengeId): so khop. Khop mot nguoi DA DANG KY su kien, chua check-in
  *     -> tao thu thach, tra CHALLENGE_PENDING. KHONG tao ban ghi.
@@ -80,7 +80,7 @@ function thuThachGuiFE(tt: ChallengeState): Challenge {
     challengeId: tt.challengeId,
     type: tt.type,
     expiresAt: isoTu(tt.expiresAtMs),
-    // CHI ho ten + don vi (BR-16). KHONG id nguoi, KHONG ban ghi (A.13 muc 6.3).
+    // CHI ho ten + don vi (BR-16). KHONG id nguoi, KHONG ban ghi.
     candidate: { fullName: nguoi.fullName, organization: nguoi.organization },
   };
 }
@@ -88,7 +88,7 @@ function thuThachGuiFE(tt: ChallengeState): Challenge {
 export const recognizeHandlers = [
   http.post('*/api/sessions/:id/recognize', async ({ request, params }) => {
     const batDau = Date.now();
-    // Nhip rieng, khong dung mockDelay() 400-900ms — xem scenario.ts va Phu luc A.9.
+    // Nhip rieng, khong dung mockDelay() 400-900ms — xem scenario.ts.
     await delayMs(recognizeDelayMs());
 
     const g = guard(request, [ROLE.ORGANIZER]);
@@ -115,7 +115,7 @@ export const recognizeHandlers = [
     if (body.challengeId) {
       const tt = db.challenges.get(body.challengeId);
       /**
-       * Khong ton tai, da dung, hoac cua buoi khac -> 422. Vong lap FE chi gui mot
+       * Khong ton tai, da dung, hoac cua phien khac -> 422. Vong lap FE chi gui mot
        * request tai mot thoi diem va bo thu thach ngay khi nhan ket qua cuoi, nen
        * mot challengeId cu chi den tu client loi hoac co tinh.
        */
@@ -138,7 +138,7 @@ export const recognizeHandlers = [
 
       const thay = perceptionForChallenge(kichBan);
       /**
-       * KIEM DANH TINH LIEN TUC — A.13 muc 6.3.
+       * KIEM DANH TINH LIEN TUC giua hai pha.
        *
        * Khong co dong nay: mot nguoi that dung chop mat thay cho tam anh cua nguoi
        * khac vua duoc so khop la qua. Day la kich ban gia mao cu the nhat cua cach
@@ -160,7 +160,7 @@ export const recognizeHandlers = [
       }
 
       if (thay === CHALLENGE_PERCEPTION.SAME_WAITING) {
-        // Khung hinh truoc luc SV chop mat / quay dau — van cho, cung thu thach.
+        // Khung hinh truoc luc nguoi tham gia chop mat / quay dau — van cho, cung thu thach.
         return HttpResponse.json(
           phanHoi(RECOGNIZE_OUTCOME.CHALLENGE_PENDING, batDau, { challenge: thuThachGuiFE(tt) }),
         );
@@ -191,7 +191,7 @@ export const recognizeHandlers = [
     }
     /**
      * Luat 2 — chi xet khuon mat LON NHAT va NAM TRONG VUNG TRUNG TAM. Loc TRUOC khi
-     * so khop, bang CUNG hang so `CENTER_ZONE` ma S-23 dung de ve khung huong dan.
+     * so khop, bang CUNG hang so `CENTER_ZONE` ma MH-23 dung de ve khung huong dan.
      */
     if (thay !== PERCEPTION.NONE && !isFaceInZone(faceBoxForScan(kichBan), CENTER_ZONE)) {
       return HttpResponse.json(phanHoi(RECOGNIZE_OUTCOME.NO_FACE, batDau, { message: 'Không thấy khuôn mặt.' }));

@@ -1,7 +1,7 @@
 # Design system — Điểm danh DAU
 
 > **Truy vết:** sinh bằng skill `nutlope/hallmark` v1.1.0 · theme **Cobalt** (cụm modern-minimal) · cài ngày **19/09/2026**.
-> **Cobalt điều chỉnh theo nhận diện DAU** · **30/09/2026**, sửa lại cùng ngày — xem mục 2.0. Màu nhận diện và màu chính là xanh lam DAU `#0a5ab5`, lấy từ cổng thông tin sinh viên chính thức của trường.
+> **Cobalt điều chỉnh theo nhận diện DAU** · **30/09/2026**, sửa lại cùng ngày — xem mục 2.0. Màu nhận diện và màu chính là xanh lam DAU `#0a5ab5`, lấy từ cổng thông tin chính thức của trường.
 > Skill nằm ở `.agents/skills/hallmark/`, không đẩy lên repo. Chỉ dùng cho 2 việc: sinh/cập nhật token, và chạy `hallmark audit` để soát giao diện.
 > Hệ component là **Ant Design v5**. Không lấy macrostructure landing page (hero, marquee, bento, dải tối full-bleed) vào ứng dụng này.
 
@@ -14,9 +14,9 @@ Giá trị thực thi nằm ở [`antdTheme.ts`](./antdTheme.ts) và [`tokens.ts
 
 Hallmark chia 4 genre, mỗi genre chỉ xoay trong cụm theme của nó. Brief của dự án — công cụ nội bộ, dữ liệu dày, nghiêm túc, không vui nhộn, không gradient tím — rơi vào **modern-minimal**, cụm chỉ có 2 theme: Coral và Cobalt.
 
-**Loại Coral vì lý do nghiệp vụ, không phải thẩm mỹ.** Coral lấy accent đỏ-cam. Ở ứng dụng này toàn bộ dải ấm đã bị ngữ nghĩa chiếm: đỏ = vắng/lỗi/vô hiệu hóa, hổ phách = cảnh báo ngưỡng, lục = hồ sơ hợp lệ. Màu chính đỏ-cam sẽ khiến nút "Xác nhận" và nhãn "Vượt ngưỡng vắng" cùng một họ màu trên cùng một bảng. Cobalt đẩy màu chính sang xanh lam, **giải phóng toàn bộ dải ấm cho trạng thái**.
+**Loại Coral vì lý do nghiệp vụ, không phải thẩm mỹ.** Coral lấy accent đỏ-cam. Ở ứng dụng này toàn bộ dải ấm đã bị ngữ nghĩa chiếm: đỏ = vắng/lỗi/vô hiệu hóa, hổ phách = cảnh báo (đủ chỗ, hết hạn đăng ký, chờ duyệt trùng), lục = hồ sơ hợp lệ. Màu chính đỏ-cam sẽ khiến nút "Xác nhận" và nhãn "Vắng" cùng một họ màu trên cùng một bảng. Cobalt đẩy màu chính sang xanh lam, **giải phóng toàn bộ dải ấm cho trạng thái**.
 
-Cobalt khớp brief: đọc như hạ tầng tốt — điềm tĩnh, chính xác, nhanh; bề mặt dựng bằng hairline 1px thay vì đổ bóng (đúng thứ bảng dày cần); nền lạnh gần trắng không chói trong lớp thiếu sáng; màu chính dùng dưới 5% diện tích (từ 30/09/2026 màu chính là xanh DAU, mục 2.0).
+Cobalt khớp brief: đọc như hạ tầng tốt — điềm tĩnh, chính xác, nhanh; bề mặt dựng bằng hairline 1px thay vì đổ bóng (đúng thứ bảng dày cần); nền lạnh gần trắng không chói trong phòng thiếu sáng; màu chính dùng dưới 5% diện tích (từ 30/09/2026 màu chính là xanh DAU, mục 2.0).
 
 ---
 
@@ -27,7 +27,7 @@ Toàn bộ sinh từ OKLCH rồi quy đổi sang hex, vì `@ctrl/tinycolor` mà 
 ### 2.0 Cobalt điều chỉnh theo nhận diện DAU (30/09/2026)
 
 **Nguồn màu.** Xanh lam DAU `#0a5ab5` — người làm đồ án đo từ ảnh chụp **trang đăng nhập
-chính thức của cổng thông tin sinh viên DAU**: header toàn chiều rộng màu `#0a5ab5`, logo đặt
+chính thức của cổng thông tin DAU**: header toàn chiều rộng màu `#0a5ab5`, logo đặt
 trên nền xanh đó.
 
 > **Ghi nhận sai lầm — lần đổi trước (cùng ngày 30/09/2026) là suy luận sai.** Lần đó lấy
@@ -37,13 +37,13 @@ trên nền xanh đó.
 
 | Vai trò | Hex | Kiểm (`tools/kiem_mau.py`) | Dùng ở đâu |
 |---|---|---|---|
-| `dauBlue` | `#0a5ab5` | 6.55 với chữ `#fbfdfe` (AA) | **Màu nhận diện:** thanh header toàn chiều rộng, dải header trang đăng nhập, vạch mỏng S-23 |
+| `dauBlue` | `#0a5ab5` | 6.55 với chữ `#fbfdfe` (AA) | **Màu nhận diện:** thanh header toàn chiều rộng, dải header trang đăng nhập |
 | `onDauBlue` | `#fbfdfe` | 6.55 trên `dauBlue` | Chữ, icon trên nền xanh DAU |
 | `primary` | `#0a5ab5` | = `dauBlue`, 6.55 chữ trắng trên nút (AA) | **Màu chính:** nút chính, mục menu đang chọn, focus ring, ô chọn/công tắc bật |
 | `primaryHover` | `#2a74c7` | 4.66 với chữ trắng (AA) | Hover nút chính |
 | `primaryActive` | `#084a95` | 8.49 với chữ trắng | Nhấn nút chính |
 | `primaryBg` | `#e7eff9` | chữ `dauBlue` trên nền này 5.76 | Nền mục menu đang chọn, nhãn "đang mở" |
-| `primaryBorder` | `#b3cbe9` | viền trang trí, không mang chữ | Viền nhãn "đang mở", nhãn "Bạn", banner thử thách S-23 |
+| `primaryBorder` | `#b3cbe9` | viền trang trí, không mang chữ | Viền nhãn "đang mở", nhãn "Bạn", banner thử thách màn check-in |
 
 **Đỏ chỉ còn nằm trong ảnh logo**, không dùng làm mảng màu. Đỏ trạng thái (vắng, lỗi, vô hiệu
 hóa) giữ nguyên `#c51e21` — cách xanh DAU ΔE00 = 44.7, không thể nhầm.
@@ -56,13 +56,12 @@ trường. Menu trái nằm DƯỚI header, nền sáng. Logo đặt thẳng tr�
 nền sau logo. Logo đã có tên trường; dòng chữ tên trường chỉ hiện khi logo trên header không
 đọc được (`LOGO_READABLE_ON_BLUE` trong `shared/constants/brand.ts`).
 
-**S-23 (màn hình công khai):** dùng header xanh + logo như mọi màn hình (sửa 30/09/2026) — header trắng trước đây chỉ để khung ĐỎ không lấn banner lỗi đỏ; header nay là xanh nên lý do đó không còn.
+**Màn check-in (màn hình công khai):** dùng header xanh + logo như mọi màn hình (sửa 30/09/2026) — header trắng trước đây chỉ để khung ĐỎ không lấn banner lỗi đỏ; header nay là xanh nên lý do đó không còn.
 
 **Bỏ hẳn xanh info Cobalt `#006ddd` (30/09/2026).** Nó chỉ cách `dauBlue` ΔE00 = 7.8 — nút chính
 và liên kết / Alert info / nhãn "Khuôn mặt" trông như cùng một màu. Thay bằng:
-- Liên kết, vạch trái Alert info, nhãn "đang mở" (buổi `OPEN`) → **xanh DAU** `#0a5ab5`.
+- Liên kết, vạch trái Alert info, nhãn "đang mở" (phiên `OPEN`) → **xanh DAU** `#0a5ab5`.
 - Nhãn "Khuôn mặt" → **tone trung tính**, giữ viền liền + icon quét (mục 5.1).
-- Vạch ảo S-30 → **trắng viền tối 1px** (vẽ đè lên hình camera thật, phải nổi trên mọi nền).
 
 ### 2.1 Nền và viền
 
@@ -111,7 +110,7 @@ Tất cả đạt AA. Hổ phách gốc `oklch(68% .15 70)` chỉ đạt **2.90*
 
 ## 3. Chữ
 
-**Inter** cho toàn bộ giao diện. **JetBrains Mono** cho MSSV, mã lớp, số liệu trong bảng, mốc thời gian.
+**Inter** cho toàn bộ giao diện. **JetBrains Mono** cho MSSV, mã sự kiện, số liệu trong bảng, mốc thời gian.
 
 Bỏ Space Grotesk (font display của Cobalt): ứng dụng này không có chữ display, tiêu đề lớn nhất 24px — ở cỡ đó Space Grotesk và Inter gần như không phân biệt được, thêm nó chỉ tốn thêm một lượt tải font.
 
@@ -143,13 +142,13 @@ Gọi Google Fonts CSS2 API **cho từng trọng lượng**, kiểm khối `@fon
 
 Cao dòng: 1.5 cho chữ chạy, 1.35 cho tiêu đề.
 
-### Ngoại lệ — bậc chữ "màn hình công khai" (CHỈ S-23)
+### Ngoại lệ — bậc chữ "màn hình công khai" (CHỈ màn check-in)
 
-Thêm 24/09/2026. **Chỉ màn hình S-23 (Phiên nhận diện) được dùng**, và oxlint chặn
+Thêm 24/09/2026. **Chỉ màn hình check-in được dùng**, và oxlint chặn
 import `FONT_SIZE_PUBLIC` ở mọi nơi khác.
 
-**Lý do:** S-23 là màn hình duy nhất quay về phía cả lớp — laptop đặt hướng màn hình về
-sinh viên, người đọc đứng cách **1,5–2 m** (đặc tả S-23 mục 1, mục 3). Thang 6 bậc ở trên
+**Lý do:** màn check-in là màn hình duy nhất quay về phía đám đông — laptop đặt hướng màn hình về
+người tham gia, người đọc đứng cách **1,5–2 m**. Trên điện thoại (bố cục dọc) người đứng gần nên dùng bậc chữ thường lớn nhất. Thang 6 bậc ở trên
 dựng cho người ngồi trước máy; bậc lớn nhất 24px không đọc được từ 2 m.
 
 | Token | px | Dùng ở đâu |
@@ -204,15 +203,14 @@ Tím nằm ngoài dải ấm nên không đụng ngữ nghĩa trạng thái. L�
 | `DISABLED` | đỏ `#c51e21` | `StopOutlined` | Vô hiệu hóa |
 | `REPLACED` | tím `#65389f` | `SwapOutlined` | Đã thay thế |
 
-### 5.3 Cảnh báo ngưỡng vắng
+### 5.3 Cảnh báo đăng ký
 
-| Mức | Màu | Icon | Chữ |
+| Trường hợp | Màu | Icon | Chữ |
 |---|---|---|---|
-| An toàn | **trung tính** `#656970` (sửa 25/09/2026 — chỉ ngoại lệ mới nổi bật) | `CheckCircleOutlined` | Trong ngưỡng |
-| Gần ngưỡng | hổ phách `#a96100` | `WarningOutlined` | Gần ngưỡng |
-| Vượt ngưỡng | đỏ `#c51e21` | `CloseCircleOutlined` | Vượt ngưỡng |
+| Sự kiện đã đủ chỗ | hổ phách `#a96100` | `TeamOutlined` | Đã đủ chỗ |
+| Đã qua hạn đăng ký | hổ phách `#a96100` | `ClockCircleOutlined` | Hết hạn đăng ký |
 
-Hệ thống **không** tự quy đổi ra số tiết vắng — chỉ cảnh báo. Giảng viên nhập và xác nhận.
+Chỉ hiện với sự kiện đã công bố và chưa kết thúc. Cảnh báo **không** đổi trạng thái sự kiện — trạng thái do máy chủ tính.
 
 ---
 

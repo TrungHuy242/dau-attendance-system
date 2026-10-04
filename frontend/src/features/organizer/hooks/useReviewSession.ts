@@ -19,7 +19,7 @@ export function useConfirmSession(session: Session) {
 
 /**
  * Sua mot ban ghi sau khi xac nhan. Chen thang ban ghi moi vao bang, va lam moi
- * lich su cua chinh ban ghi do (BR-07) — de mo lich su ngay sau khi sua la thay.
+ * lich su cua chinh ban ghi do (BR-19) — de mo lich su ngay sau khi sua la thay.
  */
 export function useUpdateAttendance(sessionId: string) {
   return useScopedMutation<AttendanceRecord, unknown, { recordId: string; patch: PatchAttendanceRequest }>({

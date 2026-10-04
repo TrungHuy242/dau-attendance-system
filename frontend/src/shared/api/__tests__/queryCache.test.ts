@@ -9,8 +9,8 @@ import { queryClient } from '../queryClient';
 /**
  * CHONG RO CACHE GIUA HAI PHIEN.
  *
- * Loi that, phat hien ngay 21/09/2026 khi chup man hinh S-20: dang xuat giang
- * vien A roi dang nhap giang vien B thi thanh tren ghi ten B nhung noi dung la
+ * Loi that, phat hien ngay 21/09/2026 khi chup man hinh danh sach cua nguoi quan ly: dang
+ * xuat nguoi A roi dang nhap nguoi B thi thanh tren ghi ten B nhung noi dung la
  * du lieu cua A. 112 test luc do khong bat duoc va se khong bao gio bat duoc,
  * vi day khong phai loi cua mot ham nao ca — no la hau qua cua viec `queryClient`
  * song lau hon phien dang nhap.
@@ -20,7 +20,7 @@ import { queryClient } from '../queryClient';
  *   (3) gan user.id vao dau khoa    -> CACHE-03, CACHE-04
  */
 
-const GV_A: User = {
+const QL_A: User = {
   id: 'u-gv-01',
   fullName: 'Nguyễn Hữu Giảng',
   email: 'gv.nguyen@dau.edu.vn',
@@ -33,7 +33,7 @@ const GV_A: User = {
   createdAt: '2026-08-01T08:05:00+07:00',
 };
 
-const GV_B: User = {
+const QL_B: User = {
   id: 'u-gv-03',
   fullName: 'Võ Thị Mỹ Duyên',
   email: 'gv.moi@dau.edu.vn',
@@ -62,8 +62,8 @@ const SK_CUA_A = [
     audience: 'PUBLIC',
     status: 'ONGOING',
     publishedAt: '2026-09-20T08:00:00+07:00',
-    organizerId: GV_A.id,
-    organizerName: GV_A.fullName,
+    organizerId: QL_A.id,
+    organizerName: QL_A.fullName,
     registeredCount: 45,
     checkinSession: { id: 'ses-01', status: 'OPEN' },
     createdAt: '2026-09-15T08:00:00+07:00',
@@ -95,29 +95,29 @@ afterEach(() => {
 
 describe('Lop 1 — don cache khi doi nguoi dung', () => {
   it('CACHE-01: dang xuat roi dang nhap nguoi khac -> cache rong sach', () => {
-    dangNhap(GV_A);
+    dangNhap(QL_A);
     queryClient.setQueryData(organizerKeys.myEvents(), SK_CUA_A);
     expect(queryClient.getQueryCache().getAll()).toHaveLength(1);
 
     dangXuat();
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
 
-    dangNhap(GV_B);
+    dangNhap(QL_B);
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   });
 
   it('CACHE-02: doi thang sang nguoi khac, khong qua dang xuat -> van don', () => {
-    dangNhap(GV_A);
+    dangNhap(QL_A);
     queryClient.setQueryData(organizerKeys.myEvents(), SK_CUA_A);
 
     // Khong goi clearSession(): chi thay doi tuong user. Moc phai bam vao
     // su thay doi user.id chu khong vao loi goi clearSession().
-    dangNhap(GV_B);
+    dangNhap(QL_B);
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   });
 
   it('CACHE-06: dat loi nhan mot minh KHONG don cache (user.id khong doi)', () => {
-    dangNhap(GV_A);
+    dangNhap(QL_A);
     queryClient.setQueryData(organizerKeys.myEvents(), SK_CUA_A);
 
     useAuthStore.getState().setNotice('Mật khẩu đã được đổi, vui lòng đăng nhập lại');
@@ -125,8 +125,8 @@ describe('Lop 1 — don cache khi doi nguoi dung', () => {
     expect(queryClient.getQueryData(organizerKeys.myEvents())).toEqual(SK_CUA_A);
   });
 
-  it('CACHE-07: dung chuoi cua S-02 (dat loi nhan -> don phien) van don sach cache', () => {
-    dangNhap(GV_A);
+  it('CACHE-07: dung chuoi cua man doi mat khau MH-04 (dat loi nhan -> don phien) van don sach cache', () => {
+    dangNhap(QL_A);
     queryClient.setQueryData(organizerKeys.myEvents(), SK_CUA_A);
 
     // Y het `ChangePasswordPage.onSuccess`.
@@ -140,7 +140,7 @@ describe('Lop 1 — don cache khi doi nguoi dung', () => {
   });
 
   it('CACHE-02b: cung mot nguoi dung, cache KHONG bi don oan', () => {
-    dangNhap(GV_A);
+    dangNhap(QL_A);
     queryClient.setQueryData(organizerKeys.myEvents(), SK_CUA_A);
 
     // Lam moi access token (interceptor refresh) — nguoi dung khong doi.
@@ -152,10 +152,10 @@ describe('Lop 1 — don cache khi doi nguoi dung', () => {
 
 describe('Lop 2 — khoa cache gan user.id', () => {
   it('CACHE-03: du lieu cua A con sot lai cung khong lot sang khoa cua B', () => {
-    dangNhap(GV_A);
+    dangNhap(QL_A);
     const khoaA = organizerKeys.myEvents();
 
-    dangNhap(GV_B);
+    dangNhap(QL_B);
     const khoaB = organizerKeys.myEvents();
 
     // Gia dinh xau nhat: lop chan thu nhat hong, du lieu cua A van nam trong cache.
@@ -177,7 +177,7 @@ describe('Lop 2 — khoa cache gan user.id', () => {
      */
     const cacheTran = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-    dangNhap(GV_A);
+    dangNhap(QL_A);
     const khoaA = organizerKeys.myEvents();
 
     let thaKetQuaCuaA!: (v: Event[]) => void;
@@ -189,7 +189,7 @@ describe('Lop 2 — khoa cache gan user.id', () => {
       .catch(() => undefined);
 
     // Nguoi dung doi TRONG LUC request cua A con dang bay.
-    dangNhap(GV_B);
+    dangNhap(QL_B);
     const khoaB = organizerKeys.myEvents();
     const cuaB = cacheTran.fetchQuery({
       queryKey: khoaB,
@@ -212,7 +212,7 @@ describe('Lop 2 — khoa cache gan user.id', () => {
 
   it('CACHE-05: chua dang nhap co khoa rieng, khong trung voi phien nao', () => {
     const khoaKhach = organizerKeys.myEvents();
-    dangNhap(GV_A);
+    dangNhap(QL_A);
     const khoaA = organizerKeys.myEvents();
 
     expect(khoaKhach).not.toEqual(khoaA);

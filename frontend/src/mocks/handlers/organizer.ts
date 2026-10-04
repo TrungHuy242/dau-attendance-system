@@ -218,7 +218,7 @@ export const organizerHandlers = [
    * POST /events/:id/session — mo phien check-in. Moi su kien MOT phien (BR-10).
    * BR-11: chi trong khung [bat dau - 30 phut, ket thuc]; som hon -> 422 kem gio mo.
    * docs/04 muc 5.3: su kien DA KET THUC ma chua co phien -> lap phien o trang thai
-   * DA DONG, de nguoi quan ly check-in thu cong va xac nhan (hong thiet bi ca buoi).
+   * DA DONG, de nguoi quan ly check-in thu cong va xac nhan (hong thiet bi ca su kien).
    */
   http.post('*/api/events/:id/session', async ({ request, params }) => {
     await mockDelay();
@@ -464,7 +464,7 @@ export const organizerHandlers = [
     }
 
     /**
-     * Phu luc A.14 — hai ca can them mot lua chon co cau truc, ngoai chu ly do.
+     * BR-19 — hai ca can them mot lua chon co cau truc, ngoai chu ly do.
      * Moi truong CHI hop le dung ca cua no; gui o ca khac la 400, khong lang le bo
      * qua — khong de mot con so FA bi bia cho ban ghi khong phai khuon mat.
      */
@@ -509,8 +509,8 @@ export const organizerHandlers = [
       });
       record.status = body.status!;
       /**
-       * Vang -> Co mat ma chua co nguon: thanh THU CONG voi DUNG nguyen nhan GV chon.
-       * Co mat -> Vang thi GIU nguon cu: dau vet "he thong da ghi nhan roi GV sua lai".
+       * Vang -> Co mat ma chua co nguon: thanh THU CONG voi DUNG nguyen nhan nguoi quan ly chon.
+       * Co mat -> Vang thi GIU nguon cu: dau vet "he thong da ghi nhan roi nguoi quan ly sua lai".
        */
       if (thanhThuCong && laNguyenNhan(body.manualReason)) {
         changes.push({ field: 'source', oldValue: null, newValue: ATTENDANCE_SOURCE.MANUAL });

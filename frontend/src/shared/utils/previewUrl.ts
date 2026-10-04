@@ -1,9 +1,9 @@
 /**
- * Mot "o" giu DUNG MOT object URL cho anh xem truoc — S-29, chot 24/09/2026.
+ * Mot "o" giu DUNG MOT object URL cho anh xem truoc — MH-31 (BR-30), chot 24/09/2026.
  *
  * Vi sao co anh xem truoc: embedding tao tu KHUNG HINH DA CHUP, khong phai tu
- * hinh truc tiep. GV bam xac nhan khi nhin hinh truc tiep la xac minh nguoi dang
- * dung do, chua xac minh thu di vao ho so. BR-14 doi xac minh dung nguoi cua HO SO.
+ * hinh truc tiep. Bam xac nhan khi nhin hinh truc tiep la xac minh nguoi dang
+ * dung do, chua xac minh thu di vao ho so. Ho so phai la dung khung nguoi gui da xem (BR-30).
  *
  * Rang buoc:
  * - Anh CHI nam trong bo nho duoi dang object URL. Khong localStorage, khong

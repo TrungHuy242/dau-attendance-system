@@ -22,7 +22,7 @@ interface Props {
 }
 
 /**
- * Thanh dieu khien cua GV — duoi cung (dac ta muc 3, muc 10).
+ * Thanh dieu khien cua nguoi quan ly — duoi cung.
  * Am thanh bat/tat hien bang CHU, khong chi bang bieu tuong gach cheo.
  */
 export function ControlBar({ paused, locked, soundOn, ending, onTogglePause, onManual, onToggleSound, onEnd }: Props) {

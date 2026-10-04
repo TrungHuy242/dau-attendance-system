@@ -35,7 +35,7 @@ export const BASE = process.env.BASE ?? 'https://localhost:5173';
 export const OUT = path.join(GOC_FRONTEND, 'screenshots');
 mkdirSync(OUT, { recursive: true });
 
-export const GV = 'gv.nguyen@dau.edu.vn';
+export const QL = 'gv.nguyen@dau.edu.vn';
 export const ADMIN = 'admin@dau.edu.vn';
 export const SV = 'sv.2100000001@dau.edu.vn';
 /** Su kien dang dien ra cua nguoi quan ly mau, va phien dang mo cua no — dung cho moi kiem MH-23. */
@@ -83,7 +83,7 @@ export async function moTrinhDuyet() {
  * roi di toi `vao`. `kichBan`/`tocDo`: kich ban nhan dien mock (localStorage dev).
  * Tra ve { ctx, page, loi, req, refresh }: `req` ghi moi request nhan dien kem thoi diem.
  */
-export async function moTrang(browser, { email = GV, vao, kichBan, tocDo = 'FAST', them = [], viewport } = {}) {
+export async function moTrang(browser, { email = QL, vao, kichBan, tocDo = 'FAST', them = [], viewport } = {}) {
   const ctx = await browser.newContext({ viewport: viewport ?? { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
   if (kichBan) {
     await ctx.addInitScript(
@@ -143,7 +143,7 @@ export const choBanner = (page, re, ms = 15000) =>
     { timeout: ms },
   );
 /** Vao MH-23 va doi khung huong dan camera hien (camera gia da chay). */
-export async function vaoS23(browser, opts = {}) {
+export async function vaoCheckin(browser, opts = {}) {
   const t = await moTrang(browser, { vao: `/organizer/events/${EV_MO}/checkin`, ...opts });
   if (opts.choCamera !== false) await t.page.locator('[data-testid="khung-huong-dan"]').waitFor({ timeout: 20000 });
   else await t.page.locator('[role="status"]').first().waitFor({ timeout: 20000 });

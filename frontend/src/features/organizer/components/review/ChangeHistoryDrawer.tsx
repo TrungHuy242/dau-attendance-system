@@ -15,8 +15,8 @@ import { fieldLabel, formatChangeValue, groupChanges, type ChangeGroup } from '.
 const RONG = 480;
 
 /**
- * Lich su sua mot ban ghi — BR-07: gia tri cu -> moi, ly do, nguoi sua, thoi diem.
- * Ban cua khoi Giang vien; AuditLogDrawer cua Admin khong import cheo duoc (CLAUDE.md muc 3).
+ * Lich su sua mot ban ghi — BR-19: gia tri cu -> moi, ly do, nguoi sua, thoi diem.
+ * Ban cua khoi Nguoi quan ly; AuditLogDrawer cua Admin khong import cheo duoc (CLAUDE.md muc 3).
  */
 export function ChangeHistoryDrawer({ record, onClose }: { record: AttendanceRecord | null; onClose: () => void }) {
   const q = useAttendanceChanges(record?.id ?? null);
@@ -36,7 +36,7 @@ export function ChangeHistoryDrawer({ record, onClose }: { record: AttendanceRec
       ) : q.data.length === 0 ? (
         <EmptyState description={L.historyEmpty} />
       ) : (
-        // Moi nhat len dau: GV mo lich su thuong de xem lan sua vua roi.
+        // Moi nhat len dau: nguoi quan ly mo lich su thuong de xem lan sua vua roi.
         <Timeline items={groupChanges(q.data).map((g) => ({ key: g.key, children: <LanSua g={g} /> }))} />
       )}
     </Drawer>
@@ -60,7 +60,7 @@ function LanSua({ g }: { g: ChangeGroup }) {
           <ArrowRightOutlined aria-hidden /> <Typography.Text>{formatChangeValue(c.field, c.newValue)}</Typography.Text>
         </span>
       ))}
-      {/* Truong co cau truc (Phu luc A.14), khong chi nam trong chu ly do. */}
+      {/* Truong co cau truc (BR-19), khong chi nam trong chu ly do. */}
       {g.faceCorrectionKind ? (
         <span>
           <Typography.Text strong>{L.historyFaceKind}:</Typography.Text>{' '}

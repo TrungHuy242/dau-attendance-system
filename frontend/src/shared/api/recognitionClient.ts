@@ -1,12 +1,12 @@
 /**
- * VONG NHAN DIEN S-23 — CLAUDE.md muc 7, dac ta S-23 muc 4.
+ * VONG NHAN DIEN MH-23 — CLAUDE.md muc 7.
  *
  * VI SAO KHONG DI QUA `useScopedMutation` — dung "don dep" file nay vao TanStack Query:
  * vong nhan dien la mot LUONG LIEN TUC CO TRANG THAI, khong phai mot mutation bam
  * nut. No can: mot request tai mot thoi diem, bo khung den luc ban (khong xep hang),
  * tran 3 lan/giay, khoa 3 giay sau moi lan thanh cong, va huy request dang bay khi
  * roi trang. Mutation cua Query khong co `signal`, va moi lan `mutate` la mot muc
- * rieng trong MutationCache — giu lai ca chuoi base64 cua anh (xem EnrollmentPanel).
+ * rieng trong MutationCache — giu lai ca chuoi base64 cua anh.
  *
  * File nay KHONG tu quyet gi: moi quyet dinh "co duoc gui khong" la cua reducer
  * thuan `recognitionMachine` (da test bang Vitest). O day chi hoi va lam theo.
@@ -60,7 +60,7 @@ export function useRecognitionLoop({ sessionId, captureBase64, onResponse }: Opt
       dispatch({ type: 'TICK', at: bayGio });
       const may = useRecognitionStore.getState().machine;
 
-      // Buoi da khoa: huy request dang bay, khong con gi de doi.
+      // Phien da khoa: huy request dang bay, khong con gi de doi.
       if (may.phase === PHASE.LOCKED && dangBay) {
         dangBay.abort();
         dangBay = null;
@@ -90,7 +90,7 @@ export function useRecognitionLoop({ sessionId, captureBase64, onResponse }: Opt
         .catch((err: unknown) => {
           if (daRoi || ctrl.signal.aborted || axios.isCancel(err)) return;
           const { dispatch: d } = useRecognitionStore.getState();
-          // Buoi bi dong tu noi khac (dac ta muc 11) -> LOCKED.
+          // Phien bi dong tu noi khac -> LOCKED.
           if (maLoi(err) === API_ERROR_CODE.SESSION_CLOSED) {
             d({ type: 'SESSION_CLOSED', at: Date.now() });
             return;
@@ -109,7 +109,7 @@ export function useRecognitionLoop({ sessionId, captureBase64, onResponse }: Opt
         });
     }, NHIP_KIEM_MS);
 
-    // Roi trang: dung nhip, HUY request dang bay (dac ta muc 11).
+    // Roi trang: dung nhip, HUY request dang bay.
     return () => {
       daRoi = true;
       window.clearInterval(nhip);

@@ -6,11 +6,9 @@
 
 Đồ án tốt nghiệp, làm một mình, hạn Code Freeze 01/11/2026. Hệ thống **điểm danh người tham gia sự kiện** bằng nhận diện khuôn mặt cho Trường Đại học Kiến trúc Đà Nẵng: tự tạo tài khoản, gửi khuôn mặt một lần, đăng ký sự kiện, check-in trước camera (laptop hoặc điện thoại), người quản lý xác nhận và xuất danh sách.
 
-**Chuyển hướng 01/10/2026** từ điểm danh lớp học. Nguồn chân lý về phạm vi:
-`docs/04_DacTa_SuKien_v0.1.md` (mã màn hình MH-xx, UC, BR đánh số lại) và
-`docs/03_ChuyenHuong_SuKien_v0.2.md`. File 01, 02 chỉ còn giá trị ở phần Audit Log tầng CSDL
-và đánh giá AI. Bản điểm danh lớp học giữ ở tag git `truoc-chuyen-huong`. Trong lúc chuyển
-đổi, mã nguồn còn tên cũ (S-xx, `LECTURER`, lớp học phần…) — đối chiếu ở file 04 mục 9.
+Nguồn chân lý về phạm vi: `docs/04_DacTa_SuKien_v0.1.md` (mã màn hình MH-xx, UC-xx, BR-xx)
+và `docs/03_ChuyenHuong_SuKien_v0.2.md`. Bản trước khi chuyển hướng (01/10/2026) giữ ở tag git
+`truoc-chuyen-huong` — không đọc, không đối chiếu mã ở đó khi làm việc trên `main`.
 
 Backend: FastAPI + PostgreSQL (làm sau). Frontend chạy trên **mock API (MSW)** trước.
 
@@ -84,8 +82,7 @@ Alias `@/` trỏ `src`.
 
 ## 5. Enum khớp backend
 
-Đích sau chuyển hướng (file 04 mục 7). Mã nguồn đổi theo từng đợt; tới khi đổi xong, enum
-cũ trong code vẫn chạy.
+Theo file 04 mục 7. Khai ở `shared/constants`, khớp đúng chuỗi backend.
 
 ```ts
 ROLE = "ADMIN" | "ORGANIZER" | "PARTICIPANT";            // User.roles: Role[] — cong don
@@ -97,12 +94,12 @@ ATTENDANCE_SOURCE = "FACE" | "MANUAL";
 ATTENDANCE_STATUS = "PRESENT" | "ABSENT";                 // ABSENT = da dang ky ma khong den
 MANUAL_REASON =
   "RECOGNITION_FAILED" | "LIVENESS_FAILED" | "CAMERA_ERROR" |
-  "NO_FACE_PROFILE" | "PROFILE_DISABLED" | "MANUAL_CHOICE";   // NOT_ENROLLED -> NO_FACE_PROFILE (01/10/2026)
+  "NO_FACE_PROFILE" | "PROFILE_DISABLED" | "MANUAL_CHOICE";
 FACE_PROFILE_STATUS =
-  "NOT_ENROLLED" | "PENDING_REVIEW" | "ACTIVE" | "DISABLED" | "REPLACED";  // bo PENDING (01/10/2026)
+  "NOT_ENROLLED" | "PENDING_REVIEW" | "ACTIVE" | "DISABLED" | "REPLACED";
 RECOGNIZE_OUTCOME =
   "ACCEPTED" | "ALREADY_RECORDED" | "NO_FACE" | "LIVENESS_FAILED" |
-  "LOW_CONFIDENCE" | "NOT_REGISTERED" |                      // NOT_IN_CLASS -> NOT_REGISTERED (01/10/2026)
+  "LOW_CONFIDENCE" | "NOT_REGISTERED" |
   "CHALLENGE_PENDING" | "MULTIPLE_FACES";
 CHALLENGE_TYPE = "BLINK" | "TURN_LEFT" | "TURN_RIGHT";
 FACE_CORRECTION_KIND = "MISIDENTIFIED" | "LEFT_AFTER_CHECKIN" | "OTHER";
@@ -111,8 +108,6 @@ API_ERROR_CODE =
   "SESSION_CLOSED" | "CONFLICT" | "BUSINESS_RULE_VIOLATION" | "INTERNAL_ERROR";
 ```
 
-> **Bỏ** cùng module ra/vào và lớp học phần: `PRESENCE_EVENT_TYPE`, `PRESENCE_EVENT_ORIGIN`,
-> `INTERVAL_CLOSED_BY`, `INSIDE_SIDE`, `IMPORT_ROW_KIND`, mức cảnh báo vắng.
 > Tham số cấu hình: `CHECKIN_OPEN_BEFORE_MINUTES = 30`, `INTERNAL_EMAIL_DOMAIN = "dau.edu.vn"`,
 > `FACE_RETENTION_MONTHS = 12`.
 
@@ -278,7 +273,7 @@ Mỗi màn hình dựng xong phải kèm **ít nhất một test đi đúng đư
 **Không lấy id thẳng từ `db`.** Lấy thẳng từ `db` là bỏ qua đúng đoạn có thể sai —
 đoạn nối giữa hai bảng. Endpoint có thể hoàn hảo trong khi con đường dẫn tới nó gãy.
 
-**Căn cứ: TEST-01** (xem `TODO.md`). Seed ghi `targetId` là id sinh viên trong khi
+**Căn cứ: TEST-01** (xem `TODO.md`). Seed ghi `targetId` là id người dùng trong khi
 `targetType` của chính dòng đó là `AttendanceRecord`. Test vẫn xanh vì nó lấy
 `recordId` thẳng từ `db.attendanceChanges`; màn hình thì đi qua `auditLog.targetId`
 và nhận 404. Lỗi chỉ lộ ra khi nhìn ảnh chụp.

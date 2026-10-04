@@ -8,7 +8,7 @@ import {
 import { bannerView } from '../bannerView';
 
 /**
- * Tung dong cua bang dac ta S-23 muc 7: dung cau chu, dung tone.
+ * Tung dong cua bang trang thai banner MH-23: dung cau chu, dung tone.
  * Phu: noi dung banner. KHONG phu: cach ve (co chu, mau) — phan do xem anh chup.
  */
 const coSo = (): MachineState => ({ ...createInitialState(), phase: PHASE.SCANNING, pauseReason: null });
@@ -25,7 +25,7 @@ const thuThach = (type: 'BLINK' | 'TURN_LEFT' | 'TURN_RIGHT'): MachineState => (
   challenge: { challengeId: 'ch-1', type, deadline: 0, fullName: 'Nguyễn Tuấn Kiệt', organization: 'Khoa Kiến trúc' },
 });
 
-describe('Banner MH-23 — bang dac ta muc 7', () => {
+describe('Banner MH-23 — bang trang thai', () => {
   it('SCANNING, khong co ai: trung tinh, "Moi ban tiep theo dung vao khung"', () => {
     expect(bannerView(coSo())).toMatchObject({ tone: 'neutral', text: 'Mời bạn tiếp theo đứng vào khung' });
   });

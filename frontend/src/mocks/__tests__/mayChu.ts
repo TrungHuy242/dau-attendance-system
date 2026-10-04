@@ -45,11 +45,11 @@ export const goi = (token: string, path: string, method = 'GET', body?: unknown)
 
 export const ADMIN = 'admin@dau.edu.vn';
 /** Nguoi quan ly chinh — quan ly ev-01..05, 07, 08, 09, 11; dang ky ev-01 va ev-06. */
-export const GV_MAIN = 'gv.nguyen@dau.edu.vn';
+export const QL_CHINH = 'gv.nguyen@dau.edu.vn';
 /** Nguoi quan ly khac — quan ly ev-06, ev-10. */
-export const GV_OTHER = 'gv.dang@dau.edu.vn';
+export const QL_KHAC = 'gv.dang@dau.edu.vn';
 /** Nguoi quan ly chua co su kien nao — thu trang thai rong cua MH-20. */
-export const GV_EMPTY = 'gv.moi@dau.edu.vn';
+export const QL_MOI = 'gv.moi@dau.edu.vn';
 /** Sinh vien DAU, chi so 0 trong pool. */
 export const SV = 'sv.2100000001@dau.edu.vn';
 /** Sinh vien chi so 20 — khong dang ky ev-08 (chi so 0..11). */

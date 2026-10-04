@@ -63,7 +63,7 @@ export const USER_ADMIN_LABEL = {
   modalUnlockTitle: 'Mở khóa tài khoản',
   modalResetTitle: 'Cấp lại mật khẩu',
 
-  /** RBAC 4.1 danh 📝 cho ca ba thao tac — ly do la bat buoc. */
+  /** Ma tran phan quyen danh 📝 cho ca ba thao tac — ly do la bat buoc. */
   createHint: 'Tài khoản mới được ghi vào Audit Log. Ghi rõ vì sao cần tạo tài khoản này.',
   lockHint:
     'Tài khoản bị khóa không đăng nhập được nữa. Người quản lý bị khóa không mở được phiên check-in cho sự kiện của mình. Thao tác được ghi vào Audit Log.',
@@ -130,7 +130,7 @@ export const FACE_PROFILE_ADMIN_LABEL = {
   deleteSuccess: 'Đã xóa dữ liệu khuôn mặt',
 
   /**
-   * BR-13 / file 01 muc 4.2 — man hinh nay CHI hien trang thai. Cau nay de o
+   * BR-27 — man hinh nay CHI hien trang thai. Cau nay de o
    * cuoi trang de nguoi doc biet day la thiet ke co chu dich, khong phai thieu sot.
    */
   noImageNote:
@@ -198,7 +198,7 @@ export const AUDIT_LABEL = {
   changeBy: 'Người sửa',
 
   /**
-   * File 01 muc 4.4 — Audit Log CHI DOC. Cau nay de o cuoi trang de nguoi doc
+   * BR-31 — Nhat ky CHI DOC. Cau nay de o cuoi trang de nguoi doc
    * biet viec khong co nut sua/xoa la rang buoc, khong phai tinh nang con thieu.
    */
   readOnlyNote:

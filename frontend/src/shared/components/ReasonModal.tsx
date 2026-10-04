@@ -36,7 +36,7 @@ interface ReasonModalProps {
   categoryPlaceholder?: string;
   /**
    * Truong phu rieng cua tung thao tac, ve phia TREN o ly do.
-   * VD: o nhap nguong vang moi, o go lai MSSV de xac nhan xoa.
+   * VD: o chon nguoi quan ly moi, o go lai email de xac nhan xoa.
    * Gia tri cua no do noi goi tu giu — modal nay chi chiu trach nhiem bat ly do.
    */
   extra?: ReactNode;
@@ -54,7 +54,7 @@ interface ReasonModalProps {
 
 /**
  * Modal bắt buộc nhập lý do. Dùng lại ở: điểm danh thủ công, sửa kết quả sau khi
- * buổi đã xác nhận, vô hiệu hóa hồ sơ khuôn mặt — CLAUDE.md mục 8.
+ * phiên đã xác nhận, vô hiệu hóa hồ sơ khuôn mặt — CLAUDE.md mục 8.
  *
  * Nút xác nhận bị khóa cho tới khi form hợp lệ. Có `categoryOptions` thì bắt buộc
  * chọn nguyên nhân, không chỉ nhập chữ.
@@ -94,7 +94,7 @@ export function ReasonModal({
 
   /**
    * Hop le tinh tren GIA TRI HIEN TAI moi lan ve, khong dua vao `formState.isValid`:
-   * noi goi co the bat/tat o nguyen nhan giua chung (S-25: doi trang thai lam hien
+   * noi goi co the bat/tat o nguyen nhan giua chung (MH-24: doi trang thai lam hien
    * cau hoi "Vi sao sua?"), va `isValid` chi tinh lai khi mot truong doi — nut
    * xac nhan se mo sai cho toi lan go phim tiep theo.
    */

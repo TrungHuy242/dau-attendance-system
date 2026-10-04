@@ -4,7 +4,7 @@ import { CHECKIN_WINDOW, checkinWindow, eventStatusAt, isInternalEmail } from '.
 
 /**
  * Phu: trang thai su kien theo dong ho (docs/04 muc 5.1), khung gio check-in BR-11,
- * nhan dien email noi bo BR-06. KHONG phu: may chu chan dung hay khong — xem handlers.test.
+ * nhan dien email noi bo BR-06. KHONG phu: may chu chan dung hay khong — xem src/mocks/__tests__.
  */
 const BAT_DAU = Date.parse('2026-10-10T08:00:00+07:00');
 const su = { startsAt: '2026-10-10T08:00:00+07:00', endsAt: '2026-10-10T11:00:00+07:00' };

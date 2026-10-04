@@ -16,10 +16,10 @@ export function useSession(sessionId: string) {
 }
 
 /**
- * Bang diem danh cua buoi, cho S-23.
+ * Bang ket qua cua phien, cho MH-23.
  *
- * `staleTime: Infinity` + khong tu refetch: dac ta S-23 va Phu luc A.8 — chi tai
- * lai o HAI thoi diem, mo man hinh va dong buoi. Giua hai luc do, ban ghi moi den
+ * `staleTime: Infinity` + khong tu refetch: chi tai
+ * lai o HAI thoi diem, mo man hinh va dong phien. Giua hai luc do, ban ghi moi den
  * tu phan hoi nhan dien va duoc chen thang vao cache. De Query tu refetch theo
  * `staleTime` mac dinh thi bang se nhay ve trang thai cu mot nhip moi 30 giay.
  */
@@ -41,7 +41,7 @@ export function useManualAttendance(sessionId: string) {
 export function useCloseSession(sessionId: string) {
   return useScopedMutation<Session, unknown, void>({
     mutationFn: () => closeSession(sessionId),
-    // Thoi diem thu hai duoc refetch: dong buoi.
+    // Thoi diem thu hai duoc refetch: dong phien.
     onSuccess: () =>
       invalidateScoped(organizerKeys.session(sessionId), organizerKeys.sessionAttendance(sessionId)),
   });

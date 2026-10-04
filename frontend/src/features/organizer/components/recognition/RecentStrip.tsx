@@ -6,8 +6,8 @@ import { RECOGNITION_LABEL as L } from '../../constants/labels';
 
 /**
  * "5 luot gan nhat" — luon hien, KHONG tu mat (CLAUDE.md muc 8). Banner la de doi
- * chieu nguoi dang dung truoc camera; dai nay la de GV ra lai neu vua ngoanh di.
- * MSSV DA CHE — man hinh cong khai (dac ta muc 2).
+ * chieu nguoi dang dung truoc camera; dai nay la de nguoi quan ly ra lai neu vua ngoanh di.
+ * Ho ten + don vi, khong MSSV — man hinh cong khai (BR-16).
  */
 export function RecentStrip({ recent }: { recent: RecentEntry[] }) {
   return (

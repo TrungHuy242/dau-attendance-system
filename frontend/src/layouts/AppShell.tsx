@@ -31,7 +31,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, clearSession } = useAuthStore();
-  // Moi man, ke ca S-23, dung chung header xanh DAU (30/09/2026) -> chu tren header onDauBlue.
+  // Moi man, ke ca man check-in, dung chung header xanh DAU (30/09/2026) -> chu tren header onDauBlue.
   const mauChu = PALETTE.onDauBlue;
   const hep = useMediaQuery(MAN_HEP);
 

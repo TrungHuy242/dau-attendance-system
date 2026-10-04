@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { eventSchema, registrationRowSchema, sessionSchema, type EventForm } from '@/shared/schemas';
 import { z } from 'zod';
 import { db } from '../db';
-import { ADMIN, GV_EMPTY, GV_MAIN, GV_OTHER, SV, dungMayChu, goi, login } from './mayChu';
+import { ADMIN, QL_MOI, QL_CHINH, QL_KHAC, SV, dungMayChu, goi, login } from './mayChu';
 
 dungMayChu();
 
@@ -38,7 +38,7 @@ const formTu = (e: z.infer<typeof eventSchema>): EventForm => ({
 
 describe('MH-20 — GET /organizer/events', () => {
   it('chi su kien CUA MINH, ca ban nhap; khop schema', async () => {
-    const { accessToken, user } = await login(GV_MAIN);
+    const { accessToken, user } = await login(QL_CHINH);
     const res = await goi(accessToken, '/organizer/events');
     expect(res.status).toBe(200);
     const ds = dsSuKien.parse(await res.json());
@@ -48,15 +48,15 @@ describe('MH-20 — GET /organizer/events', () => {
   });
 
   it('hai nguoi quan ly thay hai tap su kien khong giao nhau', async () => {
-    const a = dsSuKien.parse(await (await goi((await login(GV_MAIN)).accessToken, '/organizer/events')).json());
-    const b = dsSuKien.parse(await (await goi((await login(GV_OTHER)).accessToken, '/organizer/events')).json());
+    const a = dsSuKien.parse(await (await goi((await login(QL_CHINH)).accessToken, '/organizer/events')).json());
+    const b = dsSuKien.parse(await (await goi((await login(QL_KHAC)).accessToken, '/organizer/events')).json());
     const idA = new Set(a.map((e) => e.id));
     expect(b.length).toBeGreaterThan(0);
     expect(b.some((e) => idA.has(e.id))).toBe(false);
   });
 
   it('nguoi quan ly chua co su kien -> mang rong, 200 chu KHONG phai 403', async () => {
-    const res = await goi((await login(GV_EMPTY)).accessToken, '/organizer/events');
+    const res = await goi((await login(QL_MOI)).accessToken, '/organizer/events');
     expect(res.status).toBe(200);
     expect(dsSuKien.parse(await res.json())).toEqual([]);
   });
@@ -72,7 +72,7 @@ describe('MH-20 — GET /organizer/events', () => {
  */
 describe('MH-22 — chi tiet su kien va danh sach dang ky', () => {
   it('duong man hinh: MH-20 -> id -> GET /events/:id + /events/:id/registrations', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const ds = dsSuKien.parse(await (await goi(accessToken, '/organizer/events')).json());
     const coNguoi = ds.find((e) => e.registeredCount > 0)!;
 
@@ -86,7 +86,7 @@ describe('MH-22 — chi tiet su kien va danh sach dang ky', () => {
   });
 
   it('BR-27: danh sach dang ky CHI co trang thai ho so — khong truong anh hay dac trung', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const tho = await (await goi(accessToken, '/events/ev-01/registrations')).text();
     for (const cam of ['imageUrl', 'photoUrl', 'avatar', 'thumbnail', 'embedding', 'vector']) expect(tho).not.toContain(cam);
     const dk = z.array(registrationRowSchema).parse(JSON.parse(tho));
@@ -95,7 +95,7 @@ describe('MH-22 — chi tiet su kien va danh sach dang ky', () => {
   });
 
   it('pham vi: su kien da cong bo cua nguoi khac -> 403; ban nhap cua nguoi khac -> 404; Admin xem duoc', async () => {
-    const khac = await login(GV_OTHER);
+    const khac = await login(QL_KHAC);
     expect((await goi(khac.accessToken, '/events/ev-01')).status).toBe(403);
     expect((await goi(khac.accessToken, '/events/ev-01/registrations')).status).toBe(403);
     // Ban nhap cua nguoi khac: khong lo su kien co ton tai.
@@ -107,7 +107,7 @@ describe('MH-22 — chi tiet su kien va danh sach dang ky', () => {
 
 describe('MH-21 — tao va sua su kien', () => {
   it('duong man hinh: tao ban nhap -> id tu phan hoi -> chi tiet -> cong bo -> hien o MH-20', async () => {
-    const { accessToken, user } = await login(GV_MAIN);
+    const { accessToken, user } = await login(QL_CHINH);
     const tao = await goi(accessToken, '/events', 'POST', formMoi());
     expect(tao.status).toBe(201);
     const moi = eventSchema.parse(await tao.json());
@@ -128,7 +128,7 @@ describe('MH-21 — tao va sua su kien', () => {
   });
 
   it('form sai -> 400 kem loi theo tung truong (cung schema voi form)', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const res = await goi(accessToken, '/events', 'POST', formMoi({ name: '', endsAt: gio(3 * 24 * 60 - 10) }));
     expect(res.status).toBe(400);
     const { details } = (await res.json()) as { details: Record<string, string> };
@@ -142,7 +142,7 @@ describe('MH-21 — tao va sua su kien', () => {
   });
 
   it('BR-05: nguoi quan ly KHAC khong sua duoc -> 403, su kien nguyen ven', async () => {
-    const { accessToken } = await login(GV_OTHER);
+    const { accessToken } = await login(QL_KHAC);
     const goc = db.events.find((e) => e.id === 'ev-07')!.name;
     const res = await goi(accessToken, '/events/ev-07', 'PATCH', { values: formMoi({ name: 'Đổi tên trái phép' }) });
     expect(res.status).toBe(403);
@@ -157,7 +157,7 @@ describe('BR-33 — sua su kien sau khi cong bo', () => {
   }
 
   it('BR-33: doi DIA DIEM sau cong bo ma THIEU ly do -> 400 details.reason; kem ly do -> 200 va ghi nhat ky', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const e = await suKien(accessToken, 'ev-08');
     const values = { ...formTu(e), venueName: 'Hội trường B' };
 
@@ -178,28 +178,28 @@ describe('BR-33 — sua su kien sau khi cong bo', () => {
   });
 
   it('BR-33: doi THOI GIAN sau cong bo ma thieu ly do -> 400', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const e = await suKien(accessToken, 'ev-08');
     const doiGio = { ...formTu(e), startsAt: gio(3 * 24 * 60 + 30) };
     expect((await goi(accessToken, '/events/ev-08', 'PATCH', { values: doiGio })).status).toBe(400);
   });
 
   it('BR-33: doi TEN, MO TA sau cong bo khong can ly do', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const e = await suKien(accessToken, 'ev-08');
     const res = await goi(accessToken, '/events/ev-08', 'PATCH', { values: { ...formTu(e), name: 'Tên mới của sự kiện' } });
     expect(res.status).toBe(200);
   });
 
   it('BR-33: ban nhap doi gio, doi noi tu do — khong ai dang ky nen khong can ly do', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const e = await suKien(accessToken, 'ev-09');
     const res = await goi(accessToken, '/events/ev-09', 'PATCH', { values: { ...formTu(e), venueName: 'Sân trường' } });
     expect(res.status).toBe(200);
   });
 
   it('BR-33: ha so cho thap hon so da dang ky -> 409 details.capacity', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const e = await suKien(accessToken, 'ev-08');
     const res = await goi(accessToken, '/events/ev-08', 'PATCH', { values: { ...formTu(e), capacity: e.registeredCount - 1 } });
     expect(res.status).toBe(409);
@@ -207,7 +207,7 @@ describe('BR-33 — sua su kien sau khi cong bo', () => {
   });
 
   it('su kien da ket thuc -> khong sua duoc nua (409)', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const e = await suKien(accessToken, 'ev-04');
     expect(e.status).toBe('ENDED');
     expect((await goi(accessToken, '/events/ev-04', 'PATCH', { values: { ...formTu(e), name: 'Đổi sau khi kết thúc' } })).status).toBe(409);
@@ -220,7 +220,7 @@ describe('BR-33 — sua su kien sau khi cong bo', () => {
  */
 describe('BR-10, BR-11 — mo phien check-in', () => {
   it('BR-11: trong khung (bat dau sau 20 phut) -> 201 OPEN, moi nguoi dang ky mot dong Vang', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const e = eventSchema.parse(await (await goi(accessToken, '/events/ev-07')).json());
     const res = await goi(accessToken, '/events/ev-07/session', 'POST');
     expect(res.status).toBe(201);
@@ -236,7 +236,7 @@ describe('BR-10, BR-11 — mo phien check-in', () => {
   });
 
   it('BR-11: QUA SOM (hon 30 phut truoc gio bat dau) -> 422, khong tao phien', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const truoc = db.sessions.length;
     // ev-11 bat dau sau 2 ngay.
     const res = await goi(accessToken, '/events/ev-11/session', 'POST');
@@ -250,7 +250,7 @@ describe('BR-10, BR-11 — mo phien check-in', () => {
     // Dat gio bat dau = bay gio + 29 phut: da qua moc mo (bat dau − 30 phut).
     e.startsAt = gio(29);
     e.endsAt = gio(29 + 120);
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     expect((await goi(accessToken, '/events/ev-11/session', 'POST')).status).toBe(201);
   });
 
@@ -258,14 +258,14 @@ describe('BR-10, BR-11 — mo phien check-in', () => {
     const e = db.events.find((x) => x.id === 'ev-11')!;
     e.startsAt = gio(-300);
     e.endsAt = gio(-120);
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const res = await goi(accessToken, '/events/ev-11/session', 'POST');
     expect(res.status).toBe(201);
     expect(sessionSchema.parse(await res.json()).status).toBe('CLOSED');
   });
 
   it('BR-10: su kien da co phien -> 409, khong tao them', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     const truoc = db.sessions.length;
     expect((await goi(accessToken, '/events/ev-01/session', 'POST')).status).toBe(409);
     expect((await goi(accessToken, '/events/ev-05/session', 'POST')).status).toBe(409);
@@ -273,8 +273,8 @@ describe('BR-10, BR-11 — mo phien check-in', () => {
   });
 
   it('ban nhap -> 422; su kien cua nguoi khac -> 403', async () => {
-    const { accessToken } = await login(GV_MAIN);
+    const { accessToken } = await login(QL_CHINH);
     expect((await goi(accessToken, '/events/ev-09/session', 'POST')).status).toBe(422);
-    expect((await goi((await login(GV_OTHER)).accessToken, '/events/ev-07/session', 'POST')).status).toBe(403);
+    expect((await goi((await login(QL_KHAC)).accessToken, '/events/ev-07/session', 'POST')).status).toBe(403);
   });
 });

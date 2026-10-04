@@ -1,7 +1,7 @@
 import { CAMERA_ERROR, type CameraErrorKind } from '@/shared/constants/camera';
 
 /**
- * Ham THUAN cua lop camera — tach khoi `useCamera` de test duoc bang Vitest ma
+ * Ham THUAN cua tang camera — tach khoi `useCamera` de test duoc bang Vitest ma
  * khong can trinh duyet (CLAUDE.md muc 2: chi test ham logic).
  */
 
@@ -51,7 +51,7 @@ export function classifyCameraError(error: unknown, isSecureContext: boolean): C
 }
 
 // ---------------------------------------------------------------------------
-// Hinh hoc vung trung tam — dac ta S-23 muc 5 luat 2. Dung chung FE va mock.
+// Hinh hoc vung trung tam — luat 2 cua man check-in. Dung chung FE va mock.
 // ---------------------------------------------------------------------------
 
 export interface Size {
@@ -89,7 +89,7 @@ export function isFaceInZone(face: Rect, zone: { widthRatio: number; heightRatio
  *
  * `contain` de lai dai trong (hai ben neu video rong hon hop, tren duoi neu cao
  * hon). Ve khung huong dan theo kich thuoc THE la lech dung bang be rong dai trong.
- * Bai hoc tu vu objectFit o S-29.
+ * Bai hoc tu vu objectFit o man dang ky khuon mat cu.
  */
 export function containedMediaRect(box: Size, media: Size): Rect {
   if (box.width <= 0 || box.height <= 0 || media.width <= 0 || media.height <= 0) {

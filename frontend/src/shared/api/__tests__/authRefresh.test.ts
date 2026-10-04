@@ -11,7 +11,7 @@ import { resetDb } from '@/mocks/db';
 import { attachAuthInterceptors, bootstrapSession } from '../authRefresh';
 
 /**
- * Cho co che refresh + xep hang cho (STEP5 muc 6).
+ * Cho co che refresh + xep hang cho (docs/04 muc 6 — an toan phien dang nhap).
  *
  * Day la cho de sai nhat cua ca buoc 5: mot loi o day khong lam app hong ngay,
  * no chi lam goi refresh 5 lan thay vi 1, hoac de request treo vinh vien —
@@ -25,7 +25,7 @@ import { attachAuthInterceptors, bootstrapSession } from '../authRefresh';
 const BASE = 'http://localhost/api';
 
 const USER: User = {
-  id: 'u-lecturer-01',
+  id: 'u-gv-01',
   fullName: 'Nguyễn Hữu Giảng',
   email: 'gv.nguyen@dau.edu.vn',
   roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
@@ -272,7 +272,7 @@ describe('Interceptor 401 — cac duong bien', () => {
   });
 });
 
-describe('bootstrapSession — khoi phuc phien luc mo app (STEP5 muc 6)', () => {
+describe('bootstrapSession — khoi phuc phien luc mo app', () => {
   beforeEach(() => {
     useAuthStore.setState({ user: null, accessToken: null, isBootstrapping: true });
   });
@@ -314,11 +314,11 @@ describe('bootstrapSession — khoi phuc phien luc mo app (STEP5 muc 6)', () => 
 
 /**
  * Khep vong: interceptor THAT ghep voi handler mock THAT (`authHandlers`), khong
- * con endpoint gia nao. Day la hai dong trong checklist STEP5 muc 9 duoc kiem
+ * con endpoint gia nao. Day la hai dieu kien ghep voi lop mock duoc kiem
  * bang may thay vi bam tay tren trinh duyet.
  */
-describe('Ghep voi lop mock that (STEP5 muc 9)', () => {
-  const GV = 'gv.nguyen@dau.edu.vn';
+describe('Ghep voi lop mock that ', () => {
+  const QL = 'gv.nguyen@dau.edu.vn';
 
   beforeEach(() => {
     resetDb();
@@ -327,7 +327,7 @@ describe('Ghep voi lop mock that (STEP5 muc 9)', () => {
   });
 
   it('E2E-01: dang nhap bang tai khoan mock -> nhan access token va dung vai tro', async () => {
-    const res = await client.post('/auth/login', { email: GV, password: MOCK_PASSWORD });
+    const res = await client.post('/auth/login', { email: QL, password: MOCK_PASSWORD });
 
     expect(res.status).toBe(200);
     expect(res.data.user.roles).toContain(ROLE.ORGANIZER);
@@ -335,7 +335,7 @@ describe('Ghep voi lop mock that (STEP5 muc 9)', () => {
   });
 
   it('E2E-02: ep 401 bang token rac -> tu refresh mot lan, phat lai, khong lap vo han', async () => {
-    const dangNhap = await client.post('/auth/login', { email: GV, password: MOCK_PASSWORD });
+    const dangNhap = await client.post('/auth/login', { email: QL, password: MOCK_PASSWORD });
     useAuthStore.getState().setSession(dangNhap.data.user, dangNhap.data.accessToken);
 
     // Ep het han: thay access token bang mot chuoi khong giai ma duoc.
@@ -344,14 +344,14 @@ describe('Ghep voi lop mock that (STEP5 muc 9)', () => {
     const me = await khongDuocTreo(client.get('/auth/me'), 'goi /auth/me sau khi ep 401');
 
     expect(me.status).toBe(200);
-    expect(me.data.email).toBe(GV);
+    expect(me.data.email).toBe(QL);
     // Phien duoc cuu bang access token moi, khong phai bang token rac.
     expect(useAuthStore.getState().accessToken).not.toBe('mock-access.khong-ton-tai.rac');
-    expect(useAuthStore.getState().user?.email).toBe(GV);
+    expect(useAuthStore.getState().user?.email).toBe(QL);
   });
 
   it('E2E-03: dang xuat roi F5 -> /auth/refresh tu choi, ve man hinh dang nhap', async () => {
-    const dangNhap = await client.post('/auth/login', { email: GV, password: MOCK_PASSWORD });
+    const dangNhap = await client.post('/auth/login', { email: QL, password: MOCK_PASSWORD });
     useAuthStore.getState().setSession(dangNhap.data.user, dangNhap.data.accessToken);
 
     await client.post('/auth/logout');

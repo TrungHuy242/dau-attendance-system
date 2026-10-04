@@ -20,7 +20,7 @@ export type CameraState =
  * Vong doi webcam — CLAUDE.md muc 7.
  *
  * Ba rang buoc khong duoc bo:
- * 1. LUON dung MediaStream khi unmount. Quen la den camera van sang sau khi GV
+ * 1. LUON dung MediaStream khi unmount. Quen la den camera van sang sau khi nguoi dung
  *    roi man hinh — nguoi dung thay den sang se nghi he thong van dang quay.
  * 2. `getUserMedia` la bat dong bo. Neu component unmount (hoac StrictMode goi
  *    effect hai lan) TRUOC khi no tra ve, stream ve muon van phai bi dung ngay,
@@ -100,8 +100,8 @@ export function useCamera() {
   }, [state.kind]);
 
   /**
-   * Chup mot khung, tra CA base64 (gui may chu) lan Blob (anh xem truoc S-29) tu
-   * CUNG MOT lan ve — anh GV thay chinh la anh vao ho so.
+   * Chup mot khung, tra CA base64 (gui may chu) lan Blob (anh xem truoc MH-31) tu
+   * CUNG MOT lan ve — anh nguoi gui thay chinh la anh vao ho so.
    */
   const captureFrame = useCallback(async (): Promise<CapturedFrame | null> => {
     const canvas = veKhung();
@@ -114,7 +114,7 @@ export function useCamera() {
   }, [veKhung]);
 
   /**
-   * Chi lay base64 — cho vong nhan dien S-23 (toi 3 lan/giay). Khong tao Blob:
+   * Chi lay base64 — cho vong nhan dien MH-23 (toi 3 lan/giay). Khong tao Blob:
    * khong ai xem anh, tao ra roi bo la lang phi. Canvas lat guong bang CSS KHONG
    * anh huong: `drawImage` doc tu the video, ra khung hinh goc chua lat.
    */

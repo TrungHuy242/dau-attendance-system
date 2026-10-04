@@ -59,7 +59,7 @@ const auditAs = (
   });
 
 export const adminHandlers = [
-  // --- Tai khoan (UC-02) ---
+  // --- Tai khoan (UC-19) ---
 
   http.get('*/api/users', async ({ request }) => {
     await mockDelay();
@@ -99,7 +99,7 @@ export const adminHandlers = [
       roles?: Role[];
       reason?: string;
     }>(request);
-    // RBAC 4.1 danh 📝 cho "Tao / khoa / reset mat khau tai khoan".
+    // Ma tran phan quyen danh 📝 cho "Tao / khoa / reset mat khau tai khoan".
     if (!body?.reason || body.reason.trim().length < MIN_REASON) {
       return validationError('Thao tác này bắt buộc nhập lý do.', {
         reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự`,
@@ -172,7 +172,7 @@ export const adminHandlers = [
     return HttpResponse.json(user);
   }),
 
-  /** RBAC 4.1 — khoa tai khoan mang nhan 📝: bat buoc ly do + Audit Log. */
+  /** Khoa tai khoan mang nhan 📝: bat buoc ly do + nhat ky (BR-31). */
   http.post('*/api/users/:id/lock', async ({ request, params }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN]);
@@ -217,7 +217,7 @@ export const adminHandlers = [
     if (!user) return notFound('Không tìm thấy tài khoản.');
 
     /**
-     * Admin KHONG dung chuc nang nay cho chinh minh. Tu doi thi qua S-02, o do
+     * Admin KHONG dung chuc nang nay cho chinh minh. Tu doi thi qua man doi mat khau MH-04, o do
      * co buoc xac minh mat khau hien tai. Cho phep tu reset la mo mot duong
      * doi mat khau ma khong can biet mat khau cu.
      */
@@ -239,8 +239,8 @@ export const adminHandlers = [
     user.mustChangePassword = true;
 
     /**
-     * Vo hieu MOI phien cu cua nguoi bi reset (file 01 muc 5 — token_version).
-     * Kich ban that: giang vien dang dang nhap o may van phong khoa, Admin cap
+     * Vo hieu MOI phien cu cua nguoi bi reset (token_version).
+     * Kich ban that: nguoi quan ly dang dang nhap o may van phong khoa, Admin cap
      * lai mat khau. Neu khong tang phien ban, phien tren may do van chay binh
      * thuong — dung thu ma thao tac reset sinh ra de ngan.
      */
@@ -305,7 +305,7 @@ export const adminHandlers = [
     return HttpResponse.json(suKienRa(e));
   }),
 
-  // --- Ho so khuon mat (UC-06) ---
+  // --- Ho so khuon mat (UC-21) ---
 
   http.get('*/api/face-profiles', async ({ request }) => {
     await mockDelay();
@@ -387,7 +387,7 @@ export const adminHandlers = [
     return HttpResponse.json(profile);
   }),
 
-  // --- Audit Log (UC-07) — chi ADMIN, chi doc ---
+  // --- Nhat ky (UC-23) — chi ADMIN, chi doc ---
 
   http.get('*/api/audit-logs', async ({ request }) => {
     await mockDelay();
@@ -416,7 +416,7 @@ export const adminHandlers = [
   }),
 
   /**
-   * GET /admin/overview — THEM VAO HOP DONG 22/09/2026 (Phu luc A.7).
+   * GET /admin/overview — THEM VAO HOP DONG 22/09/2026 (MH-10).
    *
    * May chu tinh san. Khong de trinh duyet goi sau endpoint roi tu cong: sau
    * lan goi la sau co hoi lech nhau, va cong o FE nghia la cong thuc NFR-01

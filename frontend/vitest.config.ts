@@ -15,7 +15,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     /**
      * Tran 5s mac dinh cua Vitest KHONG dung cho du an nay: moi handler mock deu
-     * ngu 400-900ms co y (STEP5 muc 5), nen mot test goi 7 endpoint tuan tu la
+     * ngu 400-900ms co y (de con thay Skeleton), nen mot test goi 7 endpoint tuan tu la
      * 2,8s den 6,3s — nam vat qua vach 5s va do NGAU NHIEN.
      * Dat 30s de do tre gia khong con la nguon gay do, con viec bat "treo vinh vien"
      * thi cac test co nhu cau tu dung dong ho rieng (xem authRefresh.test.ts).

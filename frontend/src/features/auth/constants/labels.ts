@@ -31,7 +31,7 @@ export const CHANGE_PASSWORD_LABEL = {
 
   /**
    * Bao truoc hau qua NGAY TREN FORM, khong doi toi luc bam xong moi bao.
-   * Doi mat khau lam moi token cu mat hieu luc (file 01 muc 5), nen thao tac nay
+   * Doi mat khau lam moi token cu mat hieu luc (token_version), nen thao tac nay
    * luon keo theo dang xuat — nguoi dung can biet dieu do truoc khi bam.
    */
   warnRelogin: 'Sau khi đổi mật khẩu, bạn sẽ được đăng xuất và cần đăng nhập lại bằng mật khẩu mới.',
