@@ -12,6 +12,9 @@ export const mono = (value: string | number) => (
   <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
 );
 
+/** Cot don vi: du cho "Khoa Kien truc, DH Kien truc Da Nang" tren hai dong. */
+const ORG_CELL_WIDTH = 220;
+
 export const gachNgang = <Typography.Text type="secondary">—</Typography.Text>;
 
 /**
@@ -27,7 +30,8 @@ export function baseColumns(): ColumnsType<AttendanceRecord> {
       sorter: (a, b) => a.fullName.localeCompare(b.fullName, 'vi'),
       defaultSortOrder: 'ascend',
     },
-    { title: L.organization, dataIndex: 'organization', key: 'organization' },
+    // Be rong co dinh -> ten khoa / truong dai XUONG DONG thay vi day bang tran ngang (cot thao tac bi cat).
+    { title: L.organization, dataIndex: 'organization', key: 'organization', width: ORG_CELL_WIDTH },
     {
       title: L.studentCode,
       dataIndex: 'studentCode',

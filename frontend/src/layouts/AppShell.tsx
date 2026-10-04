@@ -3,12 +3,16 @@ import { UserOutlined } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import type { MenuProps } from 'antd';
 import { BrandMark } from '@/shared/components/BrandMark';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { ROLE_LABEL } from '@/shared/constants/roles';
 import { homePathOf, primaryRole } from '@/shared/utils/roles';
 import { PALETTE, SPACE, STROKE } from '@/shared/theme/tokens';
 
 const { Header, Sider, Content } = Layout;
+
+/** Duoi moc `md` (dien thoai): header chi con logo + avatar, khong du cho nhan vai tro va ho ten. */
+const MAN_HEP = '(max-width: 767.98px)';
 
 /** Khoa cua moi muc menu that (bo qua nhom) — de chon dung muc dang mo khi menu co nhom. */
 function cacKhoa(items: MenuProps['items']): string[] {
@@ -29,6 +33,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
   const { user, clearSession } = useAuthStore();
   // Moi man, ke ca S-23, dung chung header xanh DAU (30/09/2026) -> chu tren header onDauBlue.
   const mauChu = PALETTE.onDauBlue;
+  const hep = useMediaQuery(MAN_HEP);
 
   const selectedKey = cacKhoa(items)
     .filter((key) => location.pathname === key || location.pathname.startsWith(key + '/'))
@@ -46,7 +51,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
       >
         <BrandMark />
         <Flex gap={SPACE.md} align="center">
-          <span style={{ color: mauChu }}>{user && ROLE_LABEL[primaryRole(user.roles)]}</span>
+          {hep ? null : <span style={{ color: mauChu }}>{user && ROLE_LABEL[primaryRole(user.roles)]}</span>}
           <Dropdown
             menu={{
               items: [
@@ -61,8 +66,12 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
               ],
             }}
           >
-            <span style={{ cursor: 'pointer', color: mauChu, whiteSpace: 'nowrap' }}>
-              <Avatar size="small" icon={<UserOutlined />} /> {user?.fullName}
+            <span
+              role="button"
+              aria-label={user?.fullName}
+              style={{ cursor: 'pointer', color: mauChu, whiteSpace: 'nowrap' }}
+            >
+              <Avatar size="small" icon={<UserOutlined />} /> {hep ? null : user?.fullName}
             </span>
           </Dropdown>
         </Flex>

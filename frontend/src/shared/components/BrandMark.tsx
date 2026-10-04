@@ -16,7 +16,13 @@ const LOGO_HEIGHT = 40;
 export function BrandMark() {
   return (
     <Flex gap={SPACE.md} align="center" style={{ minWidth: 0 }}>
-      <img src={logo} alt={`Logo ${SCHOOL_NAME}`} height={LOGO_HEIGHT} style={{ display: 'block', width: 'auto' }} />
+      <img
+        src={logo}
+        alt={`Logo ${SCHOOL_NAME}`}
+        height={LOGO_HEIGHT}
+        // Man hep: logo CO LAI theo cho trong (giu ti le), khong day avatar ra ngoai header.
+        style={{ display: 'block', width: 'auto', maxWidth: '100%', objectFit: 'contain', objectPosition: 'left center', minWidth: 0 }}
+      />
       {LOGO_READABLE_ON_BLUE ? null : (
         <span style={{ color: PALETTE.onDauBlue, fontSize: FONT_SIZE.base, fontWeight: 600, whiteSpace: 'nowrap' }}>
           {SCHOOL_NAME}

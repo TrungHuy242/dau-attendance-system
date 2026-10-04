@@ -15,7 +15,7 @@ import {
   TeamOutlined,
 } from '@ant-design/icons';
 import type { ComponentType } from 'react';
-import { FONT_SIZE_PUBLIC, LINE_HEIGHT, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
+import { FONT_SIZE, FONT_SIZE_PUBLIC, LINE_HEIGHT, PALETTE, RADIUS, SPACE, STROKE } from '@/shared/theme/tokens';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 import type { BannerIcon, BannerTone, BannerView } from './bannerView';
 
@@ -26,6 +26,11 @@ import type { BannerIcon, BannerTone, BannerView } from './bannerView';
  * Doc duoc tu 1,5-2 m (dac ta muc 3). Gia tri tam, se chot sau khi dung thu 2 m.
  */
 const { displayLg: CO_LON, displayMd: CO_VUA } = FONT_SIZE_PUBLIC;
+/**
+ * Bo cuc doc tren dien thoai: nguoi tham gia dung cach may ~0,5 m, man hinh rong ~390px.
+ * Bac "man hinh cong khai" se tran — dung hai bac lon nhat cua thang chu thuong.
+ */
+const CO_GON = { lon: FONT_SIZE.xxl, vua: FONT_SIZE.xl } as const;
 
 /** Hai trang thai "co mot nguoi cu the dang dung truoc may" dung co lon. */
 const laTrangThaiNguoi = (tone: BannerTone) => tone === 'success' || tone === 'main';
@@ -59,12 +64,15 @@ const BIEU_TUONG: Record<BannerIcon, ComponentType<{ style?: React.CSSProperties
   offline: DisconnectOutlined,
 };
 
-export function RecognitionBanner({ view }: { view: BannerView }) {
+export function RecognitionBanner({ view, compact = false }: { view: BannerView; compact?: boolean }) {
   const mau = MAU[view.tone];
   const Icon = BIEU_TUONG[view.icon];
-  const coBieuTuong = laTrangThaiNguoi(view.tone) ? CO_LON : CO_VUA;
-  const chu = { fontSize: CO_VUA, lineHeight: LINE_HEIGHT.heading };
-  const ten = { fontSize: CO_LON };
+  const lon = compact ? CO_GON.lon : CO_LON;
+  const vua = compact ? CO_GON.vua : CO_VUA;
+  const dem = compact ? SPACE.base : SPACE.lg;
+  const coBieuTuong = laTrangThaiNguoi(view.tone) ? lon : vua;
+  const chu = { fontSize: vua, lineHeight: LINE_HEIGHT.heading, minWidth: 0 };
+  const ten = { fontSize: lon };
   /**
    * Mot CUM khong duoc xuong dong o giua: "Da diem / danh", "quay dau / sang trai"
    * doc tu 2 m kho hon han. Chi cho ngat o cho tu nhien (dau cham giua, gach ngang).
@@ -79,12 +87,12 @@ export function RecognitionBanner({ view }: { view: BannerView }) {
       gap={SPACE.base}
       style={{
         background: mau.bg,
-        border: `1px solid ${mau.border}`,
+        border: `${STROKE.hairline}px solid ${mau.border}`,
         borderRadius: RADIUS.lg,
-        padding: SPACE.lg,
+        padding: dem,
         // Chieu cao CO DINH theo co lon nhat: banner doi trang thai lien tuc, doi cao
         // theo no thi ca man hinh nhay len xuong moi lan.
-        minHeight: CO_LON * LINE_HEIGHT.heading + SPACE.lg * 2,
+        minHeight: lon * LINE_HEIGHT.heading + dem * 2,
       }}
     >
       <Icon style={{ fontSize: coBieuTuong, color: mau.icon, flexShrink: 0 }} />
@@ -96,10 +104,9 @@ export function RecognitionBanner({ view }: { view: BannerView }) {
           </>
         ) : view.tone === 'success' && view.name ? (
           <>
-            <strong style={ten}>{view.name}</strong>
-            {' · '}
-            <span style={cum}>{view.organization}</span>
-            {/* Chu "Da check-in" xuong dong rieng — khong con dau "·" treo o cuoi dong tren. */}
+            <strong style={{ ...ten, display: 'block' }}>{view.name}</strong>
+            {/* Don vi dong rieng, DUOC xuong dong: ten khoa / truong dai, man hep se tran. */}
+            <span style={{ display: 'block' }}>{view.organization}</span>
             <span style={{ ...cum, display: 'block' }}>{view.text}</span>
           </>
         ) : view.tone === 'info' && view.name ? (

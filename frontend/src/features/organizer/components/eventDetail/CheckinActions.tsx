@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { App, Button, Card, Flex, Typography } from 'antd';
 import { CameraOutlined, LockOutlined, PlayCircleOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { SessionStatusTag } from '@/shared/components/SessionStatusTag';
+import { useNow } from '@/shared/hooks/useNow';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { EVENT_STATUS } from '@/shared/constants/events';
 import type { Event } from '@/shared/schemas';
@@ -13,18 +14,6 @@ import { SPACE } from '@/shared/theme/tokens';
 import { CHECKIN_WINDOW, checkinWindow } from '@/shared/utils/events';
 import { EVENT_DETAIL_LABEL as L } from '../../constants/labels';
 import { useOpenCheckin } from '../../hooks/useEvents';
-
-/** Nut "Mo phien" doi trang thai theo dong ho — tinh lai moi 30 giay la du. */
-const NHIP_DONG_HO_MS = 30_000;
-
-function useBayGio() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), NHIP_DONG_HO_MS);
-    return () => window.clearInterval(t);
-  }, []);
-  return now;
-}
 
 /**
  * Khoi phien check-in (MH-22). Moi su kien MOT phien (BR-10), mo tay trong khung
@@ -35,7 +24,8 @@ function useBayGio() {
 export function CheckinActions({ event }: { event: Event }) {
   const navigate = useNavigate();
   const { message } = App.useApp();
-  const now = useBayGio();
+  // Nut "Mo phien" doi trang thai theo dong ho — tinh lai moi 30 giay la du.
+  const now = useNow();
   const mo = useOpenCheckin(event.id);
   const [hoi, setHoi] = useState(false);
   const phien = event.checkinSession;

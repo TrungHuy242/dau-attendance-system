@@ -16,6 +16,9 @@ export const MY_EVENTS_LABEL = {
   noSession: 'Chưa mở',
   unlimited: 'không giới hạn',
   detail: 'Chi tiết',
+  /** Canh bao dang ky (mau am, kem icon). */
+  full: 'Đã đủ chỗ',
+  deadlinePassed: 'Hết hạn đăng ký',
 
   empty: 'Bạn chưa có sự kiện nào.',
   emptyHint: 'Tạo sự kiện đầu tiên, công bố để mọi người đăng ký, rồi mở phiên check-in khi tới giờ.',
@@ -193,6 +196,8 @@ export const REVIEW_LABEL = {
   closedTitle: 'Rà soát trước khi xác nhận',
   closedDesc: 'Kiểm tra danh sách, check-in thủ công cho người đến muộn, rồi xác nhận danh sách tham gia.',
   manual: 'Check-in thủ công',
+  /** Nut tren tung dong — nhan ngan cho vua cot; ten day du o aria-label. */
+  manualShort: 'Check-in',
   manualHint: 'Người đến muộn sau khi kết thúc phiên',
   manualStudentPlaceholder: 'Chọn người đang vắng',
   confirm: 'Xác nhận danh sách',

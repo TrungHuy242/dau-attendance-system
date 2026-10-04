@@ -13,6 +13,8 @@ const KHUNG_CAMERA = 960;
 interface Props {
   sessionId: string;
   onResponse: (r: RecognizeResponse) => void;
+  /** Dien thoai cam doc: khung 3:4 cho thay tron khuon mat; man ngang: 16:9. */
+  aspectRatio?: string;
 }
 
 /**
@@ -20,7 +22,7 @@ interface Props {
  * THOI render component nay la camera tat va request dang bay bi huy (khi buoi bi
  * khoa, khi roi trang) — khong phai nho tat tung thu.
  */
-export function LiveRecognition({ sessionId, onResponse }: Props) {
+export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9' }: Props) {
   const camera = useCamera();
   const dispatch = useRecognitionStore((s) => s.dispatch);
   const phase = useRecognitionStore((s) => s.machine.phase);
@@ -52,5 +54,5 @@ export function LiveRecognition({ sessionId, onResponse }: Props) {
   const captureBase64 = useCallback(() => camera.captureBase64(), [camera]);
   useRecognitionLoop({ sessionId, captureBase64, onResponse });
 
-  return <CameraView camera={camera} mirror guideZone={CENTER_ZONE} maxWidth={KHUNG_CAMERA} aspectRatio="16 / 9" />;
+  return <CameraView camera={camera} mirror guideZone={CENTER_ZONE} maxWidth={KHUNG_CAMERA} aspectRatio={aspectRatio} />;
 }

@@ -49,8 +49,8 @@ export function ClosedReview({ session, records }: Props) {
       // BR-18: dong cua chinh nguoi quan ly khong co nut thu cong (may chu van chan).
       render: (_, r) =>
         r.status === ATTENDANCE_STATUS.ABSENT && r.source === null && r.participantId !== selfId ? (
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => moThuCong(r.participantId)}>
-            {L.manual}
+          <Button type="link" size="small" icon={<EditOutlined />} aria-label={`${L.manual} — ${r.fullName}`} onClick={() => moThuCong(r.participantId)}>
+            {L.manualShort}
           </Button>
         ) : null,
     },

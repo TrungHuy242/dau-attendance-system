@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Flex, Popconfirm, Select, Tooltip, Typography } from 'antd';
 import { CloseOutlined, ExperimentOutlined, ReloadOutlined } from '@ant-design/icons';
 import { FONT_SIZE, PALETTE, RADIUS, SHADOW, SPACE } from '@/shared/theme/tokens';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { khoiPhucSeed } from '../db';
 import { isMockEnabled } from '../env';
 import {
@@ -30,6 +31,12 @@ export function RecognitionScenarioSwitch() {
    * chup man hinh S-13.
    */
   const [mo, setMo] = useState(false);
+  /**
+   * Dien thoai (bo cuc doc MH-23): menu trai da an, nut dieu khien xep ben TRAI va xuong
+   * dong — goc duoi trai de len "Check-in thu cong". Hang cuoi chi co mot nut nen goc PHAI trong.
+   */
+  const hep = useMediaQuery('(max-width: 767.98px)');
+  const goc = hep ? { right: SPACE.base } : { left: SPACE.base };
 
   if (!isMockEnabled()) return null;
 
@@ -44,7 +51,7 @@ export function RecognitionScenarioSwitch() {
           // "Ket thuc phien" (S-23) va goc bang (S-25). Sua 30/09/2026.
           style={{
             position: 'fixed',
-            left: SPACE.base,
+            ...goc,
             bottom: SPACE.base,
             zIndex: 1000,
             boxShadow: SHADOW.subtle,
@@ -58,7 +65,7 @@ export function RecognitionScenarioSwitch() {
     <div
       style={{
         position: 'fixed',
-        left: SPACE.base,
+        ...goc,
         bottom: SPACE.base,
         zIndex: 1000,
         background: PALETTE.bgContainer,

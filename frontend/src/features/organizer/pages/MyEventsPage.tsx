@@ -19,6 +19,7 @@ import { SessionStatusTag } from '@/shared/components/SessionStatusTag';
 import { EVENT_VENUE_TYPE_LABEL } from '@/shared/constants/events';
 import type { Event } from '@/shared/schemas';
 import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { RegistrationFlags } from '../components/RegistrationFlags';
 import { MY_EVENTS_LABEL as L } from '../constants/labels';
 import { useMyEvents } from '../hooks/useEvents';
 
@@ -52,7 +53,16 @@ export function MyEventsPage() {
       ),
     },
     { title: L.time, key: 'time', render: (_, e) => mono(khoangGio(e)) },
-    { title: L.status, key: 'status', render: (_, e) => <EventStatusTag status={e.status} /> },
+    {
+      title: L.status,
+      key: 'status',
+      render: (_, e) => (
+        <Flex vertical gap={SPACE.xs} align="flex-start">
+          <EventStatusTag status={e.status} />
+          <RegistrationFlags event={e} />
+        </Flex>
+      ),
+    },
     {
       title: L.registered,
       key: 'registered',

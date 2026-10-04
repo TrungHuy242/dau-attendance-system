@@ -13,9 +13,15 @@ kiểm** — chỉ còn là lời khẳng định lúc đó, kèm ảnh chụp t
 |---|---|---|
 | `s23-dot2.mjs` — 21 kiểm | S-23 đợt 2 (báo cáo cũ 26/26) | Một request tại một thời điểm (SLOW), trần 3 lần/giây, thử thách → ghi nhận, **khóa 3 giây**, MSSV che, chèn bản ghi, 5 lượt gần nhất, ALREADY_RECORDED tone trung tính, thủ công tự tạm dừng, kết thúc phiên → S-25 |
 | `s23-dot3.mjs` — 26 kiểm | S-23 đợt 3 (báo cáo cũ 47/47) | 3 lỗi camera, **giãn nhịp mất mạng 1/2/4/8s** + phục hồi, **token hết hạn** (làm mới đúng 1 lần), buổi bị đóng từ nơi khác, mở S-23 cho buổi đã đóng, **rời trang: hủy request + dừng camera** |
-| `giao-dien-dau.mjs` — 31 kiểm | ảnh DAU_01..06, S-30_4 | Nhận diện xanh DAU, 5 lỗi sửa trước báo cáo |
-| `phan-trang.mjs` — 7 kiểm | — | Phân trang tiếng Việt ở 7 bảng |
+| `giao-dien-dau.mjs` — 29 kiểm | ảnh DAU_01..06 | Nhận diện xanh DAU, banner MH-23 (ACCEPTED, NOT_REGISTERED), MH-24 |
+| `phan-trang.mjs` — 6 kiểm | — | Phân trang tiếng Việt ở 6 bảng |
 | `mock-bi-bo-qua.mjs` — 2 kiểm | — | Lỗi đăng nhập 502 khi MSW bị bỏ qua |
+| `chuyen-huong.mjs` — 13 kiểm | — | Đợt 2: vai trò cộng dồn, menu hai nhóm, lọc vai trò |
+| `su-kien.mjs` — 45 kiểm | — | Đợt 3a/3b: MH-20/21/22/25, BR-11 khóa nút kèm lý do, BR-33 hộp lý do, BR-18 trên MH-23, MH-10/12/13, trang người tham gia, cảnh báo đủ chỗ / hết hạn, cột thao tác không bị cắt |
+| `dien-thoai.mjs` — 22 kiểm | — | Đợt 3b: MH-23 390×844 — camera trước, bố cục dọc, ẩn danh sách bên cạnh, header không tràn, không cuộn ngang |
+
+> Từ đợt 3a (04/10/2026) route là `/organizer/events/:eventId/checkin` và `/results`; các tên
+> S-23/S-25 trong bảng dưới là tên cũ của MH-23/MH-24 (file 04 mục 9).
 
 **KHÔNG tái lập được (script đã mất, chưa dựng lại):**
 
@@ -34,7 +40,7 @@ kiểm** — chỉ còn là lời khẳng định lúc đó, kèm ảnh chụp t
 | CSV mở bằng Excel | kiểm tay qua Excel COM | Script tải file + đọc ô bằng Excel |
 | Các màn Admin, S-02, S-20..S-22 | các đợt trước 20/09–24/09 | Toàn bộ |
 
-Các **test Vitest (427)** không bị ảnh hưởng — chúng luôn nằm trong repo.
+Các **test Vitest** luôn nằm trong repo (427 trước chuyển hướng; 332 sau đợt 3b — xem báo cáo đợt 3b).
 
 **Playwright trong repo — đã duyệt (01/10/2026).** `playwright` ghim `1.62.1` trong
 `devDependencies`; `e2e/lib/chung.mjs` chỉ nạp từ `node_modules` của dự án (bỏ đường tìm trong
@@ -57,6 +63,8 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt trên cùng
 
 | | Ảnh trong `frontend/screenshots/` | Nội dung |
 |---|---|---|
+| [ ] | `DOT3B_01..06`, `DAU_04_MH-23-accepted.png` | Đợt 3b: MH-23 điện thoại 390×844 (thử thách, đã check-in, chưa đăng ký), banner màn rộng, cảnh báo đủ chỗ / hết hạn, MH-24 |
+| [ ] | `DOT3A_01..14` | Đợt 3a: MH-20 (có dữ liệu, rỗng), MH-21 (lỗi, hộp lý do), MH-22 (quá sớm, mở được), MH-25 (có dữ liệu, chưa chọn), MH-10, MH-12 (+ hộp đổi), MH-13, trang người tham gia, MH-32 |
 | [ ] | `S-20_1_co-du-lieu.png` | Lớp phụ trách, 2 lớp, dòng phụ cỡ chữ `base` |
 | [ ] | `S-20_5_doi-nguoi-dung-khong-ro-cache.png` | Đổi người dùng không rò cache (SEC-01) |
 | [ ] | `S-02_1_chua-nhap.png` | Đổi mật khẩu, form trống |

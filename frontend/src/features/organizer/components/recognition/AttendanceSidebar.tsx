@@ -3,7 +3,7 @@ import { UserAddOutlined } from '@ant-design/icons';
 import { SourceTag } from '@/shared/components/SourceTag';
 import { ATTENDANCE_SOURCE } from '@/shared/constants/attendance';
 import type { AttendanceRecord } from '@/shared/schemas';
-import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { FONT, FONT_SIZE, PALETTE, SPACE, STROKE } from '@/shared/theme/tokens';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 
@@ -48,7 +48,7 @@ export function AttendanceSidebar({ eventCode, records, onPickParticipant, pickD
         </div>
       </div>
 
-      <section aria-label={L.notYet} style={{ borderTop: `1px solid ${PALETTE.border}`, paddingTop: SPACE.sm }}>
+      <section aria-label={L.notYet} style={{ borderTop: `${STROKE.hairline}px solid ${PALETTE.border}`, paddingTop: SPACE.sm }}>
         <Typography.Text strong>
           {L.notYet} ({mono(String(chua.length))})
         </Typography.Text>
@@ -66,17 +66,27 @@ export function AttendanceSidebar({ eventCode, records, onPickParticipant, pickD
               block
               disabled={pickDisabled || r.participantId === selfId}
               onClick={() => onPickParticipant(r.participantId)}
-              style={{ paddingInline: SPACE.xs }}
+              style={{ paddingInline: SPACE.xs, paddingBlock: SPACE.xs, height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}
             >
               {/*
-                Mot hang ngang TRAN nut: icon + ten sat trai, don vi sat phai. De AntD
-                tu can thi ten bi CAN GIUA, lech voi cot "Da check-in" ben duoi.
+                Ten dong tren, DAY DU (cho xuong dong) — can doc du ten de doi chieu nguoi
+                dang dung truoc may; don vi dong duoi, nho hon, duoc cat "..." neu qua dai.
+                Can trai, thang hang voi cot "Da check-in" ben duoi.
               */}
-              <Flex component="span" justify="space-between" align="center" gap={SPACE.sm} style={{ width: '100%', minWidth: 0 }}>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <Flex component="span" vertical align="flex-start" style={{ width: '100%', minWidth: 0 }}>
+                <span style={{ overflowWrap: 'anywhere' }}>
                   <UserAddOutlined /> {r.fullName}
                 </span>
-                <span style={{ color: PALETTE.textSecondary, fontSize: FONT_SIZE.sm, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span
+                  style={{
+                    color: PALETTE.textSecondary,
+                    fontSize: FONT_SIZE.xs,
+                    maxWidth: '100%',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   {r.organization}
                 </span>
               </Flex>
@@ -85,7 +95,7 @@ export function AttendanceSidebar({ eventCode, records, onPickParticipant, pickD
         </Flex>
       </section>
 
-      <section aria-label={L.attended} style={{ borderTop: `1px solid ${PALETTE.border}`, paddingTop: SPACE.sm }}>
+      <section aria-label={L.attended} style={{ borderTop: `${STROKE.hairline}px solid ${PALETTE.border}`, paddingTop: SPACE.sm }}>
         <Typography.Text strong>
           {L.attended} ({mono(String(roi.length))})
         </Typography.Text>

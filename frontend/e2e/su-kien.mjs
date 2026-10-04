@@ -1,5 +1,5 @@
-// Dot 3a chuyen huong — mo hinh su kien: MH-20/21/22/23/25, MH-10/12/13, nguoi tham gia.
-// Moi man hinh it nhat hai anh, tien to DOT3A_. Chay: node e2e/su-kien.mjs
+// Dot 3a/3b chuyen huong — mo hinh su kien: MH-20/21/22/23/24/25, MH-10/12/13, nguoi tham gia.
+// Moi man hinh it nhat hai anh, tien to DOT3A_ / DOT3B_. Chay: node e2e/su-kien.mjs
 import { ADMIN, GV, SV, choBang, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet, vaoS23 } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
@@ -181,5 +181,42 @@ console.log('Nguoi tham gia: trang chinh, lich su');
   await ctx.close();
 }
 
+console.log('Dot 3b — canh bao dang ky, cot thao tac khong bi cat');
+/** Moi nut trong bang nam tron trong khung nhin va khong bi cat chu. */
+const nutKhongCat = (page) =>
+  page.locator('.ant-table-row button').evaluateAll((bs) =>
+    bs.filter((b) => b.getBoundingClientRect().right > window.innerWidth + 1 || b.scrollWidth > b.clientWidth + 1).length,
+  );
+{
+  const { ctx, page, loi } = await moTrang(browser, { email: GV });
+  await choBang(page);
+  const dong = (ma) => page.locator('.ant-table-row', { hasText: ma }).innerText();
+  khang((await dong('SK-2026-008')).includes('Đã đủ chỗ'), 'MH-20: su kien day cho co canh bao "Da du cho"');
+  khang((await dong('SK-2026-011')).includes('Hết hạn đăng ký'), 'MH-20: su kien qua han co canh bao "Het han dang ky"');
+  khang(!(await dong('SK-2026-004')).includes('Hết hạn đăng ký'), 'MH-20: su kien da ket thuc KHONG gan canh bao');
+  await chup(page, 'DOT3B_04_MH-20-canh-bao');
+  await page.goto(page.url().replace(/\/organizer.*$/, '/organizer/events/ev-08'));
+  await choBang(page);
+  khang((await page.locator('.ant-card').first().innerText()).includes('Đã đủ chỗ'), 'MH-22: the thong tin co canh bao "Da du cho"');
+  await chup(page, 'DOT3B_05_MH-22-du-cho');
+  sach(loi);
+  await ctx.close();
+}
+{
+  const { ctx, page, loi } = await moTrang(browser, { email: GV, vao: '/organizer/events/ev-05/results' });
+  await choBang(page);
+  khang((await nutKhongCat(page)) === 0, 'MH-24: nut "Check-in" tren tung dong khong bi cat');
+  await chup(page, 'DOT3B_06_MH-24');
+  sach(loi);
+  await ctx.close();
+}
+{
+  const { ctx, page, loi } = await moTrang(browser, { email: ADMIN, vao: '/admin/events' });
+  await choBang(page);
+  khang((await nutKhongCat(page)) === 0, 'MH-12: nut "Doi" tren tung dong khong bi cat');
+  sach(loi);
+  await ctx.close();
+}
+
 await browser.close();
-ketThuc('Su kien (dot 3a)');
+ketThuc('Su kien (dot 3a/3b)');

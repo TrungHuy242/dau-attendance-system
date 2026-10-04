@@ -4,6 +4,7 @@ import { EVENT_AUDIENCE_LABEL, EVENT_VENUE_TYPE_LABEL } from '@/shared/constants
 import type { Event } from '@/shared/schemas';
 import { FONT } from '@/shared/theme/tokens';
 import { EVENT_DETAIL_LABEL as L } from '../../constants/labels';
+import { RegistrationFlags } from '../RegistrationFlags';
 
 const mono = (v: string) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 const NGAY_GIO = 'HH:mm DD/MM/YYYY';
@@ -25,6 +26,7 @@ export function EventInfoCard({ event }: { event: Event }) {
         <Descriptions.Item label={L.capacity}>{mono(L.registered(event.registeredCount, event.capacity))}</Descriptions.Item>
         <Descriptions.Item label={L.deadline}>{mono(dayjs(event.registrationDeadline).format(NGAY_GIO))}</Descriptions.Item>
       </Descriptions>
+      <RegistrationFlags event={event} />
       {event.description ? (
         <Typography.Paragraph type="secondary" style={{ marginBottom: 0, whiteSpace: 'pre-line' }}>
           {event.description}
