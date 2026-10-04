@@ -2,8 +2,13 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RequireAuth, RequireFreshPassword, RequireRole } from './guards';
 import { ROLE } from '@/shared/constants/roles';
 import { AdminLayout } from '@/layouts/AdminLayout';
+import { PublicLayout } from '@/layouts/PublicLayout';
 import { UserLayout } from '@/layouts/UserLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { RegisterPage } from '@/features/auth/pages/RegisterPage';
+import { VerifyEmailPage } from '@/features/auth/pages/VerifyEmailPage';
+import { PublicEventDetailPage } from '@/features/public/pages/PublicEventDetailPage';
+import { PublicEventsPage } from '@/features/public/pages/PublicEventsPage';
 import { ChangePasswordPage } from '@/features/auth/pages/ChangePasswordPage';
 import { ChangePasswordRedirect } from '@/features/auth/pages/ChangePasswordRedirect';
 import { EventAdminPage } from '@/features/admin/pages/EventAdminPage';
@@ -32,6 +37,16 @@ const devRoutes = import.meta.env.DEV
 export const router = createBrowserRouter([
   ...devRoutes,
   { path: '/login', element: <LoginPage /> },
+  { path: '/register', element: <RegisterPage /> },
+  { path: '/', element: <Navigate to="/events" replace /> },
+  /** Nhanh CONG KHAI — khong can dang nhap (MH-05, MH-06). */
+  {
+    element: <PublicLayout />,
+    children: [
+      { path: '/events', element: <PublicEventsPage /> },
+      { path: '/events/:eventId', element: <PublicEventDetailPage /> },
+    ],
+  },
   { path: '/403', element: <ForbiddenPage /> },
   {
     element: <RequireAuth />,
@@ -40,7 +55,7 @@ export const router = createBrowserRouter([
         // Long trong RequireAuth: chi chan dieu huong, khong bao ve du lieu.
         element: <RequireFreshPassword />,
         children: [
-      { path: '/', element: <Navigate to="/login" replace /> },
+      { path: '/verify-email', element: <VerifyEmailPage /> },
       /**
        * Duong cu tu buoc 3. KHONG xoa: co the da nam trong bookmark hay mot
        * duong dan cu dau do. Chuyen huong sang route cua dung vai tro de nguoi

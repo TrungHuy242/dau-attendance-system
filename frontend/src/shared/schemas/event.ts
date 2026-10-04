@@ -92,3 +92,23 @@ export const registrationRowSchema = z.object({
 });
 
 export type RegistrationRow = z.infer<typeof registrationRowSchema>;
+
+/**
+ * GET /me/registrations — su kien minh da dang ky (MH-30, MH-06). Danh tinh tu token.
+ * POST /events/:id/registrations tra cung hinh nay.
+ */
+export const myRegistrationSchema = z.object({
+  registrationId: idSchema,
+  registeredAt: isoDateTimeSchema,
+  event: eventSchema,
+});
+
+export type MyRegistration = z.infer<typeof myRegistrationSchema>;
+
+/** Bo loc danh sach cong khai (MH-05). */
+export const publicEventQuerySchema = z.object({
+  upcoming: z.boolean().optional(),
+  venueType: z.enum(EVENT_VENUE_TYPE).optional(),
+});
+
+export type PublicEventQuery = z.infer<typeof publicEventQuerySchema>;

@@ -1,6 +1,7 @@
 import { FACE_PROFILE_STATUS, type FaceProfileStatus } from '@/shared/constants/attendance';
 import type { FaceProfile } from '@/shared/schemas';
 import { participantSeeds } from './participants';
+import type { FaceReviewRecord } from './types';
 import { ORGANIZER_EMPTY_ID, ORGANIZER_MAIN_ID, ORGANIZER_OTHER_ID, organizerUsers } from './users';
 
 /**
@@ -65,3 +66,19 @@ const cuaNguoiQuanLy: FaceProfile[] = organizerUsers.map((u, i) => {
 });
 
 export const faceProfiles: FaceProfile[] = [...cuaNguoiQuanLy, ...cuaNguoiThamGia];
+
+/** Hai ho so dang cho duyet trung (chi so 60, 61) — moi ho so giong mot nguoi khac dang ACTIVE. */
+export const faceReviewSeeds: FaceReviewRecord[] = [
+  { idx: 60, khop: 20, giong: 0.94, ngay: '2026-09-28T10:15:00+07:00' },
+  { idx: 61, khop: 21, giong: 0.91, ngay: '2026-09-29T14:40:00+07:00' },
+].map((r, i) => ({
+  id: `fr-${String(i + 1).padStart(3, '0')}`,
+  userId: participantSeeds[r.idx]!.id,
+  matchedUserId: participantSeeds[r.khop]!.id,
+  similarity: r.giong,
+  submittedAt: r.ngay,
+  status: 'PENDING',
+  decidedAt: null,
+  decidedByName: null,
+  reason: null,
+}));

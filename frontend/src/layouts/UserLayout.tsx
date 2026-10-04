@@ -13,6 +13,7 @@ const NHOM_QUAN_LY = [
 const NHOM_THAM_GIA = [
   { key: '/participant', label: 'Trang chính' },
   { key: '/participant/history', label: 'Lịch sử tham gia' },
+  { key: '/events', label: 'Tìm sự kiện' },
 ];
 
 /**

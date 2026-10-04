@@ -244,3 +244,40 @@ export function perceptionForChallenge(scenario: RecognitionScenario): Challenge
 export function challengeTtlMs(scenario: RecognitionScenario): number {
   return scenario === 'CHAIN_TIMEOUT' ? 1 : CHALLENGE_TTL_MS;
 }
+
+/**
+ * Kich ban GUI KHUON MAT (MH-31) — dev. Chua co model that de so trung, nen ep ket qua:
+ * OK = hop le -> ACTIVE; DUPLICATE = giong ho so cua tai khoan khac -> PENDING_REVIEW (BR-26).
+ */
+export const ENROLL_SCENARIO = { OK: 'OK', DUPLICATE: 'DUPLICATE' } as const;
+export type EnrollScenario = (typeof ENROLL_SCENARIO)[keyof typeof ENROLL_SCENARIO];
+export const ENROLL_SCENARIO_OPTIONS: ReadonlyArray<{ value: EnrollScenario; label: string }> = [
+  { value: 'OK', label: 'Gửi khuôn mặt: hợp lệ → Hợp lệ' },
+  { value: 'DUPLICATE', label: 'Gửi khuôn mặt: ép trùng tài khoản khác → Chờ duyệt trùng' },
+];
+
+const ENROLL_KEY = 'dau.mock.enrollScenario';
+let currentEnroll: EnrollScenario | null = null;
+
+export function getEnrollScenario(): EnrollScenario {
+  if (currentEnroll) return currentEnroll;
+  try {
+    const raw = localStorage.getItem(ENROLL_KEY);
+    if (raw === 'OK' || raw === 'DUPLICATE') {
+      currentEnroll = raw;
+      return currentEnroll;
+    }
+  } catch {
+    /* khong co localStorage — dung mac dinh */
+  }
+  return ENROLL_SCENARIO.OK;
+}
+
+export function setEnrollScenario(value: EnrollScenario): void {
+  currentEnroll = value;
+  try {
+    localStorage.setItem(ENROLL_KEY, value);
+  } catch {
+    /* van giu trong bo nho */
+  }
+}

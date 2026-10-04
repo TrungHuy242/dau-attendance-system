@@ -2,6 +2,7 @@ import { adminHandlers } from './admin';
 import { authHandlers } from './auth';
 import { organizerHandlers } from './organizer';
 import { participantHandlers } from './participant';
+import { publicHandlers } from './public';
 import { recognizeHandlers } from './recognize';
 import { reportHandlers } from './reports';
 
@@ -12,6 +13,7 @@ import { reportHandlers } from './reports';
  */
 export const handlers = [
   ...authHandlers,
+  ...publicHandlers,
   ...reportHandlers,
   ...recognizeHandlers,
   ...participantHandlers,

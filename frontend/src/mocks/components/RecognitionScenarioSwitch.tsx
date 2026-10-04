@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { Button, Flex, Popconfirm, Select, Tooltip, Typography } from 'antd';
 import { CloseOutlined, ExperimentOutlined, ReloadOutlined } from '@ant-design/icons';
-import { FONT_SIZE, PALETTE, RADIUS, SHADOW, SPACE } from '@/shared/theme/tokens';
+import { FONT, FONT_SIZE, PALETTE, RADIUS, SHADOW, SPACE } from '@/shared/theme/tokens';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
-import { khoiPhucSeed } from '../db';
+import { useNow } from '@/shared/hooks/useNow';
+import { db, khoiPhucSeed } from '../db';
 import { isMockEnabled } from '../env';
 import {
+  ENROLL_SCENARIO_OPTIONS,
   SCENARIO_OPTIONS,
+  getEnrollScenario,
+  setEnrollScenario,
+  type EnrollScenario,
   SPEED_OPTIONS,
   getRecognitionSpeed,
   getScenario,
@@ -25,6 +30,9 @@ import {
 export function RecognitionScenarioSwitch() {
   const [value, setValue] = useState<RecognitionScenario>(() => getScenario());
   const [speed, setSpeed] = useState<RecognitionSpeed>(() => getRecognitionSpeed());
+  const [enroll, setEnroll] = useState<EnrollScenario>(() => getEnrollScenario());
+  // Doc lai ma xac nhan moi giay khi dang mo — ma do handler phat ra, khong qua React.
+  useNow(1000);
   /**
    * Mac dinh THU GON. Bang du lieu cua cac man hinh quan tri chay sat mep phai,
    * va o dang mo rong widget nay che mat cot cuoi — da gap dung viec do khi
@@ -122,6 +130,34 @@ export function RecognitionScenarioSwitch() {
           setRecognitionSpeed(next);
         }}
       />
+
+      <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs, display: 'block', marginTop: SPACE.sm }}>
+        Kịch bản gửi khuôn mặt
+      </Typography.Text>
+      <Select<EnrollScenario>
+        size="small"
+        style={{ width: '100%', marginTop: SPACE.xs }}
+        value={enroll}
+        options={[...ENROLL_SCENARIO_OPTIONS]}
+        onChange={(next) => {
+          setEnroll(next);
+          setEnrollScenario(next);
+        }}
+      />
+
+      {/* MH-03 — mock khong gui email that: ma vua phat hien o day de nguoi thu nhap vao. */}
+      <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs, display: 'block', marginTop: SPACE.sm }}>
+        Mã xác nhận email gần nhất
+      </Typography.Text>
+      {db.lastVerifyCode ? (
+        <Typography.Text data-testid="ma-xac-nhan-dev" copyable={{ text: db.lastVerifyCode.code }} style={{ fontSize: FONT_SIZE.sm }}>
+          <span style={{ fontFamily: FONT.mono }}>{db.lastVerifyCode.code}</span> · {db.lastVerifyCode.email}
+        </Typography.Text>
+      ) : (
+        <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs, display: 'block' }}>
+          Chưa phát mã nào
+        </Typography.Text>
+      )}
 
       {/*
         Du lieu mock gio song qua F5 (luu trong sessionStorage cua tab). Tien khi

@@ -46,3 +46,50 @@ export const CHANGE_PASSWORD_LABEL = {
   forcedHint:
     'Quản trị viên vừa cấp lại mật khẩu cho tài khoản này. Bạn cần đặt mật khẩu mới trước khi vào được các màn hình khác.',
 } as const;
+
+/** Duong dan chung giua cac man xac thuc. */
+export const AUTH_LINK_LABEL = {
+  noAccount: 'Chưa có tài khoản?',
+  register: 'Tạo tài khoản',
+  hasAccount: 'Đã có tài khoản?',
+  login: 'Đăng nhập',
+  publicEvents: 'Xem các sự kiện đang mở',
+} as const;
+
+/** MH-02 — Tao tai khoan. */
+export const REGISTER_LABEL = {
+  title: 'Tạo tài khoản',
+  subtitle: 'Tài khoản người tham gia — đăng ký sự kiện và gửi khuôn mặt để check-in nhanh.',
+  fullName: 'Họ và tên',
+  fullNamePlaceholder: 'Nguyễn Văn An',
+  email: 'Email',
+  emailHint: 'Sự kiện nội bộ trường chỉ nhận email @dau.edu.vn đã xác nhận.',
+  password: 'Mật khẩu',
+  confirmPassword: 'Nhập lại mật khẩu',
+  passwordHint: `Tối thiểu ${MIN_PASSWORD_LENGTH} ký tự.`,
+  organization: 'Đơn vị',
+  organizationPlaceholder: 'Khoa Kiến trúc, Trường THPT…, Công ty…',
+  organizationHint: 'Hiện cùng họ tên trên màn hình check-in để người quản lý đối chiếu.',
+  phone: 'Số điện thoại',
+  phoneHint: 'Không bắt buộc. Không bao giờ hiện trên màn hình check-in.',
+  optional: '(không bắt buộc)',
+  submit: 'Tạo tài khoản',
+  failed: 'Chưa tạo được tài khoản.',
+} as const;
+
+/** MH-03 — Xac nhan email. */
+export const VERIFY_LABEL = {
+  title: 'Xác nhận email',
+  sent: (email: string) => `Mã xác nhận đã gửi tới ${email}. Nhập mã để hoàn tất.`,
+  why: 'Cần xác nhận email trước khi gửi khuôn mặt, và để đăng ký sự kiện nội bộ trường.',
+  devHint: 'Môi trường phát triển: mã hiện trong công cụ dev ở góc dưới màn hình.',
+  code: 'Mã xác nhận',
+  submit: 'Xác nhận',
+  resend: 'Gửi lại mã',
+  resent: 'Đã gửi mã mới',
+  failed: 'Chưa xác nhận được.',
+  doneTitle: 'Email đã được xác nhận',
+  doneDesc: 'Bạn đã có thể gửi khuôn mặt và đăng ký sự kiện nội bộ trường.',
+  continue: 'Tiếp tục',
+  later: 'Để sau',
+} as const;

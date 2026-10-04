@@ -20,6 +20,8 @@ export const userSchema = z.object({
   organization: z.string().min(1),
   /** MSSV — chi sinh vien DAU co; khach ngoai truong la null. */
   studentCode: z.string().min(1).nullable(),
+  /** BR-04 — so dien thoai KHONG bat buoc; khong bao gio hien o man check-in. */
+  phone: z.string().min(1).nullable().optional(),
   /** BR-03 — phai xac nhan email truoc khi gui khuon mat; BR-06 — dang ky su kien noi bo. */
   emailVerified: z.boolean(),
   isActive: z.boolean(),
@@ -60,6 +62,39 @@ export const authResponseSchema = z.object({
 });
 
 export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+/**
+ * POST /auth/register — MH-02. Tu tao tai khoan = PARTICIPANT (BR-01), email chua xac nhan.
+ * BR-04: ho ten, email, don vi bat buoc; so dien thoai khong bat buoc.
+ */
+export const registerRequestSchema = z
+  .object({
+    fullName: z.string().trim().min(1, 'Nhập họ tên'),
+    email: z.email('Email không hợp lệ'),
+    password: z.string().min(MIN_PASSWORD_LENGTH, `Mật khẩu tối thiểu ${MIN_PASSWORD_LENGTH} ký tự`),
+    confirmPassword: z.string().min(1, 'Nhập lại mật khẩu'),
+    organization: z.string().trim().min(1, 'Nhập đơn vị (khoa, trường hoặc cơ quan)'),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^$|^[0-9+ ]{8,15}$/, 'Số điện thoại chỉ gồm chữ số, 8–15 ký tự'),
+  })
+  .refine((v) => v.password === v.confirmPassword, { message: 'Mật khẩu nhập lại không khớp', path: ['confirmPassword'] });
+
+export type RegisterRequest = z.infer<typeof registerRequestSchema>;
+
+/** Do dai ma xac nhan email (mock: ma gia, hien trong cong cu dev). */
+export const VERIFY_CODE_LENGTH = 6;
+
+/** POST /auth/verify-email — MH-03. */
+export const verifyEmailRequestSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(new RegExp(`^[0-9]{${VERIFY_CODE_LENGTH}}$`), `Mã gồm ${VERIFY_CODE_LENGTH} chữ số`),
+});
+
+export type VerifyEmailRequest = z.infer<typeof verifyEmailRequestSchema>;
 
 export const changePasswordRequestSchema = z
   .object({

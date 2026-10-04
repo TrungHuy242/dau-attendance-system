@@ -38,6 +38,8 @@ mkdirSync(OUT, { recursive: true });
 export const QL = 'gv.nguyen@dau.edu.vn';
 export const ADMIN = 'admin@dau.edu.vn';
 export const SV = 'sv.2100000001@dau.edu.vn';
+/** Khach ngoai truong (email ten mien khong co that, da xac nhan). */
+export const KHACH_NGOAI = 'khach01@truong-ngoai.test';
 /** Su kien dang dien ra cua nguoi quan ly mau, va phien dang mo cua no — dung cho moi kiem MH-23. */
 export const EV_MO = 'ev-01';
 export const SES_MO = 'ses-01';

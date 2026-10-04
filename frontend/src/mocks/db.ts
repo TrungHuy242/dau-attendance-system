@@ -6,11 +6,14 @@ import {
   auditLogs,
   eventRecords,
   faceProfiles,
+  faceReviewSeeds,
   registrationRecords,
   sessions,
   users,
   MOCK_PASSWORD,
   type EventRecord,
+  type FaceConsentRecord,
+  type FaceReviewRecord,
   type RegistrationRecord,
 } from './data';
 
@@ -47,6 +50,19 @@ export interface MockDb {
    * ho ten va don vi — FE khong bao gio biet ung vien la ai (CLAUDE.md muc 6).
    */
   challenges: Map<string, ChallengeState>;
+  /** MH-03 — ma xac nhan email dang cho, khoa la userId. Mock: ma gia, hien trong cong cu dev. */
+  verifyCodes: Map<string, string>;
+  /** Ma vua phat gan nhat — chi de cong cu dev hien ra cho nguoi thu. */
+  lastVerifyCode: { email: string; code: string } | null;
+  /** BR-23 — ban ghi dong y gui khuon mat. */
+  faceConsents: FaceConsentRecord[];
+  /** BR-26 — ho so cho duyet trung. */
+  faceReviews: FaceReviewRecord[];
+  /**
+   * BR-25 — ve "da qua thu thach luc gui khuon mat", khoa la ma ve. Gan voi MOT nguoi, het han
+   * sau vai phut, dung mot lan. Khong co ve hop le thi khong gui duoc khuon mat.
+   */
+  livenessTokens: Map<string, { userId: string; expiresAtMs: number }>;
 }
 
 export interface ChallengeState {
@@ -75,6 +91,11 @@ export function createDb(): MockDb {
     passwords: new Map(users.map((u) => [u.id, MOCK_PASSWORD])),
     tokenVersions: new Map(),
     challenges: new Map(),
+    verifyCodes: new Map(),
+    lastVerifyCode: null,
+    faceConsents: [],
+    faceReviews: clone(faceReviewSeeds),
+    livenessTokens: new Map(),
   };
 }
 
@@ -87,9 +108,9 @@ export function createDb(): MockDb {
  *
  * Map khong qua duoc JSON nen phai chuyen thanh mang khi luu va dung lai khi doc.
  */
-const KHOA_LUU = 'dau.mock.db.v2';
+const KHOA_LUU = 'dau.mock.db.v3';
 
-const CAC_MAP = ['passwords', 'tokenVersions', 'challenges'] as const;
+const CAC_MAP = ['passwords', 'tokenVersions', 'challenges', 'verifyCodes', 'livenessTokens'] as const;
 
 /** Chi luu o DEV. O ban production ca tang mock da bi loai bo, nhung van chan cho chac. */
 const duocLuu = () => import.meta.env.DEV;
