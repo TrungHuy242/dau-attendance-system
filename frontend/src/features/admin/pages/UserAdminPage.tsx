@@ -1,12 +1,13 @@
 /*
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
+ *
+ * MH-11 — Tai khoan (UC-19): tao ho, khoa / mo khoa, cap lai mat khau, CAP / THU quyen Nguoi
+ * quan ly su kien (BR-01). Moi thao tac bat buoc ly do va ghi nhat ky.
  */
 import { useState } from 'react';
-import { App, Button, Checkbox, Flex, Input, Select, Tag, Tooltip } from 'antd';
+import { App, Button, Checkbox, Flex, Input, Select } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
-import type { ColumnsType } from 'antd/es/table';
-import dayjs from 'dayjs';
 import { apiErrorMessage, apiFieldErrors } from '@/shared/api/axiosClient';
 import { invalidateScoped, useScopedMutation } from '@/shared/api/scopedQuery';
 import { DataTable } from '@/shared/components/DataTable';
@@ -14,25 +15,27 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { ReasonModal, type ReasonFormValues } from '@/shared/components/ReasonModal';
-import { ROLE_LABEL, ROLE_PRIORITY } from '@/shared/constants/roles';
-import { primaryRole } from '@/shared/utils/roles';
+import { ROLE, ROLE_LABEL, ROLE_PRIORITY } from '@/shared/constants/roles';
+import { hasRole } from '@/shared/utils/roles';
 import type { CreateUserRequest, User } from '@/shared/schemas';
 import { useAuthStore } from '@/shared/stores/authStore';
-import { FONT, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { SPACE } from '@/shared/theme/tokens';
 import { adminKeys } from '../api/queryKeys';
-import { createUser, lockUser, resetPassword } from '../api/userApi';
+import { createUser, lockUser, resetPassword, setOrganizer } from '../api/userApi';
 import { CreateUserModal } from '../components/CreateUserModal';
 import { TemporaryPasswordModal } from '../components/TemporaryPasswordModal';
+import { userColumns, type UserAction } from '../components/userColumns';
 import { USER_ADMIN_LABEL as L } from '../constants/labels';
 import { useUsers } from '../hooks/useUsers';
-
-const mono = (v: string) => <span style={{ fontFamily: FONT.mono }}>{v}</span>;
 
 const TRANG_DAU = 1;
 const CO_TRANG = 20;
 
-/** `khoa` gom ca khoa lan mo khoa — cung mot endpoint, khac gia tri `isActive`. */
-type ThaoTac = { kieu: 'khoa' | 'reset'; nguoi: User };
+/**
+ * `khoa` gom ca khoa lan mo khoa — cung mot endpoint, khac gia tri `isActive`.
+ * `quyen` gom ca cap lan thu quyen Nguoi quan ly — theo vai tro hien tai cua nguoi do.
+ */
+type ThaoTac = { kieu: UserAction; nguoi: User };
 
 export function UserAdminPage() {
   const { message } = App.useApp();
@@ -55,6 +58,9 @@ export function UserAdminPage() {
       if (thaoTac.kieu === 'reset') {
         return resetPassword(thaoTac.nguoi.id, values.reason);
       }
+      if (thaoTac.kieu === 'quyen') {
+        return setOrganizer(thaoTac.nguoi.id, !hasRole(thaoTac.nguoi, ROLE.ORGANIZER), values.reason);
+      }
       return lockUser(thaoTac.nguoi.id, !thaoTac.nguoi.isActive, values.reason);
     },
     onSuccess: async (ketQua) => {
@@ -62,7 +68,7 @@ export function UserAdminPage() {
         // Mat khau tam chi ton tai trong phan hoi nay — dua thang vao modal.
         setMatKhauTam({ password: ketQua, email: thaoTac.nguoi.email });
       } else {
-        message.success(L.lockSuccess);
+        message.success(thaoTac?.kieu === 'quyen' ? L.organizerChanged : L.lockSuccess);
       }
       setThaoTac(null);
       await invalidateScoped(adminKeys.users(truyVan));
@@ -80,128 +86,10 @@ export function UserAdminPage() {
     onError: (error) => message.error(apiErrorMessage(error, L.errorTitle)),
   });
 
-  const columns: ColumnsType<User> = [
-    {
-      title: L.fullName,
-      dataIndex: 'fullName',
-      key: 'fullName',
-      render: (ten: string, row) => (
-        <Flex gap={SPACE.xs} align="center">
-          <span>{ten}</span>
-          {row.id === toi?.id ? (
-            <Tag
-              style={{
-                color: PALETTE.primary,
-                background: PALETTE.primaryBg,
-                borderColor: PALETTE.primaryBorder,
-                marginInlineEnd: 0,
-              }}
-            >
-              {L.selfBadge}
-            </Tag>
-          ) : null}
-        </Flex>
-      ),
-    },
-    { title: L.email, dataIndex: 'email', key: 'email', render: (v: string) => mono(v) },
-    {
-      title: L.role,
-      dataIndex: 'roles',
-      key: 'roles',
-      // Vai tro cong don: hien vai tro dai dien (nguoi quan ly cung la nguoi tham gia).
-      render: (r: User['roles']) => ROLE_LABEL[primaryRole(r)],
-    },
-    {
-      title: L.status,
-      key: 'status',
-      render: (_, row) => (
-        <Flex gap={SPACE.xs} wrap>
-          {/* Trang thai luon kem CHU, doc duoc ca khi in den trang (CLAUDE.md muc 11). */}
-          <Tag
-            style={
-              row.isActive
-                ? {
-                    color: PALETTE.success,
-                    background: PALETTE.successBg,
-                    borderColor: PALETTE.successBorder,
-                    marginInlineEnd: 0,
-                  }
-                : {
-                    color: PALETTE.error,
-                    background: PALETTE.errorBg,
-                    borderColor: PALETTE.errorBorder,
-                    marginInlineEnd: 0,
-                  }
-            }
-          >
-            {row.isActive ? L.active : L.locked}
-          </Tag>
-          {row.mustChangePassword ? (
-            <Tag
-              style={{
-                color: PALETTE.warning,
-                background: PALETTE.warningBg,
-                borderColor: PALETTE.warningBorder,
-                marginInlineEnd: 0,
-              }}
-            >
-              {L.tempPassword}
-            </Tag>
-          ) : null}
-        </Flex>
-      ),
-    },
-    {
-      title: L.createdAt,
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      render: (v: string) => mono(dayjs(v).format('DD/MM/YYYY')),
-    },
-    {
-      title: '',
-      key: 'actions',
-      align: 'right',
-      render: (_, row) => {
-        const laToi = row.id === toi?.id;
-        return (
-          <Flex gap={SPACE.xs} justify="flex-end">
-            {/*
-              Tooltip giai thich VI SAO nut bi khoa. Nut xam khong loi giai thich
-              chi lam nguoi dung bam di bam lai roi tuong he thong hong.
-              Day chi la giao dien — server cung tu choi hai thao tac nay.
-            */}
-            <Tooltip title={laToi ? L.cannotSelfLock : undefined}>
-              <Button
-                type="link"
-                size="small"
-                danger={row.isActive}
-                disabled={laToi}
-                onClick={() => {
-                  chay.reset();
-                  setThaoTac({ kieu: 'khoa', nguoi: row });
-                }}
-              >
-                {row.isActive ? L.lock : L.unlock}
-              </Button>
-            </Tooltip>
-            <Tooltip title={laToi ? L.cannotSelfReset : undefined}>
-              <Button
-                type="link"
-                size="small"
-                disabled={laToi}
-                onClick={() => {
-                  chay.reset();
-                  setThaoTac({ kieu: 'reset', nguoi: row });
-                }}
-              >
-                {L.reset}
-              </Button>
-            </Tooltip>
-          </Flex>
-        );
-      },
-    },
-  ];
+  const columns = userColumns(toi?.id, (kieu, nguoi) => {
+    chay.reset();
+    setThaoTac({ kieu, nguoi });
+  });
 
   const header = (
     <PageHeader
@@ -236,8 +124,7 @@ export function UserAdminPage() {
   }
 
   const rong = data && data.items.length === 0;
-  const dangKhoa = thaoTac?.kieu === 'khoa';
-  const dangMoKhoa = dangKhoa && thaoTac.nguoi.isActive === false;
+  const hop = noiDungHop(thaoTac);
 
   return (
     <>
@@ -265,9 +152,9 @@ export function UserAdminPage() {
           options={ROLE_PRIORITY.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
         />
         {/*
-          Sau moi dot import, moi tai khoan chua doi mat khau la mot cua so rui
-          ro con mo — mat khau ban dau bang MSSV (SEC-02). Bo loc nay de Admin
-          nhin thay danh sach do trong mot lan bam.
+          Tai khoan Admin tao ho hoac vua cap lai mat khau ma chua doi mat khau la
+          mot cua so rui ro con mo (SEC-03). Bo loc nay de Admin nhin thay danh
+          sach do trong mot lan bam.
         */}
         <Checkbox
           checked={chuaDoiMatKhau}
@@ -302,18 +189,10 @@ export function UserAdminPage() {
 
       <ReasonModal
         open={thaoTac !== null}
-        title={
-          thaoTac?.kieu === 'reset'
-            ? L.modalResetTitle
-            : dangMoKhoa
-              ? L.modalUnlockTitle
-              : L.modalLockTitle
-        }
-        hint={
-          thaoTac?.kieu === 'reset' ? L.resetHint : dangMoKhoa ? L.unlockHint : L.lockHint
-        }
-        okText={thaoTac?.kieu === 'reset' ? L.reset : dangMoKhoa ? L.unlock : L.lock}
-        danger={dangKhoa && !dangMoKhoa}
+        title={hop.title}
+        hint={hop.hint}
+        okText={hop.ok}
+        danger={hop.danger}
         confirmLoading={chay.isPending}
         onSubmit={(values) => chay.mutate(values)}
         onCancel={() => setThaoTac(null)}
@@ -334,4 +213,19 @@ export function UserAdminPage() {
       />
     </>
   );
+}
+
+/** Noi dung hop ly do theo thao tac dang mo. */
+function noiDungHop(t: ThaoTac | null): { title: string; hint: string; ok: string; danger: boolean } {
+  if (!t) return { title: '', hint: '', ok: '', danger: false };
+  if (t.kieu === 'reset') return { title: L.modalResetTitle, hint: L.resetHint, ok: L.reset, danger: false };
+  if (t.kieu === 'quyen') {
+    const thu = hasRole(t.nguoi, ROLE.ORGANIZER);
+    return thu
+      ? { title: L.modalRevokeTitle(t.nguoi.fullName), hint: L.revokeHint, ok: L.revokeOrganizer, danger: true }
+      : { title: L.modalGrantTitle(t.nguoi.fullName), hint: L.grantHint, ok: L.grantOrganizer, danger: false };
+  }
+  return t.nguoi.isActive
+    ? { title: L.modalLockTitle, hint: L.lockHint, ok: L.lock, danger: true }
+    : { title: L.modalUnlockTitle, hint: L.unlockHint, ok: L.unlock, danger: false };
 }

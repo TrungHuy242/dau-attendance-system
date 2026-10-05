@@ -121,7 +121,7 @@ export function OverviewPage() {
           gia_tri={String(data.faceProfilePendingReviewCount)}
           phu={data.faceProfilePendingReviewCount > 0 ? L.pendingReviewSub : L.pendingReviewNone}
           mau={mauChoDuyet}
-          den="/admin/face-profiles"
+          den="/admin/face-profiles?tab=review"
         />
         <The nhan={L.openSessions} gia_tri={String(data.openSessionCount)} phu={L.openSessionSub} den="/admin/events" />
         <The

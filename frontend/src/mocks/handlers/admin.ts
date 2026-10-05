@@ -13,6 +13,7 @@ import type { User } from '@/shared/schemas';
 import { eventStatusAt } from '@/shared/utils/events';
 import { appendAuditLog, db, findEvent, findFaceProfile, findUser, sessionOfEvent, setPassword } from '../db';
 import { suKienRa } from '../suKien';
+import type { FaceReviewRecord } from '../data';
 import { bumpTokenVersion, guard } from '../session';
 import { hasRole, isValidRoleSet, primaryRole } from '@/shared/utils/roles';
 import {
@@ -28,6 +29,32 @@ import {
 } from '../utils';
 
 const MIN_REASON = 5;
+
+/** Mot tai khoan trong ban duyet trung — chi thong tin lien he, khong anh, khong dac trung. */
+function taiKhoanDuyet(userId: string) {
+  const u = findUser(userId)!;
+  return {
+    userId: u.id,
+    fullName: u.fullName,
+    email: u.email,
+    organization: u.organization,
+    studentCode: u.studentCode,
+    phone: u.phone ?? null,
+    faceStatus: findFaceProfile(u.id)?.status ?? FACE_PROFILE_STATUS.NOT_ENROLLED,
+  };
+}
+
+const banDuyetRa = (r: FaceReviewRecord) => ({
+  id: r.id,
+  similarity: r.similarity,
+  submittedAt: r.submittedAt,
+  status: r.status,
+  submitter: taiKhoanDuyet(r.userId),
+  matched: taiKhoanDuyet(r.matchedUserId),
+  decidedAt: r.decidedAt,
+  decidedByName: r.decidedByName,
+  reason: r.reason,
+});
 
 /**
  * Sinh mat khau tam du 12 ky tu. Bo cac ky tu de doc nham khi chep tay:
@@ -72,8 +99,8 @@ export const adminHandlers = [
 
     /**
      * Loc "chua doi mat khau lan dau" — de Admin thay ai chua kich hoat tai
-     * khoan. Quan trong sau moi dot import: mat khau ban dau bang MSSV nen
-     * moi tai khoan chua doi la mot cua so rui ro con mo (SEC-02).
+     * khoan. Tai khoan Admin tao ho hoac vua cap lai mat khau ma chua doi la mot
+     * cua so rui ro con mo (SEC-03).
      */
     if (queryParam(request, 'mustChangePassword') === 'true') {
       rows = rows.filter((u) => u.mustChangePassword);
@@ -169,6 +196,43 @@ export const adminHandlers = [
     if (body?.roles) user.roles = [...body.roles];
 
     auditAs(g.user, 'USER_UPDATE', 'User', user.id, user.email, null);
+    return HttpResponse.json(user);
+  }),
+
+  /**
+   * POST /users/:id/organizer — MH-11, UC-19, BR-01: cap / thu quyen Nguoi quan ly su kien,
+   * BAT BUOC ly do. Admin khong kiem vai tro (BR-02). Thu quyen khi nguoi do con quan ly su kien
+   * chua ket thuc -> 409: doi nguoi quan ly cac su kien do truoc (MH-12).
+   */
+  http.post('*/api/users/:id/organizer', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+    const user = findUser(String(params.id));
+    if (!user) return notFound('Không tìm thấy tài khoản.');
+    const body = await readJson<{ grant?: boolean; reason?: string }>(request);
+    if (!body?.reason || body.reason.trim().length < MIN_REASON) {
+      return validationError('Thao tác này bắt buộc nhập lý do.', { reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự` });
+    }
+    if (typeof body.grant !== 'boolean') return validationError('Thiếu thao tác cấp hay thu quyền.', { grant: 'Bắt buộc' });
+    if (!hasRole(user, ROLE.PARTICIPANT)) {
+      return errorResponse(API_ERROR_CODE.BUSINESS_RULE_VIOLATION, 'Tài khoản quản trị viên không kiêm vai trò khác.');
+    }
+    const dangCo = hasRole(user, ROLE.ORGANIZER);
+    if (body.grant === dangCo) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, dangCo ? 'Tài khoản đã là người quản lý sự kiện.' : 'Tài khoản chưa có quyền người quản lý.');
+    }
+    if (!body.grant) {
+      const conQuanLy = db.events.filter((e) => e.organizerId === user.id && eventStatusAt(e, Date.now()) !== EVENT_STATUS.ENDED);
+      if (conQuanLy.length > 0) {
+        return errorResponse(
+          API_ERROR_CODE.CONFLICT,
+          `Người này còn quản lý ${conQuanLy.length} sự kiện chưa kết thúc. Đổi người quản lý các sự kiện đó trước.`,
+        );
+      }
+    }
+    user.roles = body.grant ? [ROLE.PARTICIPANT, ROLE.ORGANIZER] : [ROLE.PARTICIPANT];
+    auditAs(g.user, body.grant ? 'USER_GRANT_ORGANIZER' : 'USER_REVOKE_ORGANIZER', 'User', user.id, user.email, body.reason.trim());
     return HttpResponse.json(user);
   }),
 
@@ -303,6 +367,60 @@ export const adminHandlers = [
     e.organizerName = moi.fullName;
     auditAs(g.user, 'EVENT_ORGANIZER_CHANGE', 'Event', e.id, `${e.code} · ${e.name}`, body.reason.trim());
     return HttpResponse.json(suKienRa(e));
+  }),
+
+  // --- Duyet ho so trung (UC-22, BR-26) — KHONG tra anh, KHONG tra dac trung (BR-27) ---
+
+  http.get('*/api/admin/face-reviews', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+    const status = queryParam(request, 'status') ?? 'PENDING';
+    const rows = db.faceReviews.filter((r) => status === 'ALL' || r.status === status).map(banDuyetRa);
+    return HttpResponse.json(rows);
+  }),
+
+  http.get('*/api/admin/face-reviews/:id', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+    const r = db.faceReviews.find((x) => x.id === String(params.id));
+    return r ? HttpResponse.json(banDuyetRa(r)) : notFound('Không tìm thấy bản duyệt.');
+  }),
+
+  /** Duyet -> ho so nguoi gui ACTIVE; tu choi -> NOT_ENROLLED, xoa dac trung vua gui. Deu bat buoc ly do. */
+  http.post('*/api/admin/face-reviews/:id/:quyetDinh', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+    const quyetDinh = String(params.quyetDinh);
+    if (quyetDinh !== 'approve' && quyetDinh !== 'reject') return notFound('Không có thao tác này.');
+    const r = db.faceReviews.find((x) => x.id === String(params.id));
+    if (!r) return notFound('Không tìm thấy bản duyệt.');
+    const body = await readJson<{ reason?: string }>(request);
+    if (!body?.reason || body.reason.trim().length < MIN_REASON) {
+      return validationError('Thao tác này bắt buộc nhập lý do.', { reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự` });
+    }
+    if (r.status !== 'PENDING') return errorResponse(API_ERROR_CODE.CONFLICT, 'Bản duyệt này đã được xử lý.');
+    const hs = findFaceProfile(r.userId);
+    if (!hs || hs.status !== FACE_PROFILE_STATUS.PENDING_REVIEW) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, 'Hồ sơ không còn ở trạng thái chờ duyệt.');
+    }
+    const luc = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+    if (quyetDinh === 'approve') {
+      hs.status = FACE_PROFILE_STATUS.ACTIVE;
+    } else {
+      hs.status = FACE_PROFILE_STATUS.NOT_ENROLLED;
+      hs.version = 0;
+      hs.hasConsent = false;
+    }
+    hs.updatedAt = luc;
+    r.status = quyetDinh === 'approve' ? 'APPROVED' : 'REJECTED';
+    r.decidedAt = luc;
+    r.decidedByName = g.user.fullName;
+    r.reason = body.reason.trim();
+    auditAs(g.user, quyetDinh === 'approve' ? 'FACE_REVIEW_APPROVE' : 'FACE_REVIEW_REJECT', 'FaceProfile', hs.userId, `${hs.fullName} · ${hs.email}`, r.reason);
+    return HttpResponse.json(banDuyetRa(r));
   }),
 
   // --- Ho so khuon mat (UC-21) ---

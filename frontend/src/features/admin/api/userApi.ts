@@ -57,3 +57,9 @@ export async function resetPassword(id: string, reason: string): Promise<string>
   const res = await axiosClient.post(`/users/${id}/reset-password`, { reason });
   return resetResponseSchema.parse(res.data).temporaryPassword;
 }
+
+/** POST /users/:id/organizer — cap / thu quyen Nguoi quan ly su kien, bat buoc ly do (BR-01). */
+export async function setOrganizer(userId: string, grant: boolean, reason: string): Promise<User> {
+  const res = await axiosClient.post(`/users/${userId}/organizer`, { grant, reason });
+  return userSchema.parse(res.data);
+}

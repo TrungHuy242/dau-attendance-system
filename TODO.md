@@ -16,6 +16,9 @@ của dự án. Máy mới: `npm i` rồi `npx playwright install chromium`.
 | `chuyen-huong.mjs` | Vai trò cộng dồn, menu hai nhóm, lọc vai trò |
 | `su-kien.mjs` | Sự kiện tôi quản lý, tạo/sửa sự kiện (hộp lý do khi đổi giờ/địa điểm), chi tiết sự kiện (nút mở phiên khóa kèm lý do), chặn tự check-in, thống kê, các màn quản trị, trang người tham gia, cảnh báo đủ chỗ / hết hạn |
 | `dien-thoai.mjs` | Màn check-in ở khổ điện thoại 390×844: camera trước, bố cục dọc, header không tràn |
+| `cong-khai.mjs` | Danh sách sự kiện công khai (lọc), chi tiết + đăng ký / hủy, chưa đăng nhập → đăng nhập → quay lại đúng trang, sự kiện nội bộ chặn khách ngoài trường, tạo tài khoản, xác nhận email |
+| `nguoi-tham-gia.mjs` | Trang chính, hồ sơ khuôn mặt của tôi (ô đồng ý không tick sẵn, thử thách, chụp, xem lại, chụp lại, gửi, trùng → chờ duyệt, chưa xác nhận email, tự xóa), lịch sử mở rộng dòng |
+| `quan-tri.mjs` | Cấp / thu quyền người quản lý (bắt buộc lý do, chặn khi còn quản lý sự kiện), hàng chờ duyệt hồ sơ trùng (không ảnh, duyệt kèm lý do) |
 
 ## Hàng chờ duyệt mắt
 
@@ -24,6 +27,9 @@ Mở `frontend/screenshots/index.html` để xem hết một lượt.
 
 | | Ảnh trong `frontend/screenshots/` | Nội dung |
 |---|---|---|
+| [ ] | `DOT6_01..04` | Cấp quyền người quản lý (hộp lý do), thu quyền bị chặn, hàng chờ duyệt hồ sơ trùng, hộp Duyệt |
+| [ ] | `DOT5_01..10` | Trang chính người tham gia (có dữ liệu, rỗng), hồ sơ khuôn mặt (đồng ý, thử thách, xem lại, hợp lệ, chờ duyệt, chưa xác nhận email), lịch sử (+ mở rộng dòng) |
+| [ ] | `DOT4_01..08` | Danh sách sự kiện công khai (+ lọc), chi tiết (chưa đăng nhập, đã đăng ký, nội bộ bị khóa), tạo tài khoản, xác nhận email |
 | [ ] | `DOT3B_01..06`, `DAU_04_MH-23-accepted.png` | Check-in trên điện thoại (thử thách, đã check-in, chưa đăng ký), banner màn rộng, cảnh báo đủ chỗ / hết hạn, màn kết quả |
 | [ ] | `DOT3A_01..14` | Sự kiện tôi quản lý (có dữ liệu, rỗng), tạo/sửa sự kiện (lỗi, hộp lý do), chi tiết sự kiện (quá sớm, mở được), thống kê (có dữ liệu, chưa chọn), tổng quan, tất cả sự kiện (+ hộp đổi người quản lý), hồ sơ khuôn mặt, trang người tham gia, lịch sử tham gia |
 | [ ] | `DOT2_1..3` | Menu hai nhóm của người quản lý, người quản lý vào khu tham gia, lọc vai trò |

@@ -7,8 +7,7 @@
 Đồ án tốt nghiệp, làm một mình, hạn Code Freeze 01/11/2026. Hệ thống **điểm danh người tham gia sự kiện** bằng nhận diện khuôn mặt cho Trường Đại học Kiến trúc Đà Nẵng: tự tạo tài khoản, gửi khuôn mặt một lần, đăng ký sự kiện, check-in trước camera (laptop hoặc điện thoại), người quản lý xác nhận và xuất danh sách.
 
 Nguồn chân lý về phạm vi: `docs/04_DacTa_SuKien_v0.1.md` (mã màn hình MH-xx, UC-xx, BR-xx)
-và `docs/03_ChuyenHuong_SuKien_v0.2.md`. Bản trước khi chuyển hướng (01/10/2026) giữ ở tag git
-`truoc-chuyen-huong` — không đọc, không đối chiếu mã ở đó khi làm việc trên `main`.
+và `docs/03_ChuyenHuong_SuKien_v0.2.md`.
 
 Backend: FastAPI + PostgreSQL (làm sau). Frontend chạy trên **mock API (MSW)** trước.
 

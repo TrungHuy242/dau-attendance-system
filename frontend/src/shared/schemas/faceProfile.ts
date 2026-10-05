@@ -81,3 +81,39 @@ export const submitFaceRequestSchema = z.object({
 });
 
 export type SubmitFaceRequest = z.infer<typeof submitFaceRequestSchema>;
+
+/** Mot tai khoan trong ban duyet trung — CHI thong tin de lien he doi chieu giay to. */
+export const faceReviewAccountSchema = z
+  .object({
+    userId: idSchema,
+    fullName: z.string().min(1),
+    email: z.email(),
+    organization: z.string().min(1),
+    studentCode: z.string().min(1).nullable(),
+    phone: z.string().min(1).nullable(),
+    faceStatus: z.enum(FACE_PROFILE_STATUS),
+  })
+  .strict();
+
+export const FACE_REVIEW_STATUS = ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'] as const;
+
+/**
+ * GET /admin/face-reviews — hang cho duyet trung (MH-13, UC-22, BR-26). KHONG co anh, KHONG co
+ * dac trung (BR-27): Admin doi chieu bang giay to qua lien he, khong doi chieu bang mat tren man
+ * hinh. `.strict()`: may chu lo tay tra them truong anh thi parse hong ngay, man hinh khong hien.
+ */
+export const faceReviewSchema = z
+  .object({
+    id: idSchema,
+    similarity: z.number().min(0).max(1),
+    submittedAt: isoDateTimeSchema,
+    status: z.enum(FACE_REVIEW_STATUS),
+    submitter: faceReviewAccountSchema,
+    matched: faceReviewAccountSchema,
+    decidedAt: isoDateTimeSchema.nullable(),
+    decidedByName: z.string().nullable(),
+    reason: z.string().nullable(),
+  })
+  .strict();
+
+export type FaceReview = z.infer<typeof faceReviewSchema>;

@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const THU_MUC = path.dirname(fileURLToPath(import.meta.url));
-const BO = ['checkin-luong-chinh', 'checkin-ngoai-le', 'giao-dien-dau', 'phan-trang', 'mock-bi-bo-qua', 'chuyen-huong', 'su-kien', 'dien-thoai', 'cong-khai', 'nguoi-tham-gia'];
+const BO = ['checkin-luong-chinh', 'checkin-ngoai-le', 'giao-dien-dau', 'phan-trang', 'mock-bi-bo-qua', 'chuyen-huong', 'su-kien', 'dien-thoai', 'cong-khai', 'nguoi-tham-gia', 'quan-tri'];
 
 const loc = process.argv.slice(2);
 const chon = loc.length ? BO.filter((b) => loc.some((l) => b.includes(l))) : BO;

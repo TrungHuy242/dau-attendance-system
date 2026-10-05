@@ -100,15 +100,16 @@ Dữ liệu giả lập được lưu trong `sessionStorage` của tab đang m�
 
 Đang chạy hoàn toàn trên lớp API giả lập (MSW) — chưa nối backend thật.
 
-Đề tài chuyển hướng sang điểm danh sự kiện ngày 01/10/2026; bản trước đó giữ nguyên ở tag git
-`truoc-chuyen-huong`.
+Đủ mọi màn hình trong đặc tả (`docs/04_DacTa_SuKien_v0.1.md` mục 2). Bản này gắn tag git
+`frontend-su-kien-v1`.
 
-| Khối | Đã có | Chưa có |
-|---|---|---|
-| Chung | Đăng nhập, đổi mật khẩu, trang lỗi | Tạo tài khoản, xác nhận email, danh sách và chi tiết sự kiện công khai |
-| Quản trị viên | Tổng quan, tài khoản, tất cả sự kiện, hồ sơ khuôn mặt, nhật ký | Cấp / thu quyền người quản lý, duyệt hồ sơ trùng |
-| Người quản lý | Sự kiện tôi quản lý, tạo / sửa sự kiện, chi tiết sự kiện, check-in (máy tính và điện thoại), kết quả và xác nhận, thống kê và xuất danh sách | — |
-| Người tham gia | Trang chính (một phần), lịch sử tham gia | Hồ sơ khuôn mặt của tôi (gửi, gửi lại, xóa), sự kiện sắp tới đã đăng ký |
+| Khối | Màn hình |
+|---|---|
+| Công khai | Danh sách sự kiện (lọc sắp diễn ra / trong nhà / ngoài trời, nhãn "Nội bộ trường"), chi tiết + đăng ký / hủy đăng ký, tạo tài khoản, xác nhận email (mã giả, hiện trong công cụ dev) |
+| Chung | Đăng nhập (quay lại đúng trang sau khi đăng nhập), đổi mật khẩu, trang lỗi 403 / 404 |
+| Quản trị viên | Tổng quan, tài khoản (tạo hộ, khóa, cấp lại mật khẩu, cấp / thu quyền người quản lý), tất cả sự kiện (đổi người quản lý), hồ sơ khuôn mặt + hàng chờ duyệt hồ sơ trùng (không ảnh), nhật ký |
+| Người quản lý | Sự kiện tôi quản lý, tạo / sửa sự kiện, chi tiết sự kiện, check-in (máy tính và điện thoại), kết quả và xác nhận, thống kê và xuất danh sách |
+| Người tham gia | Trang chính (sự kiện sắp tới đã đăng ký, trạng thái hồ sơ), hồ sơ khuôn mặt của tôi (đồng ý, thử thách, chụp, xem lại, gửi, tự xóa), lịch sử tham gia (bấm dòng xem chi tiết) |
 
 Màn hình check-in chạy trọn vòng trên webcam giả và kịch bản ép kết quả, nhưng dựa trên các
 giả định về model **chưa được PoC xác nhận** — xem `TODO.md`.
