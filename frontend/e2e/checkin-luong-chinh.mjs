@@ -53,9 +53,10 @@ console.log('Thu thach -> Da diem danh, roi KHOA 3 giay');
   await page.waitForTimeout(4000);
   const iA = req.findIndex((q) => q.outcome === 'ACCEPTED');
   const sau = req[iA + 1];
-  const gian = sau && req[iA].kt ? sau.bd - req[iA].kt : null;
-  // Nguong 2800 chu khong phai 3000: Playwright ghi "request xong" muon hon luc JS nhan
-  // phan hoi vai chuc ms (do duoc 2919-2978ms). Van cach xa nhip thuong (~350ms).
+  const gian = sau && req[iA].ph ? sau.bd - req[iA].ph : null;
+  // Do tu luc nhan phan hoi (`response`), khong tu `requestfinished`: su kien sau co the den muon
+  // vai tram ms khi may ban (da gap 2690ms trong luot chay day du). Nguong 2800 chu khong phai
+  // 3000 de chua cho do tre ghi su kien cua Playwright. Van cach xa nhip thuong (~350ms).
   khang(iA >= 0 && gian !== null && gian >= 2800, `khoa 3 giay sau ACCEPTED (request ke tiep sau ${gian}ms)`);
   const ganNhat = await page.getByText('5 lượt gần nhất').locator('..').innerText();
   khang(/\p{L}/u.test(ganNhat.replace('5 lượt gần nhất', '')), 'danh sach "5 luot gan nhat" co nguoi vua diem danh');

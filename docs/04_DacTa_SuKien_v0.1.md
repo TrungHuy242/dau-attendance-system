@@ -2,6 +2,7 @@
 > Ngày 01/10/2026 · Dựa trên `03_ChuyenHuong_SuKien_v0.2.md` và các quyết định cùng ngày.
 > **Thay thế** phần Actor, Use Case, RBAC, quy tắc nghiệp vụ của file 01 và toàn bộ file 02.
 > Phần Audit Log tầng CSDL (file 01 mục 5) và đánh giá AI (file 01 mục 6) **giữ nguyên ý**, chỉ đổi đơn vị "sinh viên – buổi" thành "người – sự kiện".
+> File 01, 02 đã xóa khỏi nhánh chính, xem tại tag `truoc-chuyen-huong` trên GitHub.
 > **Duyệt 01/10/2026:** mục 5 (cả 5 đề xuất) và các câu hỏi cũ 4–9 ở mục 10 — đã ghi vào thân tài liệu.
 > Nhãn: `[CHỐT]` đã quyết định · `[ĐX]` đề xuất, chờ duyệt · `[HỎI]` cần hỏi lại cô · `[WON'T]` không làm ở bản này
 
@@ -336,6 +337,8 @@ FE route theo `eventId` (mỗi sự kiện một phiên); API nhận diện vẫ
 ---
 
 ## 9. Bảng đối chiếu mã cũ → mã mới
+
+File 01, 02 đã xóa khỏi nhánh chính, xem tại tag `truoc-chuyen-huong` trên GitHub.
 
 ### 9.1 Màn hình
 | Cũ | Mới | Ghi chú |

@@ -37,6 +37,7 @@ console.log('MH-11 Cap / thu quyen Nguoi quan ly su kien');
   await dong.getByRole('button', { name: 'Thu quyền quản lý' }).click();
   const hopThu = page.locator('.ant-modal').filter({ hasText: 'Thu quyền người quản lý sự kiện' });
   await hopThu.waitFor();
+  khang((await hopThu.locator('textarea').inputValue()) === '', 'cap quyen THANH CONG roi mo hop khac -> o ly do trong');
   khang((await hopThu.innerText()).includes('không còn quản lý sự kiện nào chưa kết thúc'), 'hop thu quyen noi ro dieu kien');
   await hopThu.locator('textarea').fill('Gán nhầm, thu lại quyền');
   await hopThu.getByRole('button', { name: 'Thu quyền quản lý' }).click();
@@ -51,7 +52,18 @@ console.log('MH-11 Cap / thu quyen Nguoi quan ly su kien');
   await hopQl.getByRole('button', { name: 'Thu quyền quản lý' }).click();
   await page.getByText(/còn quản lý \d+ sự kiện chưa kết thúc/).first().waitFor({ timeout: 15000 });
   khang(true, 'con quan ly su kien chua ket thuc -> bao loi bang chu, khong thu');
+  await page.waitForFunction(() => !document.querySelector('.ant-modal .ant-btn-loading'));
+  khang(
+    (await hopQl.locator('textarea').inputValue()) === 'Thử thu quyền khi còn sự kiện',
+    'may chu TU CHOI -> hop van mo, chu da go con nguyen',
+  );
   await chup(page, 'DOT6_02_MH-11-thu-quyen-bi-chan');
+  await hopQl.getByRole('button', { name: /Hủy/ }).click();
+  await hopQl.waitFor({ state: 'hidden' });
+  await page.waitForTimeout(400);
+  await dongQl.getByRole('button', { name: 'Thu quyền quản lý' }).click();
+  await hopQl.waitFor();
+  khang((await hopQl.locator('textarea').inputValue()) === '', 'bam Huy roi mo lai -> o ly do trong');
   await hopQl.getByRole('button', { name: /Hủy/ }).click();
 
   const dongAdmin = await timTaiKhoan(page, ADMIN);

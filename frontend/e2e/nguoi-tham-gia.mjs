@@ -147,9 +147,11 @@ console.log('MH-31 Chua xac nhan email -> chan gui');
 console.log('MH-32 Lich su tham gia — mo rong dong');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: SV, vao: '/participant/history' });
-  await page.locator('.ant-table-row').first().waitFor({ timeout: 20000 });
+  // Dong khung Skeleton luc dang tai CUNG la `.ant-table-row` — cho dong co du lieu that (ma su kien).
+  const dongDau = page.locator('.ant-table-row').filter({ hasText: 'SK-' }).first();
+  await dongDau.waitFor({ timeout: 20000 });
   await chup(page, 'DOT5_09_MH-32');
-  await page.locator('.ant-table-row').first().click();
+  await dongDau.click();
   await page.locator('.ant-table-expanded-row').getByText('Mở phiên lúc').waitFor({ timeout: 15000 });
   khang(true, 'bam dong -> mo rong, hien chi tiet');
   await chup(page, 'DOT5_10_MH-32-mo-rong');

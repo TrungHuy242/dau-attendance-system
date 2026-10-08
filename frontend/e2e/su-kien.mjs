@@ -3,7 +3,7 @@
 import { ADMIN, QL, SV, choBang, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet, vaoCheckin } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
-const GV_EMPTY = 'gv.moi@dau.edu.vn';
+const QL_MOI = 'quanly.moi@dau.edu.vn';
 /** Doi het Skeleton — trang da co du lieu that (hoac trang thai rong/loi). */
 const choXong = (page) =>
   page.waitForFunction(() => document.querySelectorAll('.ant-skeleton, .ant-spin-spinning').length === 0, null, { timeout: 20000 });
@@ -20,7 +20,7 @@ console.log('MH-20 Su kien toi quan ly');
   await ctx.close();
 }
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: GV_EMPTY });
+  const { ctx, page, loi } = await moTrang(browser, { email: QL_MOI });
   await choXong(page);
   const t = await chu(page);
   khang(t.includes('Bạn chưa có sự kiện nào.') && t.includes('Tạo sự kiện'), 'MH-20 rong: loi giai thich + nut tao');

@@ -103,12 +103,12 @@ export function createDb(): MockDb {
  * LUU DB VAO sessionStorage — chi o moi truong DEV. F5 giu nguyen, dong tab la sach;
  * moi tab gioi rieng de mo hai tab thu hai vai tro.
  *
- * Khoa co hau to phien ban: doi hinh du lieu (chuyen huong 01/10/2026) ma doc lai ban
+ * Khoa co hau to phien ban: doi hinh du lieu hay du lieu mau (v4: email nguoi quan ly) ma doc lai ban
  * luu cu thi app vo ngay khi mo. Tang hau to la bo ban cu.
  *
  * Map khong qua duoc JSON nen phai chuyen thanh mang khi luu va dung lai khi doc.
  */
-const KHOA_LUU = 'dau.mock.db.v3';
+const KHOA_LUU = 'dau.mock.db.v4';
 
 const CAC_MAP = ['passwords', 'tokenVersions', 'challenges', 'verifyCodes', 'livenessTokens'] as const;
 

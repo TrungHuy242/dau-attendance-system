@@ -35,7 +35,7 @@ export const BASE = process.env.BASE ?? 'https://localhost:5173';
 export const OUT = path.join(GOC_FRONTEND, 'screenshots');
 mkdirSync(OUT, { recursive: true });
 
-export const QL = 'gv.nguyen@dau.edu.vn';
+export const QL = 'quanly.nguyen@dau.edu.vn';
 export const ADMIN = 'admin@dau.edu.vn';
 export const SV = 'sv.2100000001@dau.edu.vn';
 /** Khach ngoai truong (email ten mien khong co that, da xac nhan). */
@@ -102,6 +102,7 @@ export async function moTrang(browser, { email = QL, vao, kichBan, tocDo = 'FAST
   page.on('response', async (res) => {
     const x = req.find((q) => q.r === res.request());
     if (!x) return;
+    x.ph = Date.now(); // luc nhan phan hoi — som va sat hon `requestfinished` khi may dang ban
     x.ma = res.status();
     try { x.outcome = (await res.json()).outcome ?? null; } catch { x.outcome = null; }
   });

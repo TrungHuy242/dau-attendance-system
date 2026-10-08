@@ -23,7 +23,7 @@ import { queryClient } from '../queryClient';
 const QL_A: User = {
   id: 'u-gv-01',
   fullName: 'Nguyễn Hữu Giảng',
-  email: 'gv.nguyen@dau.edu.vn',
+  email: 'quanly.nguyen@dau.edu.vn',
   roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
   organization: 'Khoa Kiến trúc',
   studentCode: null,
@@ -36,7 +36,7 @@ const QL_A: User = {
 const QL_B: User = {
   id: 'u-gv-03',
   fullName: 'Võ Thị Mỹ Duyên',
-  email: 'gv.moi@dau.edu.vn',
+  email: 'quanly.moi@dau.edu.vn',
   roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
   organization: 'Khoa Kiến trúc',
   studentCode: null,

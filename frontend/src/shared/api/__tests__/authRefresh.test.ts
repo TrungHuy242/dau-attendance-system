@@ -27,7 +27,7 @@ const BASE = 'http://localhost/api';
 const USER: User = {
   id: 'u-gv-01',
   fullName: 'Nguyễn Hữu Giảng',
-  email: 'gv.nguyen@dau.edu.vn',
+  email: 'quanly.nguyen@dau.edu.vn',
   roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER],
   organization: 'Khoa Kiến trúc',
   studentCode: null,
@@ -318,7 +318,7 @@ describe('bootstrapSession — khoi phuc phien luc mo app', () => {
  * bang may thay vi bam tay tren trinh duyet.
  */
 describe('Ghep voi lop mock that ', () => {
-  const QL = 'gv.nguyen@dau.edu.vn';
+  const QL = 'quanly.nguyen@dau.edu.vn';
 
   beforeEach(() => {
     resetDb();

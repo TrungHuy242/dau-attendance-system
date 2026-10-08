@@ -101,14 +101,13 @@ export function ReasonModal({
   const giaTri = useWatch({ control });
   const hopLe = schema.safeParse(giaTri).success;
 
-  const close = () => {
-    reset();
-    onCancel();
-  };
-
+  /**
+   * KHONG xoa noi dung luc bam xac nhan: may chu co the tu choi (vd. thu quyen nguoi con quan ly
+   * su kien), khi do chu da go phai con nguyen de sua roi gui lai. Noi goi chi dong hop khi
+   * THANH CONG hoac khi bam Huy, nen xoa o `afterClose` — luc hop da dong han.
+   */
   const submit = handleSubmit((values) => {
     onSubmit({ ...values, reason: values.reason.trim() });
-    reset();
   });
 
   return (
@@ -121,7 +120,8 @@ export function ReasonModal({
       okButtonProps={{ danger, disabled: !hopLe || okDisabled }}
       confirmLoading={confirmLoading}
       onOk={submit}
-      onCancel={close}
+      onCancel={onCancel}
+      afterClose={() => reset()}
       destroyOnHidden
     >
       {hint ? (
