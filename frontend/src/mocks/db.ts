@@ -6,14 +6,15 @@ import {
   auditLogs,
   eventRecords,
   faceProfiles,
-  faceReviewSeeds,
+  faceVerificationSeeds,
   registrationRecords,
   sessions,
   users,
   MOCK_PASSWORD,
   type EventRecord,
   type FaceConsentRecord,
-  type FaceReviewRecord,
+  type FaceVerificationRecord,
+  type IdentityVerificationRecord,
   type RegistrationRecord,
 } from './data';
 
@@ -56,8 +57,10 @@ export interface MockDb {
   lastVerifyCode: { email: string; code: string } | null;
   /** BR-23 — ban ghi dong y gui khuon mat. */
   faceConsents: FaceConsentRecord[];
-  /** BR-26 — ho so cho duyet trung. */
-  faceReviews: FaceReviewRecord[];
+  /** BR-26 — ly do cua tung ho so PENDING_VERIFICATION (tai anh len / trung). Chi Admin thay. */
+  faceVerifications: FaceVerificationRecord[];
+  /** BR-36 — luot cho doi chieu giay to tai su kien (MH-23). */
+  identityVerifications: IdentityVerificationRecord[];
   /**
    * BR-25 — ve "da qua thu thach luc gui khuon mat", khoa la ma ve. Gan voi MOT nguoi, het han
    * sau vai phut, dung mot lan. Khong co ve hop le thi khong gui duoc khuon mat.
@@ -94,7 +97,8 @@ export function createDb(): MockDb {
     verifyCodes: new Map(),
     lastVerifyCode: null,
     faceConsents: [],
-    faceReviews: clone(faceReviewSeeds),
+    faceVerifications: clone(faceVerificationSeeds),
+    identityVerifications: [],
     livenessTokens: new Map(),
   };
 }
@@ -103,12 +107,12 @@ export function createDb(): MockDb {
  * LUU DB VAO sessionStorage — chi o moi truong DEV. F5 giu nguyen, dong tab la sach;
  * moi tab gioi rieng de mo hai tab thu hai vai tro.
  *
- * Khoa co hau to phien ban: doi hinh du lieu hay du lieu mau (v4: email nguoi quan ly) ma doc lai ban
+ * Khoa co hau to phien ban: doi hinh du lieu hay du lieu mau (v5: ho so cho xac minh) ma doc lai ban
  * luu cu thi app vo ngay khi mo. Tang hau to la bo ban cu.
  *
  * Map khong qua duoc JSON nen phai chuyen thanh mang khi luu va dung lai khi doc.
  */
-const KHOA_LUU = 'dau.mock.db.v4';
+const KHOA_LUU = 'dau.mock.db.v5';
 
 const CAC_MAP = ['passwords', 'tokenVersions', 'challenges', 'verifyCodes', 'livenessTokens'] as const;
 
@@ -208,4 +212,20 @@ export function recomputeSessionStats(sessionId: string): void {
     byFace: rows.filter((r) => r.source === 'FACE').length,
     byManual: rows.filter((r) => r.source === 'MANUAL').length,
   };
+}
+
+/**
+ * BR-26 — dat ho so vao PENDING_VERIFICATION kem ly do (chi Admin thay). Moi ho so toi da mot
+ * ban ly do: gui lai thi thay ban cu.
+ */
+export function datChoXacMinh(ban: FaceVerificationRecord): void {
+  boChoXacMinh(ban.userId);
+  db.faceVerifications.unshift(ban);
+  const hs = findFaceProfile(ban.userId);
+  if (hs) hs.status = 'PENDING_VERIFICATION';
+}
+
+/** Ho so roi khoi "Cho xac minh" (khop, khong khop, tu xoa, vo hieu hoa, gui lai): bo ly do cu. */
+export function boChoXacMinh(userId: string): void {
+  db.faceVerifications = db.faceVerifications.filter((v) => v.userId !== userId);
 }

@@ -11,9 +11,9 @@ import { ROLE, type Role } from '@/shared/constants/roles';
 import { EVENT_STATUS } from '@/shared/constants/events';
 import type { User } from '@/shared/schemas';
 import { eventStatusAt } from '@/shared/utils/events';
-import { appendAuditLog, db, findEvent, findFaceProfile, findUser, sessionOfEvent, setPassword } from '../db';
+import { appendAuditLog, boChoXacMinh, db, findEvent, findFaceProfile, findUser, sessionOfEvent, setPassword } from '../db';
 import { suKienRa } from '../suKien';
-import type { FaceReviewRecord } from '../data';
+import type { FaceVerificationRecord } from '../data';
 import { bumpTokenVersion, guard } from '../session';
 import { hasRole, isValidRoleSet, primaryRole } from '@/shared/utils/roles';
 import {
@@ -30,31 +30,25 @@ import {
 
 const MIN_REASON = 5;
 
-/** Mot tai khoan trong ban duyet trung — chi thong tin lien he, khong anh, khong dac trung. */
-function taiKhoanDuyet(userId: string) {
-  const u = findUser(userId)!;
+/**
+ * Mot dong "Cho xac minh" cho Admin (MH-13, UC-22) — CHI XEM. Thong tin tai khoan + ly do; KHONG
+ * anh, KHONG dac trung (BR-27). Tai khoan bi trung chi hien ten / email / don vi.
+ */
+function banChoXacMinhRa(v: FaceVerificationRecord) {
+  const u = findUser(v.userId)!;
+  const khop = v.matchedUserId ? findUser(v.matchedUserId) : undefined;
   return {
     userId: u.id,
     fullName: u.fullName,
     email: u.email,
     organization: u.organization,
-    studentCode: u.studentCode,
-    phone: u.phone ?? null,
-    faceStatus: findFaceProfile(u.id)?.status ?? FACE_PROFILE_STATUS.NOT_ENROLLED,
+    reason: v.reason,
+    method: v.method,
+    submittedAt: v.submittedAt,
+    similarity: v.similarity,
+    matched: khop ? { fullName: khop.fullName, email: khop.email, organization: khop.organization } : null,
   };
 }
-
-const banDuyetRa = (r: FaceReviewRecord) => ({
-  id: r.id,
-  similarity: r.similarity,
-  submittedAt: r.submittedAt,
-  status: r.status,
-  submitter: taiKhoanDuyet(r.userId),
-  matched: taiKhoanDuyet(r.matchedUserId),
-  decidedAt: r.decidedAt,
-  decidedByName: r.decidedByName,
-  reason: r.reason,
-});
 
 /**
  * Sinh mat khau tam du 12 ky tu. Bo cac ky tu de doc nham khi chep tay:
@@ -369,58 +363,18 @@ export const adminHandlers = [
     return HttpResponse.json(suKienRa(e));
   }),
 
-  // --- Duyet ho so trung (UC-22, BR-26) — KHONG tra anh, KHONG tra dac trung (BR-27) ---
+  // --- Ho so "Cho xac minh" (UC-22, BR-26) — CHI XEM. KHONG anh, KHONG dac trung (BR-27) ---
+  // Khong co duyet / tu choi o Admin: xac minh thuoc ve nguoi quan ly TAI SU KIEN (BR-36), noi
+  // nhin duoc nguoi that va giay to that. Admin chi vo hieu hoa (POST /face-profiles/:id/disable).
 
-  http.get('*/api/admin/face-reviews', async ({ request }) => {
+  http.get('*/api/admin/face-verifications', async ({ request }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
-    const status = queryParam(request, 'status') ?? 'PENDING';
-    const rows = db.faceReviews.filter((r) => status === 'ALL' || r.status === status).map(banDuyetRa);
+    const rows = db.faceVerifications
+      .filter((v) => findFaceProfile(v.userId)?.status === FACE_PROFILE_STATUS.PENDING_VERIFICATION)
+      .map(banChoXacMinhRa);
     return HttpResponse.json(rows);
-  }),
-
-  http.get('*/api/admin/face-reviews/:id', async ({ request, params }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.ADMIN]);
-    if (!g.ok) return g.response;
-    const r = db.faceReviews.find((x) => x.id === String(params.id));
-    return r ? HttpResponse.json(banDuyetRa(r)) : notFound('Không tìm thấy bản duyệt.');
-  }),
-
-  /** Duyet -> ho so nguoi gui ACTIVE; tu choi -> NOT_ENROLLED, xoa dac trung vua gui. Deu bat buoc ly do. */
-  http.post('*/api/admin/face-reviews/:id/:quyetDinh', async ({ request, params }) => {
-    await mockDelay();
-    const g = guard(request, [ROLE.ADMIN]);
-    if (!g.ok) return g.response;
-    const quyetDinh = String(params.quyetDinh);
-    if (quyetDinh !== 'approve' && quyetDinh !== 'reject') return notFound('Không có thao tác này.');
-    const r = db.faceReviews.find((x) => x.id === String(params.id));
-    if (!r) return notFound('Không tìm thấy bản duyệt.');
-    const body = await readJson<{ reason?: string }>(request);
-    if (!body?.reason || body.reason.trim().length < MIN_REASON) {
-      return validationError('Thao tác này bắt buộc nhập lý do.', { reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự` });
-    }
-    if (r.status !== 'PENDING') return errorResponse(API_ERROR_CODE.CONFLICT, 'Bản duyệt này đã được xử lý.');
-    const hs = findFaceProfile(r.userId);
-    if (!hs || hs.status !== FACE_PROFILE_STATUS.PENDING_REVIEW) {
-      return errorResponse(API_ERROR_CODE.CONFLICT, 'Hồ sơ không còn ở trạng thái chờ duyệt.');
-    }
-    const luc = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
-    if (quyetDinh === 'approve') {
-      hs.status = FACE_PROFILE_STATUS.ACTIVE;
-    } else {
-      hs.status = FACE_PROFILE_STATUS.NOT_ENROLLED;
-      hs.version = 0;
-      hs.hasConsent = false;
-    }
-    hs.updatedAt = luc;
-    r.status = quyetDinh === 'approve' ? 'APPROVED' : 'REJECTED';
-    r.decidedAt = luc;
-    r.decidedByName = g.user.fullName;
-    r.reason = body.reason.trim();
-    auditAs(g.user, quyetDinh === 'approve' ? 'FACE_REVIEW_APPROVE' : 'FACE_REVIEW_REJECT', 'FaceProfile', hs.userId, `${hs.fullName} · ${hs.email}`, r.reason);
-    return HttpResponse.json(banDuyetRa(r));
   }),
 
   // --- Ho so khuon mat (UC-21) ---
@@ -460,6 +414,7 @@ export const adminHandlers = [
     }
 
     profile.status = FACE_PROFILE_STATUS.DISABLED;
+    boChoXacMinh(profile.userId);
     profile.updatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
 
     auditAs(
@@ -490,6 +445,7 @@ export const adminHandlers = [
     }
 
     profile.status = FACE_PROFILE_STATUS.NOT_ENROLLED;
+    boChoXacMinh(profile.userId);
     profile.version = 0;
     profile.hasConsent = false;
     profile.updatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
@@ -561,7 +517,7 @@ export const adminHandlers = [
       participantCount: nguoiThamGia.length,
       faceProfileActiveCount: soActive,
       faceProfileActivePercent: nguoiThamGia.length ? Number(((soActive / nguoiThamGia.length) * 100).toFixed(1)) : 0,
-      faceProfilePendingReviewCount: db.faceProfiles.filter((p) => p.status === FACE_PROFILE_STATUS.PENDING_REVIEW).length,
+      faceProfilePendingVerificationCount: db.faceProfiles.filter((p) => p.status === FACE_PROFILE_STATUS.PENDING_VERIFICATION).length,
       openSessionCount: db.sessions.filter((s) => s.status === SESSION_STATUS.OPEN).length,
       manualRatePercent: thamGia.length ? Number(((thuCong.length / thamGia.length) * 100).toFixed(2)) : 0,
       totalParticipations: thamGia.length,

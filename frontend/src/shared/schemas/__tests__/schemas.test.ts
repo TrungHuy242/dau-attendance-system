@@ -56,6 +56,7 @@ describe('BR-16 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh, va chi t
     livenessPassed: true,
     recordedAt: '2026-09-23T08:00:00+00:00',
     hasCorrections: false,
+    identityVerified: false,
   };
   const base = {
     similarityScore: 0.8,
@@ -64,6 +65,7 @@ describe('BR-16 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh, va chi t
     message: 'x',
     record: null,
     challenge: null,
+    verificationId: null,
   };
 
   it('BR-16: chan ACCEPTED ma khong co danh tinh (nguoi quan ly khong doi chieu duoc nguoi that)', () => {
@@ -86,6 +88,30 @@ describe('BR-16 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh, va chi t
    * `record` la thu FE chen thang vao cache. Neu no rong hoac tro
    * nham nguoi thi danh sach tren man hinh check-in sai ma khong ai bao loi.
    */
+  it('BR-36: cho qua NEEDS_VERIFICATION kem danh tinh + ma xac minh, KHONG ban ghi', () => {
+    expect(() =>
+      recognizeResponseSchema.parse({ ...base, outcome: 'NEEDS_VERIFICATION', participant, verificationId: 'iv-1' }),
+    ).not.toThrow();
+  });
+
+  it('BR-36: chan NEEDS_VERIFICATION ma lai kem ban ghi (chua xac minh thi chua ghi nhan)', () => {
+    expect(() =>
+      recognizeResponseSchema.parse({ ...base, outcome: 'NEEDS_VERIFICATION', participant, record, verificationId: 'iv-1' }),
+    ).toThrow();
+  });
+
+  it('BR-36: chan NEEDS_VERIFICATION thieu ma xac minh, va ma xac minh di kem outcome khac', () => {
+    expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'NEEDS_VERIFICATION', participant })).toThrow();
+    expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'ACCEPTED', participant, record, verificationId: 'iv-1' })).toThrow();
+  });
+
+  it('BR-36: dau "da xac minh giay to" chi hop le voi ban ghi nguon FACE', () => {
+    expect(() => attendanceRecordSchema.parse({ ...record, identityVerified: true })).not.toThrow();
+    expect(() =>
+      attendanceRecordSchema.parse({ ...record, source: 'MANUAL', manualReason: 'MANUAL_CHOICE', similarityScore: null, identityVerified: true }),
+    ).toThrow();
+  });
+
   it('ban ghi di kem: chan ACCEPTED ma thieu ban ghi di kem', () => {
     expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'ACCEPTED', participant, record: null })).toThrow();
   });
@@ -161,6 +187,7 @@ describe('BR-17 — check-in thu cong bat buoc chon nguyen nhan', () => {
     livenessPassed: null,
     recordedAt: '2026-09-19T07:05:00+07:00',
     hasCorrections: false,
+    identityVerified: false,
   };
 
   it('BR-17: chan nguon MANUAL ma manualReason = null', () => {

@@ -89,9 +89,9 @@ describe('MH-13 — ho so khuon mat (chi trang thai)', () => {
     const tatCa = (await (await goi(accessToken, '/face-profiles?pageSize=200')).json()) as { items: { userId: string }[] };
     expect(tatCa.items.some((p) => p.userId === 'u-admin-01')).toBe(false);
 
-    const cho = (await (await goi(accessToken, '/face-profiles?status=PENDING_REVIEW&pageSize=200')).json()) as { items: { status: string }[] };
+    const cho = (await (await goi(accessToken, '/face-profiles?status=PENDING_VERIFICATION&pageSize=200')).json()) as { items: { status: string }[] };
     expect(cho.items.length).toBeGreaterThan(0);
-    expect(cho.items.every((p) => p.status === 'PENDING_REVIEW')).toBe(true);
+    expect(cho.items.every((p) => p.status === 'PENDING_VERIFICATION')).toBe(true);
 
     const tim = (await (await goi(accessToken, '/face-profiles?search=khach01')).json()) as { items: { email: string }[] };
     expect(tim.items.map((p) => p.email)).toEqual(['khach01@truong-ngoai.test']);
@@ -190,7 +190,8 @@ describe('MH-10 — GET /admin/overview', () => {
     const so = adminOverviewSchema.parse(await (await goi(accessToken, '/admin/overview')).json());
     expect(so.eventCount).toBe(db.events.filter((e) => e.publishedAt !== null).length);
     expect(so.faceProfileActiveCount).toBe(db.faceProfiles.filter((p) => p.status === 'ACTIVE').length);
-    expect(so.faceProfilePendingReviewCount).toBe(db.faceProfiles.filter((p) => p.status === 'PENDING_REVIEW').length);
+    expect(so.faceProfilePendingVerificationCount).toBe(db.faceProfiles.filter((p) => p.status === 'PENDING_VERIFICATION').length);
+    expect(so.faceProfilePendingVerificationCount).toBeGreaterThan(0);
     expect(so.openSessionCount).toBe(db.sessions.filter((s) => s.status === 'OPEN').length);
   });
 

@@ -9,6 +9,7 @@ import {
   type FaceProfile,
   type MyRegistration,
   type SubmitFaceRequest,
+  type UploadFaceRequest,
   type MyAttendanceRow,
   type MySessionDetail,
 } from '@/shared/schemas';
@@ -55,5 +56,14 @@ export async function submitFace(values: SubmitFaceRequest): Promise<FaceProfile
 /** DELETE /me/face-profile — BR-28: tu xoa du lieu khuon mat. */
 export async function deleteMyFace(): Promise<FaceProfile> {
   const res = await axiosClient.delete('/me/face-profile');
+  return faceProfileSchema.parse(res.data);
+}
+
+/**
+ * POST /me/face-profile/upload — gui khuon mat bang ANH TAI LEN (BR-24). `imageBase64` la anh DA VE
+ * LAI qua canvas (xoa EXIF, canh dai <= 640px). Dat thi ho so PENDING_VERIFICATION (BR-26).
+ */
+export async function uploadFace(values: UploadFaceRequest): Promise<FaceProfile> {
+  const res = await axiosClient.post('/me/face-profile/upload', values);
   return faceProfileSchema.parse(res.data);
 }

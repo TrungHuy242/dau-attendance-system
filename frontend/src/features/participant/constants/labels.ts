@@ -8,8 +8,8 @@ export const HOME_LABEL = {
   faceTitle: 'Hồ sơ khuôn mặt',
   faceHint: 'Màn hình chỉ hiện trạng thái hồ sơ. Không có ảnh hay dữ liệu sinh trắc.',
   faceNotActive: 'Chưa có hồ sơ khuôn mặt hợp lệ. Tới sự kiện, bạn vẫn được check-in thủ công.',
-  /** BR-26 — nguoi gui KHONG thay trung voi ai. */
-  facePendingReview: 'Hồ sơ đang chờ quản trị viên xem xét.',
+  /** BR-26 — nguoi gui KHONG thay vi sao cho xac minh (tai anh len hay trung voi ai). */
+  facePendingReview: 'Hồ sơ đang chờ xác minh. Ban tổ chức sẽ đối chiếu giấy tờ khi bạn check-in lần đầu.',
   faceUpdatedAt: 'Cập nhật',
   faceOpen: 'Mở hồ sơ khuôn mặt',
 
@@ -64,9 +64,10 @@ export const FACE_LABEL = {
   needVerifyDesc: 'Xác nhận email để bảo đảm hồ sơ khuôn mặt thuộc đúng chủ tài khoản.',
   verifyNow: 'Xác nhận email',
   disabledDesc: 'Hồ sơ đang bị quản trị viên vô hiệu hóa nên chưa gửi lại được. Liên hệ quản trị viên của trường.',
-  pendingDesc: 'Hồ sơ đang chờ quản trị viên xem xét. Trong lúc chờ, bạn vẫn được check-in thủ công tại sự kiện.',
+  pendingDesc:
+    'Hồ sơ đang chờ xác minh. Ở sự kiện đầu tiên bạn tham gia, cứ đứng trước camera như mọi người rồi xuất trình giấy tờ (thẻ sinh viên, căn cước, thẻ cán bộ) cho ban tổ chức.',
   activeDesc: 'Hồ sơ hợp lệ — bạn check-in được bằng camera ở các sự kiện đã đăng ký.',
-  notEnrolledDesc: 'Chưa có hồ sơ. Tới sự kiện, bạn vẫn được check-in thủ công.',
+  notEnrolledDesc: 'Chưa đăng ký khuôn mặt. Tới sự kiện, bạn vẫn được check-in thủ công.',
 
   start: 'Gửi khuôn mặt',
   restart: 'Gửi lại khuôn mặt',
@@ -78,7 +79,8 @@ export const FACE_LABEL = {
   /** BR-23 — o dong y RIENG, KHONG tick san, neu du 5 y. */
   consentTitle: 'Đồng ý sử dụng dữ liệu khuôn mặt',
   consentPurpose: 'Mục đích: chỉ để nhận diện bạn khi check-in tại các sự kiện của trường mà bạn đã đăng ký.',
-  consentData: 'Dữ liệu thu: một ảnh chụp trực tiếp lúc gửi. Hệ thống tạo đặc trưng khuôn mặt từ ảnh đó; không lưu ảnh xem trước trên máy của bạn.',
+  consentData:
+    'Dữ liệu thu: một ảnh — chụp trực tiếp hoặc ảnh bạn tải lên. Hệ thống tạo đặc trưng khuôn mặt từ ảnh đó; không lưu ảnh xem trước trên máy của bạn. Ảnh tải lên được xóa thông tin ẩn (vị trí, thiết bị) ngay trên trình duyệt trước khi gửi.',
   consentWho: 'Ai được xem: không ai xem được ảnh hay đặc trưng. Người quản lý sự kiện và quản trị viên chỉ thấy trạng thái hồ sơ.',
   consentRetention: (thang: number) => `Thời hạn lưu: tự xóa sau ${thang} tháng nếu bạn không tham gia sự kiện nào.`,
   consentDelete: 'Cách xóa: bấm "Xóa dữ liệu khuôn mặt" ở trang này bất cứ lúc nào.',
@@ -109,8 +111,30 @@ export const FACE_LABEL = {
 
   doneActive: 'Đã gửi — hồ sơ hợp lệ',
   doneActiveDesc: 'Bạn check-in được bằng camera ở các sự kiện đã đăng ký.',
-  donePending: 'Đã gửi — đang chờ quản trị viên xem xét',
-  donePendingDesc: 'Hồ sơ cần quản trị viên xem lại trước khi dùng. Bạn vẫn check-in thủ công được trong lúc chờ.',
+  donePending: 'Đã gửi — hồ sơ đang chờ xác minh',
+  donePendingDesc:
+    'Ở sự kiện đầu tiên bạn tham gia, đứng trước camera như mọi người rồi xuất trình giấy tờ cho ban tổ chức. Đối chiếu xong, hồ sơ thành Hợp lệ.',
+
+  /** BR-24 — hai cach gui. Cau nhac dung nguyen van theo yeu cau cua giang vien. */
+  methodTitle: 'Chọn cách gửi khuôn mặt',
+  methodLive: 'Chụp trực tiếp (khuyến khích)',
+  methodLiveDesc: 'Đứng trước camera, làm theo thử thách chống giả mạo rồi chụp. Hồ sơ hợp lệ ngay.',
+  methodUpload: 'Tải ảnh lên',
+  methodUploadDesc: 'Chọn một ảnh JPG hoặc PNG rõ mặt, tối đa 5 MB.',
+  methodNote:
+    'Tải ảnh lên thì hồ sơ cần ban tổ chức đối chiếu giấy tờ ở sự kiện đầu tiên bạn tham gia. Chụp trực tiếp thì không cần.',
+
+  uploadTitle: 'Tải ảnh lên',
+  uploadHint: 'Chọn ảnh chụp chính diện, rõ nét, chỉ có mình bạn, mặt chiếm phần lớn khung hình.',
+  uploadPick: 'Chọn ảnh từ máy',
+  uploadPickAgain: 'Chọn ảnh khác',
+  uploadReading: 'Đang xử lý ảnh…',
+  uploadBadType: 'Chỉ nhận ảnh JPG hoặc PNG.',
+  uploadTooBig: 'Ảnh lớn hơn 5 MB. Chọn ảnh nhỏ hơn.',
+  uploadUnreadable: 'Không đọc được ảnh này. Chọn ảnh khác.',
+  uploadPreviewHint:
+    'Đây đúng là ảnh sẽ gửi: trình duyệt đã vẽ lại, xóa thông tin ẩn và thu nhỏ. Ảnh chỉ nằm trong bộ nhớ trình duyệt, bị xóa ngay khi gửi, chọn ảnh khác, hủy hoặc rời trang.',
+  uploadRejected: 'Ảnh chưa đạt — hệ thống không lưu gì',
   backToProfile: 'Về hồ sơ khuôn mặt',
 
   errorTitle: 'Không tải được hồ sơ khuôn mặt',

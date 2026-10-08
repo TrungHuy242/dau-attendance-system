@@ -6,6 +6,7 @@ import { participantHandlers } from './participant';
 import { publicHandlers } from './public';
 import { recognizeHandlers } from './recognize';
 import { reportHandlers } from './reports';
+import { verificationHandlers } from './verification';
 
 /**
  * Thu tu quan trong: MSW chon handler KHOP DAU TIEN.
@@ -17,6 +18,7 @@ export const handlers = [
   ...publicHandlers,
   ...reportHandlers,
   ...recognizeHandlers,
+  ...verificationHandlers,
   ...faceSelfHandlers,
   ...participantHandlers,
   ...organizerHandlers,

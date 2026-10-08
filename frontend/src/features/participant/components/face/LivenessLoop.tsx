@@ -18,7 +18,7 @@ import { FACE_LABEL as L } from '../../constants/labels';
  */
 function chuyenDoi(data: unknown, toi: { id: string; fullName: string; organization: string }): RecognizeResponse {
   const r = enrollLivenessResponseSchema.parse(data);
-  const coSo = { similarityScore: null, livenessPassed: null, latencyMs: r.latencyMs, message: r.message, record: null };
+  const coSo = { similarityScore: null, livenessPassed: null, latencyMs: r.latencyMs, message: r.message, record: null, verificationId: null };
   if (r.outcome === ENROLL_LIVENESS_OUTCOME.PASSED) {
     return { ...coSo, outcome: 'ACCEPTED', participant: toi, livenessPassed: true, challenge: null };
   }

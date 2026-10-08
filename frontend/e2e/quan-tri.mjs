@@ -1,5 +1,5 @@
-// Dot 6 — quan tri vien: MH-11 cap / thu quyen Nguoi quan ly (bat buoc ly do), MH-13 hang cho
-// duyet ho so trung (KHONG anh). Anh tien to DOT6_. Chay: node e2e/quan-tri.mjs
+// Dot 6 + v1.1 — quan tri vien: MH-11 cap / thu quyen Nguoi quan ly (bat buoc ly do), MH-13 danh sach
+// "Cho xac minh" (chi xem, KHONG anh, vo hieu hoa co ly do). Anh tien to DOT6_, V11_. Chay: node e2e/quan-tri.mjs
 import { ADMIN, QL, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
@@ -72,33 +72,36 @@ console.log('MH-11 Cap / thu quyen Nguoi quan ly su kien');
   await ctx.close();
 }
 
-console.log('MH-13 Hang cho duyet ho so trung — khong anh');
+console.log('MH-13 Danh sach "Cho xac minh" — chi xem, khong anh, khong duyet / tu choi');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: ADMIN, vao: '/admin' });
   await choXong(page);
-  await page.getByText(/chờ duyệt/i).first().waitFor({ timeout: 20000 });
+  await page.getByText('Hồ sơ chờ xác minh').first().waitFor({ timeout: 20000 });
   await page.goto(page.url().replace(/\/admin.*$/, '/admin/face-profiles?tab=review'));
-  await page.getByText('Liên hệ hai người để đối chiếu giấy tờ, sau đó ghi quyết định.').waitFor({ timeout: 20000 });
+  await page.getByText('Người quản lý sự kiện đối chiếu giấy tờ khi người này check-in lần đầu.').waitFor({ timeout: 20000 });
   await choXong(page);
+  const dong = page.locator('.ant-tabs-tabpane-active tr.ant-table-row');
+  await dong.first().waitFor({ timeout: 20000 });
   const t = await chu(page);
-  khang(t.includes('Chờ duyệt trùng (2)'), 'the "Cho duyet trung (2)" dem dung so ban cho');
-  khang(t.includes('Người vừa gửi khuôn mặt') && t.includes('Tài khoản đã có hồ sơ hợp lệ'), 'moi ban hien thong tin HAI tai khoan');
-  khang(/Mức giống nhau\s*9\d%/.test(t) && t.includes('Gửi lúc'), 'hien muc giong nhau va thoi diem gui');
+  const truoc = await dong.count();
+  khang(t.includes(`Chờ xác minh (${truoc})`) && truoc >= 4, `the "Cho xac minh (${truoc})" dem dung so ho so`);
+  khang(t.includes('Tải ảnh lên') && t.includes('Trùng hồ sơ'), 'hien ly do: "Tai anh len" / "Trung ho so"');
+  khang(/Trùng với .+ · giống 9\d%/.test(t), 'ho so trung: hien tai khoan bi trung va muc giong nhau');
   const soAnh = await page.locator('.ant-tabs-tabpane-active img, .ant-tabs-tabpane-active canvas, .ant-tabs-tabpane-active video').count();
-  khang(soAnh === 0, `BR-27: hang cho KHONG co anh, video hay canvas (${soAnh})`);
-  await chup(page, 'DOT6_03_MH-13-cho-duyet', true);
+  khang(soAnh === 0, `BR-27: danh sach KHONG co anh, video hay canvas (${soAnh})`);
+  khang((await page.getByRole('button', { name: /^(check )?Duyệt$|Từ chối/ }).count()) === 0, 'Admin KHONG co nut Duyet / Tu choi');
+  await chup(page, 'V11_10_MH-13-cho-xac-minh', true);
 
-  const the = page.locator('.ant-tabs-tabpane-active .ant-card:not(.ant-card-type-inner)');
-  const truoc = await the.count();
-  await the.first().getByRole('button', { name: 'Duyệt' }).click();
-  const hop = page.locator('.ant-modal').filter({ hasText: 'Duyệt hồ sơ trùng' });
+  await dong.first().getByRole('button', { name: 'Vô hiệu hóa' }).click();
+  const hop = page.locator('.ant-modal').filter({ hasText: 'Vô hiệu hóa hồ sơ khuôn mặt' });
   await hop.waitFor();
-  await hop.locator('textarea').fill('Đã đối chiếu thẻ sinh viên, hai người khác nhau');
-  await chup(page, 'DOT6_04_MH-13-hop-duyet');
-  await hop.getByRole('button', { name: 'Duyệt' }).click();
-  await page.getByText('Đã duyệt hồ sơ').waitFor({ timeout: 15000 });
-  await page.getByText('Chờ duyệt trùng (1)').waitFor({ timeout: 15000 });
-  khang((await the.count()) === truoc - 1, 'duyet xong: ban do roi khoi hang cho, dem con 1');
+  khang(await hop.getByRole('button', { name: 'Vô hiệu hóa' }).isDisabled(), 'vo hieu hoa bat buoc ly do — chua nhap thi nut khoa');
+  await hop.locator('textarea').fill('Nghi ngờ dùng ảnh của người khác');
+  await chup(page, 'V11_11_MH-13-hop-vo-hieu-hoa');
+  await hop.getByRole('button', { name: 'Vô hiệu hóa' }).click();
+  await page.getByText('Đã vô hiệu hóa hồ sơ').waitFor({ timeout: 15000 });
+  await page.getByText(`Chờ xác minh (${truoc - 1})`).waitFor({ timeout: 15000 });
+  khang((await dong.count()) === truoc - 1, 'vo hieu hoa xong: ho so roi khoi danh sach');
 
   await page.getByRole('tab', { name: 'Hồ sơ khuôn mặt' }).click();
   await page.locator('tr.ant-table-row').first().waitFor({ timeout: 20000 });

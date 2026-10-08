@@ -45,7 +45,7 @@ function TheHoSo() {
               {L.faceUpdatedAt} {mono(dayjs(q.data.updatedAt).format('DD/MM/YYYY'))}
             </Typography.Text>
           ) : null}
-          {status === FACE_PROFILE_STATUS.PENDING_REVIEW ? (
+          {status === FACE_PROFILE_STATUS.PENDING_VERIFICATION ? (
             <Typography.Text style={{ fontSize: FONT_SIZE.sm }}>{L.facePendingReview}</Typography.Text>
           ) : status !== FACE_PROFILE_STATUS.ACTIVE ? (
             <Typography.Text style={{ fontSize: FONT_SIZE.sm }}>{L.faceNotActive}</Typography.Text>

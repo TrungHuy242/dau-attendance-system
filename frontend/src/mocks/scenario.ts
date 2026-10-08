@@ -28,6 +28,11 @@ export const RECOGNITION_SCENARIO = {
   NOT_REGISTERED: 'NOT_REGISTERED',
   /** Mot khuon mat khop nguoi da dang ky nhung LECH TAM — luat 2 loai truoc khi so khop. */
   OFF_CENTER: 'OFF_CENTER',
+  /**
+   * BR-36 — nguoi dung truoc camera co ho so CHO XAC MINH: thu thach -> NEEDS_VERIFICATION.
+   * Kich ban chi chon "ai dung truoc camera"; viec khong ghi ban ghi la handler quyet.
+   */
+  CHAIN_VERIFY: 'CHAIN_VERIFY',
 } as const;
 
 export type RecognitionScenario = (typeof RECOGNITION_SCENARIO)[keyof typeof RECOGNITION_SCENARIO];
@@ -99,6 +104,7 @@ export const SCENARIO_OPTIONS: ReadonlyArray<{ value: RecognitionScenario; label
   { value: 'LOW_CONFIDENCE', label: 'Ép: Độ tương đồng thấp' },
   { value: 'NOT_REGISTERED', label: 'Ép: Chưa đăng ký sự kiện' },
   { value: 'OFF_CENTER', label: 'Ép: Mặt đứng lệch khỏi khung' },
+  { value: 'CHAIN_VERIFY', label: 'Chuỗi: hồ sơ chờ xác minh → thử thách → Chờ xác minh giấy tờ' },
 ];
 
 /**
@@ -246,14 +252,14 @@ export function challengeTtlMs(scenario: RecognitionScenario): number {
 }
 
 /**
- * Kich ban GUI KHUON MAT (MH-31) — dev. Chua co model that de so trung, nen ep ket qua:
- * OK = hop le -> ACTIVE; DUPLICATE = giong ho so cua tai khoan khac -> PENDING_REVIEW (BR-26).
+ * Kich ban GUI KHUON MAT (MH-31) — dev, ap cho CA HAI cach. Chua co model that de so trung:
+ * OK = khong trung; DUPLICATE = giong ho so cua tai khoan khac -> PENDING_VERIFICATION (BR-26).
  */
 export const ENROLL_SCENARIO = { OK: 'OK', DUPLICATE: 'DUPLICATE' } as const;
 export type EnrollScenario = (typeof ENROLL_SCENARIO)[keyof typeof ENROLL_SCENARIO];
 export const ENROLL_SCENARIO_OPTIONS: ReadonlyArray<{ value: EnrollScenario; label: string }> = [
-  { value: 'OK', label: 'Gửi khuôn mặt: hợp lệ → Hợp lệ' },
-  { value: 'DUPLICATE', label: 'Gửi khuôn mặt: ép trùng tài khoản khác → Chờ duyệt trùng' },
+  { value: 'OK', label: 'Gửi khuôn mặt: không trùng ai' },
+  { value: 'DUPLICATE', label: 'Gửi khuôn mặt: ép trùng tài khoản khác → Chờ xác minh' },
 ];
 
 const ENROLL_KEY = 'dau.mock.enrollScenario';
@@ -277,6 +283,52 @@ export function setEnrollScenario(value: EnrollScenario): void {
   currentEnroll = value;
   try {
     localStorage.setItem(ENROLL_KEY, value);
+  } catch {
+    /* van giu trong bo nho */
+  }
+}
+
+/**
+ * Kich ban CHAT LUONG ANH TAI LEN (MH-31, BR-24) — dev. Chua co model that de dem mat / do net:
+ * OK = dat; con lai = may chu bao ly do cu the va KHONG luu gi.
+ */
+export const UPLOAD_SCENARIO = {
+  OK: 'OK',
+  NO_FACE: 'NO_FACE',
+  MULTIPLE_FACES: 'MULTIPLE_FACES',
+  BLURRY: 'BLURRY',
+  TOO_SMALL: 'TOO_SMALL',
+} as const;
+export type UploadScenario = (typeof UPLOAD_SCENARIO)[keyof typeof UPLOAD_SCENARIO];
+export const UPLOAD_SCENARIO_OPTIONS: ReadonlyArray<{ value: UploadScenario; label: string }> = [
+  { value: 'OK', label: 'Ảnh tải lên: đạt' },
+  { value: 'NO_FACE', label: 'Ảnh tải lên: không có khuôn mặt' },
+  { value: 'MULTIPLE_FACES', label: 'Ảnh tải lên: hai khuôn mặt' },
+  { value: 'BLURRY', label: 'Ảnh tải lên: mờ' },
+  { value: 'TOO_SMALL', label: 'Ảnh tải lên: mặt quá nhỏ' },
+];
+
+const UPLOAD_KEY = 'dau.mock.uploadScenario';
+let currentUpload: UploadScenario | null = null;
+
+export function getUploadScenario(): UploadScenario {
+  if (currentUpload) return currentUpload;
+  try {
+    const raw = localStorage.getItem(UPLOAD_KEY);
+    if (raw && UPLOAD_SCENARIO_OPTIONS.some((o) => o.value === raw)) {
+      currentUpload = raw as UploadScenario;
+      return currentUpload;
+    }
+  } catch {
+    /* khong co localStorage — dung mac dinh */
+  }
+  return UPLOAD_SCENARIO.OK;
+}
+
+export function setUploadScenario(value: UploadScenario): void {
+  currentUpload = value;
+  try {
+    localStorage.setItem(UPLOAD_KEY, value);
   } catch {
     /* van giu trong bo nho */
   }

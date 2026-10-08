@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { FACE_PROFILE_STATUS } from '@/shared/constants/attendance';
-import { ENROLL_LIVENESS_OUTCOME } from '@/shared/constants/face';
+import { ENROLL_LIVENESS_OUTCOME, FACE_ENROLL_METHOD, FACE_VERIFICATION_REASON } from '@/shared/constants/face';
 import { idSchema, isoDateTimeSchema, reasonSchema } from './common';
 import { challengeSchema } from './recognition';
 
@@ -70,8 +70,8 @@ export type EnrollLivenessResponse = z.infer<typeof enrollLivenessResponseSchema
 
 /**
  * POST /me/face-profile — gui khuon mat (UC-06, UC-07). Danh tinh tu token. BR-23: dong y
- * phai la `true` tuong minh, kem phien ban noi dung da doc. BR-24: chi nhan khung chup truc
- * tiep qua thu thach (co ve) — khong co duong nao nhan tep tai len.
+ * phai la `true` tuong minh, kem phien ban noi dung da doc. Day la cach CHUP TRUC TIEP: khung
+ * qua thu thach (co ve). Tai anh len di endpoint rieng (`uploadFaceRequestSchema`).
  */
 export const submitFaceRequestSchema = z.object({
   imageBase64: z.string().min(1),
@@ -82,38 +82,45 @@ export const submitFaceRequestSchema = z.object({
 
 export type SubmitFaceRequest = z.infer<typeof submitFaceRequestSchema>;
 
-/** Mot tai khoan trong ban duyet trung — CHI thong tin de lien he doi chieu giay to. */
-export const faceReviewAccountSchema = z
+/**
+ * POST /me/face-profile/upload — gui khuon mat bang ANH TAI LEN (BR-24). Danh tinh tu token.
+ * `imageBase64` la anh DA VE LAI qua canvas o trinh duyet (xoa EXIF/GPS, canh dai <= 640px),
+ * khong phai tep goc. Khong co ve thu thach: anh tai len luon PENDING_VERIFICATION (BR-26).
+ */
+export const uploadFaceRequestSchema = z.object({
+  imageBase64: z.string().min(1),
+  consentAccepted: z.literal(true),
+  consentVersion: z.string().min(1),
+});
+
+export type UploadFaceRequest = z.infer<typeof uploadFaceRequestSchema>;
+
+/**
+ * GET /admin/face-verifications — danh sach "Cho xac minh" (MH-13, UC-22) — CHI XEM. KHONG anh,
+ * KHONG dac trung (BR-27). Ly do UPLOAD / DUPLICATE chi Admin thay, nguoi gui khong (BR-26).
+ * `.strict()`: may chu lo tay tra them truong anh thi parse hong ngay, man hinh khong hien.
+ */
+export const faceVerificationMatchedSchema = z
+  .object({ fullName: z.string().min(1), email: z.email(), organization: z.string().min(1) })
+  .strict();
+
+export const faceVerificationSchema = z
   .object({
     userId: idSchema,
     fullName: z.string().min(1),
     email: z.email(),
     organization: z.string().min(1),
-    studentCode: z.string().min(1).nullable(),
-    phone: z.string().min(1).nullable(),
-    faceStatus: z.enum(FACE_PROFILE_STATUS),
-  })
-  .strict();
-
-export const FACE_REVIEW_STATUS = ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'] as const;
-
-/**
- * GET /admin/face-reviews — hang cho duyet trung (MH-13, UC-22, BR-26). KHONG co anh, KHONG co
- * dac trung (BR-27): Admin doi chieu bang giay to qua lien he, khong doi chieu bang mat tren man
- * hinh. `.strict()`: may chu lo tay tra them truong anh thi parse hong ngay, man hinh khong hien.
- */
-export const faceReviewSchema = z
-  .object({
-    id: idSchema,
-    similarity: z.number().min(0).max(1),
+    reason: z.enum(FACE_VERIFICATION_REASON),
+    method: z.enum(FACE_ENROLL_METHOD),
     submittedAt: isoDateTimeSchema,
-    status: z.enum(FACE_REVIEW_STATUS),
-    submitter: faceReviewAccountSchema,
-    matched: faceReviewAccountSchema,
-    decidedAt: isoDateTimeSchema.nullable(),
-    decidedByName: z.string().nullable(),
-    reason: z.string().nullable(),
+    /** Chi khi `reason = DUPLICATE`. */
+    similarity: z.number().min(0).max(1).nullable(),
+    matched: faceVerificationMatchedSchema.nullable(),
   })
-  .strict();
+  .strict()
+  .refine((v) => (v.matched !== null) === (v.reason === FACE_VERIFICATION_REASON.DUPLICATE), {
+    message: 'Chi ly do DUPLICATE moi kem tai khoan bi trung',
+    path: ['matched'],
+  });
 
-export type FaceReview = z.infer<typeof faceReviewSchema>;
+export type FaceVerification = z.infer<typeof faceVerificationSchema>;

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   CHALLENGE_TYPE,
   OUTCOMES_WITH_PARTICIPANT,
+  OUTCOMES_WITH_RECORD,
   RECOGNIZE_OUTCOME,
 } from '@/shared/constants/recognition';
 import { attendanceRecordSchema } from './attendance';
@@ -83,14 +84,23 @@ export const recognizeResponseSchema = z
     record: attendanceRecordSchema.nullable(),
     /** BR-13 — chi co khi `outcome = CHALLENGE_PENDING`. */
     challenge: challengeSchema.nullable(),
+    /**
+     * BR-36 — chi co khi `outcome = NEEDS_VERIFICATION`: ma luot cho xac minh do MAY CHU cap.
+     * Nguoi quan ly xac minh bang ma nay, KHONG bang id nguoi tham gia (CLAUDE.md muc 6).
+     */
+    verificationId: idSchema.nullable(),
   })
   .refine((r) => (r.participant !== null) === OUTCOMES_WITH_PARTICIPANT.includes(r.outcome), {
-    message: 'Chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh nguoi tham gia',
+    message: 'Chi ACCEPTED, ALREADY_RECORDED va NEEDS_VERIFICATION moi kem danh tinh nguoi tham gia',
     path: ['participant'],
   })
-  .refine((r) => (r.record !== null) === OUTCOMES_WITH_PARTICIPANT.includes(r.outcome), {
-    message: 'Chi ACCEPTED va ALREADY_RECORDED moi kem ban ghi diem danh',
+  .refine((r) => (r.record !== null) === OUTCOMES_WITH_RECORD.includes(r.outcome), {
+    message: 'Chi ACCEPTED va ALREADY_RECORDED moi kem ban ghi — NEEDS_VERIFICATION CHUA co ban ghi (BR-36)',
     path: ['record'],
+  })
+  .refine((r) => (r.verificationId !== null) === (r.outcome === RECOGNIZE_OUTCOME.NEEDS_VERIFICATION), {
+    message: 'BR-36: chi NEEDS_VERIFICATION moi kem ma xac minh',
+    path: ['verificationId'],
   })
   .refine((r) => r.record === null || r.participant === null || r.record.participantId === r.participant.id, {
     message: 'record.participantId phai trung voi participant.id',
@@ -102,3 +112,30 @@ export const recognizeResponseSchema = z
   });
 
 export type RecognizeResponse = z.infer<typeof recognizeResponseSchema>;
+
+/**
+ * GET /sessions/:id/verifications — khung "Cho xac minh" cua MH-23 (BR-36). Man check-in quay ve
+ * dam dong (SEC-02): CHI ho ten + don vi, khong email / MSSV, khong ly do cho xac minh.
+ * `.strict()` de may chu lo them truong (vd. id nguoi, anh) la hong ngay.
+ */
+export const IDENTITY_VERIFICATION_STATUS = ['PENDING', 'MATCHED', 'MISMATCHED'] as const;
+
+export const identityVerificationSchema = z
+  .object({
+    id: idSchema,
+    sessionId: idSchema,
+    fullName: z.string().min(1),
+    organization: z.string().min(1),
+    createdAt: isoDateTimeSchema,
+    status: z.enum(IDENTITY_VERIFICATION_STATUS),
+  })
+  .strict();
+
+export type IdentityVerification = z.infer<typeof identityVerificationSchema>;
+
+/** POST /sessions/:id/verifications/:vid/match — "Giay to khop": tao ban ghi FACE da xac minh. */
+export const verificationMatchResponseSchema = z
+  .object({ verification: identityVerificationSchema, record: attendanceRecordSchema })
+  .strict();
+
+export type VerificationMatchResponse = z.infer<typeof verificationMatchResponseSchema>;

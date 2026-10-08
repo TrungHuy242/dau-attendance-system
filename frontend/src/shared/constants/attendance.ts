@@ -14,9 +14,12 @@ export const ATTENDANCE_SOURCE_LABEL: Record<AttendanceSource, string> = {
 
 export const FACE_PROFILE_STATUS = {
   NOT_ENROLLED: 'NOT_ENROLLED',
-  /** Trung ho so cua tai khoan khac — cho Admin duyet (BR-26). Thay PENDING cu. */
-  PENDING_REVIEW: 'PENDING_REVIEW',
   ACTIVE: 'ACTIVE',
+  /**
+   * Cho xac minh giay to tai su kien (BR-26, BR-36): anh TAI LEN (khong bao gio thang ACTIVE)
+   * hoac trung ho so tai khoan khac. Thay PENDING_REVIEW (08/10/2026).
+   */
+  PENDING_VERIFICATION: 'PENDING_VERIFICATION',
   DISABLED: 'DISABLED',
   REPLACED: 'REPLACED',
 } as const;
@@ -25,9 +28,9 @@ export type FaceProfileStatus =
   (typeof FACE_PROFILE_STATUS)[keyof typeof FACE_PROFILE_STATUS];
 
 export const FACE_PROFILE_STATUS_LABEL: Record<FaceProfileStatus, string> = {
-  NOT_ENROLLED: 'Chưa có hồ sơ',
-  PENDING_REVIEW: 'Chờ duyệt trùng',
+  NOT_ENROLLED: 'Chưa đăng ký',
   ACTIVE: 'Hợp lệ',
+  PENDING_VERIFICATION: 'Chờ xác minh',
   DISABLED: 'Vô hiệu hóa',
   REPLACED: 'Đã thay thế',
 };

@@ -7,6 +7,7 @@ import {
   ClockCircleOutlined,
   ExclamationCircleOutlined,
   EyeOutlined,
+  IdcardOutlined,
   LockOutlined,
   PauseCircleOutlined,
   QuestionCircleOutlined,
@@ -32,8 +33,8 @@ const { displayLg: CO_LON, displayMd: CO_VUA } = FONT_SIZE_PUBLIC;
  */
 const CO_GON = { lon: FONT_SIZE.xxl, vua: FONT_SIZE.xl } as const;
 
-/** Hai trang thai "co mot nguoi cu the dang dung truoc may" dung co lon. */
-const laTrangThaiNguoi = (tone: BannerTone) => tone === 'success' || tone === 'main';
+/** Cac trang thai "co mot nguoi cu the dang dung truoc may" dung co lon. */
+const laTrangThaiNguoi = (v: BannerView) => v.tone === 'success' || v.tone === 'main' || v.icon === 'verify';
 
 const MAU: Record<BannerTone, { bg: string; border: string; icon: string }> = {
   neutral: { bg: PALETTE.bgMuted, border: PALETTE.border, icon: PALETTE.textSecondary },
@@ -59,6 +60,7 @@ const BIEU_TUONG: Record<BannerIcon, ComponentType<{ style?: React.CSSProperties
   liveness: ExclamationCircleOutlined,
   success: CheckCircleFilled,
   already: ClockCircleOutlined,
+  verify: IdcardOutlined,
   paused: PauseCircleOutlined,
   locked: LockOutlined,
   offline: DisconnectOutlined,
@@ -70,7 +72,7 @@ export function RecognitionBanner({ view, compact = false }: { view: BannerView;
   const lon = compact ? CO_GON.lon : CO_LON;
   const vua = compact ? CO_GON.vua : CO_VUA;
   const dem = compact ? SPACE.base : SPACE.lg;
-  const coBieuTuong = laTrangThaiNguoi(view.tone) ? lon : vua;
+  const coBieuTuong = laTrangThaiNguoi(view) ? lon : vua;
   const chu = { fontSize: vua, lineHeight: LINE_HEIGHT.heading, minWidth: 0 };
   const ten = { fontSize: lon };
   /**
@@ -98,9 +100,11 @@ export function RecognitionBanner({ view, compact = false }: { view: BannerView;
       <Icon style={{ fontSize: coBieuTuong, color: mau.icon, flexShrink: 0 }} />
 
       <Typography.Text style={chu}>
-        {view.tone === 'main' && view.name ? (
+        {(view.tone === 'main' || view.icon === 'verify') && view.name ? (
           <>
-            {L.bannerGreeting} <strong style={ten}>{view.name}</strong> — <span style={cum}>{view.text}</span>
+            {L.bannerGreeting} <strong style={ten}>{view.name}</strong> —{' '}
+            {/* Loi nhac xuat trinh giay to dai hon loi nhac thu thach: DUOC xuong dong, man 390px se tran. */}
+            <span style={view.icon === 'verify' ? undefined : cum}>{view.text}</span>
           </>
         ) : view.tone === 'success' && view.name ? (
           <>

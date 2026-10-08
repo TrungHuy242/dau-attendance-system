@@ -173,8 +173,8 @@ export const SOURCE_TONE = {
 /** Trạng thái hồ sơ khuôn mặt. */
 export const FACE_PROFILE_TONE = {
   NOT_ENROLLED: TONE.slate,
-  /** Cho Admin duyet trung (BR-26) — dai am, dung cho duoc danh rieng (CLAUDE.md muc 11). */
-  PENDING_REVIEW: TONE.warning,
+  /** Cho xac minh giay to (BR-26, BR-36) — dai am, dung cho duoc danh rieng (CLAUDE.md muc 11). */
+  PENDING_VERIFICATION: TONE.warning,
   ACTIVE: TONE.success,
   DISABLED: TONE.error,
   REPLACED: TONE.violet,

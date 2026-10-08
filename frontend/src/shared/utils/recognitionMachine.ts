@@ -53,7 +53,8 @@ export type FeedbackOutcome =
   | typeof RECOGNIZE_OUTCOME.LOW_CONFIDENCE
   | typeof RECOGNIZE_OUTCOME.NOT_REGISTERED
   | typeof RECOGNIZE_OUTCOME.ALREADY_RECORDED
-  | typeof RECOGNIZE_OUTCOME.LIVENESS_FAILED;
+  | typeof RECOGNIZE_OUTCOME.LIVENESS_FAILED
+  | typeof RECOGNIZE_OUTCOME.NEEDS_VERIFICATION;
 
 /**
  * Thoi gian GIU mot phan hoi tren banner du nguoi tham gia kip doc.
@@ -66,6 +67,11 @@ export const FEEDBACK_HOLD_MS: Record<FeedbackOutcome, number> = {
   LIVENESS_FAILED: 2000,
   NOT_REGISTERED: 2500,
   ALREADY_RECORDED: 2500,
+  /**
+   * BR-36 — "Chao {ho ten} — vui long xuat trinh giay to": mot nguoi cu the, giu toi thieu 3 giay
+   * nhu luot thanh cong (CLAUDE.md muc 8). KHONG khoa vong nhan dien: nguoi ke tiep van check-in.
+   */
+  NEEDS_VERIFICATION: SUCCESS_LOCK_MS,
 };
 
 /** "5 luot gan nhat" — luon hien, khong tu mat (CLAUDE.md muc 8). */
@@ -108,7 +114,7 @@ export interface MachineState {
   feedback: {
     outcome: FeedbackOutcome;
     until: number;
-    /** Chi ALREADY_RECORDED: "{ho ten} da diem danh luc HH:mm". */
+    /** ALREADY_RECORDED: "{ho ten} da diem danh luc HH:mm". NEEDS_VERIFICATION: "Chao {ho ten}". */
     fullName: string | null;
     recordedAt: string | null;
   } | null;
@@ -185,6 +191,7 @@ const LA_PHAN_HOI = new Set<RecognizeOutcome>([
   RECOGNIZE_OUTCOME.NOT_REGISTERED,
   RECOGNIZE_OUTCOME.ALREADY_RECORDED,
   RECOGNIZE_OUTCOME.LIVENESS_FAILED,
+  RECOGNIZE_OUTCOME.NEEDS_VERIFICATION,
 ]);
 
 function veScanning(s: MachineState): MachineState {
@@ -201,7 +208,10 @@ function veFeedback(s: MachineState, r: RecognizeResponse, at: number): MachineS
     feedback: {
       outcome,
       until: at + FEEDBACK_HOLD_MS[outcome],
-      fullName: outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED ? (r.participant?.fullName ?? null) : null,
+      fullName:
+        outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED || outcome === RECOGNIZE_OUTCOME.NEEDS_VERIFICATION
+          ? (r.participant?.fullName ?? null)
+          : null,
       recordedAt: outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED ? (r.record?.recordedAt ?? null) : null,
     },
   };

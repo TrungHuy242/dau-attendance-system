@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Flex, Skeleton, Typography } from 'antd';
 import { RightOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import { setScopedData } from '@/shared/api/scopedQuery';
+import { invalidateScoped, setScopedData } from '@/shared/api/scopedQuery';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
@@ -15,11 +15,13 @@ import { PAUSE_REASON, PHASE } from '@/shared/utils/recognitionMachine';
 import { playTone, readSoundEnabled, writeSoundEnabled } from '@/shared/utils/sound';
 import { organizerKeys } from '../../api/queryKeys';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
+import { usePhimTamDung } from '../../hooks/usePhimTamDung';
 import { useCloseSession, useManualAttendance, useSession, useSessionAttendance } from '../../hooks/useRecognitionSession';
 import { AttendanceSidebar } from './AttendanceSidebar';
 import { ControlBar } from './ControlBar';
 import { LiveRecognition } from './LiveRecognition';
 import { ManualAttendanceModal } from './ManualAttendanceModal';
+import { VerificationPanel } from './VerificationPanel';
 import { RecentStrip } from './RecentStrip';
 import { RecognitionBanner } from './RecognitionBanner';
 import { bannerView } from './bannerView';
@@ -37,10 +39,6 @@ const CHIEU_CAO_TRANG = `calc(100vh - ${HEADER_HEIGHT + SPACE.base * 2}px)`;
  * sach ben canh va dai "5 luot gan nhat" (CLAUDE.md muc 7, muc 8).
  */
 const MAN_DOC = '(max-width: 767.98px)';
-
-/** Phim Space o o nhap / nut / modal thi de yen cho chinh phan tu do. */
-const laPhanTuTuongTac = (el: EventTarget | null) =>
-  el instanceof HTMLElement && el.closest('input, textarea, select, button, [role="dialog"], [contenteditable]') !== null;
 
 /**
  * MH-23 — phan chay cua man check-in cho MOT phien. Trang cha (`RecognitionPage`) lay
@@ -79,11 +77,13 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
   const khiCoKetQua = useCallback(
     (r: RecognizeResponse) => {
       if (r.outcome === 'ACCEPTED' && r.record) chenBanGhi(r.record);
+      // BR-36 — mot nguoi vua vao hang cho xac minh (hiem, khong theo nhip khung): tai lai khung do.
+      if (r.outcome === 'NEEDS_VERIFICATION') void invalidateScoped(organizerKeys.sessionVerifications(sessionId));
       if (!amThanh) return;
       if (r.outcome === 'ACCEPTED') playTone('success');
       if (r.outcome === 'NOT_REGISTERED' || r.outcome === 'LIVENESS_FAILED') playTone('failure');
     },
-    [amThanh, chenBanGhi],
+    [amThanh, chenBanGhi, sessionId],
   );
 
   const dangDung = machine.phase === PHASE.PAUSED;
@@ -99,15 +99,7 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
   }, [dangDung, dispatch]);
 
   // Phim tat Space: Tam dung / Tiep tuc (muc 10).
-  useEffect(() => {
-    const khiBam = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || thuCong || xacNhanDong || daKhoa || laPhanTuTuongTac(e.target)) return;
-      e.preventDefault();
-      doiTamDung();
-    };
-    window.addEventListener('keydown', khiBam);
-    return () => window.removeEventListener('keydown', khiBam);
-  }, [doiTamDung, thuCong, xacNhanDong, daKhoa]);
+  usePhimTamDung(doiTamDung, thuCong !== null || xacNhanDong || daKhoa);
 
   /**
    * Hop thoai mo (thu cong, ket thuc phien) thi TU TAM DUNG (muc 10); dong lai thi chay
@@ -168,7 +160,10 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
             {L.goReview} <RightOutlined />
           </Button>
         </Flex>
-      ) : doc ? null : (
+      ) : doc ? (
+        // Bo cuc doc: khung cho xac minh nam ngay duoi banner (khong co cot phai).
+        <VerificationPanel sessionId={sessionId} disabled={daKhoa} />
+      ) : (
         <RecentStrip recent={machine.recent} />
       )}
     </>
@@ -184,9 +179,10 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
             {camVaBanner}
           </Flex>
           {/* Cot phai TU CUON ben trong, khong day ca trang dai ra. */}
-          <div style={{ flex: `0 0 ${COT_PHAI}px`, minWidth: 0, overflowY: 'auto' }}>
+          <Flex vertical gap={SPACE.base} style={{ flex: `0 0 ${COT_PHAI}px`, minWidth: 0, overflowY: 'auto' }}>
+            <VerificationPanel sessionId={sessionId} disabled={daKhoa} />
             <AttendanceSidebar eventCode={buoi.data.eventCode} records={bang.data} pickDisabled={daKhoa} onPickParticipant={moThuCong} />
-          </div>
+          </Flex>
         </Flex>
       )}
 

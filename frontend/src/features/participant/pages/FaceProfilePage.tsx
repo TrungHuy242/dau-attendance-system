@@ -3,9 +3,11 @@
  * genre: modern-minimal · surface: hairline, khong do bong
  *
  * MH-31 — Ho so khuon mat cua toi (UC-06, UC-07, UC-08). Chi trang thai, khong co anh da luu.
- * Gui: xac nhan email truoc (BR-03) -> o dong y rieng (BR-23) -> thu thach (BR-25) -> chup
- * truc tiep, xem lai, gui (BR-24, BR-30). KHONG co nut tai anh len. Trung ho so tai khoan khac
- * -> "dang cho quan tri vien xem xet", khong noi trung voi ai (BR-26). Tu xoa (BR-28).
+ * Gui: xac nhan email truoc (BR-03) -> o dong y rieng (BR-23) -> chon MOT trong hai cach (BR-24):
+ *   - chup truc tiep (khuyen khich): thu thach (BR-25) -> chup, xem lai, gui -> ACTIVE;
+ *   - tai anh len: JPG/PNG <= 5 MB, ve lai qua canvas (xoa EXIF) -> xem lai, gui -> PENDING_VERIFICATION.
+ * Day la man DUY NHAT co tai anh len, va chi cho chinh minh. Trung ho so tai khoan khac -> "cho xac
+ * minh", khong noi trung voi ai (BR-26). Tu xoa (BR-28).
  */
 import { useState } from 'react';
 import { Alert, App, Button, Card, Flex, Result, Skeleton, Typography } from 'antd';
@@ -23,19 +25,21 @@ import { useAuthStore } from '@/shared/stores/authStore';
 import { FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { CameraSteps } from '../components/face/CameraSteps';
 import { ConsentStep } from '../components/face/ConsentStep';
+import { MethodStep } from '../components/face/MethodStep';
+import { UploadSteps } from '../components/face/UploadSteps';
 import { FACE_LABEL as L } from '../constants/labels';
 import { useDeleteMyFace, useMyFaceProfile } from '../hooks/useMe';
 
 const MO_TA: Record<FaceProfile['status'], string> = {
   NOT_ENROLLED: L.notEnrolledDesc,
-  PENDING_REVIEW: L.pendingDesc,
+  PENDING_VERIFICATION: L.pendingDesc,
   ACTIVE: L.activeDesc,
   DISABLED: L.disabledDesc,
   REPLACED: L.activeDesc,
 };
 const KHUNG_WIDTH = 640;
 
-type Che = 'xem' | 'dongY' | 'camera' | { xong: FaceProfile };
+type Che = 'xem' | 'dongY' | 'chonCach' | 'camera' | 'taiLen' | { xong: FaceProfile };
 
 export function FaceProfilePage() {
   const { message } = App.useApp();
@@ -71,7 +75,7 @@ export function FaceProfilePage() {
   const coDuLieu = status !== FACE_PROFILE_STATUS.NOT_ENROLLED && !biKhoa;
 
   if (typeof che === 'object') {
-    const choDuyet = che.xong.status === FACE_PROFILE_STATUS.PENDING_REVIEW;
+    const choDuyet = che.xong.status === FACE_PROFILE_STATUS.PENDING_VERIFICATION;
     return (
       <>
         {header}
@@ -135,8 +139,12 @@ export function FaceProfilePage() {
           />
         ) : null}
 
-        {che === 'dongY' ? <ConsentStep onNext={() => setChe('camera')} onCancel={() => setChe('xem')} /> : null}
+        {che === 'dongY' ? <ConsentStep onNext={() => setChe('chonCach')} onCancel={() => setChe('xem')} /> : null}
+        {che === 'chonCach' ? (
+          <MethodStep onLive={() => setChe('camera')} onUpload={() => setChe('taiLen')} onCancel={() => setChe('xem')} />
+        ) : null}
         {che === 'camera' ? <CameraSteps onDone={(moi) => setChe({ xong: moi })} onCancel={() => setChe('xem')} /> : null}
+        {che === 'taiLen' ? <UploadSteps onDone={(moi) => setChe({ xong: moi })} onCancel={() => setChe('xem')} /> : null}
       </Flex>
 
       <ConfirmDialog

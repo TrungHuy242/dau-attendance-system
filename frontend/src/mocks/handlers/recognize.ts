@@ -56,6 +56,7 @@ function phanHoi(
     message: outcome,
     record: null,
     challenge: null,
+    verificationId: null,
     ...them,
     latencyMs: Date.now() - batDau,
   };
@@ -72,6 +73,30 @@ function ghiNhan(banGhi: AttendanceRecord, sessionId: string, similarity: number
   banGhi.livenessPassed = true;
   banGhi.recordedAt = bayGio();
   recomputeSessionStats(sessionId);
+}
+
+/**
+ * BR-36 — qua thu thach nhung ho so dang CHO XAC MINH: KHONG ghi ban ghi, chi mo (hoac dung lai)
+ * mot luot cho doi chieu giay to. Nguoi do dung lai truoc camera lan nua thi KHONG sinh luot moi.
+ */
+function moLuotXacMinh(sessionId: string, participantId: string, similarity: number): string {
+  const cu = db.identityVerifications.find(
+    (v) => v.sessionId === sessionId && v.participantId === participantId && v.status === 'PENDING',
+  );
+  if (cu) return cu.id;
+  const id = `iv-${crypto.randomUUID()}`;
+  db.identityVerifications.unshift({
+    id,
+    sessionId,
+    participantId,
+    createdAt: bayGio(),
+    status: 'PENDING',
+    similarity,
+    decidedAt: null,
+    decidedById: null,
+    reason: null,
+  });
+  return id;
 }
 
 function thuThachGuiFE(tt: ChallengeState): Challenge {
@@ -169,6 +194,19 @@ export const recognizeHandlers = [
       tt.usedAt = Date.now();
       const banGhi = db.attendance.find((r) => r.sessionId === sessionId && r.participantId === tt.participantId)!;
       const similarity = Number((0.78 + Math.random() * 0.2).toFixed(3));
+
+      // BR-36 — ho so cho xac minh: qua thu thach van CHUA ghi nhan, cho nguoi quan ly doi chieu giay to.
+      if (findFaceProfile(tt.participantId)?.status === FACE_PROFILE_STATUS.PENDING_VERIFICATION) {
+        return HttpResponse.json(
+          phanHoi(RECOGNIZE_OUTCOME.NEEDS_VERIFICATION, batDau, {
+            participant: { id: banGhi.participantId, fullName: banGhi.fullName, organization: banGhi.organization },
+            similarityScore: similarity,
+            livenessPassed: true,
+            message: 'Vui lòng xuất trình giấy tờ cho ban tổ chức.',
+            verificationId: moLuotXacMinh(sessionId, tt.participantId, similarity),
+          }),
+        );
+      }
       ghiNhan(banGhi, sessionId, similarity);
 
       return HttpResponse.json(
@@ -216,10 +254,13 @@ export const recognizeHandlers = [
 
     /**
      * MATCH — BR-12: chi so khop trong danh sach DA DANG KY cua DUNG su kien nay (ban ghi
-     * cua chinh phien) va co ho so khuon mat ACTIVE. Khong so voi toan he thong.
+     * cua chinh phien) va co ho so khuon mat ACTIVE hoac PENDING_VERIFICATION. Khong so voi toan
+     * he thong. Kich ban chi chon AI dung truoc camera: CHAIN_VERIFY la nguoi co ho so cho xac minh.
      */
+    const trangThaiCanTim =
+      kichBan === 'CHAIN_VERIFY' ? FACE_PROFILE_STATUS.PENDING_VERIFICATION : FACE_PROFILE_STATUS.ACTIVE;
     const cacDong = db.attendance.filter(
-      (r) => r.sessionId === sessionId && findFaceProfile(r.participantId)?.status === FACE_PROFILE_STATUS.ACTIVE,
+      (r) => r.sessionId === sessionId && findFaceProfile(r.participantId)?.status === trangThaiCanTim,
     );
     const chuaDiemDanh = cacDong.filter((r) => r.source === null);
     const daDiemDanh = cacDong.filter((r) => r.source !== null);

@@ -17,3 +17,35 @@ export const ENROLL_LIVENESS_OUTCOME = {
 } as const;
 
 export type EnrollLivenessOutcome = (typeof ENROLL_LIVENESS_OUTCOME)[keyof typeof ENROLL_LIVENESS_OUTCOME];
+
+/** Hai cach gui khuon mat (BR-24, 08/10/2026). */
+export const FACE_ENROLL_METHOD = { LIVE: 'LIVE', UPLOAD: 'UPLOAD' } as const;
+export type FaceEnrollMethod = (typeof FACE_ENROLL_METHOD)[keyof typeof FACE_ENROLL_METHOD];
+
+/** Vi sao ho so "Cho xac minh" — CHI Admin thay, nguoi gui khong thay (BR-26). */
+export const FACE_VERIFICATION_REASON = { UPLOAD: 'UPLOAD', DUPLICATE: 'DUPLICATE' } as const;
+export type FaceVerificationReason = (typeof FACE_VERIFICATION_REASON)[keyof typeof FACE_VERIFICATION_REASON];
+export const FACE_VERIFICATION_REASON_LABEL: Record<FaceVerificationReason, string> = {
+  UPLOAD: 'Tải ảnh lên',
+  DUPLICATE: 'Trùng hồ sơ',
+};
+
+/** Anh tai len khong dat — may chu bao ly do cu the, KHONG luu gi (BR-24). */
+export const UPLOAD_QUALITY_ISSUE = {
+  NO_FACE: 'NO_FACE',
+  MULTIPLE_FACES: 'MULTIPLE_FACES',
+  BLURRY: 'BLURRY',
+  TOO_SMALL: 'TOO_SMALL',
+} as const;
+export type UploadQualityIssue = (typeof UPLOAD_QUALITY_ISSUE)[keyof typeof UPLOAD_QUALITY_ISSUE];
+export const UPLOAD_QUALITY_ISSUE_LABEL: Record<UploadQualityIssue, string> = {
+  NO_FACE: 'Không thấy khuôn mặt nào trong ảnh. Chọn ảnh chụp rõ mặt, nhìn thẳng.',
+  MULTIPLE_FACES: 'Ảnh có nhiều hơn một khuôn mặt. Chọn ảnh chỉ có mình bạn.',
+  BLURRY: 'Ảnh bị mờ. Chọn ảnh rõ nét, đủ sáng.',
+  TOO_SMALL: 'Khuôn mặt trong ảnh quá nhỏ. Chọn ảnh chụp gần hơn, mặt chiếm phần lớn khung hình.',
+};
+
+/** BR-24 — tep tai len: chi JPG / PNG, toi da 5 MB (tham so UPLOAD_MAX_MB). */
+export const UPLOAD_MAX_MB = 5;
+export const UPLOAD_MAX_BYTES = UPLOAD_MAX_MB * 1024 * 1024;
+export const UPLOAD_ACCEPTED_TYPES = ['image/jpeg', 'image/png'] as const;

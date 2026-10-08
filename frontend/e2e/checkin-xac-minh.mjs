@@ -1,0 +1,116 @@
+// v1.1 — xac minh giay to tai su kien (UC-25, BR-36): MH-22 thay truoc ai "Cho xac minh"; MH-23
+// gap ho so cho xac minh -> banner "Chao {ho ten} — vui long xuat trinh giay to", vao khung "Cho xac
+// minh", vong nhan dien CHAY TIEP; "Giay to khop" -> co ban ghi; "Khong khop" (bat buoc ly do) ->
+// khong ban ghi. Man rong va dien thoai doc. Anh tien to V11_. Chay: node e2e/checkin-xac-minh.mjs
+import { EV_MO, OUT, choBanner, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet, vaoCheckin } from './lib/chung.mjs';
+
+const browser = await moTrinhDuyet();
+const DOC = { width: 390, height: 844 };
+const sach = (loi) => khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
+const khung = (page) => page.locator('[data-testid="khung-cho-xac-minh"]');
+const daCheckIn = (page) => page.locator('section[aria-label="Đã check-in"]');
+/** So nguoi da check-in, doc tu tieu de "Da check-in (n)" cua cot ben phai. */
+const soDaCheckIn = async (page) => Number((await daCheckIn(page).locator('strong').first().innerText()).match(/\((\d+)\)/)?.[1] ?? -1);
+const choXong = (page) =>
+  page.waitForFunction(() => document.querySelectorAll('.ant-skeleton, .ant-spin-spinning').length === 0, null, { timeout: 20000 });
+
+console.log('MH-22 Chi tiet su kien — thay truoc ai "Cho xac minh"');
+{
+  const { ctx, page, loi } = await moTrang(browser, { vao: `/organizer/events/${EV_MO}` });
+  await page.getByText(/người đăng ký đang "Chờ xác minh"/).waitFor({ timeout: 20000 });
+  await choXong(page);
+  const t = await chu(page);
+  khang(/2 người đăng ký đang "Chờ xác minh"/.test(t), 'MH-22: canh bao "2 nguoi dang ky dang Cho xac minh" kem ten');
+  khang((await page.locator('.ant-table-row', { hasText: 'Chờ xác minh' }).count()) >= 1, 'MH-22: cot ho so hien nhan "Cho xac minh"');
+  await chup(page, 'V11_20_MH-22-cho-xac-minh', true);
+  sach(loi);
+  await ctx.close();
+}
+
+console.log('MH-23 man rong — ho so cho xac minh: banner, khung cho, vong chay tiep, khop / khong khop');
+{
+  const { ctx, page, loi, req } = await vaoCheckin(browser, { kichBan: 'CHAIN_VERIFY' });
+  await choBanner(page, /vui lòng xuất trình giấy tờ cho ban tổ chức/);
+  const bannerChu = await page.locator('[role="status"]').first().innerText();
+  khang(/^Chào .+ — vui lòng xuất trình giấy tờ cho ban tổ chức$/.test(bannerChu.trim()), `banner: "Chao {ho ten} — vui long xuat trinh giay to..." (${bannerChu.trim()})`);
+  khang(!/\d{10}|@/.test(bannerChu), 'banner khong lo MSSV, email (SEC-02)');
+  const soCheckInTruoc = await soDaCheckIn(page);
+  khang(soCheckInTruoc > 0, `danh sach Da check-in dem duoc (${soCheckInTruoc} dong) — de phep so sanh duoi co nghia`);
+  await chup(page, 'V11_21_MH-23-banner-xuat-trinh-giay-to');
+
+  await khung(page).getByText('Chờ xác minh (2)').waitFor({ timeout: 30000 });
+  khang(true, 'ca hai nguoi cho xac minh deu vao khung "Cho xac minh (2)"');
+  const soGuiLuc = req.length;
+  await page.waitForTimeout(2500);
+  khang(req.length > soGuiLuc, `vong nhan dien CHAY TIEP, khong dung cho nguoi quan ly (${soGuiLuc} -> ${req.length} khung)`);
+  khang((await soDaCheckIn(page)) === soCheckInTruoc, `NEEDS_VERIFICATION KHONG them ai vao danh sach Da check-in (van ${soCheckInTruoc})`);
+  await chup(page, 'V11_22_MH-23-khung-cho-xac-minh', true);
+
+  // Giay to khop.
+  const dauTien = khung(page).locator('.ant-list-item').first();
+  const ten1 = (await dauTien.locator('.ten-cho-xac-minh').innerText()).trim();
+  await dauTien.click();
+  const hop = page.locator('.ant-modal').filter({ hasText: 'Đối chiếu giấy tờ' });
+  await hop.waitFor();
+  khang((await hop.innerText()).includes(ten1) && !/\d{10}|@/.test(await hop.innerText()), 'hop doi chieu: ho ten + don vi, khong MSSV / email');
+  await chup(page, 'V11_23_MH-23-hop-doi-chieu');
+  const gui1 = req.length;
+  await hop.getByRole('button', { name: /Giấy tờ khớp/ }).click();
+  await page.getByText('Đã xác minh — ghi nhận check-in bằng khuôn mặt').waitFor({ timeout: 15000 });
+  khang(req.length > gui1, 'trong luc mo hop doi chieu, vong nhan dien van chay');
+  await khung(page).getByText('Chờ xác minh (1)').waitFor({ timeout: 15000 });
+  await daCheckIn(page).getByText(ten1).first().waitFor({ timeout: 15000 });
+  khang((await soDaCheckIn(page)) === soCheckInTruoc + 1, `"Giay to khop" -> ${ten1} vao danh sach Da check-in (${soCheckInTruoc} -> ${soCheckInTruoc + 1})`);
+
+  // Khong khop.
+  const thuHai = khung(page).locator('.ant-list-item').first();
+  const ten2 = (await thuHai.locator('.ten-cho-xac-minh').innerText()).trim();
+  await thuHai.click();
+  await hop.getByRole('button', { name: /Không khớp/ }).click();
+  const hopLyDo = page.locator('.ant-modal').filter({ hasText: 'Giấy tờ không khớp' });
+  await hopLyDo.waitFor();
+  khang(await hopLyDo.getByRole('button', { name: /Không khớp/ }).isDisabled(), '"Khong khop" bat buoc ly do — chua nhap thi nut khoa');
+  await hopLyDo.locator('textarea').fill('Ảnh trên thẻ không phải người này');
+  await chup(page, 'V11_24_MH-23-khong-khop-ly-do');
+  await hopLyDo.getByRole('button', { name: /Không khớp/ }).click();
+  await page.getByText('Đã ghi "Không khớp" — không ghi nhận check-in').waitFor({ timeout: 15000 });
+  await khung(page).getByText('Chờ xác minh (0)').waitFor({ timeout: 15000 });
+  khang(
+    (await daCheckIn(page).getByText(ten2).count()) === 0 && (await soDaCheckIn(page)) === soCheckInTruoc + 1,
+    `"Khong khop" -> ${ten2} KHONG vao danh sach Da check-in`,
+  );
+  khang((await chu(page)).includes('Chưa có ai chờ xác minh giấy tờ.'), 'khung rong: "Chua co ai cho xac minh giay to."');
+  sach(loi);
+  await ctx.close();
+}
+
+console.log('MH-23 dien thoai doc — khung cho xac minh duoi banner');
+{
+  const { ctx, page, loi } = await vaoCheckin(browser, { kichBan: 'CHAIN_VERIFY', viewport: DOC });
+  await khung(page).getByText(/Chờ xác minh \([12]\)/).waitFor({ timeout: 30000 });
+  await choBanner(page, /vui lòng xuất trình giấy tờ cho ban tổ chức/);
+  // Chup NGAY (khong qua `chup` co doi): banner chi giu 3 giay roi sang luot ke tiep.
+  await page.screenshot({ path: `${OUT}/V11_25_MH-23-dien-thoai-banner.png` });
+  const tran = await page.locator('[role="status"] span, [role="status"] strong').evaluateAll((ds) =>
+    ds.filter((d) => d.getBoundingClientRect().right > window.innerWidth + 1).length,
+  );
+  khang(tran === 0, `banner "xuat trinh giay to" khong tran ngang o 390px (${tran} phan tu tran)`);
+  const ban = await page.locator('[role="status"]').first().boundingBox();
+  const k = await khung(page).boundingBox();
+  khang(ban && k && k.y >= ban.y + ban.height - 1, `khung cho xac minh NAM DUOI banner (banner ${Math.round(ban?.y ?? -1)}, khung ${Math.round(k?.y ?? -1)})`);
+  khang(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'khong cuon ngang o 390px');
+  await khung(page).scrollIntoViewIfNeeded();
+  await chup(page, 'V11_26_MH-23-dien-thoai-khung', true);
+  await khung(page).locator('.ant-list-item').first().click();
+  const hop = page.locator('.ant-modal').filter({ hasText: 'Đối chiếu giấy tờ' });
+  await hop.waitFor();
+  await chup(page, 'V11_27_MH-23-dien-thoai-hop');
+  await hop.getByRole('button', { name: /Giấy tờ khớp/ }).click();
+  await page.getByText('Đã xác minh — ghi nhận check-in bằng khuôn mặt').waitFor({ timeout: 15000 });
+  khang(true, 'dien thoai: "Giay to khop" bam duoc, ghi nhan thanh cong');
+  sach(loi);
+  await ctx.close();
+}
+
+await browser.close();
+ketThuc('Check-in: xac minh giay to (v1.1)');

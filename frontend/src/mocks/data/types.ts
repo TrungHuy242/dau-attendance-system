@@ -1,3 +1,4 @@
+import type { FaceEnrollMethod, FaceVerificationReason } from '@/shared/constants/face';
 import type { EventAudience, EventVenueType } from '@/shared/constants/events';
 
 /**
@@ -41,14 +42,30 @@ export interface FaceConsentRecord {
  * BR-26 — ho so gui len qua giong ho so ACTIVE cua TAI KHOAN KHAC. Chi Admin thay hai ben;
  * nguoi gui chi thay "dang cho quan tri vien xem xet". KHONG luu anh, KHONG luu dac trung o day.
  */
-export interface FaceReviewRecord {
-  id: string;
+/**
+ * Vi sao mot ho so dang PENDING_VERIFICATION (BR-26). Moi ho so cho xac minh mot ban — CHI Admin
+ * thay ly do; nguoi gui chi thay "Cho xac minh". Khong anh, khong dac trung.
+ */
+export interface FaceVerificationRecord {
   userId: string;
-  matchedUserId: string;
-  similarity: number;
+  reason: FaceVerificationReason;
+  method: FaceEnrollMethod;
   submittedAt: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+  /** Chi khi reason = DUPLICATE. */
+  matchedUserId: string | null;
+  similarity: number | null;
+}
+
+/** BR-36 — mot luot cho doi chieu giay to tai su kien, sinh khi NEEDS_VERIFICATION. */
+export interface IdentityVerificationRecord {
+  id: string;
+  sessionId: string;
+  /** Chi nam phia may chu — FE xac minh bang `id`, khong bang id nguoi (CLAUDE.md muc 6). */
+  participantId: string;
+  createdAt: string;
+  status: 'PENDING' | 'MATCHED' | 'MISMATCHED';
+  similarity: number;
   decidedAt: string | null;
-  decidedByName: string | null;
+  decidedById: string | null;
   reason: string | null;
 }

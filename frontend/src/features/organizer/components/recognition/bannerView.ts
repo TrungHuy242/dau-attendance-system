@@ -21,6 +21,7 @@ export type BannerIcon =
   | 'liveness'
   | 'success'
   | 'already'
+  | 'verify'
   | 'paused'
   | 'locked'
   | 'offline';
@@ -85,6 +86,9 @@ export function bannerView(m: MachineState): BannerView {
           return view('error', 'notRegistered', L.bannerNotRegistered);
         case 'LIVENESS_FAILED':
           return view('warning', 'liveness', L.bannerLiveness);
+        // BR-36 — chao dung nguoi, nho xuat trinh giay to. Tone am: "Cho xac minh" la trang thai can chu y.
+        case 'NEEDS_VERIFICATION':
+          return view('warning', 'verify', L.bannerNeedsVerification, f.fullName);
         case 'ALREADY_RECORDED':
           return view(
             'info',

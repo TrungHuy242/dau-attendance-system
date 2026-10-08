@@ -105,6 +105,9 @@ export const EVENT_DETAIL_LABEL = {
   email: 'Email',
   registeredAt: 'Đăng ký lúc',
   face: 'Hồ sơ khuôn mặt',
+  /** BR-36 — thay truoc ai "Cho xac minh" de chuan bi doi chieu giay to. */
+  pendingVerifyTitle: (n: number) => `${n} người đăng ký đang "Chờ xác minh"`,
+  pendingVerifyDesc: 'Khi họ check-in bằng camera, bạn cần đối chiếu giấy tờ ở khung "Chờ xác minh" trước khi được ghi nhận.',
   regEmpty: 'Chưa có ai đăng ký.',
   regEmptyDraft: 'Bản nháp chưa công bố nên chưa ai đăng ký được.',
   regError: 'Không tải được danh sách đăng ký',
@@ -129,6 +132,8 @@ export const RECOGNITION_LABEL = {
   bannerLiveness: 'Chưa xác minh được. Thử lại nhé',
   bannerAccepted: 'Đã check-in',
   bannerAlready: (gio: string) => `đã check-in lúc ${gio}`,
+  /** BR-36 — ghep sau "Chao {ho ten} —". */
+  bannerNeedsVerification: 'vui lòng xuất trình giấy tờ cho ban tổ chức',
   bannerPaused: 'Đang tạm dừng',
   bannerLocked: 'Phiên check-in đã kết thúc',
   bannerOffline: 'Mất kết nối, đang thử lại',
@@ -298,4 +303,26 @@ export const REPORT_LABEL = {
   emptyHint: 'Số liệu chỉ có sau khi mở phiên check-in ở trang chi tiết sự kiện.',
   errorTitle: 'Không tải được thống kê',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+} as const;
+
+/** MH-23 — khung "Cho xac minh" giay to tai su kien (UC-25, BR-36). */
+export const VERIFY_LABEL = {
+  title: (n: number) => `Chờ xác minh (${n})`,
+  empty: 'Chưa có ai chờ xác minh giấy tờ.',
+  hint: 'Người tải ảnh lên hoặc trùng hồ sơ: đối chiếu giấy tờ trước khi ghi nhận.',
+  waitingSince: 'Chờ từ',
+  modalTitle: 'Đối chiếu giấy tờ',
+  fullName: 'Họ tên',
+  organization: 'Đơn vị',
+  modalGuide: 'Đối chiếu họ tên và đơn vị với giấy tờ của người đang đứng trước bạn (thẻ sinh viên, căn cước, thẻ cán bộ).',
+  modalNote: 'Vòng nhận diện vẫn chạy cho người kế tiếp trong lúc bạn đối chiếu.',
+  match: 'Giấy tờ khớp',
+  mismatch: 'Không khớp',
+  close: 'Để sau',
+  matched: 'Đã xác minh — ghi nhận check-in bằng khuôn mặt',
+  mismatchTitle: 'Giấy tờ không khớp',
+  mismatchHint: 'Không ghi nhận check-in. Hồ sơ khuôn mặt của người này bị xóa, họ cần gửi lại. Nếu xác định đúng người, bạn vẫn check-in thủ công được.',
+  mismatched: 'Đã ghi "Không khớp" — không ghi nhận check-in',
+  errorTitle: 'Không tải được danh sách chờ xác minh',
+  retry: 'Thử lại',
 } as const;

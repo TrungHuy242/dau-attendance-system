@@ -72,7 +72,7 @@ interface DemoRow {
 
 const DEMO_ROWS: DemoRow[] = [
   { key: '1', code: '2100000001', name: 'Lê Minh Sinh', source: 'FACE', status: 'ACTIVE' },
-  { key: '2', code: '2100000002', name: 'Trần Thị Bích Ngọc', source: 'MANUAL', status: 'PENDING_REVIEW' },
+  { key: '2', code: '2100000002', name: 'Trần Thị Bích Ngọc', source: 'MANUAL', status: 'PENDING_VERIFICATION' },
   { key: '3', code: '2100000003', name: 'Phạm Quốc Hưng', source: 'FACE', status: 'DISABLED' },
 ];
 
@@ -168,7 +168,7 @@ export function StyleguidePage() {
             <div style={{ margin: `${SPACE.sm}px 0 ${SPACE.base}px` }}>
               <Space wrap>
                 <FaceProfileStatusTag status={FACE_PROFILE_STATUS.NOT_ENROLLED} />
-                <FaceProfileStatusTag status={FACE_PROFILE_STATUS.PENDING_REVIEW} />
+                <FaceProfileStatusTag status={FACE_PROFILE_STATUS.PENDING_VERIFICATION} />
                 <FaceProfileStatusTag status={FACE_PROFILE_STATUS.ACTIVE} />
                 <FaceProfileStatusTag status={FACE_PROFILE_STATUS.DISABLED} />
                 <FaceProfileStatusTag status={FACE_PROFILE_STATUS.REPLACED} />

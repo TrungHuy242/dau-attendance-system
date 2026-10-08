@@ -139,7 +139,7 @@ console.log('Admin: MH-10, MH-12, MH-13');
   const { ctx, page, loi } = await moTrang(browser, { email: ADMIN, vao: '/admin' });
   await choXong(page);
   const t = await chu(page);
-  khang(t.includes('Sự kiện đã công bố') && t.includes('Hồ sơ chờ duyệt trùng'), 'MH-10: the so lieu theo su kien');
+  khang(t.includes('Sự kiện đã công bố') && t.includes('Hồ sơ chờ xác minh'), 'MH-10: the so lieu theo su kien');
   await chup(page, 'DOT3A_09_MH-10');
 
   await page.goto(page.url().replace(/\/admin.*$/, '/admin/events'));

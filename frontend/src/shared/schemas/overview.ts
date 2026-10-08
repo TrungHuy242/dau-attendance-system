@@ -14,7 +14,7 @@ export const adminOverviewSchema = z.object({
   faceProfileActiveCount: z.number().int().nonnegative(),
   faceProfileActivePercent: z.number().min(0).max(100),
   /** BR-26 — ho so trung dang cho Admin duyet. */
-  faceProfilePendingReviewCount: z.number().int().nonnegative(),
+  faceProfilePendingVerificationCount: z.number().int().nonnegative(),
 
   openSessionCount: z.number().int().nonnegative(),
 

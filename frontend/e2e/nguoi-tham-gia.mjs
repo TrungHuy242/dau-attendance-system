@@ -1,6 +1,7 @@
-// Dot 5 — nguoi tham gia: MH-30 trang chinh, MH-31 ho so khuon mat (dong y, thu thach, chup,
-// xem lai, gui, trung ho so, tu xoa, thu hoi anh xem truoc du 4 duong), MH-32 mo rong dong.
-// Anh tien to DOT5_. Chay: node e2e/nguoi-tham-gia.mjs
+// Dot 5 + v1.1 — nguoi tham gia: MH-30 trang chinh, MH-31 ho so khuon mat HAI CACH (chup truc tiep:
+// dong y, thu thach, chup, xem lai, gui, trung ho so, tu xoa, thu hoi anh xem truoc du 4 duong; tai anh
+// len: sai loai, qua 5 MB, anh khong dat, xoa EXIF + thu 640px, cho xac minh, thu hoi anh xem truoc),
+// MH-32 mo rong dong. Anh tien to DOT5_, V11_. Chay: node e2e/nguoi-tham-gia.mjs
 import { KHACH_NGOAI, OUT, SV, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
@@ -26,17 +27,24 @@ const conSong = (page, url) =>
 const nutGui = (page) => page.getByRole('button', { name: /Gửi$/ }).last();
 const anhXemTruoc = (page) => page.locator('[data-testid="anh-xem-truoc"]');
 
-/** Dong y -> qua thu thach -> toi buoc chup. */
-async function quaThuThach(page, chupAnhThuThach) {
+/** Dong y (BR-23) -> buoc chon cach (BR-24). */
+async function dongY(page, chupAnhDongY) {
   await page.getByRole('button', { name: /Gửi( lại)? khuôn mặt/ }).click();
   const tiep = page.getByRole('button', { name: 'Tiếp tục' });
   await tiep.waitFor();
   khang(await tiep.isDisabled(), 'BR-23: o dong y KHONG tick san — nut Tiep tuc khoa');
   const t = await page.locator('.ant-card', { hasText: 'Đồng ý sử dụng dữ liệu khuôn mặt' }).innerText();
   khang(['Mục đích', 'Dữ liệu thu', 'Ai được xem', '12 tháng', 'Cách xóa'].every((y) => t.includes(y)), 'BR-23: noi dung dong y du 5 y');
-  if (chupAnhThuThach) await chup(page, 'DOT5_03_MH-31-dong-y', true);
+  if (chupAnhDongY) await chup(page, 'DOT5_03_MH-31-dong-y', true);
   await page.getByRole('checkbox').check();
   await tiep.click();
+  await page.getByText('Chọn cách gửi khuôn mặt').waitFor();
+}
+
+/** Dong y -> chon "Chup truc tiep" -> qua thu thach -> toi buoc chup. */
+async function quaThuThach(page, chupAnhThuThach) {
+  await dongY(page, chupAnhThuThach);
+  await page.getByRole('button', { name: /Chụp trực tiếp/ }).click();
   if (chupAnhThuThach) {
     await page.waitForFunction(() => /chớp mắt|Quay đầu/.test(document.querySelector('[role="status"]')?.textContent ?? ''), null, { timeout: 20000 });
     // Chup NGAY (khong qua `chup` co doi 450ms): loi nhac chi dung trong mot nhip tra loi.
@@ -70,7 +78,7 @@ console.log('MH-31 Gui lai khuon mat — dong y, thu thach, xem lai, thu hoi anh
 {
   const { ctx, page, loi } = await moTrang(browser, { email: SV, vao: '/participant/face-profile', them: [kichBan('CHAIN_ACCEPT'), cham] });
   await choXong(page);
-  khang((await page.locator('input[type="file"]').count()) === 0, 'BR-24: khong co o tai anh len');
+  khang((await page.locator('input[type="file"]').count()) === 0, 'o chon tep chi xuat hien sau khi chon "Tai anh len"');
   await quaThuThach(page, true);
   // Duong 1 — CHUP LAI.
   await page.getByRole('button', { name: 'Chụp ảnh' }).click();
@@ -108,7 +116,7 @@ console.log('MH-31 Gui lai khuon mat — dong y, thu thach, xem lai, thu hoi anh
   await ctx.close();
 }
 
-console.log('MH-31 Trung ho so tai khoan khac -> cho quan tri vien xem xet; tu xoa');
+console.log('MH-31 Trung ho so tai khoan khac -> cho xac minh; tu xoa');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: SV, vao: '/participant/face-profile', them: [kichBan('CHAIN_ACCEPT'), guiTrung] });
   await choXong(page);
@@ -116,21 +124,151 @@ console.log('MH-31 Trung ho so tai khoan khac -> cho quan tri vien xem xet; tu x
   await page.getByRole('button', { name: 'Chụp ảnh' }).click();
   await anhXemTruoc(page).waitFor();
   await nutGui(page).click();
-  await page.getByText('Đã gửi — đang chờ quản trị viên xem xét').waitFor({ timeout: 15000 });
+  await page.getByText('Đã gửi — hồ sơ đang chờ xác minh').waitFor({ timeout: 15000 });
   const t = await chu(page);
   khang(!/trùng với|sv\.\d|@/.test(t.replace(/sv\.2100000001@dau\.edu\.vn/g, '')), 'BR-26: khong noi trung voi ai');
   await chup(page, 'DOT5_07_MH-31-cho-duyet');
   await page.getByRole('button', { name: 'Về hồ sơ khuôn mặt' }).click();
-  khang((await chu(page)).includes('Chờ duyệt trùng'), 'trang thai ho so: Cho duyet trung');
+  khang((await chu(page)).includes('Chờ xác minh'), 'trang thai ho so: Cho xac minh');
   await page.getByRole('button', { name: 'Xóa dữ liệu khuôn mặt' }).click();
   const hop = page.locator('.ant-modal').filter({ hasText: 'Xóa dữ liệu khuôn mặt của bạn?' });
   await hop.waitFor();
   khang((await hop.innerText()).includes('không khôi phục được'), 'BR-28: hop xac nhan noi ro khong khoi phuc duoc');
   await hop.getByRole('button', { name: 'Xóa dữ liệu khuôn mặt' }).click();
   await page.getByRole('button', { name: 'Gửi khuôn mặt' }).waitFor({ timeout: 15000 });
-  khang((await chu(page)).includes('Chưa có hồ sơ'), 'tu xoa xong -> Chua co ho so');
+  khang((await chu(page)).includes('Chưa đăng ký'), 'tu xoa xong -> Chua dang ky');
   sach(loi);
   await ctx.close();
+}
+
+console.log('MH-31 Tai anh len — kiem tep, anh khong dat, xoa EXIF, cho xac minh, thu hoi anh xem truoc');
+{
+  const chatLuong = (k) => `try { localStorage.setItem('dau.mock.uploadScenario', '${k}'); } catch (e) {}`;
+  const oChon = (page) => page.locator('[data-testid="chon-anh"]');
+  /** Anh that ve bang canvas trong trinh duyet; JPEG thi gan them doan APP1 Exif co chuoi GPS gia. */
+  async function taoAnh(page, { loai = 'image/jpeg', rong = 1600, cao = 1200, exif = true } = {}) {
+    const so = await page.evaluate(async ({ loai, rong, cao }) => {
+      const c = document.createElement('canvas');
+      c.width = rong;
+      c.height = cao;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgb(200, 180, 160)';
+      g.fillRect(0, 0, rong, cao);
+      g.fillStyle = 'rgb(90, 60, 40)';
+      g.beginPath();
+      g.ellipse(rong / 2, cao / 2, rong / 6, cao / 3, 0, 0, Math.PI * 2);
+      g.fill();
+      const b = await new Promise((xong) => c.toBlob(xong, loai, 0.9));
+      return [...new Uint8Array(await b.arrayBuffer())];
+    }, { loai, rong, cao });
+    let buf = Buffer.from(so);
+    if (exif && loai === 'image/jpeg') {
+      const than = Buffer.concat([Buffer.from('Exif\0\0', 'binary'), Buffer.from('MM\0\x2a\0\0\0\x08\0\0\0\0\0\0', 'binary'), Buffer.from('GPS 16.0544N 108.2022E · DAU-TEST-CAMERA', 'utf8')]);
+      const dau = Buffer.from([0xff, 0xe1, (than.length + 2) >> 8, (than.length + 2) & 0xff]);
+      buf = Buffer.concat([buf.subarray(0, 2), dau, than, buf.subarray(2)]);
+    }
+    return buf;
+  }
+  /** Cung luat voi `hasExif` (src/shared/utils/image.ts). */
+  const coExif = (b) => {
+    for (let i = 0; i + 4 <= b.length; i++) {
+      if (b[i] === 0xff && b[i + 1] === 0xe1 && b.toString('latin1', i + 4, i + 8) === 'Exif') return true;
+      if (b.toString('latin1', i, i + 4) === 'eXIf') return true;
+    }
+    return false;
+  };
+  /** Kich thuoc JPEG doc tu doan SOF0 / SOF2. */
+  const kichThuocJpeg = (b) => {
+    for (let i = 2; i + 9 < b.length; ) {
+      if (b[i] !== 0xff) return null;
+      const m = b[i + 1];
+      if (m === 0xc0 || m === 0xc2) return { cao: b.readUInt16BE(i + 5), rong: b.readUInt16BE(i + 7) };
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+    return null;
+  };
+
+  // --- Ca 1: tep sai loai, qua 5 MB, anh KHONG DAT (mo) -> bao ly do, khong luu gi ---
+  {
+    const { ctx, page, loi } = await moTrang(browser, { email: SV, vao: '/participant/face-profile', them: [chatLuong('BLURRY')] });
+    await choXong(page);
+    await dongY(page, false);
+    await chup(page, 'V11_01_MH-31-chon-cach');
+    khang((await chu(page)).includes('Tải ảnh lên thì hồ sơ cần ban tổ chức đối chiếu giấy tờ ở sự kiện đầu tiên bạn tham gia. Chụp trực tiếp thì không cần.'), 'man chon cach ghi ro cau nhac doi chieu giay to');
+    await page.getByRole('button', { name: /Tải ảnh lên/ }).click();
+    await oChon(page).setInputFiles({ name: 'mat.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') });
+    await page.getByText('Chỉ nhận ảnh JPG hoặc PNG.').waitFor();
+    khang(true, 'tep GIF -> "Chi nhan anh JPG hoac PNG", khong gui di');
+    await oChon(page).setInputFiles({ name: 'to.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
+    await page.getByText('Ảnh lớn hơn 5 MB. Chọn ảnh nhỏ hơn.').waitFor();
+    khang(true, 'tep > 5 MB -> bao qua dung luong, khong gui di');
+    await oChon(page).setInputFiles({ name: 'mo.jpg', mimeType: 'image/jpeg', buffer: await taoAnh(page) });
+    await anhXemTruoc(page).waitFor();
+    await nutGui(page).click();
+    await page.getByText('Ảnh chưa đạt — hệ thống không lưu gì').waitFor({ timeout: 15000 });
+    khang((await chu(page)).includes('Ảnh bị mờ'), 'anh mo -> may chu bao ly do cu the "Anh bi mo"');
+    await chup(page, 'V11_02_MH-31-anh-khong-dat');
+    await page.getByRole('button', { name: 'Hủy', exact: true }).click();
+    khang((await chu(page)).includes('Hợp lệ'), 'anh khong dat -> ho so giu nguyen "Hop le"');
+    sach(loi);
+    await ctx.close();
+  }
+
+  // --- Ca 2: anh dat — xoa EXIF, thu 640px, cho xac minh; thu hoi anh xem truoc ---
+  {
+    const { ctx, page, loi } = await moTrang(browser, { email: SV, vao: '/participant/face-profile' });
+    await choXong(page);
+    await dongY(page, false);
+    await page.getByRole('button', { name: /Tải ảnh lên/ }).click();
+    // Duong "chon anh khac": chon PNG truoc, roi chon JPEG co EXIF.
+    await oChon(page).setInputFiles({ name: 'mat.png', mimeType: 'image/png', buffer: await taoAnh(page, { loai: 'image/png', exif: false }) });
+    await anhXemTruoc(page).waitFor();
+    const urlPng = await anhXemTruoc(page).getAttribute('src');
+    khang(urlPng?.startsWith('blob:'), 'anh PNG duoc nhan, xem truoc la object URL trong bo nho');
+    const anhGoc = await taoAnh(page);
+    khang(coExif(anhGoc), 'anh mau truoc khi chon CO EXIF (de kiem co nghia)');
+    await page.getByRole('button', { name: /Chọn ảnh khác/ }).click();
+    khang(!(await conSong(page, urlPng)), 'BR-30 duong "chon anh khac": object URL cu da thu hoi');
+    await oChon(page).setInputFiles({ name: 'mat-co-gps.jpg', mimeType: 'image/jpeg', buffer: anhGoc });
+    await anhXemTruoc(page).waitFor();
+    const url = await anhXemTruoc(page).getAttribute('src');
+    await chup(page, 'V11_03_MH-31-xem-truoc-tai-len', true);
+    const yeuCau = page.waitForRequest((r) => r.url().endsWith('/api/me/face-profile/upload') && r.method() === 'POST');
+    await nutGui(page).click();
+    const than = (await yeuCau).postDataJSON();
+    const gui = Buffer.from(than.imageBase64.slice(than.imageBase64.indexOf(',') + 1), 'base64');
+    khang(than.imageBase64.startsWith('data:image/jpeg;base64,'), 'gui di anh JPEG da ve lai, khong phai tep goc');
+    khang(!coExif(gui), 'anh gui len KHONG con thong tin EXIF');
+    khang(!gui.toString('latin1').includes('GPS 16.0544N'), 'anh gui len khong con chuoi GPS cua tep goc');
+    const kt = kichThuocJpeg(gui);
+    khang(kt !== null && Math.max(kt.rong, kt.cao) <= 640, `canh dai anh gui len <= 640px (${kt?.rong}x${kt?.cao})`);
+    await page.getByText('Đã gửi — hồ sơ đang chờ xác minh').waitFor({ timeout: 15000 });
+    khang(!(await conSong(page, url)), 'BR-30 duong "gui": object URL da thu hoi');
+    khang(!(await chu(page)).includes('Đã gửi — hồ sơ hợp lệ'), 'BR-26: anh tai len KHONG thanh Hop le');
+    await chup(page, 'V11_04_MH-31-cho-xac-minh');
+    await page.getByRole('button', { name: 'Về hồ sơ khuôn mặt' }).click();
+    khang((await chu(page)).includes('Chờ xác minh') && (await chu(page)).includes('xuất trình giấy tờ'), 'ho so: "Cho xac minh" kem huong dan xuat trinh giay to');
+    // Duong "huy" va "roi trang".
+    await dongY(page, false);
+    await page.getByRole('button', { name: /Tải ảnh lên/ }).click();
+    await oChon(page).setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: anhGoc });
+    await anhXemTruoc(page).waitFor();
+    const urlHuy = await anhXemTruoc(page).getAttribute('src');
+    await page.getByRole('button', { name: 'Hủy', exact: true }).click();
+    khang(!(await conSong(page, urlHuy)), 'BR-30 duong "huy": object URL da thu hoi');
+    await dongY(page, false);
+    await page.getByRole('button', { name: /Tải ảnh lên/ }).click();
+    await oChon(page).setInputFiles({ name: 'b.jpg', mimeType: 'image/jpeg', buffer: anhGoc });
+    await anhXemTruoc(page).waitFor();
+    const urlRoi = await anhXemTruoc(page).getAttribute('src');
+    await page.getByRole('menuitem', { name: 'Trang chính' }).click();
+    await page.waitForURL((u) => u.pathname === '/participant');
+    khang(!(await conSong(page, urlRoi)), 'BR-30 duong "roi trang": object URL da thu hoi');
+    const luu = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+    khang(!/data:image|blob:/.test(luu), 'khong luu anh vao localStorage / sessionStorage');
+    sach(loi);
+    await ctx.close();
+  }
 }
 
 console.log('MH-31 Chua xac nhan email -> chan gui');

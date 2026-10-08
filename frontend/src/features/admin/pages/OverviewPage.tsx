@@ -101,7 +101,7 @@ export function OverviewPage() {
   // NFR-01: 20% la tin hieu can phan tich. Chi to mau canh bao khi vuot.
   const mauTyLe = data.manualRatePercent > 20 ? PALETTE.warning : PALETTE.textPrimary;
   // BR-26: con ho so trung cho duyet la viec Admin phai lam — to mau canh bao kem chu o dong phu.
-  const mauChoDuyet = data.faceProfilePendingReviewCount > 0 ? PALETTE.warning : PALETTE.textPrimary;
+  const mauChoDuyet = data.faceProfilePendingVerificationCount > 0 ? PALETTE.warning : PALETTE.textPrimary;
 
   return (
     <>
@@ -118,8 +118,8 @@ export function OverviewPage() {
         />
         <The
           nhan={L.pendingReview}
-          gia_tri={String(data.faceProfilePendingReviewCount)}
-          phu={data.faceProfilePendingReviewCount > 0 ? L.pendingReviewSub : L.pendingReviewNone}
+          gia_tri={String(data.faceProfilePendingVerificationCount)}
+          phu={data.faceProfilePendingVerificationCount > 0 ? L.pendingReviewSub : L.pendingReviewNone}
           mau={mauChoDuyet}
           den="/admin/face-profiles?tab=review"
         />

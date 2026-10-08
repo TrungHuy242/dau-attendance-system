@@ -19,7 +19,7 @@ import {
  */
 const ICON: Record<FaceProfileStatus, ComponentType> = {
   NOT_ENROLLED: MinusCircleOutlined,
-  PENDING_REVIEW: ClockCircleOutlined,
+  PENDING_VERIFICATION: ClockCircleOutlined,
   ACTIVE: CheckCircleOutlined,
   DISABLED: StopOutlined,
   REPLACED: SwapOutlined,

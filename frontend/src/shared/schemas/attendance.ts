@@ -28,6 +28,8 @@ export const attendanceRecordSchema = z
     recordedAt: isoDateTimeSchema.nullable(),
     /** De hien icon lich su sua. BR-19. */
     hasCorrections: z.boolean(),
+    /** BR-36 — ban ghi tao sau khi nguoi quan ly doi chieu giay to tai su kien ("Giay to khop"). */
+    identityVerified: z.boolean(),
   })
   .refine((r) => r.source !== ATTENDANCE_SOURCE.MANUAL || r.manualReason !== null, {
     message: 'BR-17: nguon MANUAL bat buoc co nguyen nhan',
@@ -36,6 +38,10 @@ export const attendanceRecordSchema = z
   .refine((r) => r.source !== ATTENDANCE_SOURCE.MANUAL || r.similarityScore === null, {
     message: 'Diem tuong dong phai null khi diem danh thu cong',
     path: ['similarityScore'],
+  })
+  .refine((r) => !r.identityVerified || r.source === ATTENDANCE_SOURCE.FACE, {
+    message: 'BR-36: chi ban ghi nguon FACE moi mang dau da xac minh giay to',
+    path: ['identityVerified'],
   });
 
 export type AttendanceRecord = z.infer<typeof attendanceRecordSchema>;

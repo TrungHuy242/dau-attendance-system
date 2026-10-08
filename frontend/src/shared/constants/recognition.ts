@@ -15,6 +15,11 @@ export const RECOGNIZE_OUTCOME = {
   CHALLENGE_PENDING: 'CHALLENGE_PENDING',
   /** Nhieu hon mot khuon mat trong khung: khong so khop, khong quyet gi. */
   MULTIPLE_FACES: 'MULTIPLE_FACES',
+  /**
+   * BR-36 — qua thu thach nhung ho so dang PENDING_VERIFICATION: CHUA tao ban ghi, cho nguoi
+   * quan ly doi chieu giay to. Kem danh tinh (ho ten + don vi) de banner chao dung nguoi.
+   */
+  NEEDS_VERIFICATION: 'NEEDS_VERIFICATION',
 } as const;
 
 export type RecognizeOutcome = (typeof RECOGNIZE_OUTCOME)[keyof typeof RECOGNIZE_OUTCOME];
@@ -28,12 +33,19 @@ export const RECOGNIZE_OUTCOME_LABEL: Record<RecognizeOutcome, string> = {
   NOT_REGISTERED: 'Chưa đăng ký sự kiện',
   CHALLENGE_PENDING: 'Đang chờ thử thách',
   MULTIPLE_FACES: 'Nhiều khuôn mặt trong khung',
+  NEEDS_VERIFICATION: 'Chờ xác minh giấy tờ',
 };
 
-/** Chi hai ket qua nay moi kem danh tinh nguoi tham gia (va ban ghi). */
-export const OUTCOMES_WITH_PARTICIPANT: RecognizeOutcome[] = [
+/** Ket qua kem BAN GHI diem danh. */
+export const OUTCOMES_WITH_RECORD: RecognizeOutcome[] = [
   RECOGNIZE_OUTCOME.ACCEPTED,
   RECOGNIZE_OUTCOME.ALREADY_RECORDED,
+];
+
+/** Ket qua kem danh tinh nguoi tham gia: hai ket qua co ban ghi + NEEDS_VERIFICATION (chua ban ghi). */
+export const OUTCOMES_WITH_PARTICIPANT: RecognizeOutcome[] = [
+  ...OUTCOMES_WITH_RECORD,
+  RECOGNIZE_OUTCOME.NEEDS_VERIFICATION,
 ];
 
 /** Loai thu thach chong gia mao. May chu chon ngau nhien, nguoi dung khong doan truoc duoc. */

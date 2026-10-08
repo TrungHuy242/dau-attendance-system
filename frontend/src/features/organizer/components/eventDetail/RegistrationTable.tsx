@@ -1,4 +1,4 @@
-import { Card, Typography } from 'antd';
+import { Alert, Card, Flex, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
@@ -7,7 +7,8 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { FaceProfileStatusTag } from '@/shared/components/FaceProfileStatusTag';
 import type { RegistrationRow } from '@/shared/schemas';
-import { FONT } from '@/shared/theme/tokens';
+import { FACE_PROFILE_STATUS, FACE_PROFILE_STATUS_LABEL, type FaceProfileStatus } from '@/shared/constants/attendance';
+import { FONT, SPACE } from '@/shared/theme/tokens';
 import { EVENT_DETAIL_LABEL as L } from '../../constants/labels';
 import { useRegistrations } from '../../hooks/useEvents';
 
@@ -29,7 +30,15 @@ const columns: ColumnsType<RegistrationRow> = [
     render: (v: string) => mono(dayjs(v).format('HH:mm DD/MM')),
   },
   // BR-27 — chi trang thai, khong anh, khong dac trung.
-  { title: L.face, key: 'face', render: (_, r) => <FaceProfileStatusTag status={r.faceProfileStatus} /> },
+  {
+    title: L.face,
+    key: 'face',
+    filters: (Object.keys(FACE_PROFILE_STATUS_LABEL) as FaceProfileStatus[])
+      .filter((k) => k !== FACE_PROFILE_STATUS.REPLACED)
+      .map((k) => ({ text: FACE_PROFILE_STATUS_LABEL[k], value: k })),
+    onFilter: (v, r) => r.faceProfileStatus === v,
+    render: (_, r) => <FaceProfileStatusTag status={r.faceProfileStatus} />,
+  },
 ];
 
 /** Danh sach dang ky (MH-22). Ho so khuon mat chi hien trang thai. */
@@ -42,7 +51,20 @@ export function RegistrationTable({ eventId, isDraft }: { eventId: string; isDra
   } else if (ds.data && ds.data.length === 0) {
     than = <EmptyState description={isDraft ? L.regEmptyDraft : L.regEmpty} />;
   } else {
-    than = <DataTable<RegistrationRow> rowKey="id" columns={columns} dataSource={ds.data} isLoading={ds.isPending} pageSize={20} />;
+    const choXacMinh = (ds.data ?? []).filter((r) => r.faceProfileStatus === FACE_PROFILE_STATUS.PENDING_VERIFICATION);
+    than = (
+      <Flex vertical gap={SPACE.sm}>
+        {choXacMinh.length > 0 ? (
+          <Alert
+            type="warning"
+            showIcon
+            message={L.pendingVerifyTitle(choXacMinh.length)}
+            description={`${L.pendingVerifyDesc} ${choXacMinh.map((r) => r.fullName).join(', ')}.`}
+          />
+        ) : null}
+        <DataTable<RegistrationRow> rowKey="id" columns={columns} dataSource={ds.data} isLoading={ds.isPending} pageSize={20} />
+      </Flex>
+    );
   }
 
   return (

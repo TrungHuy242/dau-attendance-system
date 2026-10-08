@@ -1,19 +1,29 @@
 import { HttpResponse, http } from 'msw';
 import { FACE_PROFILE_STATUS } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
-import { ENROLL_LIVENESS_OUTCOME, type EnrollLivenessOutcome } from '@/shared/constants/face';
+import {
+  ENROLL_LIVENESS_OUTCOME,
+  FACE_ENROLL_METHOD,
+  FACE_VERIFICATION_REASON,
+  UPLOAD_MAX_BYTES,
+  UPLOAD_QUALITY_ISSUE_LABEL,
+  type EnrollLivenessOutcome,
+  type FaceEnrollMethod,
+} from '@/shared/constants/face';
 import { CHALLENGE_TYPE, type ChallengeType } from '@/shared/constants/recognition';
 import { ROLE } from '@/shared/constants/roles';
 import type { EnrollLivenessResponse, User } from '@/shared/schemas';
 import { primaryRole } from '@/shared/utils/roles';
-import { appendAuditLog, db, findFaceProfile } from '../db';
+import { appendAuditLog, boChoXacMinh, datChoXacMinh, db, findFaceProfile } from '../db';
 import {
   CHALLENGE_PERCEPTION,
   ENROLL_SCENARIO,
   PERCEPTION,
   challengeTtlMs,
+  UPLOAD_SCENARIO,
   getEnrollScenario,
   getScenario,
+  getUploadScenario,
   perceptionForChallenge,
   perceptionForScan,
   recognizeDelayMs,
@@ -47,6 +57,53 @@ function chanGui(user: User): Response | null {
   }
   return null;
 }
+
+/** BR-23 — dong y phai la `true` tuong minh, kem phien ban noi dung. */
+function chanDongY(body: { consentAccepted?: unknown; consentVersion?: string } | null): Response | null {
+  if (body?.consentAccepted !== true || !body.consentVersion) {
+    return businessRuleViolation('Cần đồng ý rõ ràng trước khi gửi khuôn mặt.', { consentAccepted: 'Đánh dấu ô đồng ý' });
+  }
+  return null;
+}
+
+/**
+ * Luu ho so sau khi anh DA DAT (chung cho hai cach). Ghi ban ghi dong y, roi quyet trang thai:
+ *   - trung ho so ACTIVE cua tai khoan khac (ca hai cach) -> PENDING_VERIFICATION, ly do DUPLICATE;
+ *   - TAI ANH LEN -> PENDING_VERIFICATION, ly do UPLOAD — KHONG BAO GIO thang ACTIVE (BR-26);
+ *   - chup truc tiep, khong trung -> ACTIVE.
+ * Phan hoi la ho so cua chinh nguoi gui: KHONG co ly do, KHONG noi trung voi ai.
+ */
+function luuHoSo(user: User, consentVersion: string, method: FaceEnrollMethod) {
+  const luc = bayGio();
+  db.faceConsents.push({ userId: user.id, version: consentVersion, acceptedAt: luc });
+  const hs = findFaceProfile(user.id)!;
+  hs.hasConsent = true;
+  hs.version += 1;
+  hs.updatedAt = luc;
+
+  const trung = getEnrollScenario() === ENROLL_SCENARIO.DUPLICATE
+    ? db.faceProfiles.find((p) => p.userId !== user.id && p.status === FACE_PROFILE_STATUS.ACTIVE)
+    : undefined;
+  if (trung) {
+    datChoXacMinh({
+      userId: user.id,
+      reason: FACE_VERIFICATION_REASON.DUPLICATE,
+      method,
+      submittedAt: luc,
+      matchedUserId: trung.userId,
+      similarity: Number((0.88 + Math.random() * 0.1).toFixed(3)),
+    });
+  } else if (method === FACE_ENROLL_METHOD.UPLOAD) {
+    datChoXacMinh({ userId: user.id, reason: FACE_VERIFICATION_REASON.UPLOAD, method, submittedAt: luc, matchedUserId: null, similarity: null });
+  } else {
+    boChoXacMinh(user.id);
+    hs.status = FACE_PROFILE_STATUS.ACTIVE;
+  }
+  return hs;
+}
+
+/** Anh gui len la data URL JPEG / PNG (trinh duyet da ve lai qua canvas). */
+const DATA_URL = /^data:image\/(jpeg|png);base64,/;
 
 export const faceSelfHandlers = [
   /** POST /me/face-profile/liveness — BR-25: thu thach chong gia mao ngay luc gui. */
@@ -110,9 +167,9 @@ export const faceSelfHandlers = [
 
   /**
    * POST /me/face-profile — gui khuon mat (UC-06, UC-07).
-   * BR-03 email da xac nhan · BR-23 dong y ro rang, luu ban ghi · BR-25 co ve thu thach ·
-   * BR-26 giong ho so ACTIVE cua TAI KHOAN KHAC -> PENDING_REVIEW, KHONG tu kich hoat,
-   * va phan hoi KHONG noi trung voi ai.
+   * Cach CHUP TRUC TIEP. BR-03 email da xac nhan · BR-23 dong y ro rang, luu ban ghi · BR-25 co ve
+   * thu thach · BR-26 giong ho so ACTIVE cua TAI KHOAN KHAC -> PENDING_VERIFICATION, KHONG tu kich
+   * hoat, va phan hoi KHONG noi trung voi ai.
    */
   http.post('*/api/me/face-profile', async ({ request }) => {
     await mockDelay();
@@ -122,45 +179,45 @@ export const faceSelfHandlers = [
     if (chan) return chan;
 
     const body = await readJson<{ imageBase64?: string; livenessToken?: string; consentAccepted?: unknown; consentVersion?: string }>(request);
-    if (body?.consentAccepted !== true || !body.consentVersion) {
-      return businessRuleViolation('Cần đồng ý rõ ràng trước khi gửi khuôn mặt.', { consentAccepted: 'Đánh dấu ô đồng ý' });
-    }
-    if (!body.imageBase64) return validationError('Thiếu ảnh chụp.', { imageBase64: 'Bắt buộc' });
+    const dongY = chanDongY(body);
+    if (dongY) return dongY;
+    if (!body?.imageBase64) return validationError('Thiếu ảnh chụp.', { imageBase64: 'Bắt buộc' });
     const ve = body.livenessToken ? db.livenessTokens.get(body.livenessToken) : undefined;
     if (!ve || ve.userId !== g.user.id || Date.now() > ve.expiresAtMs) {
       return businessRuleViolation('Thử thách đã hết hạn — làm lại thử thách rồi chụp lại.', { livenessToken: 'Làm lại thử thách' });
     }
     db.livenessTokens.delete(body.livenessToken!);
+    return HttpResponse.json(luuHoSo(g.user, body.consentVersion!, FACE_ENROLL_METHOD.LIVE));
+  }),
 
-    const luc = bayGio();
-    db.faceConsents.push({ userId: g.user.id, version: body.consentVersion, acceptedAt: luc });
-    const hs = findFaceProfile(g.user.id)!;
-    hs.hasConsent = true;
-    hs.version += 1;
-    hs.updatedAt = luc;
+  /**
+   * POST /me/face-profile/upload — gui khuon mat bang ANH TAI LEN (BR-24, 08/10/2026). Chi cho
+   * chinh minh (danh tinh tu token). Kiem chat luong: dung mot khuon mat, du ro, du co — khong dat
+   * thi bao ly do cu the va KHONG LUU GI (ca ban ghi dong y). Dat -> PENDING_VERIFICATION, khong
+   * bao gio ACTIVE (BR-26).
+   */
+  http.post('*/api/me/face-profile/upload', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.PARTICIPANT]);
+    if (!g.ok) return g.response;
+    const chan = chanGui(g.user);
+    if (chan) return chan;
 
-    const trung = getEnrollScenario() === ENROLL_SCENARIO.DUPLICATE
-      ? db.faceProfiles.find((p) => p.userId !== g.user.id && p.status === FACE_PROFILE_STATUS.ACTIVE)
-      : undefined;
-    if (trung) {
-      hs.status = FACE_PROFILE_STATUS.PENDING_REVIEW;
-      // Rut cac ban cho cu cua chinh nguoi nay — moi nguoi toi da mot ban dang cho.
-      for (const r of db.faceReviews) if (r.userId === g.user.id && r.status === 'PENDING') r.status = 'WITHDRAWN';
-      db.faceReviews.unshift({
-        id: `fr-${String(db.faceReviews.length + 1).padStart(3, '0')}-${Date.now().toString(36)}`,
-        userId: g.user.id,
-        matchedUserId: trung.userId,
-        similarity: Number((0.88 + Math.random() * 0.1).toFixed(3)),
-        submittedAt: luc,
-        status: 'PENDING',
-        decidedAt: null,
-        decidedByName: null,
-        reason: null,
-      });
-    } else {
-      hs.status = FACE_PROFILE_STATUS.ACTIVE;
+    const body = await readJson<{ imageBase64?: string; consentAccepted?: unknown; consentVersion?: string }>(request);
+    const dongY = chanDongY(body);
+    if (dongY) return dongY;
+    if (!body?.imageBase64 || !DATA_URL.test(body.imageBase64)) {
+      return validationError('Chỉ nhận ảnh JPG hoặc PNG.', { imageBase64: 'Ảnh JPG hoặc PNG' });
     }
-    return HttpResponse.json(hs);
+    // Base64 dai ~4/3 so byte that.
+    if (((body.imageBase64.length - body.imageBase64.indexOf(',')) * 3) / 4 > UPLOAD_MAX_BYTES) {
+      return validationError('Ảnh vượt quá dung lượng cho phép.', { imageBase64: 'Tối đa 5 MB' });
+    }
+    const chatLuong = getUploadScenario();
+    if (chatLuong !== UPLOAD_SCENARIO.OK) {
+      return businessRuleViolation(UPLOAD_QUALITY_ISSUE_LABEL[chatLuong], { imageBase64: chatLuong });
+    }
+    return HttpResponse.json(luuHoSo(g.user, body.consentVersion!, FACE_ENROLL_METHOD.UPLOAD));
   }),
 
   /** DELETE /me/face-profile — BR-28: tu xoa du lieu khuon mat bat cu luc nao -> NOT_ENROLLED. */
@@ -176,7 +233,7 @@ export const faceSelfHandlers = [
     hs.version = 0;
     hs.hasConsent = false;
     hs.updatedAt = bayGio();
-    for (const r of db.faceReviews) if (r.userId === g.user.id && r.status === 'PENDING') r.status = 'WITHDRAWN';
+    boChoXacMinh(g.user.id);
     appendAuditLog({
       actorName: g.user.fullName,
       actorRole: primaryRole(g.user.roles),

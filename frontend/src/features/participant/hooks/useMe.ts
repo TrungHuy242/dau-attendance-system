@@ -1,6 +1,6 @@
 import { setScopedData, useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
 import type { FaceProfile, MyAttendanceRow, MyRegistration, MySessionDetail } from '@/shared/schemas';
-import { deleteMyFace, fetchMyAttendance, fetchMyFaceProfile, fetchMyRegistrations, fetchMySession, submitFace } from '../api/meApi';
+import { deleteMyFace, fetchMyAttendance, fetchMyFaceProfile, fetchMyRegistrations, fetchMySession, submitFace, uploadFace } from '../api/meApi';
 import { participantKeys } from '../api/queryKeys';
 
 export const useMyFaceProfile = () =>
@@ -24,4 +24,5 @@ export const useMyRegistrations = () =>
 const ghiHoSo = (hs: FaceProfile) => setScopedData<FaceProfile | null>(participantKeys.faceProfile(), () => hs);
 
 export const useSubmitFace = () => useScopedMutation({ mutationFn: submitFace, onSuccess: ghiHoSo });
+export const useUploadFace = () => useScopedMutation({ mutationFn: uploadFace, onSuccess: ghiHoSo });
 export const useDeleteMyFace = () => useScopedMutation({ mutationFn: deleteMyFace, onSuccess: ghiHoSo });

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { faceProfileSchema, faceReviewSchema, paginatedSchema, userSchema } from '@/shared/schemas';
+import { faceProfileSchema, faceVerificationSchema, paginatedSchema, userSchema } from '@/shared/schemas';
 import { db } from '../db';
 import { ADMIN, QL_CHINH, QL_MOI, SV, dungMayChu, goi, login } from './mayChu';
 
 dungMayChu();
 
-const dsDuyet = z.array(faceReviewSchema);
+const dsCho = z.array(faceVerificationSchema);
 const trangUser = paginatedSchema(userSchema);
 const LY_DO = 'Đã đối chiếu thẻ sinh viên';
 
-/** Ten truong khong bao gio duoc xuat hien trong phan hoi duyet trung (BR-27). */
+/** Ten truong khong bao gio duoc xuat hien trong phan hoi "Cho xac minh" (BR-27). */
 const TRUONG_CAM = /image|photo|anh|embedding|vector|feature|base64|url/i;
 
 const tatCaKhoa = (v: unknown): string[] =>
@@ -18,80 +18,56 @@ const tatCaKhoa = (v: unknown): string[] =>
     ? Object.entries(v as Record<string, unknown>).flatMap(([k, x]) => [k, ...tatCaKhoa(x)])
     : [];
 
-describe('MH-13 — hang cho duyet ho so trung (UC-22, BR-26, BR-27)', () => {
-  /** CLAUDE.md muc 12 — danh sach -> id tu phan hoi -> chi tiet bang chinh id do. */
-  it('duong man hinh: GET /admin/face-reviews -> id tu phan hoi -> GET /admin/face-reviews/:id', async () => {
+describe('MH-13 — danh sach ho so "Cho xac minh" (UC-22, BR-26, BR-27) — chi xem', () => {
+  /** CLAUDE.md muc 12 — danh sach -> userId tu phan hoi -> bang ho so cung nguoi do. */
+  it('duong man hinh: GET /admin/face-verifications -> userId tu phan hoi -> /face-profiles cung nguoi, dang Cho xac minh', async () => {
     const { accessToken } = await login(ADMIN);
-    const ds = dsDuyet.parse(await (await goi(accessToken, '/admin/face-reviews?status=PENDING')).json());
+    const ds = dsCho.parse(await (await goi(accessToken, '/admin/face-verifications')).json());
     expect(ds.length).toBeGreaterThan(0);
-    for (const ban of ds) {
-      const res = await goi(accessToken, `/admin/face-reviews/${ban.id}`);
-      expect(res.status).toBe(200);
-      const ct = faceReviewSchema.parse(await res.json());
-      expect(ct.submitter.userId).toBe(ban.submitter.userId);
-      expect(ct.matched.userId).not.toBe(ct.submitter.userId);
-      expect(ct.submitter.faceStatus).toBe('PENDING_REVIEW');
-      expect(ct.matched.faceStatus).toBe('ACTIVE');
+    expect(new Set(ds.map((v) => v.reason))).toEqual(new Set(['UPLOAD', 'DUPLICATE']));
+    for (const v of ds) {
+      const trang = paginatedSchema(faceProfileSchema).parse(
+        await (await goi(accessToken, `/face-profiles?search=${encodeURIComponent(v.email)}`)).json(),
+      );
+      expect(trang.items.find((x) => x.userId === v.userId)?.status).toBe('PENDING_VERIFICATION');
+      if (v.reason === 'DUPLICATE') expect(v.matched?.email).not.toBe(v.email);
     }
   });
 
-  it('BR-27: phan hoi danh sach va chi tiet KHONG co truong anh hay dac trung nao', async () => {
+  it('BR-27: phan hoi KHONG co truong anh hay dac trung nao; schema strict', async () => {
     const { accessToken } = await login(ADMIN);
-    const tho: unknown = await (await goi(accessToken, '/admin/face-reviews?status=ALL')).json();
+    const tho: unknown = await (await goi(accessToken, '/admin/face-verifications')).json();
     const khoa = tatCaKhoa(tho);
     expect(khoa.length).toBeGreaterThan(0);
     expect(khoa.filter((k) => TRUONG_CAM.test(k))).toEqual([]);
-    // Schema `.strict()` — them bat ky truong la nao la hong ngay khi parse.
-    expect(() => dsDuyet.parse(tho)).not.toThrow();
-    const id = (tho as { id: string }[])[0]!.id;
-    const ct: unknown = await (await goi(accessToken, `/admin/face-reviews/${id}`)).json();
-    expect(tatCaKhoa(ct).filter((k) => TRUONG_CAM.test(k))).toEqual([]);
+    expect(() => dsCho.parse(tho)).not.toThrow();
   });
 
-  it('duyet -> ho so nguoi gui ACTIVE, roi khoi hang cho; duyet lan hai -> 409', async () => {
+  it('Admin KHONG duyet / tu choi: endpoint duyet cu khong ton tai, ho so van Cho xac minh', async () => {
     const { accessToken } = await login(ADMIN);
-    const [ban] = dsDuyet.parse(await (await goi(accessToken, '/admin/face-reviews')).json());
-    const res = await goi(accessToken, `/admin/face-reviews/${ban!.id}/approve`, 'POST', { reason: LY_DO });
+    const [v] = dsCho.parse(await (await goi(accessToken, '/admin/face-verifications')).json());
+    for (const duong of [`/admin/face-reviews/${v!.userId}/approve`, `/admin/face-verifications/${v!.userId}/approve`, `/admin/face-verifications/${v!.userId}/reject`]) {
+      const res = await goi(accessToken, duong, 'POST', { reason: LY_DO }).catch(() => null);
+      if (res) expect([200, 201, 204]).not.toContain(res.status);
+    }
+    expect(db.faceProfiles.find((p) => p.userId === v!.userId)!.status).toBe('PENDING_VERIFICATION');
+  });
+
+  it('vo hieu hoa tu danh sach (bat buoc ly do) -> DISABLED, roi khoi danh sach, ghi nhat ky', async () => {
+    const { accessToken } = await login(ADMIN);
+    const [v] = dsCho.parse(await (await goi(accessToken, '/admin/face-verifications')).json());
+    expect((await goi(accessToken, `/face-profiles/${v!.userId}/disable`, 'POST', {})).status).toBe(400);
+    const res = await goi(accessToken, `/face-profiles/${v!.userId}/disable`, 'POST', { reason: 'Nghi ngờ dùng ảnh người khác' });
     expect(res.status).toBe(200);
-    const kq = faceReviewSchema.parse(await res.json());
-    expect(kq.status).toBe('APPROVED');
-    expect(kq.submitter.faceStatus).toBe('ACTIVE');
-    expect(kq.reason).toBe(LY_DO);
-
-    // Bang ho so (the ben canh) thay ngay trang thai moi.
-    const trang = paginatedSchema(faceProfileSchema).parse(
-      await (await goi(accessToken, `/face-profiles?search=${encodeURIComponent(ban!.submitter.email)}`)).json(),
-    );
-    expect(trang.items.find((x) => x.userId === ban!.submitter.userId)?.status).toBe('ACTIVE');
-    const conLai = dsDuyet.parse(await (await goi(accessToken, '/admin/face-reviews')).json());
-    expect(conLai.map((x) => x.id)).not.toContain(ban!.id);
-
-    expect((await goi(accessToken, `/admin/face-reviews/${ban!.id}/reject`, 'POST', { reason: LY_DO })).status).toBe(409);
-    expect(db.auditLogs.some((l) => l.action === 'FACE_REVIEW_APPROVE' && l.targetId === ban!.submitter.userId)).toBe(true);
-  });
-
-  it('tu choi -> ho so nguoi gui ve NOT_ENROLLED, ghi nhat ky', async () => {
-    const { accessToken } = await login(ADMIN);
-    const [ban] = dsDuyet.parse(await (await goi(accessToken, '/admin/face-reviews')).json());
-    const kq = faceReviewSchema.parse(
-      await (await goi(accessToken, `/admin/face-reviews/${ban!.id}/reject`, 'POST', { reason: 'Không đối chiếu được giấy tờ' })).json(),
-    );
-    expect(kq.status).toBe('REJECTED');
-    expect(kq.submitter.faceStatus).toBe('NOT_ENROLLED');
-    expect(db.auditLogs.some((l) => l.action === 'FACE_REVIEW_REJECT' && l.targetId === ban!.submitter.userId)).toBe(true);
-  });
-
-  it('duyet / tu choi THIEU ly do -> 400, ho so van cho duyet', async () => {
-    const { accessToken } = await login(ADMIN);
-    const [ban] = dsDuyet.parse(await (await goi(accessToken, '/admin/face-reviews')).json());
-    expect((await goi(accessToken, `/admin/face-reviews/${ban!.id}/approve`, 'POST', {})).status).toBe(400);
-    expect((await goi(accessToken, `/admin/face-reviews/${ban!.id}/reject`, 'POST', { reason: ' ' })).status).toBe(400);
-    expect(db.faceProfiles.find((p) => p.userId === ban!.submitter.userId)!.status).toBe('PENDING_REVIEW');
+    expect(faceProfileSchema.parse(await res.json()).status).toBe('DISABLED');
+    const conLai = dsCho.parse(await (await goi(accessToken, '/admin/face-verifications')).json());
+    expect(conLai.map((x) => x.userId)).not.toContain(v!.userId);
+    expect(db.auditLogs.some((l) => l.action === 'FACE_PROFILE_DISABLE' && l.targetId === v!.userId)).toBe(true);
   });
 
   it('nguoi quan ly va nguoi tham gia -> 403', async () => {
-    expect((await goi((await login(QL_CHINH)).accessToken, '/admin/face-reviews')).status).toBe(403);
-    expect((await goi((await login(SV)).accessToken, '/admin/face-reviews')).status).toBe(403);
+    expect((await goi((await login(QL_CHINH)).accessToken, '/admin/face-verifications')).status).toBe(403);
+    expect((await goi((await login(SV)).accessToken, '/admin/face-verifications')).status).toBe(403);
   });
 });
 

@@ -1,7 +1,7 @@
 import { FACE_PROFILE_STATUS, type FaceProfileStatus } from '@/shared/constants/attendance';
 import type { FaceProfile } from '@/shared/schemas';
 import { participantSeeds } from './participants';
-import type { FaceReviewRecord } from './types';
+import type { FaceVerificationRecord } from './types';
 import { ORGANIZER_EMPTY_ID, ORGANIZER_MAIN_ID, ORGANIZER_OTHER_ID, organizerUsers } from './users';
 
 /**
@@ -11,8 +11,14 @@ import { ORGANIZER_EMPTY_ID, ORGANIZER_MAIN_ID, ORGANIZER_OTHER_ID, organizerUse
  * Phan bo theo chi so pool: dau pool ACTIVE de phien check-in co nguoi nhan dien duoc;
  * mot vai khach ngoai truong (88..92) cung ACTIVE de banner hien don vi ngoai truong.
  */
+/**
+ * Cho xac minh (BR-26): 38, 39 TAI ANH LEN — da dang ky ev-01 (phien dang mo) va chua check-in,
+ * de MH-23 gap ho so cho xac minh (BR-36); 60, 61 TRUNG ho so nguoi khac.
+ */
+const CHO_XAC_MINH = new Set([38, 39, 60, 61]);
+
 function trangThai(i: number): FaceProfileStatus {
-  if (i === 60 || i === 61) return FACE_PROFILE_STATUS.PENDING_REVIEW;
+  if (CHO_XAC_MINH.has(i)) return FACE_PROFILE_STATUS.PENDING_VERIFICATION;
   if (i >= 68 && i <= 74) return FACE_PROFILE_STATUS.DISABLED;
   if (i >= 75 && i <= 79) return FACE_PROFILE_STATUS.REPLACED;
   if ((i >= 80 && i <= 87) || i >= 93) return FACE_PROFILE_STATUS.NOT_ENROLLED;
@@ -67,18 +73,27 @@ const cuaNguoiQuanLy: FaceProfile[] = organizerUsers.map((u, i) => {
 
 export const faceProfiles: FaceProfile[] = [...cuaNguoiQuanLy, ...cuaNguoiThamGia];
 
-/** Hai ho so dang cho duyet trung (chi so 60, 61) — moi ho so giong mot nguoi khac dang ACTIVE. */
-export const faceReviewSeeds: FaceReviewRecord[] = [
-  { idx: 60, khop: 20, giong: 0.94, ngay: '2026-09-28T10:15:00+07:00' },
-  { idx: 61, khop: 21, giong: 0.91, ngay: '2026-09-29T14:40:00+07:00' },
-].map((r, i) => ({
-  id: `fr-${String(i + 1).padStart(3, '0')}`,
+/** Ly do cho xac minh cua tung ho so PENDING_VERIFICATION o tren — chi Admin thay. */
+export const faceVerificationSeeds: FaceVerificationRecord[] = [
+  { idx: 38, ngay: '2026-09-30T20:05:00+07:00' },
+  { idx: 39, ngay: '2026-10-01T21:40:00+07:00' },
+].map((r): FaceVerificationRecord => ({
   userId: participantSeeds[r.idx]!.id,
-  matchedUserId: participantSeeds[r.khop]!.id,
-  similarity: r.giong,
+  reason: 'UPLOAD',
+  method: 'UPLOAD',
   submittedAt: r.ngay,
-  status: 'PENDING',
-  decidedAt: null,
-  decidedByName: null,
-  reason: null,
-}));
+  matchedUserId: null,
+  similarity: null,
+})).concat(
+  [
+    { idx: 60, khop: 20, giong: 0.94, ngay: '2026-09-28T10:15:00+07:00' },
+    { idx: 61, khop: 21, giong: 0.91, ngay: '2026-09-29T14:40:00+07:00' },
+  ].map((r): FaceVerificationRecord => ({
+    userId: participantSeeds[r.idx]!.id,
+    reason: 'DUPLICATE',
+    method: 'LIVE',
+    submittedAt: r.ngay,
+    matchedUserId: participantSeeds[r.khop]!.id,
+    similarity: r.giong,
+  })),
+);

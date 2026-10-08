@@ -2,7 +2,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { handlers } from '../handlers';
 import { resetDb } from '../db';
-import { ENROLL_SCENARIO, SCENARIO_RANDOM, setEnrollScenario, setScenario } from '../scenario';
+import { ENROLL_SCENARIO, SCENARIO_RANDOM, UPLOAD_SCENARIO, setEnrollScenario, setScenario, setUploadScenario } from '../scenario';
 
 /**
  * Khung chung cho cac file test handler: MSW chay trong node, moi ca test bat dau tu
@@ -17,6 +17,7 @@ export function dungMayChu() {
     resetDb();
     setScenario(SCENARIO_RANDOM);
     setEnrollScenario(ENROLL_SCENARIO.OK);
+    setUploadScenario(UPLOAD_SCENARIO.OK);
   });
 }
 

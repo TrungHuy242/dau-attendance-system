@@ -161,6 +161,7 @@ function buildRecords(): AttendanceRecord[] {
         livenessPassed: cell.source === ATTENDANCE_SOURCE.FACE ? true : null,
         recordedAt: cell.source ? addMinutes(moMoc, hashInt(`${sessionId}:${pid}:t`, -10, 25)) : null,
         hasCorrections: idx !== undefined && CORRECTED.has(`${sessionId}:${idx}`),
+        identityVerified: false,
       });
     });
   }

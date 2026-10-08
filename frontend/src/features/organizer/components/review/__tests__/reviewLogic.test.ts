@@ -28,6 +28,7 @@ const banGhi = (them: Partial<AttendanceRecord> = {}): AttendanceRecord => ({
   livenessPassed: null,
   recordedAt: null,
   hasCorrections: false,
+  identityVerified: false,
   ...them,
 });
 

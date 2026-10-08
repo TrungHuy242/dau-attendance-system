@@ -275,6 +275,7 @@ export const organizerHandlers = [
         livenessPassed: null,
         recordedAt: null,
         hasCorrections: false,
+        identityVerified: false,
       });
     });
 

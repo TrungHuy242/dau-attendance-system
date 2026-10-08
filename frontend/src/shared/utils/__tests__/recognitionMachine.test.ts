@@ -32,6 +32,7 @@ function phanHoi(outcome: RecognizeResponse['outcome'], them: Partial<RecognizeR
     message: 'x',
     record: null,
     challenge: null,
+    verificationId: null,
     ...them,
   };
 }

@@ -8,10 +8,14 @@ import { db, khoiPhucSeed } from '../db';
 import { isMockEnabled } from '../env';
 import {
   ENROLL_SCENARIO_OPTIONS,
+  UPLOAD_SCENARIO_OPTIONS,
   SCENARIO_OPTIONS,
   getEnrollScenario,
+  getUploadScenario,
   setEnrollScenario,
+  setUploadScenario,
   type EnrollScenario,
+  type UploadScenario,
   SPEED_OPTIONS,
   getRecognitionSpeed,
   getScenario,
@@ -31,6 +35,7 @@ export function RecognitionScenarioSwitch() {
   const [value, setValue] = useState<RecognitionScenario>(() => getScenario());
   const [speed, setSpeed] = useState<RecognitionSpeed>(() => getRecognitionSpeed());
   const [enroll, setEnroll] = useState<EnrollScenario>(() => getEnrollScenario());
+  const [upload, setUpload] = useState<UploadScenario>(() => getUploadScenario());
   // Doc lai ma xac nhan moi giay khi dang mo — ma do handler phat ra, khong qua React.
   useNow(1000);
   /**
@@ -142,6 +147,20 @@ export function RecognitionScenarioSwitch() {
         onChange={(next) => {
           setEnroll(next);
           setEnrollScenario(next);
+        }}
+      />
+
+      <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs, display: 'block', marginTop: SPACE.sm }}>
+        Chất lượng ảnh tải lên
+      </Typography.Text>
+      <Select<UploadScenario>
+        size="small"
+        style={{ width: '100%', marginTop: SPACE.xs }}
+        value={upload}
+        options={[...UPLOAD_SCENARIO_OPTIONS]}
+        onChange={(next) => {
+          setUpload(next);
+          setUploadScenario(next);
         }}
       />
 
