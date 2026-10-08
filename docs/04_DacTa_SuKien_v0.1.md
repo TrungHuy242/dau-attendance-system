@@ -4,6 +4,9 @@
 > Phần Audit Log tầng CSDL (file 01 mục 5) và đánh giá AI (file 01 mục 6) **giữ nguyên ý**, chỉ đổi đơn vị "sinh viên – buổi" thành "người – sự kiện".
 > File 01, 02 đã xóa khỏi nhánh chính, xem tại tag `truoc-chuyen-huong` trên GitHub.
 > **Duyệt 01/10/2026:** mục 5 (cả 5 đề xuất) và các câu hỏi cũ 4–9 ở mục 10 — đã ghi vào thân tài liệu.
+> **Sửa 08/10/2026 (giảng viên xác nhận):** gửi khuôn mặt có **hai cách** — chụp trực tiếp hoặc tải ảnh lên.
+> Bỏ `PENDING_REVIEW`, thay bằng `PENDING_VERIFICATION` "Chờ xác minh"; việc xác minh chuyển từ Admin
+> sang người quản lý **tại sự kiện** (BR-24, BR-26, BR-36). Các chỗ sửa: mục 2, 3, 4, 5.4, 6, 7, 8.
 > Nhãn: `[CHỐT]` đã quyết định · `[ĐX]` đề xuất, chờ duyệt · `[HỎI]` cần hỏi lại cô · `[WON'T]` không làm ở bản này
 
 Mã trong tài liệu này **đánh số lại từ đầu**. Mã cũ (S-xx, UC-xx, BR-xx của file 01, 02) chỉ còn
@@ -50,7 +53,7 @@ một mình, không có `ADMIN` đi kèm vai trò khác.
 | MH-10 | Tổng quan | `/admin` | S-10 | Sửa số liệu |
 | MH-11 | Tài khoản: cấp / thu quyền Người quản lý sự kiện | `/admin/accounts` | S-11 | Sửa nhỏ |
 | MH-12 | Tất cả sự kiện: **chỉ xem** + "Đổi người quản lý" có lý do | `/admin/events` | S-12 (+ thao tác của S-14) | Sửa vừa |
-| MH-13 | Hồ sơ khuôn mặt + hàng chờ duyệt trùng | `/admin/face-profiles` | S-15 | Sửa vừa |
+| MH-13 | Hồ sơ khuôn mặt + danh sách "Chờ xác minh" (chỉ xem, có vô hiệu hóa) | `/admin/face-profiles` | S-15 | Sửa vừa |
 | MH-14 | Nhật ký | `/admin/audit-log` | S-16 | Giữ |
 
 ### Người quản lý sự kiện — nhóm menu "Sự kiện tôi quản lý"
@@ -58,8 +61,8 @@ một mình, không có `ADMIN` đi kèm vai trò khác.
 |---|---|---|---|---|
 | MH-20 | Sự kiện tôi quản lý | `/organizer` | S-20 | Sửa vừa |
 | MH-21 | Tạo / sửa sự kiện | `/organizer/events/new`, `/organizer/events/:eventId/edit` | S-22 (một phần) | **Mới** |
-| MH-22 | Chi tiết sự kiện: DS đăng ký, trạng thái hồ sơ khuôn mặt, nút mở phiên check-in | `/organizer/events/:eventId` | S-21 | Sửa vừa |
-| MH-23 | Màn hình check-in (thêm bố cục dọc cho điện thoại) | `/organizer/events/:eventId/checkin` | S-23 | Giữ phần lớn |
+| MH-22 | Chi tiết sự kiện: DS đăng ký, trạng thái hồ sơ khuôn mặt (thấy trước ai "Chờ xác minh"), nút mở phiên check-in | `/organizer/events/:eventId` | S-21 | Sửa vừa |
+| MH-23 | Màn hình check-in (thêm bố cục dọc cho điện thoại, khung "Chờ xác minh" giấy tờ) | `/organizer/events/:eventId/checkin` | S-23 | Giữ phần lớn |
 | MH-24 | Kết quả check-in và xác nhận | `/organizer/events/:eventId/results` | S-25 | Sửa vừa |
 | MH-25 | Thống kê và xuất danh sách | `/organizer/reports` | S-31 | Sửa vừa |
 
@@ -67,7 +70,7 @@ một mình, không có `ADMIN` đi kèm vai trò khác.
 | Mã | Màn hình | Route FE `[ĐX]` | Từ màn cũ | Mức |
 |---|---|---|---|---|
 | MH-30 | Trang chính: sự kiện sắp tới đã đăng ký | `/participant` | S-40 | Sửa vừa |
-| MH-31 | Hồ sơ khuôn mặt của tôi: gửi, gửi lại, xóa | `/participant/face-profile` | S-29 (một phần) | Sửa lớn |
+| MH-31 | Hồ sơ khuôn mặt của tôi: gửi (chụp trực tiếp hoặc tải ảnh lên), gửi lại, xóa | `/participant/face-profile` | S-29 (một phần) | Sửa lớn |
 | MH-32 | Lịch sử tham gia (mở rộng dòng để xem chi tiết) | `/participant/history` | S-41 + S-42 | Sửa vừa |
 
 **Tổng: 21 mã — 5 mới, 13 sửa, 3 giữ** (403 và 404 chung một mã). File 03 v0.1 ghi "7 mới" là sai, đã sửa ở v0.2.
@@ -89,7 +92,7 @@ S-27 Timeline ra/vào · S-30 Cấu hình camera và vạch ảo · S-42 Chi ti�
 | UC-03 | Xác nhận email | Người tham gia | Must — bắt buộc trước khi gửi khuôn mặt (BR-03); báo lại cô |
 | UC-04 | Xem danh sách và chi tiết sự kiện công khai | Khách, mọi tài khoản | Must |
 | UC-05 | Đăng ký / hủy đăng ký sự kiện | Người tham gia | Must |
-| UC-06 | Gửi khuôn mặt lần đầu (tự phục vụ, có đồng ý, có thử thách) | Người tham gia | Must |
+| UC-06 | Gửi khuôn mặt lần đầu (tự phục vụ, có đồng ý; chụp trực tiếp có thử thách, hoặc tải ảnh lên) | Người tham gia | Must |
 | UC-07 | Gửi lại khuôn mặt | Người tham gia | Must |
 | UC-08 | Xóa dữ liệu khuôn mặt của mình | Người tham gia | Must `[ĐX]` |
 | UC-09 | Check-in bằng khuôn mặt | Người tham gia | Must |
@@ -105,28 +108,43 @@ S-27 Timeline ra/vào · S-30 Cấu hình camera và vạch ảo · S-42 Chi ti�
 | UC-19 | Quản lý tài khoản, cấp / thu quyền Người quản lý | Admin | Must |
 | UC-20 | Xem tất cả sự kiện, đổi người quản lý | Admin | Must |
 | UC-21 | Quản lý trạng thái hồ sơ khuôn mặt | Admin | Must |
-| UC-22 | Xử lý cảnh báo khuôn mặt trùng | Admin | Must |
+| UC-22 | Xem hồ sơ "Chờ xác minh" (chỉ xem, vô hiệu hóa khi cần) | Admin | Must |
 | UC-23 | Xem nhật ký (chỉ đọc) | Admin | Must |
 | UC-24 | Tự xóa dữ liệu khuôn mặt sau 12 tháng không tham gia | Hệ thống (tác vụ định kỳ) | Could `[ĐX]` — chỉ backend |
+| UC-25 | Xác minh giấy tờ tại sự kiện cho hồ sơ "Chờ xác minh" | Người quản lý | Must |
 
 Quan hệ:
 - UC-06, UC-07 **include** "Ghi nhận đồng ý", "Thử thách chống giả mạo", "Kiểm tra trùng hồ sơ", "Ghi nhật ký".
 - UC-09 **include** "Thử thách chống giả mạo", "So khớp trong danh sách đăng ký của sự kiện".
+- UC-25 **extend** UC-14 (người được nhận ra có hồ sơ `PENDING_VERIFICATION`).
 - UC-15 **extend** UC-14 (không nhận ra / chưa có hồ sơ / hồ sơ bị vô hiệu hóa / camera lỗi / chủ động chọn thủ công).
 - UC-05 **include** "Kiểm tra điều kiện đăng ký" (BR-06, BR-07, BR-08); hủy theo BR-34.
-- UC-11 (khi đổi thời gian hoặc địa điểm sau công bố), UC-15, UC-17, UC-19, UC-20, UC-21, UC-22 **include** "Ghi nhật ký".
+- UC-11 (khi đổi thời gian hoặc địa điểm sau công bố), UC-15, UC-17, UC-19, UC-20, UC-21, UC-25 **include** "Ghi nhật ký".
 
-### 3.1 Luồng chính UC-06 `[ĐX]`
+### 3.1 Luồng chính UC-06 `[ĐX]` — sửa 08/10/2026
 1. **Tiền điều kiện:** đã đăng nhập, email đã xác nhận (BR-03), hồ sơ đang `NOT_ENROLLED`.
-2. Màn hình MH-31 hiện nội dung đồng ý: mục đích, ai xem được, thời hạn lưu, cách xóa. Ô đồng ý **không tick sẵn**. Chưa tick → nút "Bắt đầu" khóa; máy chủ cũng từ chối (BR-23).
-3. Người dùng đứng trước camera. Hệ thống chụp trực tiếp — **không có nút tải ảnh lên** (BR-24).
-4. Hệ thống ra thử thách (chớp mắt / quay trái / quay phải) và kiểm tra (BR-25).
-5. Người dùng xem lại khung hình đã chụp (object URL trong bộ nhớ, BR-30) rồi bấm "Gửi".
-6. Máy chủ kiểm chất lượng, tạo đặc trưng, kiểm trùng:
-   - Không trùng → `ACTIVE`, ghi nhật ký.
-   - Trùng hồ sơ `ACTIVE` của tài khoản khác → `PENDING_REVIEW`, vào hàng chờ của Admin. Người gửi chỉ thấy "Hồ sơ đang chờ quản trị viên xem xét", **không** thấy tài khoản bị trùng là ai (BR-26).
-- **Ngoại lệ:** ảnh không đạt / thử thách thất bại → không tạo hồ sơ, chụp lại. Hủy giữa chừng → thu hồi ảnh xem trước, hồ sơ giữ nguyên.
-- UC-07 giống UC-06; khác: hồ sơ cũ giữ `ACTIVE` cho tới khi hồ sơ mới thành `ACTIVE`, lúc đó hồ sơ cũ thành `REPLACED`. Hồ sơ mới vào `PENDING_REVIEW` thì hồ sơ cũ vẫn `ACTIVE`.
+2. Màn hình MH-31 hiện nội dung đồng ý: mục đích, ai xem được, thời hạn lưu, cách xóa. Ô đồng ý **không tick sẵn**. Chưa tick → nút "Tiếp tục" khóa; máy chủ cũng từ chối (BR-23). Đồng ý áp cho **cả hai cách**.
+3. Người dùng chọn một trong hai cách (BR-24). Màn hình ghi rõ: *"Tải ảnh lên thì hồ sơ cần ban tổ chức đối chiếu giấy tờ ở sự kiện đầu tiên bạn tham gia. Chụp trực tiếp thì không cần."*
+   - **Chụp trực tiếp (khuyến khích):** đứng trước camera, qua thử thách chớp mắt / quay trái / quay phải (BR-25), chụp một khung hình.
+   - **Tải ảnh lên:** chọn tệp JPG hoặc PNG, tối đa 5 MB. Trình duyệt vẽ lại ảnh qua canvas: xóa thông tin ẩn (EXIF, GPS), thu cạnh dài về tối đa 640px.
+4. Người dùng xem lại đúng ảnh sẽ gửi (object URL trong bộ nhớ, BR-30) rồi bấm "Gửi".
+5. Máy chủ kiểm chất lượng (đúng một khuôn mặt, đủ rõ, đủ cỡ), tạo đặc trưng, kiểm trùng (BR-26):
+   - Không đạt chất lượng → báo **lý do cụ thể**, **không lưu gì**.
+   - Chụp trực tiếp, không trùng → `ACTIVE`, ghi nhật ký.
+   - Tải ảnh lên → `PENDING_VERIFICATION` (lý do `UPLOAD`), **không bao giờ** thẳng lên `ACTIVE`.
+   - Trùng hồ sơ của tài khoản khác (cả hai cách) → `PENDING_VERIFICATION` (lý do `DUPLICATE`). Người gửi chỉ thấy "Hồ sơ đang chờ xác minh", **không** thấy trùng với ai.
+- **Ngoại lệ:** ảnh không đạt / thử thách thất bại → không tạo hồ sơ, làm lại. Hủy giữa chừng → thu hồi ảnh xem trước, hồ sơ giữ nguyên.
+- UC-07 giống UC-06; khác: hồ sơ cũ giữ `ACTIVE` cho tới khi hồ sơ mới thành `ACTIVE`, lúc đó hồ sơ cũ thành `REPLACED`. Hồ sơ mới vào `PENDING_VERIFICATION` thì hồ sơ cũ vẫn `ACTIVE`.
+
+### 3.2 Luồng chính UC-25 — xác minh giấy tờ tại sự kiện `[CHỐT]` 08/10/2026
+1. Người có hồ sơ `PENDING_VERIFICATION` đứng trước camera ở MH-23. So khớp + **thử thách chống giả mạo như mọi người** (BR-13).
+2. Đạt → kết quả `NEEDS_VERIFICATION`, **chưa tạo bản ghi tham gia**. Banner công khai: *"Chào {họ tên} — vui lòng xuất trình giấy tờ cho ban tổ chức"*. Vòng nhận diện **chạy tiếp** cho người kế.
+3. Người đó vào khung "Chờ xác minh" của người quản lý (màn rộng và bố cục dọc điện thoại).
+4. Người quản lý bấm vào người đó, đối chiếu giấy tờ thật với họ tên, đơn vị:
+   - **"Giấy tờ khớp"** → hồ sơ `ACTIVE`; tạo bản ghi nguồn `FACE`, đánh dấu *đã xác minh giấy tờ tại sự kiện*; ghi nhật ký.
+   - **"Không khớp"** (bắt buộc lý do) → **không** tạo bản ghi; hồ sơ về `NOT_ENROLLED` (xóa đặc trưng); ghi nhật ký. Người đó vẫn được check-in thủ công nếu ban tổ chức xác định đúng người.
+- Chỉ người quản lý của **đúng sự kiện đó** xác minh được; không xác minh cho chính mình (BR-18).
+- MH-22 hiện trước ai trong danh sách đăng ký đang "Chờ xác minh" để chuẩn bị.
 
 ---
 
@@ -140,19 +158,21 @@ Quan hệ:
 | Xem sự kiện `DRAFT` | ❌ | ❌ | 🔸 của mình | ✅ |
 | Tạo tài khoản | ✅ | — | — | ✅ 📝 tạo hộ (BR-35) |
 | Đăng ký / hủy đăng ký sự kiện | ❌ | ✅ (BR-06, BR-07, BR-34) | ✅ kể cả sự kiện mình quản lý | ❌ |
-| Gửi / gửi lại / xóa khuôn mặt của mình | ❌ | ✅ | ✅ | ❌ |
+| Gửi / gửi lại / xóa khuôn mặt **của mình** (chụp trực tiếp hoặc tải ảnh lên, chỉ ở MH-31) | ❌ | ✅ | ✅ | ❌ |
 | Tạo / sửa / công bố sự kiện | ❌ | ❌ | 🔸 của mình (đổi giờ, địa điểm sau công bố: 📝, BR-33) | ❌ |
 | Xem DS đăng ký + trạng thái hồ sơ khuôn mặt | ❌ | ❌ | 🔸 sự kiện mình quản lý | ✅ |
 | Mở / đóng phiên, xác nhận danh sách | ❌ | ❌ | 🔸 sự kiện mình quản lý | ❌ |
 | Gửi khung hình nhận diện | ❌ | ❌ | 🔸 phiên `OPEN` của mình | ❌ |
 | Check-in thủ công | ❌ | ❌ | 🔸 📝 — **trừ chính mình** (BR-18) | ❌ |
+| Xác minh giấy tờ hồ sơ "Chờ xác minh" tại sự kiện | ❌ | ❌ | 🔸 sự kiện mình quản lý, "Không khớp" 📝 — **trừ chính mình** (BR-36) | ❌ |
 | Sửa kết quả sau xác nhận | ❌ | ❌ | 🔸 📝 — **trừ bản ghi của chính mình** (BR-18) | ❌ |
 | Xem kết quả | ❌ | 🔸 của mình | 🔸 sự kiện mình quản lý | ✅ |
 | Thống kê và xuất danh sách | ❌ | ❌ | 🔸 sự kiện mình quản lý | ✅ |
 | Cấp / thu quyền ORGANIZER, khóa, reset mật khẩu | ❌ | ❌ | ❌ | ✅ 📝 |
 | Đổi người quản lý sự kiện | ❌ | ❌ | ❌ | ✅ 📝 |
-| Duyệt / từ chối hồ sơ trùng, vô hiệu hóa, xóa hồ sơ | ❌ | ❌ | ❌ | ✅ 📝 |
-| Xem / tải ảnh, đặc trưng khuôn mặt | ❌ | ❌ | ❌ | ❌ |
+| Xem danh sách "Chờ xác minh"; vô hiệu hóa, xóa hồ sơ | ❌ | ❌ | ❌ | ✅ 📝 (không duyệt / từ chối) |
+| Xem / tải xuống ảnh, đặc trưng khuôn mặt | ❌ | ❌ | ❌ | ❌ |
+| Tải ảnh khuôn mặt lên **cho người khác**, gán khuôn mặt cho người khác | ❌ | ❌ | ❌ | ❌ |
 | Xem nhật ký | ❌ | ❌ | ❌ (lịch sử sửa của bản ghi ở MH-24) | ✅ chỉ đọc |
 
 **Nguyên tắc giữ nguyên từ file 01:** kiểm vai trò chưa đủ, mọi quyền 🔸 phải kiểm phạm vi ở
@@ -191,17 +211,27 @@ DRAFT ──(ORGANIZER bấm "Công bố")──> PUBLISHED ──(tới startsA
 - Hai máy độc lập: sự kiện sang `ENDED` **không** tự xác nhận phiên; xác nhận phiên **không** đổi trạng thái sự kiện.
 - Sự kiện `ENDED` mà chưa có phiên: ORGANIZER vẫn "xác nhận danh sách" được — mọi người đăng ký đều `ABSENT`, có thể check-in thủ công từng người kèm nguyên nhân `CAMERA_ERROR` hoặc `MANUAL_CHOICE`. Cách này phủ trường hợp hỏng thiết bị cả buổi.
 
-### 5.4 Hồ sơ khuôn mặt — `FACE_PROFILE_STATUS`
+### 5.4 Hồ sơ khuôn mặt — `FACE_PROFILE_STATUS` (sửa 08/10/2026)
 ```
 NOT_ENROLLED ──(chụp trực tiếp + qua thử thách + không trùng)──> ACTIVE
-NOT_ENROLLED ──(chụp trực tiếp + qua thử thách + TRÙNG tài khoản khác)──> PENDING_REVIEW
-PENDING_REVIEW ──(Admin duyệt 📝)──> ACTIVE
-PENDING_REVIEW ──(Admin từ chối 📝)──> NOT_ENROLLED   (đặc trưng vừa gửi bị xóa)
+NOT_ENROLLED ──(tải ảnh lên + đạt chất lượng)──> PENDING_VERIFICATION   (lý do UPLOAD)
+NOT_ENROLLED ──(cả hai cách + TRÙNG tài khoản khác)──> PENDING_VERIFICATION   (lý do DUPLICATE)
+PENDING_VERIFICATION ──(người quản lý: "Giấy tờ khớp" tại sự kiện, nhật ký)──> ACTIVE
+PENDING_VERIFICATION ──(người quản lý: "Không khớp" 📝)──> NOT_ENROLLED   (đặc trưng bị xóa)
 ACTIVE ──(gửi lại thành công)──> REPLACED   (hồ sơ mới thành ACTIVE)
 mọi trạng thái ──(Admin vô hiệu hóa 📝)──> DISABLED
-ACTIVE / PENDING_REVIEW ──(người dùng tự xóa)──> NOT_ENROLLED
+ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLLED
 ```
-- Bỏ `PENDING` cũ ("chờ giảng viên xác nhận") — không còn người giám sát.
+| Giá trị | Nhãn |
+|---|---|
+| `NOT_ENROLLED` | Chưa đăng ký |
+| `ACTIVE` | Hợp lệ |
+| `PENDING_VERIFICATION` | Chờ xác minh |
+| `DISABLED` | Vô hiệu hóa |
+| `REPLACED` | (nội bộ, khi đăng ký lại) |
+
+- Bỏ `PENDING` cũ ("chờ giảng viên xác nhận") và `PENDING_REVIEW` (Admin duyệt trùng) — gộp vào `PENDING_VERIFICATION`.
+- **Ảnh tải lên không bao giờ thẳng lên `ACTIVE`**: không có thử thách chống giả mạo lúc gửi, nên phải đối chiếu người thật + giấy tờ thật một lần.
 - `DISABLED` không tự gửi lại được; Admin mở lại thì về `NOT_ENROLLED`.
 
 ---
@@ -230,7 +260,7 @@ ACTIVE / PENDING_REVIEW ──(người dùng tự xóa)──> NOT_ENROLLED
 |---|---|---|
 | BR-10 | [CHỐT] | Mỗi sự kiện đúng một phiên check-in. Sự kiện nhiều ngày / nhiều phiên: `[WON'T]` |
 | BR-11 | [CHỐT] | ORGANIZER mở phiên bằng tay, chỉ trong khung giờ `[startsAt − 30 phút, endsAt]` (tham số `CHECKIN_OPEN_BEFORE_MINUTES`). Ngoài khung: nút khóa kèm lý do; máy chủ trả 422 `BUSINESS_RULE_VIOLATION` |
-| BR-12 | [ĐX] | Chỉ so khớp với người **đã đăng ký đúng sự kiện đó** và có hồ sơ `ACTIVE` |
+| BR-12 | [ĐX] | Chỉ so khớp với người **đã đăng ký đúng sự kiện đó** và có hồ sơ `ACTIVE` hoặc `PENDING_VERIFICATION` (hồ sơ chờ xác minh đi theo BR-36) |
 | BR-13 | [ĐX] | Ghi nhận nguồn `FACE` chỉ khi qua thử thách **và** độ tương đồng vượt ngưỡng (hai pha như cũ) |
 | BR-14 | [ĐX] | Mỗi người tối đa một lượt check-in mỗi sự kiện; lần sau trả `ALREADY_RECORDED` |
 | BR-15 | [ĐX] | Người chưa đăng ký đứng trước camera → `NOT_REGISTERED`, chữ "Bạn chưa đăng ký sự kiện này, gặp ban tổ chức". Không nói người đó là ai |
@@ -246,13 +276,13 @@ ACTIVE / PENDING_REVIEW ──(người dùng tự xóa)──> NOT_ENROLLED
 |---|---|---|
 | BR-22 | [CHỐT] | Mỗi người gửi khuôn mặt một lần, dùng cho mọi sự kiện |
 | BR-23 | [CHỐT] | Phải có **đồng ý rõ ràng** trước khi gửi: ô riêng, không tick sẵn, nêu mục đích, ai xem được, thời hạn lưu, cách xóa. Lưu phiên bản nội dung và thời điểm đồng ý. Rút đồng ý = xóa đặc trưng |
-| BR-24 | [CHỐT] | Chỉ chụp trực tiếp qua camera. **Không có endpoint** nhận tệp ảnh tải lên |
-| BR-25 | [ĐX] | Thử thách chống giả mạo ngay lúc gửi, không chỉ lúc check-in |
-| BR-26 | [CHỐT] | Đặc trưng mới quá giống hồ sơ `ACTIVE` của **tài khoản khác** → `PENDING_REVIEW`, Admin xử lý. Không lộ danh tính tài khoản kia cho người gửi |
-| BR-27 | [CHỐT] | Không vai trò nào xem hoặc tải ảnh, đặc trưng khuôn mặt. Admin chỉ quản lý trạng thái; vô hiệu hóa, xóa, duyệt trùng đều có lý do + nhật ký. ORGANIZER chỉ thấy **trạng thái** hồ sơ của người đăng ký sự kiện mình |
+| BR-24 | [CHỐT] | Hai cách gửi (sửa 08/10/2026): **chụp trực tiếp** (khuyến khích) hoặc **tải ảnh lên**. Tải lên chỉ ở MH-31, chỉ cho chính mình: JPG/PNG, tối đa `UPLOAD_MAX_MB` (5) MB; trình duyệt vẽ lại qua canvas, **xóa EXIF/GPS**, cạnh dài tối đa 640px; máy chủ kiểm chất lượng (đúng một khuôn mặt, đủ rõ, đủ cỡ), không đạt → báo lý do cụ thể, **không lưu gì**. Không vai trò nào tải ảnh khuôn mặt cho người khác hay gán khuôn mặt cho người khác |
+| BR-25 | [ĐX] | Chụp trực tiếp: thử thách chống giả mạo ngay lúc gửi, không chỉ lúc check-in. Ảnh tải lên không có thử thách → luôn `PENDING_VERIFICATION` (BR-26) |
+| BR-26 | [CHỐT] | Ảnh tải lên → `PENDING_VERIFICATION`, **không bao giờ** thẳng lên `ACTIVE`. Đặc trưng mới quá giống hồ sơ `ACTIVE` của **tài khoản khác** (cả hai cách) → `PENDING_VERIFICATION`. Không lộ danh tính tài khoản kia cho người gửi. Xác minh theo BR-36 |
+| BR-27 | [CHỐT] | Không vai trò nào xem hoặc tải xuống ảnh, đặc trưng khuôn mặt. Admin chỉ quản lý trạng thái: xem danh sách "Chờ xác minh" kèm lý do (tải ảnh lên / trùng hồ sơ), vô hiệu hóa, xóa — có lý do + nhật ký; **không** duyệt / từ chối. ORGANIZER chỉ thấy **trạng thái** hồ sơ của người đăng ký sự kiện mình |
 | BR-28 | [ĐX] | Người dùng tự xóa dữ liệu khuôn mặt của mình bất cứ lúc nào → `NOT_ENROLLED` |
 | BR-29 | [ĐX] | Tự xóa dữ liệu khuôn mặt sau `FACE_RETENTION_MONTHS` (12) tháng không tham gia sự kiện nào. Chỉ backend |
-| BR-30 | [CHỐT] | Ảnh xem trước ở MH-31 chỉ là object URL trong bộ nhớ, thu hồi ngay khi gửi, hủy, chụp lại hoặc rời trang. Không lưu xuống trình duyệt, không gửi lại |
+| BR-30 | [CHỐT] | Ảnh xem trước ở MH-31 (khung vừa chụp hoặc ảnh vừa chọn để tải lên) chỉ là object URL trong bộ nhớ, thu hồi ngay khi gửi, hủy, chụp lại / chọn lại hoặc rời trang. Không lưu xuống trình duyệt, không gửi lại |
 
 ### Nhật ký
 | Mã | Nhãn | Quy tắc |
@@ -265,6 +295,7 @@ ACTIVE / PENDING_REVIEW ──(người dùng tự xóa)──> NOT_ENROLLED
 |---|---|---|
 | BR-33 | [CHỐT] | Sửa sự kiện sau khi công bố: được sửa. Đổi **thời gian** hoặc **địa điểm** bắt buộc lý do, ghi nhật ký. Không hạ số người tối đa thấp hơn số đã đăng ký → 409 `CONFLICT` |
 | BR-34 | [CHỐT] | Người tham gia hủy đăng ký được **trước `registrationDeadline`**; chỗ được trả lại ngay. Lý do: sự kiện giới hạn chỗ mà không cho hủy thì báo đầy trong khi thực tế còn trống. Quá hạn → 422 `BUSINESS_RULE_VIOLATION` |
+| BR-36 | [CHỐT] | Xác minh tại sự kiện (08/10/2026): hồ sơ `PENDING_VERIFICATION` vẫn qua thử thách như mọi người; đạt → `NEEDS_VERIFICATION`, **chưa tạo bản ghi**, vào khung "Chờ xác minh", vòng nhận diện chạy tiếp. Người quản lý **của đúng sự kiện** bấm "Giấy tờ khớp" → `ACTIVE` + bản ghi `FACE` đánh dấu đã xác minh giấy tờ + nhật ký; "Không khớp" (bắt buộc lý do) → **không** bản ghi, hồ sơ `NOT_ENROLLED` (xóa đặc trưng) + nhật ký. Không xác minh cho chính mình |
 | BR-35 | [CHỐT] | Admin tạo tài khoản hộ (cán bộ không tự đăng ký): tập vai trò `{PARTICIPANT}` hoặc `{ADMIN}`, mật khẩu tạm, bắt đổi mật khẩu lần đầu (cơ chế `mustChangePassword` giữ từ hệ cũ) |
 
 ### An toàn phiên đăng nhập
@@ -291,11 +322,15 @@ MANUAL_REASON =
   "RECOGNITION_FAILED" | "LIVENESS_FAILED" | "CAMERA_ERROR" |
   "NO_FACE_PROFILE" | "PROFILE_DISABLED" | "MANUAL_CHOICE";   // NOT_ENROLLED -> NO_FACE_PROFILE
 FACE_PROFILE_STATUS =
-  "NOT_ENROLLED" | "PENDING_REVIEW" | "ACTIVE" | "DISABLED" | "REPLACED";  // bỏ PENDING
+  "NOT_ENROLLED" | "ACTIVE" | "PENDING_VERIFICATION" | "DISABLED" | "REPLACED";  // 08/10: PENDING_REVIEW -> PENDING_VERIFICATION
+FACE_ENROLL_METHOD = "LIVE" | "UPLOAD";                   // 08/10/2026
+FACE_VERIFICATION_REASON = "UPLOAD" | "DUPLICATE";        // vì sao "Chờ xác minh"
+UPLOAD_QUALITY_ISSUE = "NO_FACE" | "MULTIPLE_FACES" | "BLURRY" | "TOO_SMALL";  // ảnh tải lên không đạt
 RECOGNIZE_OUTCOME =
   "ACCEPTED" | "ALREADY_RECORDED" | "NO_FACE" | "LIVENESS_FAILED" |
   "LOW_CONFIDENCE" | "NOT_REGISTERED" |                      // NOT_IN_CLASS -> NOT_REGISTERED
-  "CHALLENGE_PENDING" | "MULTIPLE_FACES";
+  "CHALLENGE_PENDING" | "MULTIPLE_FACES" |
+  "NEEDS_VERIFICATION";                                      // 08/10: qua thử thách, chờ đối chiếu giấy tờ
 CHALLENGE_TYPE = "BLINK" | "TURN_LEFT" | "TURN_RIGHT";    // giữ
 FACE_CORRECTION_KIND = "MISIDENTIFIED" | "LEFT_AFTER_CHECKIN" | "OTHER";  // LEFT_AFTER_CHECKIN: "Rời sự kiện sau khi check-in"
 API_ERROR_CODE = (giữ nguyên 8 giá trị)
@@ -308,6 +343,8 @@ API_ERROR_CODE = (giữ nguyên 8 giá trị)
 | `CHECKIN_OPEN_BEFORE_MINUTES` | 30 | BR-11 |
 | `INTERNAL_EMAIL_DOMAIN` | `dau.edu.vn` | BR-06 |
 | `FACE_RETENTION_MONTHS` | 12 | BR-29 |
+| `UPLOAD_MAX_MB` | 5 | BR-24 |
+| `IMAGE_MAX_EDGE_PX` | 640 | BR-24, CLAUDE.md mục 7 |
 
 ---
 
@@ -321,16 +358,17 @@ Phác thảo để duyệt hướng; chi tiết trường và mã lỗi viết v
 | `Event` | `name`, `description`, `startsAt`, `endsAt`, `venueName`, `venueType`, `capacity?`, `registrationDeadline`, `audience`, `status`, `organizerId`, `organizerName`, `registeredCount` | `ClassSection` |
 | `Registration` | `eventId`, `userId`, `registeredAt` | danh sách lớp (`enrollments`) |
 | `CheckinSession` | `eventId` (duy nhất), `status`, `openedAt`, `organizerName` (chụp lúc mở) | `Session` (bỏ `periods`, `roomId`, `trackingEnabled`) |
-| `AttendanceRecord` | `status`, `source`, `manualReason`, `similarityScore`, `recordedAt` | giữ (bỏ `absentPeriods`, `excused`) |
-| `FaceProfile` | `status`, `consentVersion`, `consentedAt`, `updatedAt` | giữ (bỏ `identityVerified`, bỏ `sameClass` trong cảnh báo trùng) |
+| `AttendanceRecord` | `status`, `source`, `manualReason`, `similarityScore`, `recordedAt`, `identityVerified` (đã xác minh giấy tờ tại sự kiện, BR-36) | giữ (bỏ `absentPeriods`, `excused`) |
+| `FaceProfile` | `status`, `method`, `verificationReason?`, `consentVersion`, `consentedAt`, `updatedAt` | giữ (bỏ `sameClass` trong cảnh báo trùng) |
+| `IdentityVerification` | `sessionId`, `participantId`, `status` (chờ / khớp / không khớp), `createdAt`, `decidedBy`, `reason?` | **mới** 08/10/2026 (BR-36) |
 
 | Nhóm | Endpoint |
 |---|---|
 | Công khai | `GET /public/events`, `GET /public/events/:id` |
 | Tài khoản | `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/verify-email/resend` (+ các endpoint đăng nhập cũ) |
-| Người tham gia | `POST /events/:id/registrations`, `DELETE /events/:id/registrations/me`, `GET /me/registrations`, `GET /me/checkins`, `GET /me/face-profile`, `POST /me/face-profile/captures`, `POST /me/face-profile/submit`, `DELETE /me/face-profile` |
-| Người quản lý | `GET /organizer/events`, `POST /events`, `PATCH /events/:id`, `POST /events/:id/publish`, `GET /events/:id/registrations`, `POST /events/:id/session`, `POST /sessions/:id/recognize`, `POST /sessions/:id/manual`, `POST /sessions/:id/close`, `POST /sessions/:id/confirm`, `PATCH /attendance-records/:id`, `GET /reports/events/:id` (+ CSV) |
-| Admin | `GET /admin/overview`, `PUT /users/:id/roles`, `GET /admin/events`, `PUT /events/:id/organizer`, `POST /face-profiles/:id/review`, các endpoint hồ sơ khuôn mặt và nhật ký cũ |
+| Người tham gia | `POST /events/:id/registrations`, `DELETE /events/:id/registrations/me`, `GET /me/registrations`, `GET /me/checkins`, `GET /me/face-profile`, `POST /me/face-profile/liveness`, `POST /me/face-profile` (chụp trực tiếp), `POST /me/face-profile/upload` (tải ảnh lên), `DELETE /me/face-profile` |
+| Người quản lý | `GET /organizer/events`, `POST /events`, `PATCH /events/:id`, `POST /events/:id/publish`, `GET /events/:id/registrations`, `POST /events/:id/session`, `POST /sessions/:id/recognize`, `POST /sessions/:id/manual`, `POST /sessions/:id/close`, `POST /sessions/:id/confirm`, `PATCH /attendance-records/:id`, `GET /sessions/:id/verifications`, `POST /sessions/:id/verifications/:vid/match`, `POST /sessions/:id/verifications/:vid/mismatch`, `GET /reports/events/:id` (+ CSV) |
+| Admin | `GET /admin/overview`, `PUT /users/:id/roles`, `GET /admin/events`, `PUT /events/:id/organizer`, `GET /admin/face-verifications` (chỉ xem), các endpoint hồ sơ khuôn mặt (vô hiệu hóa) và nhật ký cũ |
 
 FE route theo `eventId` (mỗi sự kiện một phiên); API nhận diện vẫn theo `sessionId`.
 
@@ -350,7 +388,7 @@ File 01, 02 đã xóa khỏi nhánh chính, xem tại tag `truoc-chuyen-huong` t
 | S-12 Lớp học phần | MH-12 | chỉ xem + đổi người quản lý |
 | S-13 Import sinh viên | — | **bỏ** |
 | S-14 Phân công giảng viên | (thao tác trong MH-12) | **bỏ màn**, giữ ý "đổi người phụ trách có lý do" |
-| S-15 Hồ sơ khuôn mặt | MH-13 | + hàng chờ duyệt trùng |
+| S-15 Hồ sơ khuôn mặt | MH-13 | + danh sách "Chờ xác minh" (chỉ xem) |
 | S-16 Audit Log | MH-14 | |
 | S-20 Lớp phụ trách | MH-20 | |
 | S-21 Chi tiết lớp | MH-22 | + nút mở phiên |
@@ -401,9 +439,9 @@ File 01, 02 đã xóa khỏi nhánh chính, xem tại tag `truoc-chuyen-huong` t
 | BR-15 Audit Log | BR-31 | |
 | BR-16 GV chỉ xem trạng thái hồ sơ lớp mình | BR-27 | |
 | BR-17 cùng transaction | BR-32 | |
-| BR-18 không tải ảnh lên | BR-24 | |
+| BR-18 không tải ảnh lên | BR-24 | 08/10/2026: tải lên được, chỉ ở MH-31 cho chính mình |
 | BR-19 tỷ lệ thủ công tính một lần | BR-21 | |
-| BR-20 trùng hồ sơ → cảnh báo GV | BR-26 | → `PENDING_REVIEW`, Admin xử lý |
+| BR-20 trùng hồ sơ → cảnh báo GV | BR-26 | → `PENDING_VERIFICATION`, người quản lý xác minh tại sự kiện (BR-36) |
 | BR-21 họ tên + MSSV che | BR-16 | họ tên + đơn vị |
 | BR-22 liveness cả lúc đăng ký | BR-25 | |
 | BR-23..BR-29 (ra/vào, file 02) | — | **bỏ** |

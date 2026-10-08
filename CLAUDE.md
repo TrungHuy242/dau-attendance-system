@@ -96,11 +96,14 @@ MANUAL_REASON =
   "RECOGNITION_FAILED" | "LIVENESS_FAILED" | "CAMERA_ERROR" |
   "NO_FACE_PROFILE" | "PROFILE_DISABLED" | "MANUAL_CHOICE";
 FACE_PROFILE_STATUS =
-  "NOT_ENROLLED" | "PENDING_REVIEW" | "ACTIVE" | "DISABLED" | "REPLACED";
+  "NOT_ENROLLED" | "ACTIVE" | "PENDING_VERIFICATION" | "DISABLED" | "REPLACED";
+FACE_ENROLL_METHOD = "LIVE" | "UPLOAD";
+FACE_VERIFICATION_REASON = "UPLOAD" | "DUPLICATE";      // vi sao "Cho xac minh"
+UPLOAD_QUALITY_ISSUE = "NO_FACE" | "MULTIPLE_FACES" | "BLURRY" | "TOO_SMALL";
 RECOGNIZE_OUTCOME =
   "ACCEPTED" | "ALREADY_RECORDED" | "NO_FACE" | "LIVENESS_FAILED" |
   "LOW_CONFIDENCE" | "NOT_REGISTERED" |
-  "CHALLENGE_PENDING" | "MULTIPLE_FACES";
+  "CHALLENGE_PENDING" | "MULTIPLE_FACES" | "NEEDS_VERIFICATION";
 CHALLENGE_TYPE = "BLINK" | "TURN_LEFT" | "TURN_RIGHT";
 FACE_CORRECTION_KIND = "MISIDENTIFIED" | "LEFT_AFTER_CHECKIN" | "OTHER";
 API_ERROR_CODE =
@@ -109,7 +112,7 @@ API_ERROR_CODE =
 ```
 
 > Tham số cấu hình: `CHECKIN_OPEN_BEFORE_MINUTES = 30`, `INTERNAL_EMAIL_DOMAIN = "dau.edu.vn"`,
-> `FACE_RETENTION_MONTHS = 12`.
+> `FACE_RETENTION_MONTHS = 12`, `UPLOAD_MAX_MB = 5`.
 
 ---
 
@@ -146,11 +149,14 @@ API_ERROR_CODE =
   camera trên, banner dưới, danh sách bên cạnh ẩn.
 - **Không lưu ảnh xuống đĩa hay localStorage ở phía FE.**
 - **Ngoại lệ duy nhất — ảnh xem trước ở MH-31 "Hồ sơ khuôn mặt của tôi"**: đặc trưng tạo từ
-  khung hình đã chụp, không phải hình
-  trực tiếp, nên **chính người gửi** phải xem được đúng khung đó trước khi bấm Gửi (BR-30).
+  khung hình đã chụp (hoặc ảnh đã chọn để tải lên), không phải hình
+  trực tiếp, nên **chính người gửi** phải xem được đúng ảnh đó trước khi bấm Gửi (BR-30).
   Chỉ giữ dưới dạng **object URL trong bộ nhớ**; **thu hồi ngay** khi gửi, hủy, chụp lại,
   hoặc rời trang. Không localStorage, không sessionStorage, không gửi lại lên máy chủ. Xem
   `shared/utils/previewUrl.ts`.
+- **Tải ảnh lên — chỉ ở MH-31, chỉ cho chính mình** (BR-24): JPG/PNG, tối đa 5 MB. Trình duyệt
+  **vẽ lại qua canvas** trước khi gửi: xóa thông tin ẩn (EXIF, GPS), thu cạnh dài về tối đa 640px.
+  Không gửi tệp gốc. Không vai trò nào khác tải ảnh khuôn mặt, không ai gán khuôn mặt cho người khác.
 - Lúc gửi khuôn mặt cũng chạy **thử thách chống giả mạo** (BR-25), dùng lại máy trạng thái
   thử thách của vòng nhận diện, không viết cái thứ hai.
 
@@ -166,9 +172,18 @@ Mã quy tắc theo file 04 mục 6.
   [bắt đầu − 30 phút, kết thúc]; ngoài khung thì khóa **kèm lý do bằng chữ** (BR-11).
 - Trạng thái sự kiện và trạng thái phiên là **hai máy riêng** (file 04 mục 5) — không suy cái này từ cái kia trên FE.
 - Màn hình hồ sơ khuôn mặt (Admin MH-13, danh sách đăng ký MH-22) **chỉ hiện trạng thái**.
-  Không có ảnh, không có embedding, không có nút tải ảnh lên. MH-31 chụp trực tiếp, không tải ảnh lên.
+  Không có ảnh, không có embedding, không có nút tải ảnh lên. **Chỉ MH-31** có hai cách gửi:
+  "Chụp trực tiếp (khuyến khích)" và "Tải ảnh lên", và chỉ cho chính người đang đăng nhập.
 - Gửi khuôn mặt cần **ô đồng ý riêng, không tick sẵn**, nêu mục đích, ai xem được, thời hạn lưu, cách xóa (BR-23).
-- Hồ sơ trùng `PENDING_REVIEW`: người gửi chỉ thấy "đang chờ quản trị viên xem xét", **không** thấy trùng với ai.
+- **Ảnh tải lên không bao giờ thẳng lên `ACTIVE`** — luôn `PENDING_VERIFICATION` "Chờ xác minh".
+  Trùng hồ sơ tài khoản khác (cả hai cách) cũng `PENDING_VERIFICATION`; người gửi **không** thấy
+  trùng với ai. MH-31 ghi rõ: "Tải ảnh lên thì hồ sơ cần ban tổ chức đối chiếu giấy tờ ở sự kiện
+  đầu tiên bạn tham gia. Chụp trực tiếp thì không cần."
+- **Xác minh tại sự kiện** (BR-36): hồ sơ chờ xác minh vẫn qua thử thách; đạt → `NEEDS_VERIFICATION`,
+  **chưa tạo bản ghi**, banner *"Chào {họ tên} — vui lòng xuất trình giấy tờ cho ban tổ chức"*,
+  vào khung "Chờ xác minh", vòng nhận diện chạy tiếp. Người quản lý **của đúng sự kiện** bấm
+  "Giấy tờ khớp" (→ `ACTIVE` + bản ghi `FACE` đã xác minh giấy tờ) hoặc "Không khớp" (bắt buộc lý do,
+  không bản ghi, hồ sơ về `NOT_ENROLLED`). Admin **không** duyệt / từ chối, chỉ xem và vô hiệu hóa.
 - Mỗi lượt check-in thành công trên MH-23 hiện **họ tên + đơn vị** (khoa, trường, cơ quan).
   **Không** email, số điện thoại, MSSV — màn hình quay về phía đám đông, và khách ngoài trường
   không có MSSV (BR-16, SEC-02). Cách hiện:
