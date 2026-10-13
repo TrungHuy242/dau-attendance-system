@@ -1,0 +1,23 @@
+# Môi trường ảo (Virtual Environment)
+.venv/
+venv/
+env/
+
+# Biến môi trường và bảo mật (Không bao giờ đẩy lên Git)
+.env
+.env.*
+!.env.example
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pytest & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editor / IDE (nếu mở riêng thư mục backend)
+.vscode/
+.idea/
