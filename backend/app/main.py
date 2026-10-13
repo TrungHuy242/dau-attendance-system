@@ -8,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.health import router as health_router
 from app.core.config import settings
 from app.core.errors import register_error_handlers
+from app.api.v1.auth import router as auth_router
+
 
 logging.basicConfig(
     level=settings.LOG_LEVEL,
@@ -39,6 +41,7 @@ def create_app() -> FastAPI:
 
     # 3. Gắn các Router API
     app.include_router(health_router, prefix=settings.API_PREFIX)
+    app.include_router(auth_router, prefix=settings.API_PREFIX)
 
     return app
 

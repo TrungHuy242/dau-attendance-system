@@ -63,9 +63,16 @@ class AppException(Exception):
     code: ErrorCode = ErrorCode.INTERNAL_ERROR
     default_message: str = "Hệ thống gặp sự cố không mong muốn. Vui lòng thử lại sau."
 
-    def __init__(self, message: Optional[str] = None, details: Optional[Dict[str, str]] = None):
+    def __init__(
+        self,
+        message: Optional[str] = None,
+        details: Optional[Dict[str, str]] = None,
+        headers: Optional[Dict[str, str]] = None,
+    ):
         self.message = message or self.default_message
         self.details = details or {}
+        # Header gắn kèm phản hồi lỗi (vd. Set-Cookie xóa cookie làm mới khi refresh thất bại).
+        self.headers = headers
         super().__init__(self.message)
 
     @property
@@ -185,7 +192,11 @@ def _loi_tieng_viet(err: Mapping[str, Any]) -> str:
 async def app_exception_handler(_: Request, exc: Exception) -> JSONResponse:
     """Bắt các lỗi nghiệp vụ do code chủ động ném ra."""
     assert isinstance(exc, AppException)
-    return JSONResponse(status_code=exc.status_code, content=error_body(exc.code, exc.message, exc.details))
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_body(exc.code, exc.message, exc.details),
+        headers=exc.headers,
+    )
 
 
 async def validation_exception_handler(_: Request, exc: Exception) -> JSONResponse:

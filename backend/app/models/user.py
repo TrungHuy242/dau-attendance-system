@@ -1,0 +1,89 @@
+"""Model Người dùng (bảng users) và định nghĩa các vai trò hợp lệ."""
+
+import uuid
+from datetime import datetime
+from typing import List, Optional
+
+from sqlalchemy import Boolean, DateTime, Integer, JSON, String
+from sqlalchemy.orm import Mapped, mapped_column, validates
+
+from app.core.time import utcnow
+from app.db.base import Base
+
+# 3 vai trò trong hệ thống (CLAUDE.md mục 5)
+ROLE_ADMIN = "ADMIN"
+ROLE_ORGANIZER = "ORGANIZER"
+ROLE_PARTICIPANT = "PARTICIPANT"
+
+# Tập vai trò hợp lệ CHỈ CÓ 3 bộ (CLAUDE.md mục 1):
+# {ADMIN}, {PARTICIPANT}, {PARTICIPANT, ORGANIZER}
+VALID_ROLE_SETS = {
+    frozenset([ROLE_ADMIN]),
+    frozenset([ROLE_PARTICIPANT]),
+    frozenset([ROLE_PARTICIPANT, ROLE_ORGANIZER]),
+}
+
+
+def is_valid_role_set(roles: List[str]) -> bool:
+    """Kiểm tra danh sách vai trò có thuộc 3 tập hợp lệ không.
+
+    Từ chối danh sách có phần tử trùng (vd. ["PARTICIPANT", "PARTICIPANT"]): đổi sang frozenset sẽ
+    gộp mất phần tử trùng và cho qua nhầm. Khớp `isValidRoleSet` của frontend.
+    """
+    if len(set(roles)) != len(roles):
+        return False
+    return frozenset(roles) in VALID_ROLE_SETS
+
+
+class User(Base):
+    """Bảng người dùng lưu thông tin tài khoản, mật khẩu băm và vai trò."""
+
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=lambda: str(uuid.uuid4()),
+    )
+    full_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Email luôn lưu chữ thường, bỏ khoảng trắng hai đầu, là duy nhất
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+
+    # Danh sách vai trò lưu dạng JSON (ví dụ ["PARTICIPANT", "ORGANIZER"])
+    roles: Mapped[List[str]] = mapped_column(JSON, nullable=False)
+
+    organization: Mapped[str] = mapped_column(String(255), nullable=False)
+    student_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    # Tăng phiên bản token khi đổi mật khẩu để hủy mọi phiên cũ ngay lập tức
+    token_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+    )
+
+    @validates("email")
+    def validate_email(self, key: str, value: str) -> str:
+        """Chuẩn hóa email về chữ thường và xóa khoảng trắng thừa."""
+        return value.strip().lower()
+
+    @validates("roles")
+    def validate_roles_attr(self, key: str, roles: List[str]) -> List[str]:
+        """Lớp chặn cuối ở tầng dữ liệu: tập vai trò sai thì không bao giờ được lưu.
+
+        Ném lỗi Python thường (ValueError) — tầng dữ liệu không biết gì về HTTP. Service phải kiểm
+        `is_valid_role_set` TRƯỚC và tự đổi thành lỗi API; tới được đây nghĩa là service quên kiểm.
+        """
+        if not is_valid_role_set(list(roles)):
+            raise ValueError(
+                f"Tập vai trò không hợp lệ: {roles}. Chỉ chấp nhận {{ADMIN}}, {{PARTICIPANT}}, {{PARTICIPANT, ORGANIZER}}."
+            )
+        return list(roles)

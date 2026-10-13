@@ -1,1 +1,5 @@
-"""Các model ORM. Import mỗi module model vào đây để Alembic (Base.metadata) nhìn thấy bảng."""
+"""Module models của ứng dụng."""
+
+from app.models.user import User
+
+__all__ = ["User"]

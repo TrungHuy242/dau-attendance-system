@@ -1,0 +1,112 @@
+"""Quy tắc nghiệp vụ của đăng nhập, làm mới phiên và đổi mật khẩu (chức năng 2).
+
+Service KHÔNG biết gì về HTTP (cookie, header, mã HTTP): chỉ nhận dữ liệu thuần, trả đối tượng
+hoặc ném lỗi trong `app.core.errors`. Đặt / xóa cookie là việc của route.
+"""
+
+from dataclasses import dataclass
+from typing import Optional
+
+from sqlalchemy.orm import Session
+
+from app.core.errors import BusinessRuleException, ForbiddenException, UnauthorizedException, ValidationException
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    dummy_verify_password,
+    hash_password,
+    verify_password,
+)
+from app.models.user import User
+
+# Độ dài tối thiểu khi ĐẶT mật khẩu mới. Không áp lúc đăng nhập (tài khoản mẫu dùng "123456").
+MIN_PASSWORD_LENGTH = 8
+
+SAI_DANG_NHAP = "Email hoặc mật khẩu không đúng."
+PHIEN_HET_HAN = "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại."
+TAI_KHOAN_KHOA = "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."
+
+
+@dataclass(frozen=True)
+class TokenPair:
+    access_token: str
+    refresh_token: str
+
+
+def find_by_email(db: Session, email: str) -> Optional[User]:
+    return db.query(User).filter(User.email == email.strip().lower()).first()
+
+
+def authenticate(db: Session, email: str, password: str) -> User:
+    """Kiểm email + mật khẩu.
+
+    - Sai email và sai mật khẩu trả GIỐNG HỆT nhau (401). Email không tồn tại vẫn chạy một phép so
+      khớp băm giả để thời gian phản hồi không lộ email nào có trong hệ thống.
+    - Tài khoản khóa CHỈ báo khi mật khẩu đúng (403) — sai mật khẩu thì không lộ trạng thái khóa.
+    """
+    user = find_by_email(db, email)
+    if user is None:
+        dummy_verify_password(password)
+        raise UnauthorizedException(SAI_DANG_NHAP)
+    if not verify_password(password, user.hashed_password):
+        raise UnauthorizedException(SAI_DANG_NHAP)
+    if not user.is_active:
+        raise ForbiddenException(TAI_KHOAN_KHOA)
+    return user
+
+
+def issue_tokens(user: User) -> TokenPair:
+    """Cấp access token (ngắn hạn) và refresh token (dài hạn), cùng gắn phiên bản token hiện tại."""
+    return TokenPair(
+        access_token=create_access_token(user.id, user.token_version),
+        refresh_token=create_refresh_token(user.id, user.token_version),
+    )
+
+
+def user_from_refresh_token(db: Session, refresh_token: Optional[str]) -> User:
+    """Người dùng của một refresh token còn hiệu lực. Mọi trường hợp hỏng -> 401 cùng một câu."""
+    if not refresh_token:
+        raise UnauthorizedException(PHIEN_HET_HAN)
+    payload = decode_token(refresh_token)
+    if not payload or payload.get("type") != "refresh":
+        raise UnauthorizedException(PHIEN_HET_HAN)
+    user = db.get(User, payload.get("sub")) if payload.get("sub") else None
+    if user is None or not user.is_active or user.token_version != payload.get("token_version"):
+        raise UnauthorizedException(PHIEN_HET_HAN)
+    return user
+
+
+def change_password(
+    db: Session,
+    user: User,
+    current_password: str,
+    new_password: str,
+    confirm_password: Optional[str],
+) -> None:
+    """Đổi mật khẩu. Thành công: tắt mật khẩu tạm và TĂNG phiên bản token — mọi token / cookie cũ chết ngay."""
+    if not verify_password(current_password, user.hashed_password):
+        raise BusinessRuleException(
+            "Mật khẩu hiện tại không đúng.",
+            details={"currentPassword": "Mật khẩu hiện tại không đúng"},
+        )
+    if len(new_password) < MIN_PASSWORD_LENGTH:
+        raise ValidationException(
+            f"Mật khẩu mới phải có ít nhất {MIN_PASSWORD_LENGTH} ký tự.",
+            details={"newPassword": f"Mật khẩu mới tối thiểu {MIN_PASSWORD_LENGTH} ký tự"},
+        )
+    if new_password == current_password:
+        raise ValidationException(
+            "Mật khẩu mới phải khác mật khẩu hiện tại.",
+            details={"newPassword": "Mật khẩu mới phải khác mật khẩu hiện tại"},
+        )
+    if confirm_password is not None and confirm_password != new_password:
+        raise ValidationException(
+            "Mật khẩu nhập lại không khớp.",
+            details={"confirmPassword": "Mật khẩu nhập lại không khớp"},
+        )
+
+    user.hashed_password = hash_password(new_password)
+    user.must_change_password = False
+    user.token_version += 1
+    db.commit()

@@ -61,7 +61,11 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 ## 6. Chạy test
 
+Luôn kích hoạt `.venv` trước khi chạy — chạy bằng Python cài toàn máy sẽ che mất việc
+`requirements.txt` thiếu gói.
+
 ```powershell
+.\.venv\Scripts\Activate.ps1
 pytest -v
 ```
 
@@ -78,3 +82,28 @@ nếu `DATABASE_URL_TEST` trùng `DATABASE_URL`.
 - **Thời gian:** lưu theo UTC, dùng `utcnow()` (`app/core/time.py`) và kiểu `UtcDateTime`; trả ra
   ISO 8601 có múi giờ (`+00:00`).
 - **Phân lớp:** route (`app/api`) chỉ nhận yêu cầu và gọi service; quy tắc nghiệp vụ nằm ở `app/services`.
+
+## 8. Dữ liệu mẫu (Seed Data)
+
+Tạo các tài khoản mẫu ban đầu (admin, quản lý, sinh viên, khách ngoài trường, tài khoản bị khóa, mật khẩu tạm):
+```powershell
+python -m app.commands.seed
+```
+
+Lệnh từ chối chạy khi `ENVIRONMENT=production`; chạy lại nhiều lần không tạo trùng. Mật khẩu chung
+`123456` (chỉ dùng khi phát triển). Tài khoản: `admin@dau.edu.vn` (quản trị viên),
+`quanly.nguyen@dau.edu.vn` (người quản lý + người tham gia), `sv.2100000001@dau.edu.vn`,
+`khach01@truong-ngoai.test`, `khoa.taikhoan@dau.edu.vn` (bị khóa),
+`tamthoi.doimatkhau@dau.edu.vn` (bắt buộc đổi mật khẩu).
+
+## 9. Xác thực (chức năng 2)
+
+| Endpoint | Ghi chú |
+|---|---|
+| `POST /api/auth/login` | `{ email, password }` → `{ accessToken, user }` + cookie `refresh_token` (HttpOnly, Path=/api/auth) |
+| `POST /api/auth/refresh` | Đọc cookie, cấp token + cookie mới; cookie hỏng → 401 và xóa cookie |
+| `POST /api/auth/logout` | 204, xóa cookie |
+| `GET /api/auth/me` | Người dùng đang đăng nhập |
+| `POST /api/auth/change-password` | 204, tăng phiên bản token (mọi phiên cũ chết), xóa cookie |
+
+Quy tắc nằm ở `app/services/auth_service.py`; dependency `get_current_user` / `require_roles` ở `app/api/deps.py`.

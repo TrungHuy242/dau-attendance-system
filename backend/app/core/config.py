@@ -8,6 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # Driver PostgreSQL duy nhất của dự án (psycopg 3). Ghi rõ trong chuỗi kết nối để
 # không phụ thuộc vào driver mặc định của từng phiên bản SQLAlchemy.
 _DRIVER = "postgresql+psycopg://"
+_JWT_SECRET_MAU = "thay_bang_chuoi_ngau_nhien_dai_it_nhat_32_ky_tu"
+_JWT_ALGORITHMS = {"HS256", "HS384", "HS512"}
 
 
 class Settings(BaseSettings):
@@ -49,6 +51,31 @@ class Settings(BaseSettings):
         case_sensitive=True,
         extra="ignore",
     )
+
+    # Cấu hình JWT & Phiên đăng nhập
+    JWT_SECRET: str
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    @field_validator("JWT_SECRET")
+    @classmethod
+    def _khoa_du_manh(cls, v: str) -> str:
+        """Khóa ký token phải dài và KHÔNG phải chuỗi mẫu chép từ .env.example."""
+        if v == _JWT_SECRET_MAU:
+            raise ValueError("JWT_SECRET đang là chuỗi mẫu trong .env.example — thay bằng chuỗi ngẫu nhiên dài.")
+        if len(v) < 32:
+            raise ValueError("JWT_SECRET phải dài ít nhất 32 ký tự.")
+        return v
+
+    @field_validator("JWT_ALGORITHM")
+    @classmethod
+    def _thuat_toan_cho_phep(cls, v: str) -> str:
+        """Chỉ nhận thuật toán HMAC. Chặn các giá trị nguy hiểm như "none" (token không chữ ký)."""
+        if v not in _JWT_ALGORITHMS:
+            raise ValueError(f"JWT_ALGORITHM chỉ nhận {', '.join(sorted(_JWT_ALGORITHMS))}.")
+        return v
+
 
 
 # Khởi tạo một singleton instance để dùng xuyên suốt dự án.
