@@ -1,46 +1,48 @@
+"""Cấu hình chạy migration của Alembic.
+
+Chọn database đích (không bao giờ đọc chuỗi kết nối trong alembic.ini):
+- mặc định: DATABASE_URL (database chạy);
+- `alembic -x target=test upgrade head`: DATABASE_URL_TEST (database test);
+- test gọi Alembic bằng code và truyền sẵn chuỗi kết nối qua `config.attributes["sqlalchemy.url"]`.
+"""
+
 from logging.config import fileConfig
-from app.core.config import settings
-from app.db.base import Base
-# Nạp metadata của models để sau này alembic tự động sinh migration
-target_metadata = Base.metadata
-
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 
 from alembic import context
+from sqlalchemy import engine_from_config, pool
 
-# this is the Alembic Config object, which provides
-# access to the values within the .ini file in use.
+from app.core.config import settings
+from app.db.base import Base
+
+# Nạp metadata của models để alembic tự động sinh migration.
+# Khi thêm model mới, import module model vào app/models/__init__.py để Base.metadata thấy nó.
+import app.models  # noqa: F401
+
+target_metadata = Base.metadata
+
 config = context.config
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+# Chỉ cấu hình logging khi chạy từ dòng lệnh; gọi từ test thì giữ logging của test.
+if config.config_file_name is not None and not config.attributes.get("skip_logging"):
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 
-# other values from the config, defined by the needs of env.py,
-# can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
-# ... etc.
+def _chuoi_ket_noi() -> str:
+    """Chuỗi kết nối của database đích (xem docstring đầu tệp)."""
+    if config.attributes.get("sqlalchemy.url"):
+        return str(config.attributes["sqlalchemy.url"])
+    target = context.get_x_argument(as_dictionary=True).get("target", "app")
+    if target == "test":
+        return settings.DATABASE_URL_TEST
+    if target != "app":
+        raise ValueError(f"-x target chỉ nhận 'app' hoặc 'test', không nhận '{target}'.")
+    return settings.DATABASE_URL
 
 
 def run_migrations_offline() -> None:
-    """Run migrations in 'offline' mode.
-
-    This configures the context with just a URL
-    and not an Engine, though an Engine is acceptable
-    here as well.  By skipping the Engine creation
-    we don't even need a DBAPI to be available.
-
-    Calls to context.execute() here emit the given string to the
-    script output.
-
-    """
-    url = config.get_main_option("sqlalchemy.url")
+    """Sinh câu SQL mà không cần kết nối database."""
     context.configure(
-        url=url,
+        url=_chuoi_ket_noi(),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -51,10 +53,9 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    """Run migrations in 'online' mode."""
-    # Lấy cấu hình và ghi đè url kết nối bằng DATABASE_URL từ settings
+    """Chạy migration trực tiếp trên database đích."""
     configuration = config.get_section(config.config_ini_section, {})
-    configuration["sqlalchemy.url"] = settings.DATABASE_URL
+    configuration["sqlalchemy.url"] = _chuoi_ket_noi()
 
     connectable = engine_from_config(
         configuration,
@@ -63,13 +64,10 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()
-
 
 
 if context.is_offline_mode():

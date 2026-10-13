@@ -1,11 +1,18 @@
 """Entrypoint chính khởi chạy ứng dụng FastAPI."""
 
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.health import router as health_router
 from app.core.config import settings
 from app.core.errors import register_error_handlers
+
+logging.basicConfig(
+    level=settings.LOG_LEVEL,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
 
 
 def create_app() -> FastAPI:
@@ -18,7 +25,7 @@ def create_app() -> FastAPI:
         openapi_url=f"{settings.API_PREFIX}/openapi.json",
     )
 
-    # 1. Cấu hình CORS để frontend React gọi được
+    # 1. CORS — khi phát triển frontend gọi qua proxy của Vite nên thực tế không cần; chỉ mở cho localhost:5173.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
@@ -41,4 +48,6 @@ app = create_app()
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app.main:app", host="0.0.0.0", port=settings.PORT, reload=True)
+
+    # Mặc định chỉ nghe 127.0.0.1 (settings.HOST) — không mở backend ra mạng nội bộ.
+    uvicorn.run("app.main:app", host=settings.HOST, port=settings.PORT, reload=True)
