@@ -2,7 +2,7 @@
 
 from typing import List
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Driver PostgreSQL duy nhất của dự án (psycopg 3). Ghi rõ trong chuỗi kết nối để
@@ -10,6 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _DRIVER = "postgresql+psycopg://"
 _JWT_SECRET_MAU = "thay_bang_chuoi_ngau_nhien_dai_it_nhat_32_ky_tu"
 _JWT_ALGORITHMS = {"HS256", "HS384", "HS512"}
+_MAILER_BACKENDS = {"console"}
 
 
 class Settings(BaseSettings):
@@ -75,6 +76,29 @@ class Settings(BaseSettings):
         if v not in _JWT_ALGORITHMS:
             raise ValueError(f"JWT_ALGORITHM chỉ nhận {', '.join(sorted(_JWT_ALGORITHMS))}.")
         return v
+
+    # Cấu hình Xác thực Email
+    INTERNAL_EMAIL_DOMAIN: str = "dau.edu.vn"
+    VERIFY_CODE_LENGTH: int = 6
+    VERIFY_CODE_EXPIRE_MINUTES: int = 15
+    VERIFY_CODE_RESEND_COOLDOWN_SECONDS: int = 60
+    VERIFY_CODE_MAX_ATTEMPTS: int = 5
+
+    # Cách gửi thư. Hiện chỉ có "console" (ghi mã vào log khi phát triển); gửi thư thật làm sau.
+    MAILER_BACKEND: str = "console"
+
+    @model_validator(mode="after")
+    def _khong_ghi_ma_ra_log_khi_chay_that(self) -> "Settings":
+        """Production mà vẫn dùng mailer ghi log -> mã xác nhận của người dùng thật nằm trong log. Chặn ngay."""
+        if self.MAILER_BACKEND not in _MAILER_BACKENDS:
+            raise ValueError(f"MAILER_BACKEND chỉ nhận {', '.join(sorted(_MAILER_BACKENDS))}.")
+        if self.ENVIRONMENT == "production" and self.MAILER_BACKEND == "console":
+            raise ValueError(
+                "ENVIRONMENT=production không được dùng MAILER_BACKEND=console (mã xác nhận sẽ nằm trong log). "
+                "Cấu hình mailer gửi thư thật trước khi chạy production."
+            )
+        return self
+
 
 
 

@@ -107,3 +107,27 @@ Lệnh từ chối chạy khi `ENVIRONMENT=production`; chạy lại nhiều l�
 | `POST /api/auth/change-password` | 204, tăng phiên bản token (mọi phiên cũ chết), xóa cookie |
 
 Quy tắc nằm ở `app/services/auth_service.py`; dependency `get_current_user` / `require_roles` ở `app/api/deps.py`.
+
+## 10. Tạo tài khoản & Xác nhận Email (Chức năng 3)
+
+| Endpoint | Ghi chú |
+|---|---|
+| `POST /api/auth/register` | 201 `{ accessToken, user }` + cookie; vai trò luôn `PARTICIPANT` (trường `roles` gửi lên bị bỏ qua); MSSV tự suy từ `sv.<10 số>@<INTERNAL_EMAIL_DOMAIN>` |
+| `POST /api/auth/verify-email/send` | 204; đã xác nhận → 409; trong thời gian chờ → 422 |
+| `POST /api/auth/verify-email` | `{ code }` → 200 `user`; sai / hết hạn / quá số lần sai → 422 |
+
+Quy tắc nằm ở `app/services/registration_service.py`. Mã được băm trước khi lưu, mỗi người tối đa
+một mã (database có ràng buộc duy nhất). Thời hạn, độ dài, số lần sai, thời gian chờ nằm trong `.env`.
+
+**Đọc mã xác nhận khi phát triển** (`MAILER_BACKEND=console`): mã được GHI LOG, tìm dòng này trong
+cửa sổ đang chạy `uvicorn`:
+
+```text
+WARNING app.mailer: [DEV MAIL] Verification code for sv.2100000123@dau.edu.vn: 849201
+```
+
+- Dòng log chỉ gồm ký tự ASCII để luôn in được, kể cả khi đầu ra bị chuyển hướng (Windows cp1252).
+- Gửi thư thất bại không làm hỏng việc tạo tài khoản (vẫn 201, lỗi ghi log); khi người dùng bấm
+  "Gửi lại mã" mà thư hỏng thì báo lỗi 500 và không tính thời gian chờ.
+- `MAILER_BACKEND=console` **bị chặn** khi `ENVIRONMENT=production` — server không khởi động, để mã
+  xác nhận của người dùng thật không bao giờ nằm trong log. Gửi thư thật sẽ làm sau.

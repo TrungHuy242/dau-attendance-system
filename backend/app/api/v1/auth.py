@@ -14,11 +14,13 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.errors import UnauthorizedException
+from app.core.mailer import Mailer, get_mailer
 from app.core.security import REFRESH_COOKIE_NAME, delete_refresh_cookie, set_refresh_cookie
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.auth import AuthResponse, ChangePasswordRequest, LoginRequest, UserResponse
-from app.services import auth_service
+from app.schemas.auth import AuthResponse, ChangePasswordRequest, LoginRequest, UserResponse, RegisterRequest, VerifyEmailRequest
+from app.services import auth_service, registration_service
+
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -93,3 +95,49 @@ def _xoa_cookie_header() -> str:
     tam = Response()
     delete_refresh_cookie(tam)
     return tam.headers["set-cookie"]
+
+@router.post(
+    "/register",
+    status_code=status.HTTP_201_CREATED,
+    response_model=AuthResponse,
+    summary="Đăng ký tài khoản mới",
+)
+def register(
+    data: RegisterRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+    mailer: Mailer = Depends(get_mailer),
+) -> AuthResponse:
+    """Khách tự tạo tài khoản: luôn mang vai trò PARTICIPANT, tự suy MSSV, đăng nhập luôn và cấp mã xác nhận email."""
+    user = registration_service.register(db, data, mailer)
+    return _phien_moi(user, response)
+
+
+@router.post(
+    "/verify-email/send",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Gửi lại mã xác nhận email",
+)
+def send_verification_code(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    mailer: Mailer = Depends(get_mailer),
+) -> None:
+    """Gửi lại mã xác nhận email. Kiểm tra cooldown 60 giây và chặn nếu đã xác nhận."""
+    registration_service.resend_verification_code(db, current_user, mailer)
+
+
+@router.post(
+    "/verify-email",
+    response_model=UserResponse,
+    summary="Xác nhận mã email",
+)
+def verify_email(
+    data: VerifyEmailRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    """Nhập mã 6 số để xác nhận email. Đúng mã cập nhật emailVerified = True."""
+    user = registration_service.verify_email(db, current_user, data.code)
+    return UserResponse.model_validate(user)

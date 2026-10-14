@@ -9,6 +9,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from app.core.constants import MIN_PASSWORD_LENGTH
 from app.core.errors import BusinessRuleException, ForbiddenException, UnauthorizedException, ValidationException
 from app.core.security import (
     create_access_token,
@@ -20,8 +21,6 @@ from app.core.security import (
 )
 from app.models.user import User
 
-# Độ dài tối thiểu khi ĐẶT mật khẩu mới. Không áp lúc đăng nhập (tài khoản mẫu dùng "123456").
-MIN_PASSWORD_LENGTH = 8
 
 SAI_DANG_NHAP = "Email hoặc mật khẩu không đúng."
 PHIEN_HET_HAN = "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại."
