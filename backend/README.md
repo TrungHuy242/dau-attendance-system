@@ -153,6 +153,45 @@ Tất cả các endpoint dưới đây đều yêu cầu vai trò **ADMIN** (ti�
 
 ## 12. Số liệu tổng quan (MH-10)
 
-`GET /api/admin/overview` (chỉ ADMIN) trả đúng các trường của `adminOverviewSchema` ở frontend.
-Hiện **chỉ `participantCount` là đếm thật**; các số về sự kiện, phiên check-in, hồ sơ khuôn mặt và
-tỷ lệ thủ công trả `0` vì bảng tương ứng chưa có — sẽ cập nhật ở các chức năng sau.
+`GET /api/admin/overview` (chỉ ADMIN) trả đúng các trường của `adminOverviewSchema` ở frontend:
+- `participantCount`: đếm số tài khoản có vai trò `PARTICIPANT` (tính năng từ Chức năng 4).
+- `eventCount`: đếm số lượng sự kiện đã công bố (`published_at IS NOT NULL`, hoàn thiện ở Chức năng 5).
+- `upcomingEventCount`: đếm số sự kiện sắp diễn ra (`published_at IS NOT NULL` và `starts_at > now()`, hoàn thiện ở Chức năng 5).
+- Các số liệu về phiên check-in, hồ sơ khuôn mặt và tỷ lệ điểm danh thủ công tiếp tục trả `0`, sẽ cập nhật ở Chức năng 6 và 7.
+
+## 13. Quản lý sự kiện (Chức năng 5)
+
+Thay thế toàn bộ API sự kiện giả lập bằng backend thật với cơ sở dữ liệu PostgreSQL.
+
+### 13.1. Thiết kế dữ liệu & Trạng thái sự kiện
+- **Bảng `events`:** Migration mới `fffd53350328_create_events_table.py` nối tiếp `7a2e4c6b8d10`.
+- **Mã sự kiện (`code`):** Tự động sinh bởi máy chủ theo định dạng `SK-<năm>-<3 chữ số>` (ví dụ: `SK-2026-001`), tự động tăng dần theo từng năm.
+- **Tính toán trạng thái động:** Database **không lưu cột `status`**. Trạng thái được tính toán tại thời điểm đọc thông qua hàm dùng chung duy nhất `get_event_status(event, now)`:
+  - `published_at is None` $\rightarrow$ `DRAFT` (Bản nháp)
+  - `now < starts_at` $\rightarrow$ `PUBLISHED` (Sắp diễn ra)
+  - `now < ends_at` $\rightarrow$ `ONGOING` (Đang diễn ra)
+  - Còn lại $\rightarrow$ `ENDED` (Đã kết thúc)
+- **Chuẩn hóa dữ liệu trả về (`EventResponse`):** Bộ 18 trường chuẩn camelCase, thời gian chuẩn `UtcDateTime` (`+00:00`), `organizerName` lấy trực tiếp từ `users.full_name`, `registeredCount` qua hàm tách biệt `dem_dang_ky` (sẵn sàng cho Chức năng 6), `checkinSession` giữ `null` (chờ Chức năng 7).
+
+### 13.2. Danh sách Endpoint (`/api`)
+
+| Endpoint | Quyền hạn | Mô tả & Quy tắc nghiệp vụ |
+|---|---|---|
+| `GET /api/public/events` | Khách (Không cần đăng nhập) | Danh sách mảng sự kiện công khai đã công bố (không lộ bản nháp). Hỗ trợ query `upcoming=true` (chỉ sự kiện `PUBLISHED`) và `venueType=INDOOR\|OUTDOOR`. Thứ tự: sự kiện chưa kết thúc lên trước (bắt đầu sớm nhất lên đầu), sự kiện `ENDED` xuống cuối (mới nhất lên trước). |
+| `GET /api/public/events/{id}` | Khách (Không cần đăng nhập) | Chi tiết sự kiện công khai. Nếu không tồn tại hoặc là bản nháp $\rightarrow$ 404 "Không tìm thấy sự kiện." |
+| `GET /api/organizer/events` | ORGANIZER | Mảng danh sách sự kiện do chính người dùng đó quản lý (kể cả bản nháp), sắp theo `startsAt` giảm dần. |
+| `GET /api/admin/events` | ADMIN | Danh sách phân trang an toàn (`items`, `total`, `page`, `pageSize`). Tìm kiếm `search` hỗ trợ escape ký tự đặc biệt theo mã sự kiện, tên, tên người quản lý, địa điểm. Sắp xếp an toàn theo `startsAt` hoặc `name`. |
+| `POST /api/events` | ORGANIZER (Admin $\rightarrow$ 403) | Tạo sự kiện ở dạng bản nháp (`published_at = null`). Máy chủ tự sinh `code`. Ghi nhật ký `EVENT_CREATE`. |
+| `GET /api/events/{id}` | ORGANIZER / ADMIN | Xem chi tiết sự kiện theo phạm vi phân quyền (`lay_su_kien_trong_pham_vi`): Admin xem tất cả; Người quản lý chỉ xem sự kiện của mình (xem bản nháp của người khác trả 404, xem sự kiện đã công bố của người khác trả 403). |
+| `PATCH /api/events/{id}` | ORGANIZER chủ sự kiện (Admin $\rightarrow$ 403) | Cập nhật thông tin sự kiện. Chặn khi đã `ENDED` $\rightarrow$ 409; Chặn hạ `capacity` thấp hơn số người đã đăng ký $\rightarrow$ 409. Đổi giờ/địa điểm sau khi công bố bắt buộc lý do $\ge 5$ ký tự $\rightarrow$ 400 nếu thiếu. Ghi nhật ký `EVENT_UPDATE`. |
+| `POST /api/events/{id}/publish` | ORGANIZER chủ sự kiện | Công bố sự kiện. Đã công bố rồi $\rightarrow$ 409; Giờ bắt đầu đã qua $\rightarrow$ 422. Ghi nhật ký `EVENT_PUBLISH`. |
+| `PUT /api/events/{id}/organizer` | ADMIN | Đổi người quản lý sự kiện. Bắt buộc lý do $\ge 5$ ký tự $\rightarrow$ 400; Sự kiện `ENDED` $\rightarrow$ 409; Người mới không hợp lệ/bị khóa $\rightarrow$ 400. Ghi nhật ký `EVENT_ORGANIZER_CHANGE`. |
+
+### 13.3. Ràng buộc liên module
+- **Thu quyền Người quản lý (`POST /api/users/{id}/organizer`):** Kiểm tra nếu người đó đang phụ trách ít nhất một sự kiện chưa kết thúc (`ends_at > utcnow()`) $\rightarrow$ từ chối thu quyền với lỗi 422: *"Người này đang quản lý sự kiện chưa kết thúc. Đổi người quản lý trước khi thu quyền."*
+- **Nhật ký thao tác (`audit_logs`):** Ghi nhận đầy đủ 4 hành động mới (`EVENT_CREATE`, `EVENT_UPDATE`, `EVENT_PUBLISH`, `EVENT_ORGANIZER_CHANGE`) với đối tượng `Event` và nhãn hiển thị `<code> · <name>`.
+
+
+**Sinh mã sự kiện:** `SK-<năm>-<số>` lấy số lớn nhất bằng phép ép kiểu số trong SQL (không so chuỗi,
+vì `"999"` đứng sau `"1000"`). Các lần tạo đồng thời xếp hàng qua khóa advisory
+`pg_advisory_xact_lock` theo transaction, nên không trùng mã.

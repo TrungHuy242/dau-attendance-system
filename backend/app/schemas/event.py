@@ -1,0 +1,124 @@
+"""Schemas dữ liệu cho Sự kiện (Event) - Chức năng 5."""
+
+import re
+from datetime import datetime
+from typing import Any, Literal, Optional
+
+from pydantic import Field, StrictInt, field_validator
+
+from app.core.time import to_utc
+from app.schemas.base import ApiSchema, UtcDateTime
+
+# Khớp `reasonSchema` của frontend (tối đa 300 ký tự).
+MAX_REASON_LENGTH = 300
+
+
+def validate_tz_datetime(v: Any) -> datetime:
+    """Kiểm tra thời điểm bắt buộc phải có múi giờ (ISO 8601) và chuyển về UTC."""
+    if isinstance(v, str):
+        s = v.strip()
+        # Chuỗi phải có phần bù múi giờ: Z hoặc +HH:MM hoặc -HH:MM
+        if not re.search(r"(Z|[+-]\d{2}(:?\d{2})?)$", s, re.IGNORECASE):
+            raise ValueError("Thời gian bắt buộc phải có múi giờ (ISO 8601)")
+        try:
+            dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        except Exception:
+            raise ValueError("Sai định dạng ngày giờ (ISO 8601)")
+        if dt.tzinfo is None:
+            raise ValueError("Thời gian bắt buộc phải có múi giờ (ISO 8601)")
+        return to_utc(dt)
+    elif isinstance(v, datetime):
+        if v.tzinfo is None:
+            raise ValueError("Thời gian bắt buộc phải có múi giờ (ISO 8601)")
+        return to_utc(v)
+    raise ValueError("Sai định dạng ngày giờ")
+
+
+class EventFormRequest(ApiSchema):
+    """Dữ liệu form tạo hoặc sửa thông tin sự kiện."""
+
+    name: str = Field(..., description="Tên sự kiện (1-200 ký tự)")
+    description: Optional[str] = Field("", description="Mô tả sự kiện (tối đa 2000 ký tự)")
+    starts_at: datetime = Field(..., description="Thời gian bắt đầu (bắt buộc có múi giờ)")
+    ends_at: datetime = Field(..., description="Thời gian kết thúc (bắt buộc có múi giờ)")
+    venue_name: str = Field(..., description="Tên địa điểm tổ chức")
+    venue_type: Literal["INDOOR", "OUTDOOR"] = Field(..., description="Loại địa điểm")
+    capacity: Optional[StrictInt] = Field(None, description="Số lượng chỗ (nguyên dương hoặc null)")
+    registration_deadline: datetime = Field(..., description="Hạn đăng ký (bắt buộc có múi giờ)")
+    audience: Literal["INTERNAL", "PUBLIC"] = Field(..., description="Đối tượng tham gia")
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Nhập tên sự kiện")
+        if len(v) > 200:
+            raise ValueError("Tên sự kiện tối đa 200 ký tự")
+        return v
+
+    @field_validator("description")
+    @classmethod
+    def validate_description(cls, v: Optional[str]) -> str:
+        if v is None:
+            return ""
+        if len(v) > 2000:
+            raise ValueError("Mô tả tối đa 2000 ký tự")
+        return v
+
+    @field_validator("venue_name")
+    @classmethod
+    def validate_venue_name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Nhập địa điểm tổ chức")
+        return v
+
+    @field_validator("capacity")
+    @classmethod
+    def validate_capacity(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and v <= 0:
+            raise ValueError("Số lượng chỗ phải lớn hơn 0")
+        return v
+
+    @field_validator("starts_at", "ends_at", "registration_deadline", mode="before")
+    @classmethod
+    def validate_datetimes(cls, v: Any) -> datetime:
+        return validate_tz_datetime(v)
+
+
+class EventPatchRequest(ApiSchema):
+    """Body gửi lên khi sửa sự kiện (PATCH /events/{id})."""
+
+    values: EventFormRequest
+    reason: Optional[str] = Field(None, max_length=MAX_REASON_LENGTH)
+
+
+class EventOrganizerChangeRequest(ApiSchema):
+    """Body gửi lên khi đổi người quản lý sự kiện (PUT /events/{id}/organizer)."""
+
+    organizer_id: str
+    reason: str = Field(..., max_length=MAX_REASON_LENGTH)
+
+
+class EventResponse(ApiSchema):
+    """Dữ liệu chi tiết sự kiện trả về — đủ 18 trường chuẩn camelCase."""
+
+    id: str
+    code: str
+    name: str
+    description: str
+    starts_at: UtcDateTime
+    ends_at: UtcDateTime
+    venue_name: str
+    venue_type: str
+    capacity: Optional[int] = None
+    registration_deadline: UtcDateTime
+    audience: str
+    status: str
+    published_at: Optional[UtcDateTime] = None
+    organizer_id: str
+    organizer_name: str
+    registered_count: int
+    checkin_session: Optional[Any] = None
+    created_at: UtcDateTime

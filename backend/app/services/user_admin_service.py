@@ -3,7 +3,7 @@
 import secrets
 from typing import List, Optional, Tuple
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,8 @@ from app.core.config import settings
 from app.core.errors import BusinessRuleException, ConflictException, NotFoundException
 from app.core.pagination import LIKE_ESCAPE, like_pattern, paginate, parse_sort
 from app.core.security import hash_password
+from app.core.time import utcnow
+from app.models.event import Event
 from app.models.audit_log import (
     ACTION_USER_CREATE,
     ACTION_USER_GRANT_ORGANIZER,
@@ -293,7 +295,16 @@ def manage_organizer_role(
         if not is_currently_organizer:
             raise ConflictException(message="Tài khoản chưa có quyền người quản lý.")
 
-        # TODO (Chức năng 5): Kiểm tra xem người này có đang là quản lý của sự kiện nào chưa kết thúc không
+        dang_quan_ly = db.scalar(
+            select(func.count()).select_from(Event).where(
+                Event.organizer_id == user.id,
+                Event.ends_at > utcnow(),
+            )
+        ) or 0
+        if dang_quan_ly > 0:
+            raise BusinessRuleException(
+                message="Người này đang quản lý sự kiện chưa kết thúc. Đổi người quản lý trước khi thu quyền."
+            )
 
         user.roles = [ROLE_PARTICIPANT]
         action = ACTION_USER_REVOKE_ORGANIZER

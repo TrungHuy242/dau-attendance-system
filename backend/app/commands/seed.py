@@ -4,12 +4,28 @@ Từ chối chạy khi ENVIRONMENT=production. Chạy lại nhiều lần an to�
 """
 
 import sys
+from datetime import timedelta
 from typing import List
+
 from sqlalchemy.orm import Session
+
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
 
 from app.core.config import settings
 from app.core.security import hash_password
+from app.core.time import utcnow
 from app.db.session import SessionLocal
+from app.models.event import (
+    AUDIENCE_INTERNAL,
+    AUDIENCE_PUBLIC,
+    VENUE_TYPE_INDOOR,
+    VENUE_TYPE_OUTDOOR,
+    Event,
+)
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 
 # Dữ liệu GIẢ (CLAUDE.md mục 9): tên giả, không số điện thoại thật, đơn vị ngoài trường là tên giả.
@@ -84,7 +100,7 @@ MAU_USERS = [
 
 
 def seed_data() -> None:
-    """Tạo dữ liệu người dùng mẫu vào database."""
+    """Tạo dữ liệu người dùng và sự kiện mẫu vào database."""
     if settings.ENVIRONMENT == "production":
         print("LỖI: Tuyệt đối không chạy lệnh seed dữ liệu trong môi trường production!")
         sys.exit(1)
@@ -127,7 +143,123 @@ def seed_data() -> None:
                 so_luong_cap_nhat += 1
 
         db.commit()
-        print(f"Seed hoàn tất! Thêm mới: {so_luong_moi}, Cập nhật: {so_luong_cap_nhat} tài khoản.")
+        print(f"Seed User hoàn tất! Thêm mới: {so_luong_moi}, Cập nhật: {so_luong_cap_nhat} tài khoản.")
+
+        # Seed Sự kiện mẫu gán cho quanly.nguyen@dau.edu.vn
+        organizer = db.query(User).filter(User.email == "quanly.nguyen@dau.edu.vn").first()
+        if not organizer:
+            print("LỖI: Không tìm thấy tài khoản quanly.nguyen@dau.edu.vn để tạo sự kiện mẫu.")
+            return
+
+        now = utcnow()
+        year = now.year
+
+        mau_events = [
+            {
+                "code": f"SK-{year}-001",
+                "name": "Hội thảo Kiến trúc sinh thái và Đô thị bền vững",
+                "description": "Diễn đàn trao đổi học thuật về các giải pháp thiết kế kiến trúc xanh và vật liệu thân thiện môi trường.",
+                "starts_at": now + timedelta(minutes=15),
+                "ends_at": now + timedelta(minutes=15) + timedelta(hours=2),
+                # Hạn đăng ký = giờ kết thúc: chạy seed xong vẫn đăng ký được để demo check-in.
+                "registration_deadline": now + timedelta(minutes=15) + timedelta(hours=2),
+                "venue_name": "Hội trường A - Cơ sở 1",
+                "venue_type": VENUE_TYPE_INDOOR,
+                "capacity": 50,
+                "audience": AUDIENCE_PUBLIC,
+                "published_at": now - timedelta(days=1),
+            },
+            {
+                "code": f"SK-{year}-002",
+                "name": "Giải chạy Marathon Kiến trúc Mở rộng",
+                "description": "Giải chạy truyền thống chào mừng ngày thành lập trường dành cho cán bộ giảng viên và sinh viên.",
+                "starts_at": now + timedelta(days=3),
+                "ends_at": now + timedelta(days=3) + timedelta(hours=4),
+                "registration_deadline": now + timedelta(days=2),
+                "venue_name": "Sân vận động ngoài trời",
+                "venue_type": VENUE_TYPE_OUTDOOR,
+                "capacity": 2,
+                "audience": AUDIENCE_INTERNAL,
+                "published_at": now - timedelta(days=2),
+            },
+            {
+                "code": f"SK-{year}-003",
+                "name": "Workshop Nhiếp ảnh Kiến trúc và Di sản",
+                "description": "Lớp tập huấn kỹ năng chụp ảnh công trình và ghi nhận tư liệu di sản đô thị.",
+                "starts_at": now + timedelta(days=5),
+                "ends_at": now + timedelta(days=5) + timedelta(hours=3),
+                "registration_deadline": now - timedelta(days=1),  # Hạn đăng ký đã qua từ hôm qua
+                "venue_name": "Phòng triển lãm B2",
+                "venue_type": VENUE_TYPE_INDOOR,
+                "capacity": 30,
+                "audience": AUDIENCE_PUBLIC,
+                "published_at": now - timedelta(days=3),
+            },
+            {
+                "code": f"SK-{year}-004",
+                "name": "Tọa đàm Hướng nghiệp Kỹ sư Cầu đường và Công trình",
+                "description": "Gặp gỡ đại diện các doanh nghiệp xây dựng hàng đầu, định hướng nghề nghiệp cho sinh viên năm cuối.",
+                "starts_at": now + timedelta(days=7),
+                "ends_at": now + timedelta(days=7) + timedelta(hours=3),
+                "registration_deadline": now + timedelta(days=6),
+                "venue_name": "Hội trường C",
+                "venue_type": VENUE_TYPE_INDOOR,
+                "capacity": 100,
+                "audience": AUDIENCE_PUBLIC,
+                "published_at": None,  # Bản nháp
+            },
+            {
+                "code": f"SK-{year}-005",
+                "name": "Triển lãm Đồ án Tốt nghiệp Kiến trúc K20",
+                "description": "Trưng bày các đồ án tốt nghiệp xuất sắc của sinh viên ngành Kiến trúc công trình khóa 20.",
+                "starts_at": now - timedelta(days=1, hours=4),
+                "ends_at": now - timedelta(days=1),  # Đã kết thúc từ hôm qua
+                "registration_deadline": now - timedelta(days=2),
+                "venue_name": "Sảnh tòa nhà chính",
+                "venue_type": VENUE_TYPE_INDOOR,
+                "capacity": 200,
+                "audience": AUDIENCE_PUBLIC,
+                "published_at": now - timedelta(days=10),
+            },
+        ]
+
+        sk_moi = 0
+        sk_cap_nhat = 0
+        for ev_data in mau_events:
+            event = db.query(Event).filter(Event.code == ev_data["code"]).first()
+            if not event:
+                event = Event(
+                    code=ev_data["code"],
+                    name=ev_data["name"],
+                    description=ev_data["description"],
+                    starts_at=ev_data["starts_at"],
+                    ends_at=ev_data["ends_at"],
+                    registration_deadline=ev_data["registration_deadline"],
+                    venue_name=ev_data["venue_name"],
+                    venue_type=ev_data["venue_type"],
+                    capacity=ev_data["capacity"],
+                    audience=ev_data["audience"],
+                    published_at=ev_data["published_at"],
+                    organizer_id=organizer.id,
+                )
+                db.add(event)
+                sk_moi += 1
+            else:
+                event.name = ev_data["name"]
+                event.description = ev_data["description"]
+                event.starts_at = ev_data["starts_at"]
+                event.ends_at = ev_data["ends_at"]
+                event.registration_deadline = ev_data["registration_deadline"]
+                event.venue_name = ev_data["venue_name"]
+                event.venue_type = ev_data["venue_type"]
+                event.capacity = ev_data["capacity"]
+                event.audience = ev_data["audience"]
+                event.published_at = ev_data["published_at"]
+                event.organizer_id = organizer.id
+                sk_cap_nhat += 1
+
+        db.commit()
+        print(f"Seed Event hoàn tất! Thêm mới: {sk_moi}, Cập nhật: {sk_cap_nhat} sự kiện mẫu.")
         print("Mật khẩu chung cho toàn bộ tài khoản mẫu là: 123456")
     finally:
         db.close()

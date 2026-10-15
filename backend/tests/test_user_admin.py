@@ -30,6 +30,7 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
     def _don() -> None:
         with session_test() as s:
             s.execute(text("TRUNCATE TABLE audit_logs CASCADE"))
+            s.execute(text("TRUNCATE TABLE events CASCADE"))
             s.execute(text("DELETE FROM email_verification_codes"))
             s.execute(text("DELETE FROM users"))
             s.commit()
