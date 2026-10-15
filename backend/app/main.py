@@ -11,6 +11,7 @@ from app.core.errors import register_error_handlers
 from app.api.v1.auth import router as auth_router
 from app.api.v1.users import router as users_router
 from app.api.v1.audit_logs import router as audit_logs_router
+from app.api.v1.admin import router as admin_router
 
 
 logging.basicConfig(
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router, prefix=settings.API_PREFIX)
     app.include_router(users_router, prefix=settings.API_PREFIX)
     app.include_router(audit_logs_router, prefix=settings.API_PREFIX)
+    app.include_router(admin_router, prefix=settings.API_PREFIX)
 
     return app
 

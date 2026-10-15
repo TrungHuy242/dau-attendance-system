@@ -150,3 +150,9 @@ Tất cả các endpoint dưới đây đều yêu cầu vai trò **ADMIN** (ti�
 - **Phân trang & Sắp xếp an toàn:** Sử dụng `LIMIT`/`OFFSET` trên database, kiểm tra danh sách cột cho phép (whitelist), chặn SQL injection.
 - **Bảng `audit_logs` Append-Only:** Có trigger PostgreSQL chặn hoàn toàn mọi lệnh `UPDATE` và `DELETE`. Dọn dẹp dữ liệu test bắt buộc dùng `TRUNCATE TABLE audit_logs CASCADE`.
 - **Giao dịch nguyên tử (Atomic transaction):** Thay đổi dữ liệu và ghi nhật ký thực hiện trong cùng một session/transaction duy nhất. Không bao giờ ghi mật khẩu hoặc mật khẩu tạm vào nhật ký.
+
+## 12. Số liệu tổng quan (MH-10)
+
+`GET /api/admin/overview` (chỉ ADMIN) trả đúng các trường của `adminOverviewSchema` ở frontend.
+Hiện **chỉ `participantCount` là đếm thật**; các số về sự kiện, phiên check-in, hồ sơ khuôn mặt và
+tỷ lệ thủ công trả `0` vì bảng tương ứng chưa có — sẽ cập nhật ở các chức năng sau.
