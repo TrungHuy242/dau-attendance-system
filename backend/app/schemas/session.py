@@ -107,3 +107,29 @@ class ManualAttendanceRequest(ApiSchema):
             if details:
                 raise ValidationException(details=details)
         return data
+
+
+class MyAttendanceSessionBrief(ApiSchema):
+    """Thông tin rút gọn của phiên check-in trong lịch sử tham gia của tôi (6 trường)."""
+
+    id: str
+    event_id: str
+    event_code: str
+    event_name: str
+    opened_at: UtcDateTime
+    status: str
+
+
+class MyAttendanceItem(ApiSchema):
+    """Một phần tử trong danh sách lịch sử tham gia của tôi."""
+
+    record: AttendanceRecordResponse
+    session: MyAttendanceSessionBrief
+
+
+class MySessionDetailResponse(ApiSchema):
+    """Chi tiết kết quả tham gia của tôi ở một phiên check-in."""
+
+    session: SessionResponse
+    record: AttendanceRecordResponse
+

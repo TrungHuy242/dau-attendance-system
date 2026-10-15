@@ -268,3 +268,22 @@ Quản lý toàn bộ vòng đời phiên điểm danh của sự kiện: Mở p
 ghi điểm danh xóa theo CASCADE) và đặt lại giờ — chạy ngay trước khi demo là `SK-<năm>-001` về
 trạng thái "chưa mở phiên", bắt đầu sau 15 phút. `GET /api/sessions/{id}/verifications` trả rỗng
 cho tới khi có chức năng hồ sơ khuôn mặt (chưa thể có hồ sơ chờ xác minh nào).
+
+## 16. Lịch sử tham gia của tôi (Chức năng 8)
+
+Cho phép người tham gia (PARTICIPANT) xem lại kết quả điểm danh của chính mình ở các sự kiện đã kết thúc/đóng phiên.
+
+### 16.1. Thiết kế & Nguyên tắc
+- Không có bảng mới, không có migration. Sử dụng dữ liệu từ các bảng `attendance_records`, `checkin_sessions`, `events` và `users`.
+- Danh tính người dùng được trích xuất trực tiếp từ JWT Access Token của người đang đăng nhập (`current_user.id`), không nhận `id` từ phía client.
+- Chỉ hiển thị các bản ghi ở các phiên đã kết thúc/đóng (`status IN ('CLOSED', 'CONFIRMED')`). Các phiên đang `OPEN` chưa phải kết quả cuối cùng nên không hiển thị.
+- Tự động kiểm tra và gọi `tu_dong_dong_phien` cho các phiên liên quan quá giờ kết thúc trước khi lọc.
+- Tối ưu hóa hiệu năng: Truy vấn toàn bộ bản ghi, phiên, sự kiện và người dùng bằng một câu `JOIN` duy nhất, sắp xếp theo thời điểm mở phiên `session.openedAt` giảm dần (mới nhất trước), loại bỏ hoàn toàn vấn đề N+1 truy vấn.
+
+### 16.2. Danh sách Endpoint (`/api`)
+
+| Endpoint | Quyền hạn | Mô tả & Quy tắc nghiệp vụ |
+|---|---|---|
+| `GET /api/me/attendance` | PARTICIPANT | Danh sách lịch sử điểm danh của người dùng hiện tại (`MyAttendanceItem[]`). Mỗi phần tử gồm `{ record, session }`: `record` đủ 15 trường của `AttendanceRecordResponse`; `session` gồm 6 trường rút gọn `{ id, eventId, eventCode, eventName, openedAt, status }` (không trả `stats`). Sắp theo `session.openedAt` giảm dần. Admin không có vai trò PARTICIPANT gọi $\rightarrow$ 403. |
+| `GET /api/me/sessions/{id}` | PARTICIPANT | Xem chi tiết kết quả tham gia của chính mình tại một phiên cụ thể. Trả về `{ session, record }`: `session` gồm 11 trường của `SessionResponse` (kèm `stats` 5 trường); `record` là bản ghi điểm danh của chính người dùng. Nếu phiên không tồn tại hoặc người dùng không có bản ghi trong phiên $\rightarrow$ trả 404: *"Không tìm thấy kết quả của bạn ở sự kiện này."* (không trả 403 để tránh lộ thông tin tồn tại của phiên). |
+

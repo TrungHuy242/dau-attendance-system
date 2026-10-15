@@ -31,6 +31,9 @@ from app.models.user import User
 from app.schemas.session import (
     AttendanceRecordResponse,
     ManualAttendanceRequest,
+    MyAttendanceItem,
+    MyAttendanceSessionBrief,
+    MySessionDetailResponse,
     SessionResponse,
     SessionStats,
 )
@@ -77,6 +80,35 @@ def tinh_stats_phien(db: Session, session_id: str) -> SessionStats:
         absent=row.absent or 0,
         by_face=row.by_face or 0,
         by_manual=row.by_manual or 0,
+    )
+
+
+def to_attendance_response(
+    att: AttendanceRecord,
+    user: Optional[User] = None,
+) -> AttendanceRecordResponse:
+    """Chuyển đổi AttendanceRecord ORM và User sang AttendanceRecordResponse đủ 15 trường."""
+    u = user or getattr(att, "participant", None)
+    full_name = u.full_name if u else ""
+    organization = u.organization if u else ""
+    student_code = u.student_code if u else None
+
+    return AttendanceRecordResponse(
+        id=att.id,
+        session_id=att.session_id,
+        participant_id=att.participant_id,
+        full_name=full_name,
+        organization=organization,
+        student_code=student_code,
+        status=att.status,
+        source=att.source,
+        manual_reason=att.manual_reason,
+        reason_note=att.reason_note,
+        similarity_score=att.similarity_score,
+        liveness_passed=att.liveness_passed,
+        recorded_at=att.recorded_at,
+        has_corrections=att.has_corrections,
+        identity_verified=att.identity_verified,
     )
 
 
@@ -256,28 +288,7 @@ def get_session_attendance(db: Session, user: User, session_id: str) -> List[Att
         .all()
     )
 
-    result = []
-    for att, u in records:
-        result.append(
-            AttendanceRecordResponse(
-                id=att.id,
-                session_id=att.session_id,
-                participant_id=att.participant_id,
-                full_name=u.full_name,
-                organization=u.organization,
-                student_code=u.student_code,
-                status=att.status,
-                source=att.source,
-                manual_reason=att.manual_reason,
-                reason_note=att.reason_note,
-                similarity_score=att.similarity_score,
-                liveness_passed=att.liveness_passed,
-                recorded_at=att.recorded_at,
-                has_corrections=att.has_corrections,
-                identity_verified=att.identity_verified,
-            )
-        )
-    return result
+    return [to_attendance_response(att, u) for att, u in records]
 
 
 def get_session_verifications(db: Session, user: User, session_id: str) -> List[dict]:
@@ -368,23 +379,7 @@ def manual_attendance(
     db.commit()
     db.refresh(att_rec)
 
-    return AttendanceRecordResponse(
-        id=att_rec.id,
-        session_id=att_rec.session_id,
-        participant_id=att_rec.participant_id,
-        full_name=p_name,
-        organization=p_org,
-        student_code=participant.student_code if participant else None,
-        status=att_rec.status,
-        source=att_rec.source,
-        manual_reason=att_rec.manual_reason,
-        reason_note=att_rec.reason_note,
-        similarity_score=att_rec.similarity_score,
-        liveness_passed=att_rec.liveness_passed,
-        recorded_at=att_rec.recorded_at,
-        has_corrections=att_rec.has_corrections,
-        identity_verified=att_rec.identity_verified,
-    )
+    return to_attendance_response(att_rec, participant)
 
 
 def close_session(db: Session, organizer: User, session_id: str) -> SessionResponse:
@@ -455,3 +450,95 @@ def confirm_session(db: Session, organizer: User, session_id: str) -> SessionRes
     db.refresh(session)
 
     return to_session_response(session, db)
+
+
+def get_my_attendance_history(db: Session, participant: User) -> List[MyAttendanceItem]:
+    """Lấy danh sách lịch sử điểm danh của chính người tham gia (GET /me/attendance).
+    
+    Quy tắc (Chức năng 8):
+    - Chỉ lấy bản ghi của người đang đăng nhập.
+    - Chỉ ở các phiên có trạng thái CLOSED hoặc CONFIRMED (phiên OPEN không hiện).
+    - Tự động đóng các phiên liên quan quá giờ kết thúc trước khi lọc.
+    - Sắp theo session.openedAt giảm dần (mới nhất trước).
+    - Một câu truy vấn JOIN duy nhất tránh N+1.
+    """
+    # 1. Tự động đóng các phiên OPEN liên quan nếu đã quá giờ kết thúc
+    open_sessions = (
+        db.query(CheckinSession)
+        .options(joinedload(CheckinSession.event))
+        .join(AttendanceRecord, AttendanceRecord.session_id == CheckinSession.id)
+        .filter(
+            AttendanceRecord.participant_id == participant.id,
+            CheckinSession.status == "OPEN",
+        )
+        .all()
+    )
+    for s in open_sessions:
+        tu_dong_dong_phien(db, s)
+
+    # 2. Truy vấn danh sách bản ghi kèm phiên và sự kiện trong một câu SQL
+    rows = (
+        db.query(AttendanceRecord, CheckinSession, Event, User)
+        .join(CheckinSession, AttendanceRecord.session_id == CheckinSession.id)
+        .join(Event, CheckinSession.event_id == Event.id)
+        .join(User, AttendanceRecord.participant_id == User.id)
+        .filter(
+            AttendanceRecord.participant_id == participant.id,
+            CheckinSession.status.in_(["CLOSED", "CONFIRMED"]),
+        )
+        .order_by(CheckinSession.opened_at.desc(), AttendanceRecord.id.asc())
+        .all()
+    )
+
+    items = []
+    for att, sess, evt, u in rows:
+        rec_resp = to_attendance_response(att, u)
+        sess_brief = MyAttendanceSessionBrief(
+            id=sess.id,
+            event_id=evt.id,
+            event_code=evt.code,
+            event_name=evt.name,
+            opened_at=sess.opened_at,
+            status=sess.status,
+        )
+        items.append(MyAttendanceItem(record=rec_resp, session=sess_brief))
+    return items
+
+
+def get_my_session_detail(
+    db: Session,
+    participant: User,
+    session_id: str,
+) -> MySessionDetailResponse:
+    """Lấy chi tiết kết quả tham gia của chính người dùng ở một phiên (GET /me/sessions/{id}).
+    
+    Quy tắc (Chức năng 8):
+    - Phiên không tồn tại hoặc người đó không có bản ghi trong phiên -> 404
+      'Không tìm thấy kết quả của bạn ở sự kiện này.' (không trả 403 để tránh lộ thông tin).
+    """
+    session = (
+        db.query(CheckinSession)
+        .options(joinedload(CheckinSession.event))
+        .filter(CheckinSession.id == session_id)
+        .first()
+    )
+    if not session:
+        raise NotFoundException(message="Không tìm thấy kết quả của bạn ở sự kiện này.")
+
+    tu_dong_dong_phien(db, session)
+
+    att = (
+        db.query(AttendanceRecord)
+        .filter(
+            AttendanceRecord.session_id == session.id,
+            AttendanceRecord.participant_id == participant.id,
+        )
+        .first()
+    )
+    if not att:
+        raise NotFoundException(message="Không tìm thấy kết quả của bạn ở sự kiện này.")
+
+    session_resp = to_session_response(session, db)
+    record_resp = to_attendance_response(att, participant)
+    return MySessionDetailResponse(session=session_resp, record=record_resp)
+
