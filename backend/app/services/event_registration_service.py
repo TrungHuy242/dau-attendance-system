@@ -1,0 +1,218 @@
+"""Service đăng ký sự kiện và hủy đăng ký (Chức năng 6).
+
+Tách khỏi `registration_service` (đăng ký TÀI KHOẢN, chức năng 3): hai việc trùng chữ "đăng ký"
+nhưng khác nghiệp vụ, khác bảng.
+"""
+
+from typing import List
+
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, joinedload
+
+from app.core.config import settings
+from app.core.errors import BusinessRuleException, ConflictException, NotFoundException
+from app.core.time import utcnow
+from app.models.event import AUDIENCE_INTERNAL, EVENT_STATUS_ONGOING, EVENT_STATUS_PUBLISHED, Event
+from app.models.registration import Registration
+from app.models.user import User
+from app.schemas.registration import MyRegistration, RegistrationRow
+from app.services.event_service import (
+    dem_dang_ky_theo_danh_sach,
+    get_event_status,
+    lay_su_kien_trong_pham_vi,
+    to_event_response,
+)
+
+
+def trang_thai_ho_so_khuon_mat(db: Session, user_id: str) -> str:
+    """Lấy trạng thái hồ sơ khuôn mặt của người dùng.
+    
+    Chức năng 6 trả 'NOT_ENROLLED' cố định; chức năng hồ sơ khuôn mặt sẽ sửa sau.
+    """
+    return "NOT_ENROLLED"
+
+
+def register_event(db: Session, participant: User, event_id: str) -> MyRegistration:
+    """Người tham gia đăng ký sự kiện (POST /events/{id}/registrations).
+    
+    Quy tắc kiểm tra theo đúng thứ tự (Mục 3):
+    1. Sự kiện không tồn tại hoặc là bản nháp -> 404
+    2. Khóa dòng sự kiện (FOR UPDATE) trước khi đếm chỗ
+    3. Trạng thái không phải PUBLISHED hay ONGOING (tức là ENDED) -> 422
+    4. Giờ hiện tại > registration_deadline -> 422
+    5. Sự kiện INTERNAL (BR-06): email không thuộc tên miền nội bộ hoặc chưa xác nhận -> 422
+    6. Đã đăng ký rồi -> 409
+    7. capacity không null và số đăng ký >= capacity -> 409
+    8. Lưu bản ghi (bắt IntegrityError nếu chạy song song -> 409)
+    """
+    # 1 & 2. Khóa dòng sự kiện trước khi đếm chỗ
+    event = (
+        db.query(Event)
+        .filter(Event.id == event_id)
+        .with_for_update()
+        .first()
+    )
+    if not event or event.published_at is None:
+        raise NotFoundException(message="Không tìm thấy sự kiện.")
+
+    now = utcnow()
+
+    # 3. Trạng thái không phải PUBLISHED hay ONGOING (tức ENDED) -> 422
+    current_status = get_event_status(event, now)
+    if current_status not in (EVENT_STATUS_PUBLISHED, EVENT_STATUS_ONGOING):
+        raise BusinessRuleException(message="Sự kiện không còn nhận đăng ký.")
+
+    # 4. Giờ hiện tại > registration_deadline -> 422
+    if now > event.registration_deadline:
+        raise BusinessRuleException(message="Đã quá hạn đăng ký.")
+
+    # 5. Sự kiện INTERNAL (BR-06)
+    if event.audience == AUDIENCE_INTERNAL:
+        internal_suffix = f"@{settings.INTERNAL_EMAIL_DOMAIN.lower()}"
+        if not participant.email.lower().endswith(internal_suffix):
+            raise BusinessRuleException(
+                message=f"Sự kiện nội bộ trường: chỉ tài khoản email @{settings.INTERNAL_EMAIL_DOMAIN} đăng ký được."
+            )
+        if not participant.email_verified:
+            raise BusinessRuleException(
+                message="Sự kiện nội bộ trường: xác nhận email trước khi đăng ký."
+            )
+
+    # 6. Đã đăng ký rồi -> 409
+    da_dang_ky = (
+        db.query(Registration)
+        .filter(
+            Registration.event_id == event.id,
+            Registration.participant_id == participant.id,
+        )
+        .first()
+    )
+    if da_dang_ky:
+        raise ConflictException(message="Bạn đã đăng ký sự kiện này.")
+
+    # 7. capacity không null và số đăng ký >= capacity -> 409
+    current_count = (
+        db.query(func.count(Registration.id))
+        .filter(Registration.event_id == event.id)
+        .scalar()
+        or 0
+    )
+    if event.capacity is not None and current_count >= event.capacity:
+        raise ConflictException(message="Sự kiện đã đủ chỗ.")
+
+    # 8. Lưu bản ghi
+    new_reg = Registration(
+        event_id=event.id,
+        participant_id=participant.id,
+        registered_at=now,
+    )
+    db.add(new_reg)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise ConflictException(message="Bạn đã đăng ký sự kiện này.")
+
+    db.commit()
+    db.refresh(new_reg)
+
+    # Phản hồi MyRegistration với registeredCount đã bao gồm lượt mới
+    new_count = current_count + 1
+    event_resp = to_event_response(event, db, now=now, so_dang_ky={event.id: new_count})
+    return MyRegistration(
+        registration_id=new_reg.id,
+        registered_at=new_reg.registered_at,
+        event=event_resp,
+    )
+
+
+def cancel_registration(db: Session, participant: User, event_id: str) -> None:
+    """Người tham gia hủy đăng ký sự kiện của mình (DELETE /events/{id}/registrations/me, BR-34).
+    
+    Quy tắc (Mục 4):
+    1. Sự kiện không tồn tại -> 404
+    2. Chưa đăng ký -> 404
+    3. Giờ hiện tại > registration_deadline -> 422
+    4. Hợp lệ: xóa dòng đăng ký, chỗ trống được trả lại ngay.
+    """
+    event = db.query(Event).filter(Event.id == event_id).first()
+    if not event:
+        raise NotFoundException(message="Không tìm thấy sự kiện.")
+
+    reg = (
+        db.query(Registration)
+        .filter(
+            Registration.event_id == event_id,
+            Registration.participant_id == participant.id,
+        )
+        .first()
+    )
+    if not reg:
+        raise NotFoundException(message="Bạn chưa đăng ký sự kiện này.")
+
+    now = utcnow()
+    if now > event.registration_deadline:
+        raise BusinessRuleException(message="Đã quá hạn đăng ký, không hủy được nữa.")
+
+    db.delete(reg)
+    db.commit()
+
+
+def get_my_registrations(db: Session, participant: User) -> List[MyRegistration]:
+    """Lấy danh sách các sự kiện mà người dùng hiện tại đã đăng ký (GET /me/registrations).
+    
+    Sắp theo event.startsAt tăng dần (Mục 2). Tránh truy vấn N+1 bằng GROUP BY.
+    """
+    regs = (
+        db.query(Registration)
+        .join(Event, Registration.event_id == Event.id)
+        .options(joinedload(Registration.event).joinedload(Event.organizer))
+        .filter(Registration.participant_id == participant.id)
+        .order_by(Event.starts_at.asc(), Event.id.asc())
+        .all()
+    )
+    event_ids = [r.event_id for r in regs]
+    so_dang_ky = dem_dang_ky_theo_danh_sach(db, event_ids)
+    now = utcnow()
+
+    return [
+        MyRegistration(
+            registration_id=r.id,
+            registered_at=r.registered_at,
+            event=to_event_response(r.event, db, now=now, so_dang_ky=so_dang_ky),
+        )
+        for r in regs
+    ]
+
+
+def get_event_registrations(db: Session, event_id: str, user: User) -> List[RegistrationRow]:
+    """Người quản lý hoặc Admin xem danh sách đăng ký của một sự kiện (GET /events/{id}/registrations).
+    
+    Dùng lại lay_su_kien_trong_pham_vi (Mục 2). Sắp theo registeredAt tăng dần.
+    """
+    lay_su_kien_trong_pham_vi(db, event_id, user, for_update=False)
+
+    regs = (
+        db.query(Registration)
+        .join(User, Registration.participant_id == User.id)
+        .options(joinedload(Registration.participant))
+        .filter(Registration.event_id == event_id)
+        .order_by(Registration.registered_at.asc(), Registration.id.asc())
+        .all()
+    )
+
+    return [
+        RegistrationRow(
+            id=r.id,
+            event_id=r.event_id,
+            participant_id=r.participant_id,
+            full_name=r.participant.full_name,
+            email=r.participant.email,
+            organization=r.participant.organization,
+            student_code=r.participant.student_code,
+            registered_at=r.registered_at,
+            face_profile_status=trang_thai_ho_so_khuon_mat(db, r.participant_id),
+        )
+        for r in regs
+    ]

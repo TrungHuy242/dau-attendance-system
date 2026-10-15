@@ -21,7 +21,7 @@ TRUONG = {
 def don(session_test: sessionmaker[Session], client: TestClient) -> Generator[None, None, None]:
     def _don() -> None:
         with session_test() as s:
-            s.execute(text("TRUNCATE audit_logs, email_verification_codes, users CASCADE"))
+            s.execute(text("TRUNCATE registrations, events, audit_logs, email_verification_codes, users CASCADE"))
             s.commit()
         client.cookies.clear()
     _don()

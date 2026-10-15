@@ -26,6 +26,7 @@ from app.models.event import (
     VENUE_TYPE_OUTDOOR,
     Event,
 )
+from app.models.registration import Registration
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 
 # Dữ liệu GIẢ (CLAUDE.md mục 9): tên giả, không số điện thoại thật, đơn vị ngoài trường là tên giả.
@@ -260,6 +261,37 @@ def seed_data() -> None:
 
         db.commit()
         print(f"Seed Event hoàn tất! Thêm mới: {sk_moi}, Cập nhật: {sk_cap_nhat} sự kiện mẫu.")
+
+        # Seed Registrations (Chức năng 6)
+        mau_registrations = [
+            (f"SK-{year}-001", "sv.2100000001@dau.edu.vn"),
+            (f"SK-{year}-001", "khach01@truong-ngoai.test"),
+            (f"SK-{year}-002", "sv.2100000001@dau.edu.vn"),
+            (f"SK-{year}-002", "quanly.nguyen@dau.edu.vn"),
+        ]
+        reg_moi = 0
+        for event_code, user_email in mau_registrations:
+            ev = db.query(Event).filter(Event.code == event_code).first()
+            usr = db.query(User).filter(User.email == user_email).first()
+            if ev and usr:
+                existing_reg = (
+                    db.query(Registration)
+                    .filter(
+                        Registration.event_id == ev.id,
+                        Registration.participant_id == usr.id,
+                    )
+                    .first()
+                )
+                if not existing_reg:
+                    new_reg = Registration(
+                        event_id=ev.id,
+                        participant_id=usr.id,
+                        registered_at=now,
+                    )
+                    db.add(new_reg)
+                    reg_moi += 1
+        db.commit()
+        print(f"Seed Registration hoàn tất! Thêm mới: {reg_moi} lượt đăng ký mẫu.")
         print("Mật khẩu chung cho toàn bộ tài khoản mẫu là: 123456")
     finally:
         db.close()

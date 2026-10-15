@@ -195,3 +195,29 @@ Thay thế toàn bộ API sự kiện giả lập bằng backend thật với c�
 **Sinh mã sự kiện:** `SK-<năm>-<số>` lấy số lớn nhất bằng phép ép kiểu số trong SQL (không so chuỗi,
 vì `"999"` đứng sau `"1000"`). Các lần tạo đồng thời xếp hàng qua khóa advisory
 `pg_advisory_xact_lock` theo transaction, nên không trùng mã.
+
+## 14. Đăng ký sự kiện (Chức năng 6)
+
+Quản lý đăng ký tham gia sự kiện của người dùng và danh sách người tham gia của Người quản lý / Admin.
+
+### 14.1. Thiết kế dữ liệu
+- **Bảng `registrations`:** Migration mới `e493260793d5_create_registrations_table.py` nối tiếp `fffd53350328`.
+- Khóa chính `id` UUID, khóa ngoại `event_id` (`ondelete="CASCADE"`), `participant_id`, mốc `registered_at` có múi giờ.
+- Ràng buộc duy nhất `uq_registrations_event_participant (event_id, participant_id)`: mỗi người chỉ đăng ký mỗi sự kiện tối đa một lần.
+- Đếm thật `registeredCount` từ bảng `registrations`. Ở các danh sách (công khai, người quản lý, admin), số đăng ký được tính gộp bằng một câu `GROUP BY event_id` để tránh hoàn toàn truy vấn N+1.
+
+### 14.2. Danh sách Endpoint (`/api`)
+
+| Endpoint | Quyền hạn | Mô tả & Quy tắc nghiệp vụ |
+|---|---|---|
+| `POST /api/events/{id}/registrations` | PARTICIPANT | Đăng ký sự kiện. Danh tính lấy từ token, body rỗng (nếu gửi `participantId` sẽ bị bỏ qua). Khóa dòng sự kiện (`FOR UPDATE`). Kiểm tra theo thứ tự: bản nháp $\rightarrow$ 404, trạng thái không phải `PUBLISHED`/`ONGOING` $\rightarrow$ 422, quá hạn đăng ký $\rightarrow$ 422, sự kiện nội bộ không đúng domain/chưa xác nhận email $\rightarrow$ 422, đã đăng ký $\rightarrow$ 409, hết chỗ $\rightarrow$ 409. Trả 201 `MyRegistration` (`registrationId`, `registeredAt`, `event` đủ 18 trường). |
+| `DELETE /api/events/{id}/registrations/me` | PARTICIPANT | Hủy đăng ký trước hạn (BR-34). Sự kiện không tồn tại hoặc chưa đăng ký $\rightarrow$ 404; Quá hạn đăng ký $\rightarrow$ 422. Trả 204 body rỗng, chỗ trống được trả lại ngay. |
+| `GET /api/me/registrations` | PARTICIPANT | Danh sách các sự kiện mà người dùng hiện tại đã đăng ký (`MyRegistration[]`), sắp xếp theo thời gian bắt đầu `event.startsAt` tăng dần. |
+| `GET /api/events/{id}/registrations` | ORGANIZER / ADMIN | Danh sách người tham gia đã đăng ký sự kiện (`RegistrationRow[]`), dùng lại `lay_su_kien_trong_pham_vi`: Admin xem tất cả; Organizer chỉ xem sự kiện của mình. Trả về thông tin họ tên, email, đơn vị, mã sinh viên (có thể `null`), thời điểm đăng ký, trạng thái hồ sơ khuôn mặt `faceProfileStatus` (cố định `NOT_ENROLLED` theo BR-27). Sắp xếp theo `registeredAt` tăng dần. |
+
+### 14.3. Ràng buộc & Tối ưu hóa
+- **Chặn tranh chấp đồng thời (Concurrency):**
+  - Khóa dòng sự kiện bằng `SELECT ... FOR UPDATE` trước khi đếm chỗ trống, đảm bảo 2 người tranh chỗ cuối không vượt quá `capacity`.
+  - Bắt lỗi `IntegrityError` từ ràng buộc duy nhất `(event_id, participant_id)` để trả về lỗi 409 khi người dùng bấm gửi nhiều yêu cầu cùng lúc, tuyệt đối không để văng lỗi 500.
+- **Ràng buộc hạ số chỗ (BR-33):** Khi Organizer sửa sự kiện (`PATCH /api/events/{id}`), nếu `capacity` mới nhỏ hơn số người đã đăng ký thực tế trong bảng `registrations` sẽ bị từ chối với lỗi 409.
+

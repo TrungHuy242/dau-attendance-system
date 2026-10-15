@@ -13,6 +13,7 @@ from app.api.v1.users import router as users_router
 from app.api.v1.audit_logs import router as audit_logs_router
 from app.api.v1.admin import router as admin_router
 from app.api.v1.events import router as events_router
+from app.api.v1.registrations import router as registrations_router
 
 
 logging.basicConfig(
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     app.include_router(audit_logs_router, prefix=settings.API_PREFIX)
     app.include_router(admin_router, prefix=settings.API_PREFIX)
     app.include_router(events_router, prefix=settings.API_PREFIX)
+    app.include_router(registrations_router, prefix=settings.API_PREFIX)
 
     return app
 

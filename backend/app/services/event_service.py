@@ -23,6 +23,7 @@ from app.models.audit_log import (
     ACTION_EVENT_UPDATE,
     TARGET_TYPE_EVENT,
 )
+from app.models.registration import Registration
 from app.models.event import (
     EVENT_STATUS_DRAFT,
     EVENT_STATUS_ENDED,
@@ -59,11 +60,26 @@ def get_event_status(event: Event, now: Optional[datetime] = None) -> str:
 
 
 def dem_dang_ky(db: Session, event_id: str) -> int:
-    """Đếm số lượt đăng ký của sự kiện.
-    
-    Chức năng 5 trả 0; chức năng 6 sẽ cập nhật hàm này để đếm thật từ bảng registrations.
-    """
-    return 0
+    """Đếm số lượt đăng ký của sự kiện từ bảng registrations."""
+    return (
+        db.query(func.count(Registration.id))
+        .filter(Registration.event_id == event_id)
+        .scalar()
+        or 0
+    )
+
+
+def dem_dang_ky_theo_danh_sach(db: Session, event_ids: List[str]) -> dict[str, int]:
+    """Đếm số đăng ký cho cả danh sách sự kiện bằng 1 câu GROUP BY event_id để tránh N+1."""
+    if not event_ids:
+        return {}
+    rows = (
+        db.query(Registration.event_id, func.count(Registration.id))
+        .filter(Registration.event_id.in_(event_ids))
+        .group_by(Registration.event_id)
+        .all()
+    )
+    return {event_id: count for event_id, count in rows}
 
 
 def generate_event_code(db: Session, now: Optional[datetime] = None) -> str:
@@ -97,12 +113,20 @@ def validate_event_times(starts_at: datetime, ends_at: datetime, registration_de
         )
 
 
-def to_event_response(event: Event, db: Session, now: Optional[datetime] = None) -> EventResponse:
+def to_event_response(
+    event: Event,
+    db: Session,
+    now: Optional[datetime] = None,
+    so_dang_ky: Optional[dict[str, int]] = None,
+) -> EventResponse:
     """Chuyển đổi Event ORM sang EventResponse chuẩn 18 trường."""
     if now is None:
         now = utcnow()
     status = get_event_status(event, now)
-    registered_count = dem_dang_ky(db, event.id)
+    if so_dang_ky is not None:
+        registered_count = so_dang_ky.get(event.id, 0)
+    else:
+        registered_count = dem_dang_ky(db, event.id)
     organizer_name = event.organizer.full_name if event.organizer else ""
     return EventResponse(
         id=event.id,
