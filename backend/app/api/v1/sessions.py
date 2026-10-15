@@ -1,0 +1,122 @@
+"""API Router cho Phiên check-in và Điểm danh thủ công (Chức năng 7)."""
+
+from typing import List
+
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from app.api.deps import require_roles
+from app.db.session import get_db
+from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
+from app.schemas.session import (
+    AttendanceRecordResponse,
+    ManualAttendanceRequest,
+    SessionResponse,
+)
+from app.services import session_service
+
+router = APIRouter(tags=["Phiên check-in"])
+
+
+# 1. POST /events/{id}/session - ORGANIZER chủ sự kiện mở phiên check-in
+@router.post(
+    "/events/{id}/session",
+    response_model=SessionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def open_session_endpoint(
+    id: str,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Mở phiên check-in cho sự kiện (BR-10, BR-11)."""
+    return session_service.open_session(db=db, organizer=organizer, event_id=id)
+
+
+# 2. GET /sessions/{id} - ORGANIZER chủ sự kiện hoặc ADMIN xem chi tiết phiên
+@router.get(
+    "/sessions/{id}",
+    response_model=SessionResponse,
+)
+def get_session_endpoint(
+    id: str,
+    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    db: Session = Depends(get_db),
+):
+    """Chi tiết phiên check-in kèm thống kê 5 chỉ số."""
+    return session_service.get_session(db=db, user=user, session_id=id)
+
+
+# 3. GET /sessions/{id}/attendance - ORGANIZER chủ sự kiện hoặc ADMIN xem danh sách điểm danh
+@router.get(
+    "/sessions/{id}/attendance",
+    response_model=List[AttendanceRecordResponse],
+)
+def get_session_attendance_endpoint(
+    id: str,
+    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    db: Session = Depends(get_db),
+):
+    """Danh sách điểm danh của phiên, sắp theo họ tên tăng dần."""
+    return session_service.get_session_attendance(db=db, user=user, session_id=id)
+
+
+# GET /sessions/{id}/verifications - khung "Chờ xác minh" (rỗng cho tới khi có hồ sơ khuôn mặt)
+@router.get("/sessions/{id}/verifications", response_model=List[dict])
+def get_session_verifications_endpoint(
+    id: str,
+    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    db: Session = Depends(get_db),
+):
+    return session_service.get_session_verifications(db=db, user=user, session_id=id)
+
+
+# 4. POST /sessions/{id}/attendance/manual - ORGANIZER chủ sự kiện điểm danh thủ công
+@router.post(
+    "/sessions/{id}/attendance/manual",
+    response_model=AttendanceRecordResponse,
+    status_code=status.HTTP_200_OK,
+)
+def manual_attendance_endpoint(
+    id: str,
+    data: ManualAttendanceRequest,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Điểm danh thủ công có nguyên nhân và lý do (BR-17, BR-18)."""
+    return session_service.manual_attendance(
+        db=db,
+        organizer=organizer,
+        session_id=id,
+        data=data,
+    )
+
+
+# 5. POST /sessions/{id}/close - ORGANIZER chủ sự kiện đóng phiên
+@router.post(
+    "/sessions/{id}/close",
+    response_model=SessionResponse,
+    status_code=status.HTTP_200_OK,
+)
+def close_session_endpoint(
+    id: str,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Đóng phiên check-in (chỉ khi đang OPEN)."""
+    return session_service.close_session(db=db, organizer=organizer, session_id=id)
+
+
+# 6. POST /sessions/{id}/confirm - ORGANIZER chủ sự kiện xác nhận danh sách
+@router.post(
+    "/sessions/{id}/confirm",
+    response_model=SessionResponse,
+    status_code=status.HTTP_200_OK,
+)
+def confirm_session_endpoint(
+    id: str,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Xác nhận danh sách điểm danh (chỉ khi đang CLOSED)."""
+    return session_service.confirm_session(db=db, organizer=organizer, session_id=id)

@@ -221,3 +221,50 @@ Quản lý đăng ký tham gia sự kiện của người dùng và danh sách n
   - Bắt lỗi `IntegrityError` từ ràng buộc duy nhất `(event_id, participant_id)` để trả về lỗi 409 khi người dùng bấm gửi nhiều yêu cầu cùng lúc, tuyệt đối không để văng lỗi 500.
 - **Ràng buộc hạ số chỗ (BR-33):** Khi Organizer sửa sự kiện (`PATCH /api/events/{id}`), nếu `capacity` mới nhỏ hơn số người đã đăng ký thực tế trong bảng `registrations` sẽ bị từ chối với lỗi 409.
 
+## 15. Phiên check-in, điểm danh thủ công, xác nhận (Chức năng 7)
+
+Quản lý toàn bộ vòng đời phiên điểm danh của sự kiện: Mở phiên -> Điểm danh thủ công -> Đóng phiên -> Xác nhận kết quả.
+
+### 15.1. Thiết kế dữ liệu
+- **Bảng `checkin_sessions`:**
+  - Khóa chính `id` UUID, `event_id` (FK `events.id`, UNIQUE: mỗi sự kiện chỉ có duy nhất một phiên điểm danh theo BR-10).
+  - Trạng thái `status`: `OPEN` | `CLOSED` | `CONFIRMED`.
+  - `opened_by_id` (FK `users.id`), `opened_by_name` (chụp lại họ tên người quản lý tại thời điểm mở phiên theo BR-09, đảm bảo đổi người quản lý về sau không làm sai lệch lịch sử).
+  - Các mốc thời gian có múi giờ: `opened_at`, `closed_at`, `confirmed_at`.
+- **Bảng `attendance_records`:**
+  - Khóa chính `id` UUID, `session_id` (FK `checkin_sessions.id`, `ondelete="CASCADE"`), `participant_id` (FK `users.id`).
+  - Ràng buộc duy nhất `uq_attendance_session_participant (session_id, participant_id)`: mỗi người tối đa một bản ghi mỗi sự kiện (BR-14).
+  - Trạng thái `status`: `PRESENT` | `ABSENT`.
+  - Nguồn điểm danh `source`: `FACE` | `MANUAL` | `null`.
+  - `manual_reason`: 6 nguyên nhân (`RECOGNITION_FAILED`, `LIVENESS_FAILED`, `CAMERA_ERROR`, `NO_FACE_PROFILE`, `PROFILE_DISABLED`, `MANUAL_CHOICE`) hoặc `null`.
+  - `reason_note`: Ghi chú lý do (5-300 ký tự) hoặc `null`.
+  - Các trường hỗ trợ nhận diện khuôn mặt: `similarity_score`, `liveness_passed`, `recorded_at`, `has_corrections`, `identity_verified`.
+
+### 15.2. Danh sách Endpoint (`/api`)
+
+| Endpoint | Quyền hạn | Mô tả & Quy tắc nghiệp vụ |
+|---|---|---|
+| `POST /api/events/{id}/session` | ORGANIZER | Mở phiên check-in cho sự kiện (BR-10, BR-11). Kiểm tra đúng thứ tự: chỉ chủ sự kiện (người khác: bản nháp $\rightarrow$ 404, đã công bố $\rightarrow$ 403; Admin $\rightarrow$ 403); sự kiện bản nháp $\rightarrow$ 422; đã có phiên $\rightarrow$ 409; quá sớm (`now < starts_at - 30 phút`) $\rightarrow$ 422 hiển thị giờ theo múi giờ Việt Nam; quá giờ kết thúc (`now > ends_at`) $\rightarrow$ tạo phiên ở trạng thái `CLOSED` ngay; còn lại $\rightarrow$ `OPEN`. Tự động tạo bản ghi `ABSENT` cho tất cả người đã đăng ký. Ghi nhật ký `SESSION_OPEN`. Trả về 201 `SessionResponse` (đủ 11 trường, `stats` 5 trường). |
+| `GET /api/sessions/{id}` | ORGANIZER / ADMIN | Xem chi tiết phiên điểm danh kèm thống kê. Kiểm tra phạm vi xem sự kiện của phiên. Tự động đóng phiên nếu quá giờ kết thúc. Trả về 200 `SessionResponse`. |
+| `GET /api/sessions/{id}/attendance` | ORGANIZER / ADMIN | Danh sách điểm danh của phiên (`AttendanceRecordResponse[]`), sắp xếp theo `fullName` tăng dần. Đủ 15 trường mỗi bản ghi. |
+| `POST /api/sessions/{id}/attendance/manual` | ORGANIZER | Điểm danh thủ công (BR-17, BR-18). Chặn khi phiên đã `CONFIRMED` $\rightarrow$ 409 mã `SESSION_CLOSED`; phiên `OPEN` hoặc `CLOSED` đều cho phép. Kiểm tra hợp lệ dữ liệu (400 kèm `details` chuẩn: `participantId`, `manualReason`, `reasonNote`). Chặn tự điểm danh cho bản thân (BR-18) $\rightarrow$ 403. Người không đăng ký $\rightarrow$ 404; đã `PRESENT` $\rightarrow$ 409. Cập nhật `status = PRESENT`, `source = MANUAL`, lưu lý do, ghi nhật ký `ATTENDANCE_MANUAL`. |
+| `POST /api/sessions/{id}/close` | ORGANIZER | Đóng phiên check-in. Chỉ khi phiên đang `OPEN`, ngược lại $\rightarrow$ 409. Đặt `closed_at`, ghi nhật ký `SESSION_CLOSE`. Trả 200 `SessionResponse`. |
+| `POST /api/sessions/{id}/confirm` | ORGANIZER | Xác nhận kết quả điểm danh. Tự động đóng phiên trước. Chỉ khi phiên đang `CLOSED`, ngược lại $\rightarrow$ 409. Đặt `confirmed_at`, người chưa điểm danh giữ nguyên `ABSENT`. Ghi nhật ký `SESSION_CONFIRM`. Trả 200 `SessionResponse`. |
+
+### 15.3. Cơ chế tự đóng phiên & Tích hợp liên module
+- **Tự đóng phiên (`tu_dong_dong_phien`):** Khi đọc hoặc ghi phiên (`GET` phiên, `GET` danh sách điểm danh, điểm danh thủ công, xác nhận, và khi gắn `checkinSession` trong `EventResponse`), nếu phiên đang `OPEN` mà thời điểm hiện tại `now > event.ends_at` thì phiên tự động chuyển thành `CLOSED` và lưu `closed_at = ends_at`.
+- **Gắn phiên trong `EventResponse`:** Trường `checkinSession` trả về `{ id, status }` hoặc `null`. Ở các endpoint danh sách sự kiện, toàn bộ phiên được truy vấn trước bằng một câu truy vấn duy nhất (`lay_phien_theo_danh_sach`) để tránh triệt để N+1.
+- **Ràng buộc đổi người quản lý:** Khi Admin đổi người quản lý (`PUT /api/events/{id}/organizer`), nếu phiên check-in đang `OPEN` thì từ chối với lỗi 409: *"Phiên check-in đang mở. Đóng phiên trước khi đổi người quản lý."*
+- **Đồng bộ đăng ký mới sau khi mở phiên:** Khi người tham gia đăng ký sự kiện đã có phiên (và phiên chưa `CONFIRMED`), hệ thống tự động bổ sung một bản ghi `ABSENT` cho người đó. Khi người tham gia hủy đăng ký trước hạn mà bản ghi còn `source is None`, hệ thống tự động xóa bản ghi điểm danh đó.
+- **Thống kê trang tổng quan (`/api/admin/overview`):**
+  - `openSessionCount`: số phiên đang `OPEN` (gọi tự đóng phiên trước khi đếm).
+  - `totalParticipations`: tổng số lượt `PRESENT` thuộc các phiên đã `CONFIRMED`.
+  - `manualParticipations`: số lượt `PRESENT` có `source = MANUAL` trong nhóm đó.
+  - `manualRatePercent`: tỷ lệ phần trăm điểm danh thủ công làm tròn 1 chữ số thập phân (`manual / total * 100`).
+
+
+
+**Demo lặp lại được:** `python -m app.commands.seed` xóa phiên check-in cũ của các sự kiện mẫu (bản
+ghi điểm danh xóa theo CASCADE) và đặt lại giờ — chạy ngay trước khi demo là `SK-<năm>-001` về
+trạng thái "chưa mở phiên", bắt đầu sau 15 phút. `GET /api/sessions/{id}/verifications` trả rỗng
+cho tới khi có chức năng hồ sơ khuôn mặt (chưa thể có hồ sơ chờ xác minh nào).

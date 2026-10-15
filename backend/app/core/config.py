@@ -83,6 +83,7 @@ class Settings(BaseSettings):
     VERIFY_CODE_EXPIRE_MINUTES: int = 15
     VERIFY_CODE_RESEND_COOLDOWN_SECONDS: int = 60
     VERIFY_CODE_MAX_ATTEMPTS: int = 5
+    CHECKIN_OPEN_BEFORE_MINUTES: int = 30
 
     # Cách gửi thư. Hiện chỉ có "console" (ghi mã vào log khi phát triển); gửi thư thật làm sau.
     MAILER_BACKEND: str = "console"

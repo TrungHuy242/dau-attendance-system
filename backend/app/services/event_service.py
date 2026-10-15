@@ -24,6 +24,7 @@ from app.models.audit_log import (
     TARGET_TYPE_EVENT,
 )
 from app.models.registration import Registration
+from app.models.session import CheckinSession
 from app.models.event import (
     EVENT_STATUS_DRAFT,
     EVENT_STATUS_ENDED,
@@ -38,6 +39,7 @@ from app.schemas.event import (
     EventPatchRequest,
     EventResponse,
 )
+from app.schemas.session import CheckinSessionBrief
 from app.services.audit_service import log_action
 
 
@@ -82,6 +84,19 @@ def dem_dang_ky_theo_danh_sach(db: Session, event_ids: List[str]) -> dict[str, i
     return {event_id: count for event_id, count in rows}
 
 
+def lay_phien_theo_danh_sach(db: Session, event_ids: List[str]) -> dict[str, CheckinSession]:
+    """Lấy phiên check-in cho cả danh sách sự kiện bằng 1 câu truy vấn để tránh N+1 (Mục 7)."""
+    if not event_ids:
+        return {}
+    from app.services.session_service import tu_dong_dong_phien
+    sessions = db.query(CheckinSession).filter(CheckinSession.event_id.in_(event_ids)).all()
+    res = {}
+    for s in sessions:
+        tu_dong_dong_phien(db, s)
+        res[s.event_id] = s
+    return res
+
+
 def generate_event_code(db: Session, now: Optional[datetime] = None) -> str:
     """Sinh mã sự kiện dạng SK-<năm>-<ít nhất 3 chữ số>, tăng dần theo năm.
 
@@ -118,6 +133,7 @@ def to_event_response(
     db: Session,
     now: Optional[datetime] = None,
     so_dang_ky: Optional[dict[str, int]] = None,
+    danh_sach_phien: Optional[dict[str, CheckinSession]] = None,
 ) -> EventResponse:
     """Chuyển đổi Event ORM sang EventResponse chuẩn 18 trường."""
     if now is None:
@@ -127,6 +143,19 @@ def to_event_response(
         registered_count = so_dang_ky.get(event.id, 0)
     else:
         registered_count = dem_dang_ky(db, event.id)
+
+    if danh_sach_phien is not None:
+        session = danh_sach_phien.get(event.id)
+    else:
+        from app.services.session_service import tu_dong_dong_phien
+        session = db.query(CheckinSession).filter(CheckinSession.event_id == event.id).first()
+        if session:
+            tu_dong_dong_phien(db, session)
+
+    checkin_session = (
+        CheckinSessionBrief(id=session.id, status=session.status) if session else None
+    )
+
     organizer_name = event.organizer.full_name if event.organizer else ""
     return EventResponse(
         id=event.id,
@@ -145,7 +174,7 @@ def to_event_response(
         organizer_id=event.organizer_id,
         organizer_name=organizer_name,
         registered_count=registered_count,
-        checkin_session=None,
+        checkin_session=checkin_session,
         created_at=event.created_at,
     )
 
@@ -473,7 +502,13 @@ def change_event_organizer(
             details={"organizerId": "Chọn một người quản lý sự kiện"},
         )
 
-    # TODO (Chức năng 7): phiên đang mở -> 409
+    # Chức năng 7 (BR-09): Phiên check-in đang mở -> 409
+    from app.services.session_service import tu_dong_dong_phien
+    session = db.query(CheckinSession).filter(CheckinSession.event_id == event.id).first()
+    if session:
+        tu_dong_dong_phien(db, session)
+        if session.status == "OPEN":
+            raise ConflictException(message="Phiên check-in đang mở. Đóng phiên trước khi đổi người quản lý.")
 
     event.organizer_id = new_organizer.id
 

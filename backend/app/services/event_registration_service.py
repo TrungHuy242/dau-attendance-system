@@ -15,6 +15,7 @@ from app.core.errors import BusinessRuleException, ConflictException, NotFoundEx
 from app.core.time import utcnow
 from app.models.event import AUDIENCE_INTERNAL, EVENT_STATUS_ONGOING, EVENT_STATUS_PUBLISHED, Event
 from app.models.registration import Registration
+from app.models.session import AttendanceRecord, CheckinSession
 from app.models.user import User
 from app.schemas.registration import MyRegistration, RegistrationRow
 from app.services.event_service import (
@@ -108,6 +109,25 @@ def register_event(db: Session, participant: User, event_id: str) -> MyRegistrat
         registered_at=now,
     )
     db.add(new_reg)
+
+    # Chức năng 7: Nếu sự kiện đã có phiên và phiên chưa CONFIRMED -> tạo kèm bản ghi ABSENT
+    session = db.query(CheckinSession).filter(CheckinSession.event_id == event.id).first()
+    if session and session.status != "CONFIRMED":
+        att_rec = AttendanceRecord(
+            session_id=session.id,
+            participant_id=participant.id,
+            status="ABSENT",
+            source=None,
+            manual_reason=None,
+            reason_note=None,
+            similarity_score=None,
+            liveness_passed=None,
+            recorded_at=None,
+            has_corrections=False,
+            identity_verified=False,
+        )
+        db.add(att_rec)
+
     try:
         db.flush()
     except IntegrityError:
@@ -135,6 +155,7 @@ def cancel_registration(db: Session, participant: User, event_id: str) -> None:
     2. Chưa đăng ký -> 404
     3. Giờ hiện tại > registration_deadline -> 422
     4. Hợp lệ: xóa dòng đăng ký, chỗ trống được trả lại ngay.
+    5. Chức năng 7: Nếu sự kiện có phiên và bản ghi còn source null -> xóa bản ghi điểm danh đó.
     """
     event = db.query(Event).filter(Event.id == event_id).first()
     if not event:
@@ -154,6 +175,20 @@ def cancel_registration(db: Session, participant: User, event_id: str) -> None:
     now = utcnow()
     if now > event.registration_deadline:
         raise BusinessRuleException(message="Đã quá hạn đăng ký, không hủy được nữa.")
+
+    # Chức năng 7: khi hủy đăng ký mà bản ghi còn source null -> xóa bản ghi đó
+    session = db.query(CheckinSession).filter(CheckinSession.event_id == event_id).first()
+    if session:
+        att_rec = (
+            db.query(AttendanceRecord)
+            .filter(
+                AttendanceRecord.session_id == session.id,
+                AttendanceRecord.participant_id == participant.id,
+            )
+            .first()
+        )
+        if att_rec and att_rec.source is None:
+            db.delete(att_rec)
 
     db.delete(reg)
     db.commit()

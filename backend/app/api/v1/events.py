@@ -30,8 +30,15 @@ def get_public_events(
 ):
     """Danh sách sự kiện công khai (chỉ sự kiện đã công bố, bản nháp không bao giờ lộ)."""
     events = event_service.get_public_events(db=db, upcoming=upcoming, venue_type=venue_type)
-    so_dang_ky = event_service.dem_dang_ky_theo_danh_sach(db, [e.id for e in events])
-    return [event_service.to_event_response(e, db, so_dang_ky=so_dang_ky) for e in events]
+    event_ids = [e.id for e in events]
+    so_dang_ky = event_service.dem_dang_ky_theo_danh_sach(db, event_ids)
+    danh_sach_phien = event_service.lay_phien_theo_danh_sach(db, event_ids)
+    return [
+        event_service.to_event_response(
+            e, db, so_dang_ky=so_dang_ky, danh_sach_phien=danh_sach_phien
+        )
+        for e in events
+    ]
 
 
 # 2. GET /public/events/{id} - Khách xem chi tiết sự kiện công khai (không cần đăng nhập)
@@ -53,8 +60,15 @@ def get_organizer_events(
 ):
     """Danh sách sự kiện do mình quản lý (kể cả bản nháp), sắp theo startsAt giảm dần."""
     events = event_service.get_organizer_events(db=db, organizer_id=organizer.id)
-    so_dang_ky = event_service.dem_dang_ky_theo_danh_sach(db, [e.id for e in events])
-    return [event_service.to_event_response(e, db, so_dang_ky=so_dang_ky) for e in events]
+    event_ids = [e.id for e in events]
+    so_dang_ky = event_service.dem_dang_ky_theo_danh_sach(db, event_ids)
+    danh_sach_phien = event_service.lay_phien_theo_danh_sach(db, event_ids)
+    return [
+        event_service.to_event_response(
+            e, db, so_dang_ky=so_dang_ky, danh_sach_phien=danh_sach_phien
+        )
+        for e in events
+    ]
 
 
 # 4. GET /admin/events - Quản trị viên xem tất cả sự kiện (phân trang)
@@ -72,9 +86,16 @@ def get_admin_events(
         search=params.search,
         sort=params.sort,
     )
-    so_dang_ky = event_service.dem_dang_ky_theo_danh_sach(db, [e.id for e in items])
+    event_ids = [e.id for e in items]
+    so_dang_ky = event_service.dem_dang_ky_theo_danh_sach(db, event_ids)
+    danh_sach_phien = event_service.lay_phien_theo_danh_sach(db, event_ids)
     return PaginatedResponse(
-        items=[event_service.to_event_response(e, db, so_dang_ky=so_dang_ky) for e in items],
+        items=[
+            event_service.to_event_response(
+                e, db, so_dang_ky=so_dang_ky, danh_sach_phien=danh_sach_phien
+            )
+            for e in items
+        ],
         total=total,
         page=params.page,
         page_size=params.page_size,

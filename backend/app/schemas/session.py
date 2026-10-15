@@ -1,0 +1,109 @@
+"""Schemas dữ liệu cho Phiên check-in và Điểm danh thủ công (Chức năng 7)."""
+
+from typing import Any, Literal, Optional
+from pydantic import model_validator
+
+from app.core.errors import ValidationException
+from app.schemas.base import ApiSchema, UtcDateTime
+
+MANUAL_REASONS = (
+    "RECOGNITION_FAILED",
+    "LIVENESS_FAILED",
+    "CAMERA_ERROR",
+    "NO_FACE_PROFILE",
+    "PROFILE_DISABLED",
+    "MANUAL_CHOICE",
+)
+
+ManualReasonType = Literal[
+    "RECOGNITION_FAILED",
+    "LIVENESS_FAILED",
+    "CAMERA_ERROR",
+    "NO_FACE_PROFILE",
+    "PROFILE_DISABLED",
+    "MANUAL_CHOICE",
+]
+
+
+class SessionStats(ApiSchema):
+    """Thống kê điểm danh của phiên."""
+
+    total: int = 0
+    present: int = 0
+    absent: int = 0
+    by_face: int = 0
+    by_manual: int = 0
+
+
+class CheckinSessionBrief(ApiSchema):
+    """Thông tin rút gọn của phiên check-in gắn trong EventResponse."""
+
+    id: str
+    status: str
+
+
+class SessionResponse(ApiSchema):
+    """Thông tin chi tiết phiên check-in — đủ 11 trường chuẩn camelCase."""
+
+    id: str
+    event_id: str
+    event_code: str
+    event_name: str
+    organizer_id: str
+    organizer_name: str
+    status: str
+    opened_at: UtcDateTime
+    closed_at: Optional[UtcDateTime] = None
+    confirmed_at: Optional[UtcDateTime] = None
+    stats: SessionStats
+
+
+class AttendanceRecordResponse(ApiSchema):
+    """Bản ghi điểm danh của người tham gia — đủ 15 trường chuẩn camelCase."""
+
+    id: str
+    session_id: str
+    participant_id: str
+    full_name: str
+    organization: str
+    student_code: Optional[str] = None
+    status: str
+    source: Optional[str] = None
+    manual_reason: Optional[str] = None
+    reason_note: Optional[str] = None
+    similarity_score: Optional[float] = None
+    liveness_passed: Optional[bool] = None
+    recorded_at: Optional[UtcDateTime] = None
+    has_corrections: bool = False
+    identity_verified: bool = False
+
+
+class ManualAttendanceRequest(ApiSchema):
+    """Body gửi lên khi điểm danh thủ công (POST /sessions/{id}/attendance/manual)."""
+
+    participant_id: str = ""
+    manual_reason: str = ""
+    reason_note: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def check_all(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            details = {}
+            p_id = data.get("participantId") if "participantId" in data else data.get("participant_id")
+            if not p_id or not str(p_id).strip():
+                details["participantId"] = "Chưa chọn người tham gia"
+
+            m_reason = data.get("manualReason") if "manualReason" in data else data.get("manual_reason")
+            if not m_reason or m_reason not in MANUAL_REASONS:
+                details["manualReason"] = "Chọn một nguyên nhân"
+
+            r_note = data.get("reasonNote") if "reasonNote" in data else data.get("reason_note")
+            if not r_note or not str(r_note).strip() or len(str(r_note).strip()) < 5:
+                details["reasonNote"] = "Nhập lý do, tối thiểu 5 ký tự"
+            elif len(str(r_note).strip()) > 300:
+                details["reasonNote"] = "Lý do tối đa 300 ký tự"
+
+            if details:
+                raise ValidationException(details=details)
+        return data

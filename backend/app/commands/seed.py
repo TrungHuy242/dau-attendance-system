@@ -7,6 +7,7 @@ import sys
 from datetime import timedelta
 from typing import List
 
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -27,6 +28,7 @@ from app.models.event import (
     Event,
 )
 from app.models.registration import Registration
+from app.models.session import CheckinSession
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 
 # Dữ liệu GIẢ (CLAUDE.md mục 9): tên giả, không số điện thoại thật, đơn vị ngoài trường là tên giả.
@@ -261,6 +263,14 @@ def seed_data() -> None:
 
         db.commit()
         print(f"Seed Event hoàn tất! Thêm mới: {sk_moi}, Cập nhật: {sk_cap_nhat} sự kiện mẫu.")
+
+        # Xóa phiên check-in cũ của các sự kiện mẫu (bản ghi điểm danh xóa theo CASCADE): chạy seed
+        # ngay trước khi demo là quay về trạng thái "chưa mở phiên", kể cả sau nhiều lần chạy thử.
+        ma_mau = [ev["code"] for ev in mau_events]
+        id_mau = select(Event.id).where(Event.code.in_(ma_mau))
+        so_phien = db.execute(delete(CheckinSession).where(CheckinSession.event_id.in_(id_mau))).rowcount
+        db.commit()
+        print(f"Đã xóa {so_phien} phiên check-in cũ của sự kiện mẫu.")
 
         # Seed Registrations (Chức năng 6)
         mau_registrations = [

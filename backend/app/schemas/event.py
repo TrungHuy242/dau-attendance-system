@@ -8,6 +8,7 @@ from pydantic import Field, StrictInt, field_validator
 
 from app.core.time import to_utc
 from app.schemas.base import ApiSchema, UtcDateTime
+from app.schemas.session import CheckinSessionBrief
 
 # Khớp `reasonSchema` của frontend (tối đa 300 ký tự).
 MAX_REASON_LENGTH = 300
@@ -120,5 +121,5 @@ class EventResponse(ApiSchema):
     organizer_id: str
     organizer_name: str
     registered_count: int
-    checkin_session: Optional[Any] = None
+    checkin_session: Optional[CheckinSessionBrief] = None
     created_at: UtcDateTime
