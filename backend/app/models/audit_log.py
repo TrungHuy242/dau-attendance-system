@@ -1,0 +1,67 @@
+"""Model Nhật ký thao tác (bảng audit_logs) và các hằng số hành động."""
+
+import uuid
+from datetime import datetime
+from typing import List, Optional
+
+from sqlalchemy import DateTime, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.time import utcnow
+from app.db.base import Base
+from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT
+
+# Các hành động quản trị tài khoản (Chức năng 4)
+ACTION_USER_CREATE = "USER_CREATE"
+ACTION_USER_UPDATE = "USER_UPDATE"
+ACTION_USER_LOCK = "USER_LOCK"
+ACTION_USER_UNLOCK = "USER_UNLOCK"
+ACTION_USER_RESET_PASSWORD = "USER_RESET_PASSWORD"
+ACTION_USER_GRANT_ORGANIZER = "USER_GRANT_ORGANIZER"
+ACTION_USER_REVOKE_ORGANIZER = "USER_REVOKE_ORGANIZER"
+
+TARGET_TYPE_USER = "User"
+
+
+def get_highest_role(roles: List[str]) -> str:
+    """Xác định vai trò cao nhất theo thứ tự: ADMIN > ORGANIZER > PARTICIPANT."""
+    if ROLE_ADMIN in roles:
+        return ROLE_ADMIN
+    if ROLE_ORGANIZER in roles:
+        return ROLE_ORGANIZER
+    return ROLE_PARTICIPANT
+
+
+class AuditLog(Base):
+    """Bảng nhật ký ghi lại mọi thao tác quản trị.
+    
+    Quy tắc đặc thù (BR-31, BR-32):
+    - Không đặt khóa ngoại sang bảng users (để nhật ký còn nguyên kể cả khi tài khoản bị xóa).
+    - Tên và vai trò của người làm (actor) là ảnh chụp tại thời điểm đó.
+    - Bảng này là append-only, có trigger PostgreSQL chặn UPDATE và DELETE.
+    """
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=lambda: str(uuid.uuid4()),
+    )
+    actor_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    actor_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    actor_role: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+
+    action: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    target_type: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    target_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    target_label: Mapped[str] = mapped_column(String(255), nullable=False)
+
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+        index=True,
+    )

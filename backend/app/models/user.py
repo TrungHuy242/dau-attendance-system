@@ -4,7 +4,8 @@ import uuid
 from datetime import datetime
 from typing import List, Optional
 
-from sqlalchemy import Boolean, DateTime, Integer, JSON, String
+from sqlalchemy import Boolean, DateTime, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from app.core.time import utcnow
@@ -50,8 +51,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
 
-    # Danh sách vai trò lưu dạng JSON (ví dụ ["PARTICIPANT", "ORGANIZER"])
-    roles: Mapped[List[str]] = mapped_column(JSON, nullable=False)
+    # Danh sách vai trò lưu dạng JSONB (ví dụ ["PARTICIPANT", "ORGANIZER"]) — lọc "có chứa" bằng toán tử @>
+    roles: Mapped[List[str]] = mapped_column(JSONB, nullable=False)
 
     organization: Mapped[str] = mapped_column(String(255), nullable=False)
     student_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)

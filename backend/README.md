@@ -131,3 +131,22 @@ WARNING app.mailer: [DEV MAIL] Verification code for sv.2100000123@dau.edu.vn: 8
   "Gửi lại mã" mà thư hỏng thì báo lỗi 500 và không tính thời gian chờ.
 - `MAILER_BACKEND=console` **bị chặn** khi `ENVIRONMENT=production` — server không khởi động, để mã
   xác nhận của người dùng thật không bao giờ nằm trong log. Gửi thư thật sẽ làm sau.
+
+## 11. Quản trị tài khoản & Nhật ký thao tác (Chức năng 4)
+
+Tất cả các endpoint dưới đây đều yêu cầu vai trò **ADMIN** (tiền tố `/api`):
+
+| Endpoint | Ghi chú |
+|---|---|
+| `GET /api/users` | Danh sách tài khoản có phân trang: lọc `role`, `mustChangePassword`, tìm kiếm `search`, sắp xếp `sort` |
+| `POST /api/users` | Quản trị viên tạo tài khoản hộ (BR-35: chỉ `{PARTICIPANT}` hoặc `{ADMIN}`) $\rightarrow$ trả 201 kèm `temporaryPassword` (12 ký tự) |
+| `GET /api/users/{id}` | Xem chi tiết thông tin tài khoản |
+| `PATCH /api/users/{id}` | Sửa thông tin tài khoản (chặn tự đổi vai trò của chính mình $\rightarrow$ 422) |
+| `POST /api/users/{id}/lock` | Khóa / mở khóa tài khoản (chặn tự khóa chính mình $\rightarrow$ 422; khóa thì phiên cũ chết ngay) |
+| `POST /api/users/{id}/reset-password` | Cấp lại mật khẩu tạm $\rightarrow$ trả `temporaryPassword` (phiên cũ chết ngay, chặn tự cấp cho mình $\rightarrow$ 422) |
+| `POST /api/users/{id}/organizer` | Cấp / thu quyền Người quản lý sự kiện `{PARTICIPANT, ORGANIZER}` (ADMIN không kiêm vai trò khác $\rightarrow$ 422) |
+| `GET /api/audit-logs` | Xem nhật ký thao tác: lọc `actorRole`, `action`, `targetType`, `from`, `to` (ISO 8601), tìm kiếm |
+
+- **Phân trang & Sắp xếp an toàn:** Sử dụng `LIMIT`/`OFFSET` trên database, kiểm tra danh sách cột cho phép (whitelist), chặn SQL injection.
+- **Bảng `audit_logs` Append-Only:** Có trigger PostgreSQL chặn hoàn toàn mọi lệnh `UPDATE` và `DELETE`. Dọn dẹp dữ liệu test bắt buộc dùng `TRUNCATE TABLE audit_logs CASCADE`.
+- **Giao dịch nguyên tử (Atomic transaction):** Thay đổi dữ liệu và ghi nhật ký thực hiện trong cùng một session/transaction duy nhất. Không bao giờ ghi mật khẩu hoặc mật khẩu tạm vào nhật ký.
