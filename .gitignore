@@ -30,6 +30,8 @@ lerna-debug.log*
 # Dữ liệu cá nhân — TUYỆT ĐỐI KHÔNG ĐẨY LÊN
 data/faces/
 data/embeddings/
+ai_models/
+backend/ai_models/
 *.jpg
 *.jpeg
 *.png

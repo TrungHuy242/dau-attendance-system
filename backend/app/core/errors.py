@@ -128,6 +128,13 @@ class BusinessRuleException(AppException):
     default_message = "Thao tác vi phạm quy tắc nghiệp vụ."
 
 
+class InternalServerException(AppException):
+    """500 — sự cố máy chủ hoặc thiếu tài nguyên cài đặt."""
+
+    code = ErrorCode.INTERNAL_ERROR
+    default_message = "Hệ thống gặp sự cố không mong muốn. Vui lòng thử lại sau."
+
+
 # ---------------------------------------------------------------------------
 # Lời nhắn tiếng Việt cho lỗi kiểm tra dữ liệu — frontend hiện NGUYÊN VĂN dưới từng ô nhập.
 # ---------------------------------------------------------------------------

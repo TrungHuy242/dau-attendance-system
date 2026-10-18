@@ -34,7 +34,7 @@ def clean_users(session_test: sessionmaker[Session], client: TestClient) -> Gene
     """Dọn bảng users và hộp cookie trước và sau mỗi test để test không phụ thuộc thứ tự."""
     def _don() -> None:
         with session_test() as session:
-            session.execute(text("TRUNCATE TABLE attendance_records, checkin_sessions, registrations, events CASCADE"))
+            session.execute(text("TRUNCATE TABLE face_verifications, face_consents, face_profiles, attendance_records, checkin_sessions, registrations, events CASCADE"))
             session.execute(text("DELETE FROM users"))
             session.commit()
         client.cookies.clear()

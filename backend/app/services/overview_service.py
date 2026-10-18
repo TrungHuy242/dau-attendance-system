@@ -10,6 +10,11 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.time import utcnow
 from app.models.event import Event
+from app.models.face_profile import (
+    FACE_PROFILE_ACTIVE,
+    FACE_PROFILE_PENDING_VERIFICATION,
+    FaceProfile,
+)
 from app.models.session import (
     ATTENDANCE_SOURCE_MANUAL,
     ATTENDANCE_STATUS_PRESENT,
@@ -76,13 +81,27 @@ def get_overview(db: Session) -> AdminOverviewResponse:
     else:
         manual_rate_percent = 0.0
 
+    # Đếm số lượng hồ sơ khuôn mặt thật (Chức năng 10)
+    face_profile_active_count = db.scalar(
+        select(func.count()).select_from(FaceProfile).where(FaceProfile.status == FACE_PROFILE_ACTIVE)
+    ) or 0
+
+    face_profile_pending_verification_count = db.scalar(
+        select(func.count()).select_from(FaceProfile).where(FaceProfile.status == FACE_PROFILE_PENDING_VERIFICATION)
+    ) or 0
+
+    if so_nguoi_tham_gia > 0:
+        face_profile_active_percent = round((face_profile_active_count / so_nguoi_tham_gia) * 100, 1)
+    else:
+        face_profile_active_percent = 0.0
+
     return AdminOverviewResponse(
         event_count=event_count,
         upcoming_event_count=upcoming_event_count,
         participant_count=so_nguoi_tham_gia,
-        face_profile_active_count=0,
-        face_profile_active_percent=0,
-        face_profile_pending_verification_count=0,
+        face_profile_active_count=face_profile_active_count,
+        face_profile_active_percent=face_profile_active_percent,
+        face_profile_pending_verification_count=face_profile_pending_verification_count,
         open_session_count=open_session_count,
         manual_rate_percent=manual_rate_percent,
         total_participations=total_participations,

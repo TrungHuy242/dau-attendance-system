@@ -2,6 +2,7 @@
 
 from app.models.audit_log import AuditLog
 from app.models.event import Event
+from app.models.face_profile import FaceConsent, FaceProfile, FaceVerification
 from app.models.registration import Registration
 from app.models.session import AttendanceChange, AttendanceRecord, CheckinSession
 from app.models.user import User
@@ -16,5 +17,8 @@ __all__ = [
     "CheckinSession",
     "AttendanceRecord",
     "AttendanceChange",
+    "FaceProfile",
+    "FaceConsent",
+    "FaceVerification",
 ]
 

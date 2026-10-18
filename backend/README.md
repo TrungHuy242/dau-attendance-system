@@ -338,4 +338,77 @@ Cho phép người quản lý sửa kết quả điểm danh (Có mặt $\leftri
 | `PATCH /api/attendance/{recordId}` | ORGANIZER chủ sự kiện | Sửa kết quả điểm danh của một bản ghi sau khi xác nhận phiên. Body gồm `{ status?, manualReason?, faceCorrectionKind?, reason }`. Trả về 200 `AttendanceRecordResponse` (đủ 15 trường, `hasCorrections = True`). |
 | `GET /api/attendance/{recordId}/changes` | ORGANIZER chủ sự kiện / ADMIN | Xem lịch sử sửa đổi của bản ghi điểm danh. Trả về mảng `AttendanceChange[]` gồm đủ 9 trường (`id`, `recordId`, `field`, `oldValue`, `newValue`, `reason`, `faceCorrectionKind`, `changedByName`, `changedAt`), sắp xếp theo `changedAt` tăng dần, tie-breaker `id`. |
 
+---
+
+## 18. Hồ sơ khuôn mặt & Quản lý trạng thái (Chức năng 10)
+
+### 18.1. Thư viện AI & Mô hình nhận diện
+- **Lựa chọn thư viện:** `opencv-python-headless>=4.10,<5` (YuNet phát hiện khuôn mặt + SFace trích xuất đặc trưng). Nhẹ, chạy CPU nhanh, không phụ thuộc trình biên dịch C++ hay GPU.
+- **Lệnh tải mô hình:**
+  ```bash
+  python -m app.commands.tai_mo_hinh
+  ```
+  Lệnh sẽ tải 2 file mô hình ONNX về thư mục `backend/ai_models/` (đã được cấu hình trong `.gitignore`):
+  1. `face_detection_yunet_2023mar.onnx` (YuNet - phát hiện khuôn mặt, dung lượng ~233 KB).
+  2. `face_recognition_sface_2021dec.onnx` (SFace - trích xuất đặc trưng 128 số float32, dung lượng ~38.7 MB).
+  Mỗi file sau khi tải đều được kiểm tra mã SHA-256 đối chiếu với hằng số kiểm tra toàn vẹn định sẵn nhằm đảm bảo an toàn, không bị sửa đổi.
+- **Xử lý thiếu mô hình:** Nếu thư mục `backend/ai_models/` chưa có file mô hình, hệ thống trả về mã lỗi 500 (`INTERNAL_ERROR`) với thông báo: *"Chưa cài mô hình nhận diện. Chạy python -m app.commands.tai_mo_hinh."* kèm ghi log cảnh báo.
+
+### 18.2. Ý nghĩa từng ngưỡng cấu hình (config.py)
+- `FACE_MODEL_DIR`: Đường dẫn thư mục lưu trữ 2 file ONNX (`backend/ai_models`).
+- `FACE_DETECT_SCORE = 0.9`: Ngưỡng tin cậy phát hiện khuôn mặt của YuNet. Nếu không có khuôn mặt nào đạt độ tin cậy $\ge 0.9$, trả về lỗi `NO_FACE`. Nếu có từ 2 khuôn mặt trở lên đạt ngưỡng này, trả về `MULTIPLE_FACES`.
+- `FACE_MIN_SIZE_PX = 80`: Kích thước cạnh ngắn tối thiểu của khung khuôn mặt (bounding box). Nếu nhỏ hơn 80 pixel, trả về lỗi `TOO_SMALL` (khuôn mặt quá xa hoặc độ phân giải quá thấp).
+- `FACE_BLUR_MIN_VARIANCE = 60.0`: Ngưỡng độ nét (phương sai Laplacian của vùng khuôn mặt). Nếu phương sai $< 60.0$, ảnh bị coi là mờ nhòe và trả về lỗi `BLURRY`.
+- `FACE_MATCH_THRESHOLD = 0.363`: Ngưỡng khoảng cách Cosine chuẩn trên tập dữ liệu LFW của mô hình SFace (đạt độ chính xác 99.60%). Khi người dùng tải ảnh lên, vector đặc trưng được so sánh Cosine với mọi hồ sơ `ACTIVE` của tài khoản khác. Nếu độ tương đồng $\ge 0.363$, hệ thống xác định có trùng lặp (`DUPLICATE`) và đưa vào hàng chờ xác minh.
+- `FACE_CONSENT_VERSION = "2026-10-v1"`: Phiên bản văn bản đồng ý thu thập dữ liệu khuôn mặt. Bắt buộc phải khớp với frontend (BR-23). Nếu khác phiên bản, trả về lỗi 422 yêu cầu tải lại trang.
+- `UPLOAD_MAX_MB = 5`: Dung lượng ảnh tối đa khi giải mã base64 (5 MB).
+- `IMAGE_MAX_EDGE_PX = 640`: Cạnh dài tối đa của ảnh. Máy chủ tự động co ảnh về kích thước này trước khi đưa vào mô hình AI.
+
+### 18.3. Quy tắc riêng tư bắt buộc (Privacy Rules)
+1. **Xử lý hoàn toàn trong bộ nhớ (In-memory Processing):** Ảnh khuôn mặt gửi lên chỉ được đọc từ bộ nhớ (qua `cv2.imdecode`), trích xuất vector đặc trưng và giải phóng ngay. Tuyệt đối không ghi file ảnh xuống đĩa cứng hoặc hệ thống file.
+2. **Bảo mật đặc trưng khuôn mặt (Embedding Security):**
+   - Vector đặc trưng (128 số float32 = 512 byte) chỉ lưu trữ trong cột `embedding` của bảng `face_profiles` với cơ chế `deferred()` của SQLAlchemy để không bao giờ bị kéo lên trong các truy vấn thông thường.
+   - Đặc trưng khuôn mặt **không bao giờ** xuất hiện trong bất kỳ phản hồi API nào (kể cả với Quản trị viên), không ghi ra log và không ghi vào bảng nhật ký thao tác `audit_logs` (BR-27, BR-31).
+3. **Quản lý phiên bản & Bảo vệ Git:**
+   - Cả file ảnh mẫu lẫn các file mô hình ONNX đều được loại trừ trong `.gitignore`, không bao giờ được commit vào git.
+4. **Quyền tự xóa & Chống lách luật (Self-Delete & Anti-Abuse):**
+   - Người tham gia có quyền tự xóa hồ sơ khuôn mặt (`DELETE /api/me/face-profile` - BR-28), rút lại toàn bộ sự đồng ý (`has_consent = False`), đưa `version = 0`, xóa hoàn toàn `embedding` thành `null` trong cơ sở dữ liệu.
+   - Nếu hồ sơ đang bị Quản trị viên vô hiệu hóa (`DISABLED`): Dữ liệu đặc trưng vẫn bị xóa triệt để để đảm bảo quyền riêng tư, nhưng trạng thái hồ sơ được **giữ nguyên `DISABLED`** (không chuyển về `NOT_ENROLLED`) nhằm ngăn người dùng tự xóa để gửi lại ảnh lách quyết định kỷ luật của Quản trị viên.
+
+### 18.4. Cấu trúc Bảng dữ liệu & Migration
+- `face_profiles`:
+  - `user_id`: PK, FK `users.id` (mỗi người tham gia tối đa 1 dòng). Người chưa có dòng nào được xem là `NOT_ENROLLED` (đọc bằng LEFT JOIN + COALESCE).
+  - `status`: `NOT_ENROLLED` | `ACTIVE` | `PENDING_VERIFICATION` | `DISABLED` (`REPLACED` dự phòng). Ảnh tải lên luôn ở trạng thái `PENDING_VERIFICATION` (không bao giờ tự động thành `ACTIVE`).
+  - `method`: `UPLOAD` | `LIVE` | `null`.
+  - `embedding`: `LargeBinary` (512 byte), `deferred()`, cho phép `null`.
+  - `version`: `Integer`, mặc định 0. Tăng dần sau mỗi lần tải ảnh thành công.
+  - `has_consent`: `Boolean`, cờ ghi nhận người dùng đã chấp thuận chính sách.
+  - `updated_at`: `DateTime(timezone=True)`, thời điểm cập nhật mới nhất.
+- `face_consents` (Chỉ thêm, không sửa - BR-23):
+  - `id`: PK UUID.
+  - `user_id`: FK `users.id`.
+  - `version`: Chuỗi phiên bản đồng ý (`2026-10-v1`).
+  - `method`: Phương thức (`UPLOAD`).
+  - `accepted_at`: Thời điểm chấp thuận.
+- `face_verifications` (Hàng chờ xác minh của Quản trị viên):
+  - `user_id`: PK, FK `users.id`.
+  - `reason`: `UPLOAD` (ảnh tải lên thông thường chờ duyệt) | `DUPLICATE` (nghi vấn trùng mặt với tài khoản khác).
+  - `method`: `UPLOAD`.
+  - `submitted_at`: Thời điểm nộp.
+  - `matched_user_id`: FK `users.id` (chỉ có khi lý do `DUPLICATE`).
+  - `similarity`: Điểm tương đồng Cosine (chỉ có khi lý do `DUPLICATE`).
+
+### 18.5. Danh sách Endpoint (`/api`)
+
+| Endpoint | Quyền hạn | Mô tả & Quy tắc nghiệp vụ |
+|---|---|---|
+| `GET /api/me/face-profile` | PARTICIPANT | Lấy thông tin hồ sơ khuôn mặt hiện tại của bản thân. Chưa có dòng nào thì trả về 200 với `status: "NOT_ENROLLED", version: 0, updatedAt: null, hasConsent: false`. Không bao giờ chứa trường nhạy cảm (`embedding`, `image`). |
+| `POST /api/me/face-profile/upload` | PARTICIPANT | Tải ảnh khuôn mặt lên. Body: `{ imageBase64, consentAccepted, consentVersion }`. Kiểm tra tuần tự: (1) Email đã xác nhận (BR-03), (2) Hồ sơ không bị `DISABLED`, (3) Đã đồng ý và đúng phiên bản `FACE_CONSENT_VERSION` (BR-23), (4) Giải mã ảnh & kiểm tra định dạng/dung lượng $\le 5$ MB, (5) Kiểm tra 4 lỗi chất lượng khuôn mặt (`NO_FACE`, `MULTIPLE_FACES`, `TOO_SMALL`, `BLURRY`), (6) Kiểm tra trùng lặp với hồ sơ `ACTIVE` khác. Lưu trạng thái `PENDING_VERIFICATION` và tạo hàng chờ xác minh. |
+| `DELETE /api/me/face-profile` | PARTICIPANT | Tự xóa dữ liệu khuôn mặt và rút quyền đồng ý (BR-28). Nếu đang `NOT_ENROLLED` $\rightarrow$ 409. Đưa `embedding = null`, `version = 0`, `has_consent = false`, xóa `face_verifications`. Nếu đang `DISABLED` thì giữ nguyên trạng thái `DISABLED`. |
+| `GET /api/face-profiles` | ADMIN | Xem danh sách hồ sơ khuôn mặt của mọi người tham gia với phân trang (`page`, `pageSize`), tìm kiếm (`search` thoát ký tự đặc biệt), lọc trạng thái (`status`, kể cả `NOT_ENROLLED`) và sắp xếp (`sort` theo `fullName` hoặc `organization`, tie-breaker `User.id`). |
+| `POST /api/face-profiles/{userId}/disable` | ADMIN | Vô hiệu hóa hồ sơ khuôn mặt (BR-27). Body: `{ reason }` (5–300 ký tự). Hồ sơ `NOT_ENROLLED` hoặc đã `DISABLED` $\rightarrow$ 409. Đưa `status = DISABLED`, giữ đặc trưng nhưng vô hiệu hóa sử dụng, xóa khỏi hàng chờ xác minh và ghi nhật ký thao tác `FACE_PROFILE_DISABLE`. |
+| `DELETE /api/face-profiles/{userId}` | ADMIN | Xóa hồ sơ khuôn mặt của người dùng. Body: `{ reason }` (5–300 ký tự). Hồ sơ `NOT_ENROLLED` $\rightarrow$ 409. Đưa về `NOT_ENROLLED`, xóa đặc trưng, `version = 0`, `has_consent = false`, xóa hàng chờ xác minh và ghi nhật ký thao tác `FACE_PROFILE_DELETE`. |
+| `GET /api/admin/face-verifications` | ADMIN | Lấy danh sách hồ sơ chờ xác minh (`PENDING_VERIFICATION`). Trả về danh sách chuẩn đúng 9 trường strict (`userId`, `fullName`, `email`, `organization`, `reason`, `method`, `submittedAt`, `similarity`, `matched`). Nếu lý do là `DUPLICATE` thì `matched` chứa `{ fullName, email, organization }`, nếu là `UPLOAD` thì `matched = null`. |
+
+
 

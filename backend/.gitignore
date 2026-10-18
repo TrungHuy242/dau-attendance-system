@@ -21,3 +21,6 @@ htmlcov/
 # Editor / IDE (nếu mở riêng thư mục backend)
 .vscode/
 .idea/
+
+# Thư mục mô hình AI (ONNX) — không đẩy lên Git
+ai_models/

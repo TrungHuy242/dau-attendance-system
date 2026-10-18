@@ -6,7 +6,7 @@ from typing import List, Optional
 
 from sqlalchemy import Boolean, DateTime, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, validates
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.core.time import utcnow
 from app.db.base import Base
@@ -69,6 +69,13 @@ class User(Base):
         DateTime(timezone=True),
         default=utcnow,
         nullable=False,
+    )
+
+    face_profile: Mapped[Optional["FaceProfile"]] = relationship(
+        "FaceProfile",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
 
     @validates("email")

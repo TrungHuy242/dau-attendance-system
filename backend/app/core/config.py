@@ -1,5 +1,6 @@
 """Module quản lý cấu hình tập trung cho toàn ứng dụng."""
 
+from pathlib import Path
 from typing import List
 
 from pydantic import field_validator, model_validator
@@ -88,6 +89,23 @@ class Settings(BaseSettings):
     # Cách gửi thư. Hiện chỉ có "console" (ghi mã vào log khi phát triển); gửi thư thật làm sau.
     MAILER_BACKEND: str = "console"
 
+    # Cấu hình AI Khuôn mặt (YuNet + SFace - Chức năng 10 & 11)
+    FACE_MODEL_DIR: str = ""
+    FACE_DETECT_SCORE: float = 0.9
+    FACE_MIN_SIZE_PX: int = 80
+    FACE_BLUR_MIN_VARIANCE: float = 60.0
+    FACE_MATCH_THRESHOLD: float = 0.363
+    FACE_CONSENT_VERSION: str = "2026-10-v1"
+    UPLOAD_MAX_MB: int = 5
+    IMAGE_MAX_EDGE_PX: int = 640
+
+    @field_validator("FACE_MODEL_DIR", mode="before")
+    @classmethod
+    def _chuan_hoa_model_dir(cls, v: str | None) -> str:
+        if not v:
+            return str(Path(__file__).resolve().parents[2] / "ai_models")
+        return v
+
     @model_validator(mode="after")
     def _khong_ghi_ma_ra_log_khi_chay_that(self) -> "Settings":
         """Production mà vẫn dùng mailer ghi log -> mã xác nhận của người dùng thật nằm trong log. Chặn ngay."""
@@ -99,8 +117,6 @@ class Settings(BaseSettings):
                 "Cấu hình mailer gửi thư thật trước khi chạy production."
             )
         return self
-
-
 
 
 # Khởi tạo một singleton instance để dùng xuyên suốt dự án.

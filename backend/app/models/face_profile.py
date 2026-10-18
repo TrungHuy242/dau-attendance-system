@@ -1,0 +1,162 @@
+"""Models cho Hồ sơ khuôn mặt, Lịch sử đồng ý và Hàng chờ xác minh (Chức năng 10)."""
+
+import uuid
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String
+from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
+
+from app.core.time import utcnow
+from app.db.base import Base
+
+# Trạng thái hồ sơ khuôn mặt
+FACE_PROFILE_NOT_ENROLLED = "NOT_ENROLLED"
+FACE_PROFILE_ACTIVE = "ACTIVE"
+FACE_PROFILE_PENDING_VERIFICATION = "PENDING_VERIFICATION"
+FACE_PROFILE_DISABLED = "DISABLED"
+FACE_PROFILE_REPLACED = "REPLACED"
+
+VALID_FACE_PROFILE_STATUSES = {
+    FACE_PROFILE_NOT_ENROLLED,
+    FACE_PROFILE_ACTIVE,
+    FACE_PROFILE_PENDING_VERIFICATION,
+    FACE_PROFILE_DISABLED,
+    FACE_PROFILE_REPLACED,
+}
+
+# Phương thức thu thập
+FACE_METHOD_UPLOAD = "UPLOAD"
+FACE_METHOD_LIVE = "LIVE"
+
+# Lý do chờ xác minh
+VERIFICATION_REASON_UPLOAD = "UPLOAD"
+VERIFICATION_REASON_DUPLICATE = "DUPLICATE"
+
+
+class FaceProfile(Base):
+    """Hồ sơ khuôn mặt của người tham gia (mỗi người tối đa một dòng)."""
+
+    __tablename__ = "face_profiles"
+
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    status: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default=FACE_PROFILE_NOT_ENROLLED,
+        index=True,
+    )
+    method: Mapped[Optional[str]] = mapped_column(
+        String(20),
+        nullable=True,
+    )
+    # 128 số float32 = 512 byte. Dùng deferred() để các câu truy vấn thông thường không kéo cột nặng này lên
+    embedding: Mapped[Optional[bytes]] = deferred(
+        mapped_column(LargeBinary, nullable=True)
+    )
+    version: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+    has_consent: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False,
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    user: Mapped["User"] = relationship("User", back_populates="face_profile")  # noqa: F821
+    verification: Mapped[Optional["FaceVerification"]] = relationship(
+        "FaceVerification",
+        primaryjoin="FaceProfile.user_id == FaceVerification.user_id",
+        foreign_keys="FaceVerification.user_id",
+        back_populates="face_profile",
+        uselist=False,
+        cascade="all, delete-orphan",
+        overlaps="user,face_profile",
+    )
+
+
+class FaceConsent(Base):
+    """Bằng chứng người dùng đã đồng ý chính sách khuôn mặt (chỉ thêm, không sửa - BR-23)."""
+
+    __tablename__ = "face_consents"
+
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=lambda: str(uuid.uuid4()),
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    version: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+    )
+    method: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+    accepted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+    )
+
+    user: Mapped["User"] = relationship("User")  # noqa: F821
+
+
+class FaceVerification(Base):
+    """Danh sách chờ xác minh của quản trị viên (mỗi người tối đa một dòng)."""
+
+    __tablename__ = "face_verifications"
+
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    reason: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+    )
+    method: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+    submitted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+    )
+    matched_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    similarity: Mapped[Optional[float]] = mapped_column(
+        Float,
+        nullable=True,
+    )
+
+    user: Mapped["User"] = relationship("User", foreign_keys=[user_id], overlaps="verification,face_profile")  # noqa: F821
+    matched_user: Mapped[Optional["User"]] = relationship("User", foreign_keys=[matched_user_id])  # noqa: F821
+    face_profile: Mapped[Optional["FaceProfile"]] = relationship(
+        "FaceProfile",
+        primaryjoin="FaceVerification.user_id == FaceProfile.user_id",
+        foreign_keys="FaceVerification.user_id",
+        back_populates="verification",
+        overlaps="user,verification",
+    )

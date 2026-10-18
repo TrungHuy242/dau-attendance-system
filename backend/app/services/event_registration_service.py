@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.errors import BusinessRuleException, ConflictException, NotFoundException
 from app.core.time import utcnow
 from app.models.event import AUDIENCE_INTERNAL, EVENT_STATUS_ONGOING, EVENT_STATUS_PUBLISHED, Event
+from app.models.face_profile import FACE_PROFILE_NOT_ENROLLED, FaceProfile
 from app.models.registration import Registration
 from app.models.session import (
     ATTENDANCE_STATUS_ABSENT,
@@ -32,11 +33,9 @@ from app.services.event_service import (
 
 
 def trang_thai_ho_so_khuon_mat(db: Session, user_id: str) -> str:
-    """Lấy trạng thái hồ sơ khuôn mặt của người dùng.
-    
-    Chức năng 6 trả 'NOT_ENROLLED' cố định; chức năng hồ sơ khuôn mặt sẽ sửa sau.
-    """
-    return "NOT_ENROLLED"
+    """Lấy trạng thái hồ sơ khuôn mặt của người dùng (Chức năng 10)."""
+    p = db.query(FaceProfile.status).filter(FaceProfile.user_id == user_id).first()
+    return p[0] if p else FACE_PROFILE_NOT_ENROLLED
 
 
 def register_event(db: Session, participant: User, event_id: str) -> MyRegistration:
@@ -242,6 +241,12 @@ def get_event_registrations(db: Session, event_id: str, user: User) -> List[Regi
         .all()
     )
 
+    p_ids = [r.participant_id for r in regs]
+    status_map = {}
+    if p_ids:
+        rows = db.query(FaceProfile.user_id, FaceProfile.status).filter(FaceProfile.user_id.in_(p_ids)).all()
+        status_map = {uid: st for uid, st in rows}
+
     return [
         RegistrationRow(
             id=r.id,
@@ -252,7 +257,7 @@ def get_event_registrations(db: Session, event_id: str, user: User) -> List[Regi
             organization=r.participant.organization,
             student_code=r.participant.student_code,
             registered_at=r.registered_at,
-            face_profile_status=trang_thai_ho_so_khuon_mat(db, r.participant_id),
+            face_profile_status=status_map.get(r.participant_id, FACE_PROFILE_NOT_ENROLLED),
         )
         for r in regs
     ]
