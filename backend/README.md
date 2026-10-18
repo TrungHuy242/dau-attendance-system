@@ -287,3 +287,55 @@ Cho phép người tham gia (PARTICIPANT) xem lại kết quả điểm danh c�
 | `GET /api/me/attendance` | PARTICIPANT | Danh sách lịch sử điểm danh của người dùng hiện tại (`MyAttendanceItem[]`). Mỗi phần tử gồm `{ record, session }`: `record` đủ 15 trường của `AttendanceRecordResponse`; `session` gồm 6 trường rút gọn `{ id, eventId, eventCode, eventName, openedAt, status }` (không trả `stats`). Sắp theo `session.openedAt` giảm dần. Admin không có vai trò PARTICIPANT gọi $\rightarrow$ 403. |
 | `GET /api/me/sessions/{id}` | PARTICIPANT | Xem chi tiết kết quả tham gia của chính mình tại một phiên cụ thể. Trả về `{ session, record }`: `session` gồm 11 trường của `SessionResponse` (kèm `stats` 5 trường); `record` là bản ghi điểm danh của chính người dùng. Nếu phiên không tồn tại hoặc người dùng không có bản ghi trong phiên $\rightarrow$ trả 404: *"Không tìm thấy kết quả của bạn ở sự kiện này."* (không trả 403 để tránh lộ thông tin tồn tại của phiên). |
 
+## 17. Sửa kết quả sau khi xác nhận & Lịch sử sửa (Chức năng 9)
+
+Cho phép người quản lý sửa kết quả điểm danh (Có mặt $\leftrightarrow$ Vắng) của từng người tham gia sau khi phiên đã `CONFIRMED`. Bắt buộc ghi nhận lý do và lưu vết lịch sử cũ $\rightarrow$ mới, ai sửa, lúc nào, đảm bảo tính toàn vẹn và minh bạch.
+
+### 17.1. Cấu trúc Bảng & Trigger (`attendance_changes`)
+- **Bảng `attendance_changes` (Migration `7001c1d9dc77`):**
+  - `id`: Khóa chính UUID (chuỗi 36 ký tự).
+  - `record_id`: FK `attendance_records.id`, `ondelete='CASCADE'`, có index.
+  - `field`: Tên trường bị thay đổi (`status`, `source`, `manualReason`).
+  - `old_value`, `new_value`: Giá trị cũ và mới dạng chuỗi (cho phép `null`).
+  - `reason`: Lý do sửa đổi (Text, bắt buộc).
+  - `face_correction_kind`: Phân loại sửa nhận diện khuôn mặt (`MISIDENTIFIED`, `LEFT_AFTER_CHECKIN`, `OTHER` hoặc `null`).
+  - `changed_by_id`: FK `users.id` của người thực hiện sửa.
+  - `changed_by_name`: Ảnh chụp họ tên người sửa tại thời điểm thực hiện (giống `opened_by_name`).
+  - `changed_at`: Timestamp có múi giờ (UTC). Mọi dòng thay đổi trong cùng một lần sửa dùng chung một mốc thời gian.
+- **Trigger PostgreSQL (`trg_attendance_changes_no_update`):**
+  - Chặn triệt để mọi thao tác `UPDATE` trên bảng `attendance_changes` (lịch sử đã ghi là bất biến).
+  - Không chặn `DELETE` vì lệnh seed dữ liệu mẫu xóa phiên check-in của sự kiện mẫu, kéo theo xóa dây chuyền `CASCADE` (phiên $\rightarrow$ bản ghi $\rightarrow$ lịch sử thay đổi).
+
+### 17.2. Quy tắc nghiệp vụ Sửa kết quả (BR-18, BR-19)
+- **Kiểm tra theo thứ tự tuần tự:**
+  1. Bản ghi không tồn tại $\rightarrow$ 404: *"Không tìm thấy kết quả check-in."*
+  2. Phạm vi quản lý: Lấy phiên $\rightarrow$ sự kiện của bản ghi, dùng `lay_su_kien_trong_pham_vi(..., for_update=True)`. Quản lý khác $\rightarrow$ 403; Admin bị chặn ở router $\rightarrow$ 403.
+  3. Trạng thái phiên: Gọi `tu_dong_dong_phien`. Nếu phiên chưa `CONFIRMED` $\rightarrow$ 409: *"Chỉ sửa kết quả sau khi đã xác nhận danh sách. Trước đó dùng check-in thủ công."*
+  4. BR-18: Người quản lý tự sửa kết quả của chính mình tại sự kiện mình quản lý $\rightarrow$ 403: *"Không tự sửa kết quả của chính mình ở sự kiện mình quản lý."*
+  5. BR-19 (Lý do sửa):
+     - Thiếu hoặc $< 5$ ký tự (sau khi strip khoảng trắng) $\rightarrow$ 422 (mã `BUSINESS_RULE_VIOLATION`): *"BR-19: mọi lần sửa kết quả đều bắt buộc có lý do, tối thiểu 5 ký tự."*
+     - Dài hơn 300 ký tự $\rightarrow$ 400 (`details.reason`).
+  6. Giá trị `status`: Nếu có gửi, phải là `PRESENT` hoặc `ABSENT`, ngược lại $\rightarrow$ 400 (`details.status`).
+  7. Phân loại 3 cờ nghiệp vụ:
+     - `doi_trang_thai`: Có gửi status và khác trạng thái hiện tại của bản ghi.
+     - `thanh_thu_cong`: `doi_trang_thai` VÀ status = `PRESENT` VÀ `source` hiện tại là `null` (người vắng, chưa từng có nguồn).
+     - `sua_khuon_mat`: `doi_trang_thai` VÀ status = `ABSENT` VÀ `source = 'FACE'`.
+  8. Kiểm tra trường đi kèm:
+     - `thanh_thu_cong`: Thiếu `manualReason` hoặc không thuộc 6 giá trị hợp lệ $\rightarrow$ 400 (`details.manualReason: "Chọn một trong 6 nguyên nhân"`). Ngược lại nếu không phải `thanh_thu_cong` mà vẫn gửi `manualReason` $\rightarrow$ 400 (`details.manualReason: "Không áp dụng cho lần sửa này"`).
+     - `sua_khuon_mat`: Thiếu `faceCorrectionKind` hoặc không thuộc 3 lựa chọn $\rightarrow$ 400 (`details.faceCorrectionKind: "Chọn một trong 3 lựa chọn"`). Ngược lại nếu không phải `sua_khuon_mat` mà vẫn gửi `faceCorrectionKind` $\rightarrow$ 400 (`details.faceCorrectionKind: "Không áp dụng cho lần sửa này"`).
+  9. Không có gì thay đổi (`doi_trang_thai = false`) $\rightarrow$ 400: *"Chưa thay đổi trường nào."*
+- **Ghi dữ liệu trong một Transaction:**
+  - Luôn ghi dòng lịch sử `field = "status"` (cũ $\rightarrow$ mới). Nếu là `sua_khuon_mat` thì dòng này mang `face_correction_kind`.
+  - Nếu `thanh_thu_cong`: Ghi thêm 2 dòng lịch sử (`source: null -> MANUAL`, `manualReason: null -> giá trị`), cập nhật bản ghi thành `source = 'MANUAL'`, `manual_reason`, `reason_note = reason`, `similarity_score = null`, `liveness_passed = null`, `recorded_at = utcnow()`.
+  - Có mặt $\rightarrow$ Vắng: Giữ nguyên `source` cũ (dấu vết hệ thống đã ghi nhận không bị xóa).
+  - Bản ghi cập nhật `has_corrections = True` và `status` mới.
+  - Ghi nhật ký thao tác `ATTENDANCE_UPDATE`: `target_type = "AttendanceRecord"`, `target_id = record.id`, `target_label = "<họ tên> · <đơn vị>"`, `reason = reason`.
+
+### 17.3. Danh sách Endpoint (`/api`)
+
+| Endpoint | Quyền hạn | Mô tả & Quy tắc nghiệp vụ |
+|---|---|---|
+| `PATCH /api/attendance/{recordId}` | ORGANIZER chủ sự kiện | Sửa kết quả điểm danh của một bản ghi sau khi xác nhận phiên. Body gồm `{ status?, manualReason?, faceCorrectionKind?, reason }`. Trả về 200 `AttendanceRecordResponse` (đủ 15 trường, `hasCorrections = True`). |
+| `GET /api/attendance/{recordId}/changes` | ORGANIZER chủ sự kiện / ADMIN | Xem lịch sử sửa đổi của bản ghi điểm danh. Trả về mảng `AttendanceChange[]` gồm đủ 9 trường (`id`, `recordId`, `field`, `oldValue`, `newValue`, `reason`, `faceCorrectionKind`, `changedByName`, `changedAt`), sắp xếp theo `changedAt` tăng dần, tie-breaker `id`. |
+
+

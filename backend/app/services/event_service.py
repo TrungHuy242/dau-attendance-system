@@ -24,7 +24,10 @@ from app.models.audit_log import (
     TARGET_TYPE_EVENT,
 )
 from app.models.registration import Registration
-from app.models.session import CheckinSession
+from app.models.session import (
+    CheckinSession,
+    SESSION_STATUS_OPEN,
+)
 from app.models.event import (
     EVENT_STATUS_DRAFT,
     EVENT_STATUS_ENDED,
@@ -507,7 +510,7 @@ def change_event_organizer(
     session = db.query(CheckinSession).filter(CheckinSession.event_id == event.id).first()
     if session:
         tu_dong_dong_phien(db, session)
-        if session.status == "OPEN":
+        if session.status == SESSION_STATUS_OPEN:
             raise ConflictException(message="Phiên check-in đang mở. Đóng phiên trước khi đổi người quản lý.")
 
     event.organizer_id = new_organizer.id

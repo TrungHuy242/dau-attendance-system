@@ -9,13 +9,16 @@ from app.api.deps import require_roles
 from app.db.session import get_db
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
 from app.schemas.session import (
+    AttendanceChangeResponse,
     AttendanceRecordResponse,
     ManualAttendanceRequest,
+    PatchAttendanceRequest,
     SessionResponse,
 )
 from app.services import session_service
 
 router = APIRouter(tags=["Phiên check-in"])
+
 
 
 # 1. POST /events/{id}/session - ORGANIZER chủ sự kiện mở phiên check-in
@@ -120,3 +123,43 @@ def confirm_session_endpoint(
 ):
     """Xác nhận danh sách điểm danh (chỉ khi đang CLOSED)."""
     return session_service.confirm_session(db=db, organizer=organizer, session_id=id)
+
+
+# 7. PATCH /attendance/{record_id} - ORGANIZER chủ sự kiện sửa kết quả điểm danh
+@router.patch(
+    "/attendance/{record_id}",
+    response_model=AttendanceRecordResponse,
+    status_code=status.HTTP_200_OK,
+)
+def patch_attendance_endpoint(
+    record_id: str,
+    data: PatchAttendanceRequest,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Sửa kết quả điểm danh sau khi phiên đã CONFIRMED (BR-18, BR-19)."""
+    return session_service.patch_attendance(
+        db=db,
+        organizer=organizer,
+        record_id=record_id,
+        data=data,
+    )
+
+
+# 8. GET /attendance/{record_id}/changes - ORGANIZER chủ sự kiện hoặc ADMIN xem lịch sử sửa
+@router.get(
+    "/attendance/{record_id}/changes",
+    response_model=List[AttendanceChangeResponse],
+)
+def get_attendance_changes_endpoint(
+    record_id: str,
+    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    db: Session = Depends(get_db),
+):
+    """Xem danh sách lịch sử sửa đổi của bản ghi điểm danh (BR-19)."""
+    return session_service.get_attendance_changes(
+        db=db,
+        user=user,
+        record_id=record_id,
+    )
+

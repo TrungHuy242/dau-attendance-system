@@ -41,6 +41,18 @@ VALID_MANUAL_REASONS = {
     MANUAL_REASON_MANUAL_CHOICE,
 }
 
+# 3 nguyên nhân sửa bản ghi nhận diện khuôn mặt (BR-19)
+FACE_CORRECTION_MISIDENTIFIED = "MISIDENTIFIED"
+FACE_CORRECTION_LEFT_AFTER_CHECKIN = "LEFT_AFTER_CHECKIN"
+FACE_CORRECTION_OTHER = "OTHER"
+
+VALID_FACE_CORRECTIONS = {
+    FACE_CORRECTION_MISIDENTIFIED,
+    FACE_CORRECTION_LEFT_AFTER_CHECKIN,
+    FACE_CORRECTION_OTHER,
+}
+
+
 
 class CheckinSession(Base):
     """Bảng phiên check-in của sự kiện (mỗi sự kiện duy nhất 1 phiên, BR-10)."""
@@ -159,3 +171,65 @@ class AttendanceRecord(Base):
 
     session = relationship("CheckinSession", back_populates="records")
     participant = relationship("User", foreign_keys=[participant_id])
+    changes = relationship(
+        "AttendanceChange",
+        back_populates="record",
+        cascade="all, delete-orphan",
+        order_by="AttendanceChange.changed_at.asc(), AttendanceChange.id.asc()",
+    )
+
+
+class AttendanceChange(Base):
+    """Bảng lưu lịch sử sửa đổi kết quả điểm danh (Chức năng 9 - BR-18, BR-19)."""
+
+    __tablename__ = "attendance_changes"
+
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=lambda: str(uuid.uuid4()),
+    )
+    record_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("attendance_records.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    field: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+    )
+    old_value: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    new_value: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    reason: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+    face_correction_kind: Mapped[Optional[str]] = mapped_column(
+        String(50),
+        nullable=True,
+    )
+    changed_by_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id"),
+        nullable=False,
+    )
+    changed_by_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+    )
+
+    record = relationship("AttendanceRecord", back_populates="changes")
+    changed_by = relationship("User", foreign_keys=[changed_by_id])
+

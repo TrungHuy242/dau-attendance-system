@@ -133,3 +133,27 @@ class MySessionDetailResponse(ApiSchema):
     session: SessionResponse
     record: AttendanceRecordResponse
 
+
+class PatchAttendanceRequest(ApiSchema):
+    """Body gửi lên khi sửa kết quả điểm danh (PATCH /attendance/{recordId} - Chức năng 9)."""
+
+    status: Optional[str] = None
+    manual_reason: Optional[str] = None
+    face_correction_kind: Optional[str] = None
+    reason: Optional[str] = None
+
+
+class AttendanceChangeResponse(ApiSchema):
+    """Một dòng lịch sử sửa kết quả điểm danh (9 trường khớp attendanceChangeSchema - Chức năng 9)."""
+
+    id: str
+    record_id: str
+    field: str
+    old_value: Optional[str] = None
+    new_value: Optional[str] = None
+    reason: str
+    face_correction_kind: Optional[str] = None
+    changed_by_name: str
+    changed_at: UtcDateTime
+
+

@@ -3,7 +3,7 @@
 from app.models.audit_log import AuditLog
 from app.models.event import Event
 from app.models.registration import Registration
-from app.models.session import AttendanceRecord, CheckinSession
+from app.models.session import AttendanceChange, AttendanceRecord, CheckinSession
 from app.models.user import User
 from app.models.verification_code import EmailVerificationCode
 
@@ -15,4 +15,6 @@ __all__ = [
     "Registration",
     "CheckinSession",
     "AttendanceRecord",
+    "AttendanceChange",
 ]
+

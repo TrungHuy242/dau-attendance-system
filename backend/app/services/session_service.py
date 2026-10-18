@@ -14,10 +14,12 @@ from app.core.errors import (
     ForbiddenException,
     NotFoundException,
     SessionClosedException,
+    ValidationException,
 )
 from app.core.time import utcnow
 from app.models.audit_log import (
     ACTION_ATTENDANCE_MANUAL,
+    ACTION_ATTENDANCE_UPDATE,
     ACTION_SESSION_CLOSE,
     ACTION_SESSION_CONFIRM,
     ACTION_SESSION_OPEN,
@@ -26,19 +28,35 @@ from app.models.audit_log import (
 )
 from app.models.event import Event
 from app.models.registration import Registration
-from app.models.session import AttendanceRecord, CheckinSession
+from app.models.session import (
+    ATTENDANCE_SOURCE_FACE,
+    ATTENDANCE_SOURCE_MANUAL,
+    ATTENDANCE_STATUS_ABSENT,
+    ATTENDANCE_STATUS_PRESENT,
+    AttendanceChange,
+    AttendanceRecord,
+    CheckinSession,
+    SESSION_STATUS_CLOSED,
+    SESSION_STATUS_CONFIRMED,
+    SESSION_STATUS_OPEN,
+    VALID_FACE_CORRECTIONS,
+    VALID_MANUAL_REASONS,
+)
 from app.models.user import User
 from app.schemas.session import (
+    AttendanceChangeResponse,
     AttendanceRecordResponse,
     ManualAttendanceRequest,
     MyAttendanceItem,
     MyAttendanceSessionBrief,
     MySessionDetailResponse,
+    PatchAttendanceRequest,
     SessionResponse,
     SessionStats,
 )
 from app.services.audit_service import log_action
 from app.services.event_service import lay_su_kien_trong_pham_vi
+
 
 VN_TZ = timezone(timedelta(hours=7))
 
@@ -49,7 +67,7 @@ def tu_dong_dong_phien(db: Session, session: CheckinSession) -> CheckinSession:
     Chuyển status sang CLOSED, đặt closed_at = ends_at, commit.
     Gọi hàm này ở mọi chỗ đọc hoặc ghi phiên và khi dựng checkinSession trong EventResponse.
     """
-    if session.status == "OPEN":
+    if session.status == SESSION_STATUS_OPEN:
         event = session.event
         if event is None:
             event = db.query(Event).filter(Event.id == session.event_id).first()
@@ -57,7 +75,7 @@ def tu_dong_dong_phien(db: Session, session: CheckinSession) -> CheckinSession:
 
         now = utcnow()
         if event and now > event.ends_at:
-            session.status = "CLOSED"
+            session.status = SESSION_STATUS_CLOSED
             session.closed_at = event.ends_at
             db.commit()
             db.refresh(session)
@@ -68,10 +86,10 @@ def tinh_stats_phien(db: Session, session_id: str) -> SessionStats:
     """Thống kê điểm danh của phiên bằng một câu SQL duy nhất (Mục 2)."""
     stmt = select(
         func.count().label("total"),
-        func.count().filter(AttendanceRecord.status == "PRESENT").label("present"),
-        func.count().filter(AttendanceRecord.status == "ABSENT").label("absent"),
-        func.count().filter(AttendanceRecord.status == "PRESENT", AttendanceRecord.source == "FACE").label("by_face"),
-        func.count().filter(AttendanceRecord.status == "PRESENT", AttendanceRecord.source == "MANUAL").label("by_manual"),
+        func.count().filter(AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT).label("present"),
+        func.count().filter(AttendanceRecord.status == ATTENDANCE_STATUS_ABSENT).label("absent"),
+        func.count().filter(AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT, AttendanceRecord.source == ATTENDANCE_SOURCE_FACE).label("by_face"),
+        func.count().filter(AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT, AttendanceRecord.source == ATTENDANCE_SOURCE_MANUAL).label("by_manual"),
     ).where(AttendanceRecord.session_id == session_id)
     row = db.execute(stmt).one()
     return SessionStats(
@@ -181,11 +199,11 @@ def open_session(db: Session, organizer: User, event_id: str) -> SessionResponse
 
     # 5 & 6. Xác định trạng thái ban đầu
     if now > event.ends_at:
-        status = "CLOSED"
+        status = SESSION_STATUS_CLOSED
         opened_at = now
         closed_at = now
     else:
-        status = "OPEN"
+        status = SESSION_STATUS_OPEN
         opened_at = now
         closed_at = None
 
@@ -213,7 +231,7 @@ def open_session(db: Session, organizer: User, event_id: str) -> SessionResponse
         rec = AttendanceRecord(
             session_id=session.id,
             participant_id=reg.participant_id,
-            status="ABSENT",
+            status=ATTENDANCE_STATUS_ABSENT,
             source=None,
             manual_reason=None,
             reason_note=None,
@@ -334,7 +352,7 @@ def manual_attendance(
     tu_dong_dong_phien(db, session)
     lay_su_kien_trong_pham_vi(db, session.event_id, organizer, for_update=True)
 
-    if session.status == "CONFIRMED":
+    if session.status == SESSION_STATUS_CONFIRMED:
         raise SessionClosedException(message="Phiên đã xác nhận. Dùng chức năng sửa kết quả kèm lý do.")
 
     if data.participant_id == organizer.id:
@@ -352,11 +370,11 @@ def manual_attendance(
     if not att_rec:
         raise NotFoundException(message="Người này không có trong danh sách đăng ký của sự kiện.")
 
-    if att_rec.status == "PRESENT":
+    if att_rec.status == ATTENDANCE_STATUS_PRESENT:
         raise ConflictException(message="Người này đã được ghi nhận có mặt.")
 
-    att_rec.status = "PRESENT"
-    att_rec.source = "MANUAL"
+    att_rec.status = ATTENDANCE_STATUS_PRESENT
+    att_rec.source = ATTENDANCE_SOURCE_MANUAL
     att_rec.manual_reason = data.manual_reason
     att_rec.reason_note = data.reason_note.strip()
     att_rec.similarity_score = None
@@ -396,11 +414,11 @@ def close_session(db: Session, organizer: User, session_id: str) -> SessionRespo
     tu_dong_dong_phien(db, session)
     lay_su_kien_trong_pham_vi(db, session.event_id, organizer, for_update=True)
 
-    if session.status != "OPEN":
+    if session.status != SESSION_STATUS_OPEN:
         raise ConflictException(message="Phiên này không ở trạng thái đang mở.")
 
     now = utcnow()
-    session.status = "CLOSED"
+    session.status = SESSION_STATUS_CLOSED
     session.closed_at = now
 
     log_action(
@@ -431,11 +449,11 @@ def confirm_session(db: Session, organizer: User, session_id: str) -> SessionRes
     tu_dong_dong_phien(db, session)
     lay_su_kien_trong_pham_vi(db, session.event_id, organizer, for_update=True)
 
-    if session.status != "CLOSED":
+    if session.status != SESSION_STATUS_CLOSED:
         raise ConflictException(message="Chỉ xác nhận được phiên đã đóng và chưa xác nhận.")
 
     now = utcnow()
-    session.status = "CONFIRMED"
+    session.status = SESSION_STATUS_CONFIRMED
     session.confirmed_at = now
 
     log_action(
@@ -469,7 +487,7 @@ def get_my_attendance_history(db: Session, participant: User) -> List[MyAttendan
         .join(AttendanceRecord, AttendanceRecord.session_id == CheckinSession.id)
         .filter(
             AttendanceRecord.participant_id == participant.id,
-            CheckinSession.status == "OPEN",
+            CheckinSession.status == SESSION_STATUS_OPEN,
         )
         .all()
     )
@@ -484,7 +502,7 @@ def get_my_attendance_history(db: Session, participant: User) -> List[MyAttendan
         .join(User, AttendanceRecord.participant_id == User.id)
         .filter(
             AttendanceRecord.participant_id == participant.id,
-            CheckinSession.status.in_(["CLOSED", "CONFIRMED"]),
+            CheckinSession.status.in_([SESSION_STATUS_CLOSED, SESSION_STATUS_CONFIRMED]),
         )
         .order_by(CheckinSession.opened_at.desc(), AttendanceRecord.id.asc())
         .all()
@@ -541,4 +559,198 @@ def get_my_session_detail(
     session_resp = to_session_response(session, db)
     record_resp = to_attendance_response(att, participant)
     return MySessionDetailResponse(session=session_resp, record=record_resp)
+
+
+def patch_attendance(
+    db: Session,
+    organizer: User,
+    record_id: str,
+    data: PatchAttendanceRequest,
+) -> AttendanceRecordResponse:
+    """Sửa kết quả điểm danh sau khi phiên đã CONFIRMED (Chức năng 9 - BR-18, BR-19)."""
+    # 1. Kiểm tra bản ghi tồn tại
+    record = (
+        db.query(AttendanceRecord)
+        .options(joinedload(AttendanceRecord.participant))
+        .filter(AttendanceRecord.id == record_id)
+        # Khóa riêng dòng bản ghi tới khi commit: hai lần bấm "Lưu" cùng lúc không ghi đôi lịch sử.
+        # `of=` vì joinedload dùng LEFT JOIN, PostgreSQL không khóa được phía có thể null của nó.
+        .with_for_update(of=AttendanceRecord)
+        .first()
+    )
+    if not record:
+        raise NotFoundException(message="Không tìm thấy kết quả check-in.")
+
+    # 2. Kiểm tra phiên và sự kiện trong phạm vi quản lý
+    session = db.query(CheckinSession).filter(CheckinSession.id == record.session_id).first()
+    if not session:
+        raise NotFoundException(message="Không tìm thấy phiên check-in.")
+
+    tu_dong_dong_phien(db, session)
+    lay_su_kien_trong_pham_vi(db, session.event_id, organizer, for_update=True)
+
+    # 3. Phiên phải ở trạng thái CONFIRMED
+    if session.status != SESSION_STATUS_CONFIRMED:
+        raise ConflictException(
+            message="Chỉ sửa kết quả sau khi đã xác nhận danh sách. Trước đó dùng check-in thủ công."
+        )
+
+    # 4. BR-18: Không tự sửa kết quả của chính mình ở sự kiện mình quản lý
+    if record.participant_id == organizer.id:
+        raise ForbiddenException(message="Không tự sửa kết quả của chính mình ở sự kiện mình quản lý.")
+
+    # 5. BR-19: Kiểm tra lý do (bắt buộc, tối thiểu 5 ký tự -> 422; tối đa 300 ký tự -> 400)
+    reason_val = data.reason
+    if reason_val is None or not isinstance(reason_val, str) or len(reason_val.strip()) < 5:
+        raise BusinessRuleException(
+            message="BR-19: mọi lần sửa kết quả đều bắt buộc có lý do, tối thiểu 5 ký tự."
+        )
+    reason_clean = reason_val.strip()
+    if len(reason_clean) > 300:
+        raise ValidationException(details={"reason": "Lý do tối đa 300 ký tự"})
+
+    # 6. Kiểm tra status hợp lệ nếu có gửi
+    if data.status is not None and data.status not in (ATTENDANCE_STATUS_PRESENT, ATTENDANCE_STATUS_ABSENT):
+        raise ValidationException(details={"status": "Chỉ Có mặt hoặc Vắng"})
+
+    # 7. Tính 3 cờ nghiệp vụ
+    doi_trang_thai = (data.status is not None) and (data.status != record.status)
+    thanh_thu_cong = doi_trang_thai and (data.status == ATTENDANCE_STATUS_PRESENT) and (record.source is None)
+    sua_khuon_mat = doi_trang_thai and (data.status == ATTENDANCE_STATUS_ABSENT) and (record.source == ATTENDANCE_SOURCE_FACE)
+
+    # 8. Kiểm tra 2 trường đi kèm (chỉ hợp lệ đúng trường hợp)
+    if thanh_thu_cong:
+        if not data.manual_reason or data.manual_reason not in VALID_MANUAL_REASONS:
+            raise ValidationException(details={"manualReason": "Chọn một trong 6 nguyên nhân"})
+    else:
+        if data.manual_reason is not None:  # chuỗi rỗng cũng tính là có gửi
+            raise ValidationException(details={"manualReason": "Không áp dụng cho lần sửa này"})
+
+    if sua_khuon_mat:
+        if not data.face_correction_kind or data.face_correction_kind not in VALID_FACE_CORRECTIONS:
+            raise ValidationException(details={"faceCorrectionKind": "Chọn một trong 3 lựa chọn"})
+    else:
+        if data.face_correction_kind is not None:  # chuỗi rỗng cũng tính là có gửi
+            raise ValidationException(details={"faceCorrectionKind": "Không áp dụng cho lần sửa này"})
+
+    # 9. Kiểm tra có thay đổi trường nào không
+    if not doi_trang_thai:
+        raise ValidationException(message="Chưa thay đổi trường nào.")
+
+    # 10. Ghi dữ liệu trong một transaction
+    now = utcnow()
+    old_status = record.status
+    new_status = data.status
+
+    # Dòng lịch sử 1: status
+    chg_status = AttendanceChange(
+        record_id=record.id,
+        field="status",
+        old_value=old_status,
+        new_value=new_status,
+        reason=reason_clean,
+        face_correction_kind=data.face_correction_kind if sua_khuon_mat else None,
+        changed_by_id=organizer.id,
+        changed_by_name=organizer.full_name,
+        changed_at=now,
+    )
+    db.add(chg_status)
+
+    if thanh_thu_cong:
+        # Dòng lịch sử 2: source
+        chg_source = AttendanceChange(
+            record_id=record.id,
+            field="source",
+            old_value=None,
+            new_value=ATTENDANCE_SOURCE_MANUAL,
+            reason=reason_clean,
+            face_correction_kind=None,
+            changed_by_id=organizer.id,
+            changed_by_name=organizer.full_name,
+            changed_at=now,
+        )
+        db.add(chg_source)
+
+        # Dòng lịch sử 3: manualReason
+        chg_manual_reason = AttendanceChange(
+            record_id=record.id,
+            field="manualReason",
+            old_value=None,
+            new_value=data.manual_reason,
+            reason=reason_clean,
+            face_correction_kind=None,
+            changed_by_id=organizer.id,
+            changed_by_name=organizer.full_name,
+            changed_at=now,
+        )
+        db.add(chg_manual_reason)
+
+        # Cập nhật bản ghi thành thủ công
+        record.source = ATTENDANCE_SOURCE_MANUAL
+        record.manual_reason = data.manual_reason
+        record.reason_note = reason_clean
+        record.similarity_score = None
+        record.liveness_passed = None
+        record.recorded_at = now
+
+    record.status = new_status
+    record.has_corrections = True
+
+    # Ghi nhật ký thao tác ATTENDANCE_UPDATE
+    participant = record.participant
+    p_name = participant.full_name if participant else ""
+    p_org = participant.organization if participant else ""
+    log_action(
+        db=db,
+        actor=organizer,
+        action=ACTION_ATTENDANCE_UPDATE,
+        target_type=TARGET_TYPE_ATTENDANCE,
+        target_id=record.id,
+        target_label=f"{p_name} · {p_org}",
+        reason=reason_clean,
+    )
+
+    db.commit()
+    db.refresh(record)
+
+    return to_attendance_response(record)
+
+
+def get_attendance_changes(
+    db: Session,
+    user: User,
+    record_id: str,
+) -> List[AttendanceChangeResponse]:
+    """Lấy danh sách lịch sử sửa đổi của bản ghi điểm danh (Chức năng 9)."""
+    record = db.query(AttendanceRecord).filter(AttendanceRecord.id == record_id).first()
+    if not record:
+        raise NotFoundException(message="Không tìm thấy kết quả check-in.")
+
+    session = db.query(CheckinSession).filter(CheckinSession.id == record.session_id).first()
+    if not session:
+        raise NotFoundException(message="Không tìm thấy phiên check-in.")
+
+    lay_su_kien_trong_pham_vi(db, session.event_id, user, for_update=False)
+
+    changes = (
+        db.query(AttendanceChange)
+        .filter(AttendanceChange.record_id == record_id)
+        .order_by(AttendanceChange.changed_at.asc(), AttendanceChange.id.asc())
+        .all()
+    )
+    return [
+        AttendanceChangeResponse(
+            id=c.id,
+            record_id=c.record_id,
+            field=c.field,
+            old_value=c.old_value,
+            new_value=c.new_value,
+            reason=c.reason,
+            face_correction_kind=c.face_correction_kind,
+            changed_by_name=c.changed_by_name,
+            changed_at=c.changed_at,
+        )
+        for c in changes
+    ]
+
 

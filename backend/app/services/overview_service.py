@@ -10,7 +10,14 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.time import utcnow
 from app.models.event import Event
-from app.models.session import AttendanceRecord, CheckinSession
+from app.models.session import (
+    ATTENDANCE_SOURCE_MANUAL,
+    ATTENDANCE_STATUS_PRESENT,
+    AttendanceRecord,
+    CheckinSession,
+    SESSION_STATUS_CONFIRMED,
+    SESSION_STATUS_OPEN,
+)
 from app.models.user import ROLE_PARTICIPANT, User
 from app.schemas.overview import AdminOverviewResponse
 from app.services.session_service import tu_dong_dong_phien
@@ -23,7 +30,7 @@ def get_overview(db: Session) -> AdminOverviewResponse:
     open_sessions = (
         db.query(CheckinSession)
         .options(joinedload(CheckinSession.event))
-        .filter(CheckinSession.status == "OPEN")
+        .filter(CheckinSession.status == SESSION_STATUS_OPEN)
         .all()
     )
     for s in open_sessions:
@@ -43,14 +50,14 @@ def get_overview(db: Session) -> AdminOverviewResponse:
     ) or 0
 
     open_session_count = db.scalar(
-        select(func.count()).select_from(CheckinSession).where(CheckinSession.status == "OPEN")
+        select(func.count()).select_from(CheckinSession).where(CheckinSession.status == SESSION_STATUS_OPEN)
     ) or 0
 
     total_participations = db.scalar(
         select(func.count())
         .select_from(AttendanceRecord)
         .join(CheckinSession, AttendanceRecord.session_id == CheckinSession.id)
-        .where(CheckinSession.status == "CONFIRMED", AttendanceRecord.status == "PRESENT")
+        .where(CheckinSession.status == SESSION_STATUS_CONFIRMED, AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT)
     ) or 0
 
     manual_participations = db.scalar(
@@ -58,9 +65,9 @@ def get_overview(db: Session) -> AdminOverviewResponse:
         .select_from(AttendanceRecord)
         .join(CheckinSession, AttendanceRecord.session_id == CheckinSession.id)
         .where(
-            CheckinSession.status == "CONFIRMED",
-            AttendanceRecord.status == "PRESENT",
-            AttendanceRecord.source == "MANUAL",
+            CheckinSession.status == SESSION_STATUS_CONFIRMED,
+            AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT,
+            AttendanceRecord.source == ATTENDANCE_SOURCE_MANUAL,
         )
     ) or 0
 

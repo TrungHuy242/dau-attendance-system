@@ -15,7 +15,12 @@ from app.core.errors import BusinessRuleException, ConflictException, NotFoundEx
 from app.core.time import utcnow
 from app.models.event import AUDIENCE_INTERNAL, EVENT_STATUS_ONGOING, EVENT_STATUS_PUBLISHED, Event
 from app.models.registration import Registration
-from app.models.session import AttendanceRecord, CheckinSession
+from app.models.session import (
+    ATTENDANCE_STATUS_ABSENT,
+    AttendanceRecord,
+    CheckinSession,
+    SESSION_STATUS_CONFIRMED,
+)
 from app.models.user import User
 from app.schemas.registration import MyRegistration, RegistrationRow
 from app.services.event_service import (
@@ -112,11 +117,11 @@ def register_event(db: Session, participant: User, event_id: str) -> MyRegistrat
 
     # Chức năng 7: Nếu sự kiện đã có phiên và phiên chưa CONFIRMED -> tạo kèm bản ghi ABSENT
     session = db.query(CheckinSession).filter(CheckinSession.event_id == event.id).first()
-    if session and session.status != "CONFIRMED":
+    if session and session.status != SESSION_STATUS_CONFIRMED:
         att_rec = AttendanceRecord(
             session_id=session.id,
             participant_id=participant.id,
-            status="ABSENT",
+            status=ATTENDANCE_STATUS_ABSENT,
             source=None,
             manual_reason=None,
             reason_note=None,
