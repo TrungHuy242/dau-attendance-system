@@ -160,3 +160,108 @@ class FaceVerification(Base):
         back_populates="verification",
         overlaps="user,verification",
     )
+
+
+# Mục đích thử thách
+CHALLENGE_PURPOSE_ENROLL = "ENROLL"
+CHALLENGE_PURPOSE_CHECKIN = "CHECKIN"
+VALID_CHALLENGE_PURPOSES = {CHALLENGE_PURPOSE_ENROLL, CHALLENGE_PURPOSE_CHECKIN}
+
+# Loại thử thách
+CHALLENGE_TYPE_BLINK = "BLINK"
+CHALLENGE_TYPE_TURN_LEFT = "TURN_LEFT"
+CHALLENGE_TYPE_TURN_RIGHT = "TURN_RIGHT"
+VALID_CHALLENGE_TYPES = {
+    CHALLENGE_TYPE_BLINK,
+    CHALLENGE_TYPE_TURN_LEFT,
+    CHALLENGE_TYPE_TURN_RIGHT,
+}
+
+
+class FaceChallenge(Base):
+    """Thử thách chống giả mạo (dùng chung cho Đăng ký khuôn mặt và Check-in)."""
+
+    __tablename__ = "face_challenges"
+
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=lambda: str(uuid.uuid4()),
+    )
+    purpose: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    session_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("checkin_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    type: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+    # Đặc trưng của khung hình đầu tiên, dùng để kiểm "vẫn đúng người" ở mọi khung sau
+    sample_embedding: Mapped[Optional[bytes]] = deferred(
+        mapped_column(LargeBinary, nullable=True)
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    used_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+    )
+
+    user: Mapped["User"] = relationship("User")  # noqa: F821
+    session: Mapped[Optional["CheckinSession"]] = relationship("CheckinSession")  # noqa: F821
+
+
+class LivenessToken(Base):
+    """Vé đã qua thử thách chống giả mạo, dùng một lần để gửi ảnh."""
+
+    __tablename__ = "liveness_tokens"
+
+    token_hash: Mapped[str] = mapped_column(
+        String(64),
+        primary_key=True,
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    # Đặc trưng để kiểm ảnh chụp gửi lên đúng là người vừa qua thử thách
+    sample_embedding: Mapped[Optional[bytes]] = deferred(
+        mapped_column(LargeBinary, nullable=True)
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    used_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+    )
+
+    user: Mapped["User"] = relationship("User")  # noqa: F821
+

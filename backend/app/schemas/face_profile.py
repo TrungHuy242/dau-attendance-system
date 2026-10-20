@@ -94,3 +94,54 @@ class FaceProfilePageResponse(ApiSchema):
     total: int
     page: int
     page_size: int
+
+
+# =========================================================================
+# Schemas Thử thách Liveness & Chụp trực tiếp (Chức năng 11)
+# =========================================================================
+
+
+class ChallengeCandidateResponse(ApiSchema):
+    """Ứng viên của thử thách (khớp challengeCandidateSchema: .strict() gồm đúng 2 trường)."""
+
+    full_name: str
+    organization: str
+
+
+class ChallengeResponse(ApiSchema):
+    """Thử thách gửi cho client (khớp challengeSchema: .strict() gồm đúng 4 trường)."""
+
+    challenge_id: str
+    type: str
+    expires_at: UtcDateTime
+    candidate: ChallengeCandidateResponse
+
+
+class EnrollLivenessResponse(ApiSchema):
+    """Phản hồi kiểm tra liveness khi gửi khuôn mặt (POST /api/me/face-profile/liveness).
+    
+    Luôn đủ 5 trường: outcome, challenge, livenessToken, latencyMs, message.
+    """
+
+    outcome: str
+    challenge: Optional[ChallengeResponse] = None
+    liveness_token: Optional[str] = None
+    latency_ms: int
+    message: str
+
+
+class EnrollLivenessRequest(ApiSchema):
+    """Yêu cầu thử thách liveness gửi lên từ người tham gia."""
+
+    image_base64: str
+    challenge_id: Optional[str] = None
+
+
+class SubmitFaceRequest(ApiSchema):
+    """Yêu cầu gửi ảnh chụp trực tiếp kèm vé liveness đã qua thử thách."""
+
+    image_base64: str
+    liveness_token: str
+    consent_accepted: bool
+    consent_version: str
+

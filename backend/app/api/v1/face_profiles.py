@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.ai.face_engine import BaseFaceEngine, get_face_engine
+from app.ai.liveness import BaseLivenessEngine, get_liveness_engine
 from app.api.deps import require_roles
 from app.core.pagination import PaginationParams
 from app.db.session import get_db
@@ -13,9 +14,12 @@ from app.models.user import ROLE_ADMIN, ROLE_PARTICIPANT, User
 from app.schemas.face_profile import (
     DeleteFaceProfileAdminRequest,
     DisableFaceProfileRequest,
+    EnrollLivenessRequest,
+    EnrollLivenessResponse,
     FaceProfilePageResponse,
     FaceProfileResponse,
     FaceVerificationResponse,
+    SubmitFaceRequest,
     UploadFaceRequest,
 )
 from app.services import face_profile_service
@@ -53,6 +57,48 @@ def upload_face_profile_endpoint(
 ):
     """Tải ảnh khuôn mặt lên đăng ký hồ sơ (BR-24, BR-26)."""
     return face_profile_service.upload_face_profile(
+        db=db,
+        participant=current_user,
+        data=data,
+        face_engine=face_engine,
+    )
+
+
+@router.post(
+    "/me/face-profile/liveness",
+    response_model=EnrollLivenessResponse,
+    status_code=status.HTTP_200_OK,
+)
+def enroll_liveness_endpoint(
+    data: EnrollLivenessRequest,
+    current_user: User = Depends(require_roles([ROLE_PARTICIPANT])),
+    db: Session = Depends(get_db),
+    liveness_engine: BaseLivenessEngine = Depends(get_liveness_engine),
+    face_engine: BaseFaceEngine = Depends(get_face_engine),
+):
+    """Thử thách chống giả mạo khi gửi hồ sơ khuôn mặt (BR-25)."""
+    return face_profile_service.process_enroll_liveness(
+        db=db,
+        participant=current_user,
+        data=data,
+        liveness_engine=liveness_engine,
+        face_engine=face_engine,
+    )
+
+
+@router.post(
+    "/me/face-profile",
+    response_model=FaceProfileResponse,
+    status_code=status.HTTP_200_OK,
+)
+def submit_live_face_profile_endpoint(
+    data: SubmitFaceRequest,
+    current_user: User = Depends(require_roles([ROLE_PARTICIPANT])),
+    db: Session = Depends(get_db),
+    face_engine: BaseFaceEngine = Depends(get_face_engine),
+):
+    """Gửi ảnh chụp trực tiếp sau khi vượt qua thử thách chống giả mạo (BR-25)."""
+    return face_profile_service.submit_live_face_profile(
         db=db,
         participant=current_user,
         data=data,

@@ -99,6 +99,17 @@ class Settings(BaseSettings):
     UPLOAD_MAX_MB: int = 5
     IMAGE_MAX_EDGE_PX: int = 640
 
+    # Cấu hình Liveness & Thử thách chống giả mạo (MediaPipe Face Landmarker - Chức năng 11 & 12)
+    LIVENESS_MODEL_FILENAME: str = "face_landmarker.task"
+    LIVENESS_BLINK_SCORE: float = 0.5
+    # Tư thế ban đầu bắt buộc ở pha 1 (mở mắt, nhìn thẳng): động tác ở pha 2 phải là THAY ĐỔI thật,
+    # nên một tấm ảnh in đang nhắm mắt / đang quay đầu không qua được.
+    LIVENESS_OPEN_EYE_MAX: float = 0.3
+    LIVENESS_FRONTAL_MAX_DEG: float = 10.0
+    LIVENESS_YAW_DEG: float = 20.0
+    CHALLENGE_TTL_SECONDS: int = 5
+    LIVENESS_TOKEN_TTL_SECONDS: int = 180
+
     @field_validator("FACE_MODEL_DIR", mode="before")
     @classmethod
     def _chuan_hoa_model_dir(cls, v: str | None) -> str:

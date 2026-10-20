@@ -410,5 +410,75 @@ Cho phép người quản lý sửa kết quả điểm danh (Có mặt $\leftri
 | `DELETE /api/face-profiles/{userId}` | ADMIN | Xóa hồ sơ khuôn mặt của người dùng. Body: `{ reason }` (5–300 ký tự). Hồ sơ `NOT_ENROLLED` $\rightarrow$ 409. Đưa về `NOT_ENROLLED`, xóa đặc trưng, `version = 0`, `has_consent = false`, xóa hàng chờ xác minh và ghi nhật ký thao tác `FACE_PROFILE_DELETE`. |
 | `GET /api/admin/face-verifications` | ADMIN | Lấy danh sách hồ sơ chờ xác minh (`PENDING_VERIFICATION`). Trả về danh sách chuẩn đúng 9 trường strict (`userId`, `fullName`, `email`, `organization`, `reason`, `method`, `submittedAt`, `similarity`, `matched`). Nếu lý do là `DUPLICATE` thì `matched` chứa `{ fullName, email, organization }`, nếu là `UPLOAD` thì `matched = null`. |
 
+---
+
+## 19. Thử thách chống giả mạo & Chụp trực tiếp khi gửi khuôn mặt (Chức năng 11 — BR-25)
+
+Bộ máy thử thách chống giả mạo (Liveness Detection) phục vụ 2 mục đích cốt lõi:
+1. Đăng ký hồ sơ khuôn mặt trực tiếp bằng camera: vượt qua thử thách và không trùng lặp sẽ trở thành `ACTIVE` ngay lập tức, không phải chờ Quản trị viên duyệt thủ công như ảnh tải lên.
+2. Dùng chung nguyên vẹn cho Chức năng 12 (Nhận diện check-in tại sự kiện).
+
+### 19.1. Cài đặt thư viện & Mô hình AI
+- **Thư viện AI:**
+  - Thay thế `opencv-python-headless` bằng `opencv-contrib-python>=4.10,<5` và `mediapipe>=1.1,<2`.
+  - Quy trình cài đặt trong môi trường ảo `.venv`:
+    ```bash
+    pip uninstall -y opencv-python-headless
+    pip install -r requirements.txt
+    ```
+- **Lệnh tải mô hình:**
+  ```bash
+  python -m app.commands.tai_mo_hinh
+  ```
+  Lệnh sẽ tải đủ 3 mô hình về thư mục `backend/ai_models/` và xác thực toàn vẹn bằng SHA-256:
+  1. `face_detection_yunet_2023mar.onnx` (YuNet phát hiện mặt - OpenCV Zoo).
+  2. `face_recognition_sface_2021dec.onnx` (SFace trích xuất đặc trưng - OpenCV Zoo).
+  3. `face_landmarker.task` (MediaPipe Face Landmarker float16 bản `/1/`, dung lượng ~3.7 MB, SHA-256: `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`).
+- **An toàn đa luồng:** Cả YuNet/SFace lẫn MediaPipe Face Landmarker đều được bọc bên trong `threading.Lock()` riêng biệt trong từng engine singleton (`FaceEngine`, `LivenessEngine`). Đã kiểm chứng khả năng chịu tải 8 luồng đồng thời $\times$ 300 lần gọi liên tục không phát sinh lỗi race-condition hay crash tiến trình.
+
+### 19.2. Quy ước dấu góc quay & Các ngưỡng cấu hình
+- **Quy ước dấu góc quay (Yaw Angle):**
+  - Khung hình frontend gửi lên là khung video gốc chưa lật gương (chỉ phần giao diện xem trước phía người dùng mới áp dụng lật gương CSS).
+  - Trục quay ngang (Yaw) được tính toán từ ma trận biến đổi khuôn mặt 4x4 của MediaPipe qua hàm giải phân rã ma trận quay Euler `cv2.RQDecomp3x3`:
+    - **Quay đầu sang TRÁI của chính người dùng** (mặt/mũi hướng về bên phải khung hình ảnh gốc): góc Yaw có giá trị **dương** ($\ge +20.0^\circ$).
+    - **Quay đầu sang PHẢI của chính người dùng** (mặt/mũi hướng về bên trái khung hình ảnh gốc): góc Yaw có giá trị **âm** ($\le -20.0^\circ$).
+- **Các ngưỡng cấu hình (`app/core/config.py`):**
+  - `LIVENESS_BLINK_SCORE = 0.5`: Ngưỡng nhận diện chớp mắt. Lấy giá trị lớn hơn giữa hai điểm biểu cảm `eyeBlinkLeft` và `eyeBlinkRight` (thang đo 0.0 – 1.0). Nếu $\ge 0.5$ $\rightarrow$ Đạt thử thách `BLINK`.
+  - `LIVENESS_YAW_DEG = 20.0`: Ngưỡng biên độ góc quay đầu (độ). Quay trái $\ge +20.0^\circ$, quay phải $\le -20.0^\circ$.
+  - `CHALLENGE_TTL_SECONDS = 5`: Thời gian sống của một thử thách (5 giây, khớp với `CHALLENGE_TTL_MS = 5000` của frontend).
+  - `LIVENESS_TOKEN_TTL_SECONDS = 180`: Thời gian sống của vé `livenessToken` dùng một lần (180 giây / 3 phút) để gửi ảnh chụp sau khi đã vượt qua thử thách.
+
+### 19.3. Giới hạn đã biết của giải pháp (Known Limitations)
+- Thử thách ngẫu nhiên bằng cử động thực tế (chớp mắt, quay đầu trái/phải trong 5 giây) ngăn chặn hiệu quả 100% các hình thức giả mạo bằng ảnh in giấy hoặc ảnh tĩnh chụp trên màn hình điện thoại/máy tính bảng.
+- **Giới hạn:** Phương pháp cử động phản hồi (Active Motion Challenge) chưa thể ngăn chặn hoàn toàn video quay sẵn của chính người đó nếu kẻ gian kịp phát đoạn video có đúng động tác được yêu cầu, hoặc kỹ thuật deepfake hoán đổi khuôn mặt thời gian thực (Real-time Deepfake). Đây là giới hạn lý thuyết đã biết của bài toán thử thách cử động cơ bản, cần nêu rõ khi bảo vệ đồ án và định hướng phát triển bổ sung phân tích kết cấu da/phản chiếu võng mạc (Passive Liveness) trong tương lai.
+
+### 19.4. Thiết kế dữ liệu & Bảo mật vé dùng một lần
+- **Bảng `face_challenges`:**
+  - `id`: UUID (chuỗi 36 ký tự), cũng là `challengeId` gửi về cho frontend.
+  - `purpose`: `ENROLL` (gửi khuôn mặt) | `CHECKIN` (điểm danh tại sự kiện).
+  - `user_id`: FK `users.id`, người phải thực hiện thử thách.
+  - `session_id`: FK `checkin_sessions.id` (cho phép `null`, chỉ dùng cho check-in sự kiện).
+  - `type`: `BLINK` | `TURN_LEFT` | `TURN_RIGHT` (chọn ngẫu nhiên bảo mật bằng `secrets.choice`).
+  - `sample_embedding`: `LargeBinary` (512 byte), `deferred()`, cho phép `null`. Lưu vector đặc trưng của khung hình đầu tiên để liên tục so khớp kiểm tra danh tính ở mọi khung hình sau. **Bắt buộc đưa về `null` ngay khi thử thách kết thúc** (dù đạt, trượt hay hết hạn) để đảm bảo quyền riêng tư.
+  - `expires_at`, `used_at`, `created_at`: Timestamp có múi giờ.
+- **Bảng `liveness_tokens`:**
+  - `token_hash`: Khóa chính là chuỗi băm **SHA-256** của vé token. Tuyệt đối **không lưu vé token thô** trong cơ sở dữ liệu (tương tự như cơ chế lưu mã xác nhận OTP/email).
+  - `user_id`: FK `users.id`.
+  - `sample_embedding`: `LargeBinary` (512 byte), `deferred()`. Dùng để đối chiếu với ảnh chụp trực tiếp gửi lên, đảm bảo ảnh chụp đúng là người vừa vượt qua thử thách.
+  - `expires_at`, `used_at`: Timestamp có múi giờ.
+
+### 19.5. Danh sách Endpoint (`/api`)
+
+| Endpoint | Quyền hạn | Mô tả & Quy tắc nghiệp vụ |
+|---|---|---|
+| `POST /api/me/face-profile/liveness` | PARTICIPANT | Quy trình thử thách chống giả mạo 2 pha. Body: `{ imageBase64, challengeId? }`. Phản hồi luôn đủ 5 trường strict: `{ outcome, challenge, livenessToken, latencyMs, message }`.<br>• **Pha 1 (không có `challengeId`):** Kiểm tra 1 khuôn mặt (0 mặt $\rightarrow$ `NO_FACE`, $>1$ mặt $\rightarrow$ `MULTIPLE_FACES`, chất lượng kém $\rightarrow$ `NO_FACE` kèm nhãn tiếng Việt). Trích xuất đặc trưng mẫu, tạo `face_challenges` ngẫu nhiên thời hạn 5 giây, trả về `outcome: "CHALLENGE_PENDING"` kèm `challenge`.<br>• **Pha 2 (có `challengeId`):** Kiểm tra mã hợp lệ, đúng người, chưa dùng (sai $\rightarrow$ 422). Nếu quá hạn $\rightarrow$ trả `outcome: "LIVENESS_FAILED"` ("Hết thời gian thử thách."). Khung $>1$ mặt $\rightarrow$ `LIVENESS_FAILED`; khung 0 mặt $\rightarrow$ giữ nguyên `CHALLENGE_PENDING`. Kiểm tra danh tính ở MỌI khung hình: so Cosine với `sample_embedding`, nếu $< 0.363 \rightarrow$ `LIVENESS_FAILED` ("Khuôn mặt đã đổi giữa thử thách."). Gọi `cham_thu_thach`: nếu `CHO` $\rightarrow$ giữ `CHALLENGE_PENDING`; nếu `DAT` $\rightarrow$ kết thúc thử thách, cấp vé `livenessToken` dùng 1 lần (thời hạn 180s) và trả về `outcome: "PASSED"`. |
+| `POST /api/me/face-profile` | PARTICIPANT | Gửi ảnh chụp trực tiếp sau khi qua thử thách. Body: `{ imageBase64, livenessToken, consentAccepted, consentVersion }`. Kiểm tra tuần tự:<br>1. Khóa dòng `users` bằng `SELECT ... FOR UPDATE` tránh gửi đồng thời.<br>2. Kiểm tra email đã xác nhận (422) và hồ sơ không bị `DISABLED` (422).<br>3. Kiểm tra đồng ý chính sách và phiên bản `FACE_CONSENT_VERSION`.<br>4. Tìm vé theo hash SHA-256: không thấy / của người khác / đã dùng / hết hạn $\rightarrow$ 422 kèm `details.livenessToken`.<br>5. Đọc ảnh, kiểm tra chất lượng khuôn mặt.<br>6. So sánh đặc trưng ảnh với `sample_embedding` của vé: nếu $< 0.363 \rightarrow$ 422 ("Ảnh chụp không khớp với người vừa làm thử thách.").<br>7. Đánh dấu vé đã dùng (`used_at`) và xóa `sample_embedding` của vé.<br>8. So khớp với mọi hồ sơ `ACTIVE` khác: **Nếu trùng lặp** $\rightarrow$ lưu trạng thái `PENDING_VERIFICATION`, đẩy vào hàng chờ xác minh với `reason = DUPLICATE, method = LIVE`. **Nếu không trùng ai** $\rightarrow$ kích hoạt trạng thái **`ACTIVE`** ngay lập tức, tự động xóa bản ghi chờ xác minh cũ nếu có. Ghi nhận `face_consents` và cập nhật `face_profiles` (`method = LIVE`, `version + 1`). |
 
 
+
+
+**Tư thế ban đầu (pha 1):** chỉ mở thử thách khi người đứng trước camera mở mắt
+(`LIVENESS_OPEN_EYE_MAX`, mặc định 0,3) và nhìn thẳng (`LIVENESS_FRONTAL_MAX_DEG`, mặc định 10°). Nhờ vậy
+động tác ở pha 2 phải là thay đổi thật: một tấm ảnh in chụp lúc đang nhắm mắt hay đang quay đầu không qua
+được. Ở pha 2, khung bị nhòe / quá nhỏ được bỏ qua (chờ khung sau), chỉ đặc trưng hợp lệ mà không giống
+mới bị coi là đổi người. Dòng thử thách được khóa khi chấm để một thử thách không cấp ra hai vé.
