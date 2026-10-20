@@ -110,6 +110,13 @@ class Settings(BaseSettings):
     CHALLENGE_TTL_SECONDS: int = 5
     LIVENESS_TOKEN_TTL_SECONDS: int = 180
 
+    # Vùng giữa khung hình khi check-in (khớp CENTER_ZONE frontend - Chức năng 12)
+    CENTER_ZONE_WIDTH_RATIO: float = 0.5
+    CENTER_ZONE_HEIGHT_RATIO: float = 0.7
+
+    # Khoảng cách tối thiểu giữa ứng viên giống nhất và ứng viên giống nhì (Chức năng 12)
+    FACE_MATCH_MARGIN: float = 0.05
+
     @field_validator("FACE_MODEL_DIR", mode="before")
     @classmethod
     def _chuan_hoa_model_dir(cls, v: str | None) -> str:

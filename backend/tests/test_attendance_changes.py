@@ -80,7 +80,7 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
         with session_test() as s:
             s.execute(text("TRUNCATE TABLE audit_logs CASCADE"))
             s.execute(
-                text("TRUNCATE TABLE face_challenges, liveness_tokens, face_verifications, face_consents, face_profiles, attendance_changes, attendance_records, checkin_sessions, registrations, events CASCADE")
+                text("TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, face_verifications, face_consents, face_profiles, attendance_changes, attendance_records, checkin_sessions, registrations, events CASCADE")
             )
             s.execute(text("DELETE FROM email_verification_codes"))
             s.execute(text("DELETE FROM users"))

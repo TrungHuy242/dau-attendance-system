@@ -27,6 +27,10 @@ from app.models.audit_log import (
     TARGET_TYPE_SESSION,
 )
 from app.models.event import Event
+from app.models.identity_verification import (
+    IDENTITY_VERIFICATION_STATUS_PENDING,
+    IdentityVerification,
+)
 from app.models.registration import Registration
 from app.models.session import (
     ATTENDANCE_SOURCE_FACE,
@@ -43,6 +47,7 @@ from app.models.session import (
     VALID_MANUAL_REASONS,
 )
 from app.models.user import User
+from app.schemas.recognition import SessionVerificationResponse
 from app.schemas.session import (
     AttendanceChangeResponse,
     AttendanceRecordResponse,
@@ -309,18 +314,43 @@ def get_session_attendance(db: Session, user: User, session_id: str) -> List[Att
     return [to_attendance_response(att, u) for att, u in records]
 
 
-def get_session_verifications(db: Session, user: User, session_id: str) -> List[dict]:
+def get_session_verifications(
+    db: Session, user: User, session_id: str
+) -> List[SessionVerificationResponse]:
     """Danh sách "Chờ xác minh" của phiên (GET /sessions/{id}/verifications, khung bên phải MH-23).
 
-    Trả RỖNG — và rỗng là đúng sự thật: chưa có bảng hồ sơ khuôn mặt nên không thể có hồ sơ
-    PENDING_VERIFICATION nào đứng trước camera. Chức năng hồ sơ khuôn mặt / xác minh (BR-36) sẽ
-    thay bằng dữ liệu thật. Vẫn kiểm phạm vi như mọi endpoint của phiên.
+    Trả các lượt PENDING của phiên, mới nhất trước.
+    Mỗi phần tử có đúng 6 trường { id, sessionId, fullName, organization, createdAt, status }.
+    Không email, MSSV hay lý do chờ xác minh: màn này quay về phía đám đông.
     """
     session = db.query(CheckinSession).filter(CheckinSession.id == session_id).first()
     if not session:
         raise NotFoundException(message="Không tìm thấy phiên check-in.")
+    tu_dong_dong_phien(db, session)
     lay_su_kien_trong_pham_vi(db, session.event_id, user, for_update=False)
-    return []
+
+    rows = (
+        db.query(IdentityVerification, User)
+        .join(User, IdentityVerification.participant_id == User.id)
+        .filter(
+            IdentityVerification.session_id == session_id,
+            IdentityVerification.status == IDENTITY_VERIFICATION_STATUS_PENDING,
+        )
+        .order_by(IdentityVerification.created_at.desc(), IdentityVerification.id.desc())
+        .all()
+    )
+    return [
+        SessionVerificationResponse(
+            id=iv.id,
+            session_id=iv.session_id,
+            full_name=u.full_name,
+            organization=u.organization or "",
+            created_at=iv.created_at,
+            status=iv.status,
+        )
+        for iv, u in rows
+    ]
+
 
 
 def manual_attendance(

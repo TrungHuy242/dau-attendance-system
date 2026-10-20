@@ -5,9 +5,16 @@ from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.ai.face_engine import BaseFaceEngine, get_face_engine
+from app.ai.liveness import BaseLivenessEngine, get_liveness_engine
 from app.api.deps import require_roles
 from app.db.session import get_db
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
+from app.schemas.recognition import (
+    RecognizeRequest,
+    RecognizeResponse,
+    SessionVerificationResponse,
+)
 from app.schemas.session import (
     AttendanceChangeResponse,
     AttendanceRecordResponse,
@@ -15,7 +22,7 @@ from app.schemas.session import (
     PatchAttendanceRequest,
     SessionResponse,
 )
-from app.services import session_service
+from app.services import recognition_service, session_service
 
 router = APIRouter(tags=["Phiên check-in"])
 
@@ -64,14 +71,39 @@ def get_session_attendance_endpoint(
     return session_service.get_session_attendance(db=db, user=user, session_id=id)
 
 
-# GET /sessions/{id}/verifications - khung "Chờ xác minh" (rỗng cho tới khi có hồ sơ khuôn mặt)
-@router.get("/sessions/{id}/verifications", response_model=List[dict])
+# GET /sessions/{id}/verifications - danh sách "Chờ xác minh" của phiên (BR-36)
+@router.get("/sessions/{id}/verifications", response_model=List[SessionVerificationResponse])
 def get_session_verifications_endpoint(
     id: str,
     user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
     db: Session = Depends(get_db),
 ):
     return session_service.get_session_verifications(db=db, user=user, session_id=id)
+
+
+# POST /sessions/{id}/recognize - ORGANIZER chủ sự kiện nhận diện khuôn mặt điểm danh (Chức năng 12, BR-12..BR-16)
+@router.post(
+    "/sessions/{id}/recognize",
+    response_model=RecognizeResponse,
+    status_code=status.HTTP_200_OK,
+)
+def recognize_participant_face_endpoint(
+    id: str,
+    data: RecognizeRequest,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+    face_engine: BaseFaceEngine = Depends(get_face_engine),
+    liveness_engine: BaseLivenessEngine = Depends(get_liveness_engine),
+):
+    """Nhận diện khuôn mặt tại sự kiện (BR-12..BR-16)."""
+    return recognition_service.recognize_participant_face(
+        db=db,
+        organizer=organizer,
+        session_id=id,
+        data=data,
+        face_engine=face_engine,
+        liveness_engine=liveness_engine,
+    )
 
 
 # 4. POST /sessions/{id}/attendance/manual - ORGANIZER chủ sự kiện điểm danh thủ công

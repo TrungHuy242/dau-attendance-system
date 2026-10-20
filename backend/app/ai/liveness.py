@@ -44,6 +44,25 @@ class KetQuaDo:
     so_mat: int
     do_nham_mat: float = 0.0
     goc_quay: float = 0.0
+    tam_mat: Optional[tuple[float, float]] = None
+
+
+def trong_vung_giua(tam_mat: Optional[tuple[float, float]]) -> bool:
+    """Kiểm tra tâm khuôn mặt có nằm trong vùng giữa khung hình không (Chức năng 12).
+
+    Vùng giữa rộng CENTER_ZONE_WIDTH_RATIO (0.5) × cao CENTER_ZONE_HEIGHT_RATIO (0.7).
+    Khớp đúng với CENTER_ZONE ở frontend/src/shared/constants/camera.ts.
+    """
+    if tam_mat is None:
+        return False
+    cx, cy = tam_mat
+    w = settings.CENTER_ZONE_WIDTH_RATIO
+    h = settings.CENTER_ZONE_HEIGHT_RATIO
+    x_min = (1.0 - w) / 2.0
+    x_max = (1.0 + w) / 2.0
+    y_min = (1.0 - h) / 2.0
+    y_max = (1.0 + h) / 2.0
+    return x_min <= cx <= x_max and y_min <= cy <= y_max
 
 
 def dat_tu_the_ban_dau(ket_qua_do: KetQuaDo) -> bool:
@@ -150,7 +169,22 @@ class LivenessEngine(BaseLivenessEngine):
                 if not math.isnan(yaw):
                     goc_quay = yaw
 
-            return KetQuaDo(so_mat=1, do_nham_mat=float(do_nham_mat), goc_quay=goc_quay)
+            # Tính tâm khung mặt từ min/max tọa độ các điểm mặt (0..1)
+            tam_mat: Optional[tuple[float, float]] = None
+            if res.face_landmarks and len(res.face_landmarks) > 0:
+                lms = res.face_landmarks[0]
+                min_x = min(lm.x for lm in lms)
+                max_x = max(lm.x for lm in lms)
+                min_y = min(lm.y for lm in lms)
+                max_y = max(lm.y for lm in lms)
+                tam_mat = (float((min_x + max_x) / 2.0), float((min_y + max_y) / 2.0))
+
+            return KetQuaDo(
+                so_mat=1,
+                do_nham_mat=float(do_nham_mat),
+                goc_quay=goc_quay,
+                tam_mat=tam_mat,
+            )
 
 
 # Singleton instance có cache tương tự get_face_engine

@@ -482,3 +482,50 @@ Bộ máy thử thách chống giả mạo (Liveness Detection) phục vụ 2 m�
 động tác ở pha 2 phải là thay đổi thật: một tấm ảnh in chụp lúc đang nhắm mắt hay đang quay đầu không qua
 được. Ở pha 2, khung bị nhòe / quá nhỏ được bỏ qua (chờ khung sau), chỉ đặc trưng hợp lệ mà không giống
 mới bị coi là đổi người. Dòng thử thách được khóa khi chấm để một thử thách không cấp ra hai vé.
+
+---
+
+## 20. Nhận diện tại sự kiện (Chức năng 12 — POST /sessions/{id}/recognize, BR-12..BR-16, BR-36)
+
+Mục tiêu cốt lõi: Màn hình check-in tự động (MH-23) gửi liên tục tối đa 3 khung hình/giây lên máy chủ. Máy chủ tự tìm kiếm người trong danh sách đăng ký của đúng sự kiện, áp dụng bộ máy thử thách chống giả mạo của Chức năng 11 và tự động ghi nhận điểm danh `FACE` khi đạt.
+
+### 20.1. Nguyên tắc thiết kế & Bảo mật
+1. **Danh tính hoàn toàn do máy chủ quyết định (CLAUDE.md mục 6):** Client không bao giờ gửi `participantId`. Bất kỳ trường định danh người nào gửi lên đều bị bỏ qua.
+2. **Bảo mật nơi đông người (BR-16, SEC-02):** Màn hình check-in quay về phía đám đông người tham gia. Thông tin người dùng trả về chỉ có tối đa 3 trường công khai: `{ id, fullName, organization }`. Tuyệt đối không để lộ `email`, `studentCode` hay lý do chờ xác minh.
+3. **So khớp trong danh sách đăng ký sự kiện (BR-12):** Chỉ so với những người có bản ghi điểm danh trong phiên hiện tại mà hồ sơ khuôn mặt đang ở trạng thái `ACTIVE` hoặc `PENDING_VERIFICATION`. Không quét toàn hệ thống ở bước tìm người ban đầu.
+4. **Biên độ an toàn tránh nhận nhầm (`FACE_MATCH_MARGIN = 0.05`):** Nếu ứng viên giống nhất và giống nhì đều đạt ngưỡng `FACE_MATCH_THRESHOLD` (0.363) nhưng khoảng cách giữa 2 người nhỏ hơn 0.05, hệ thống từ chối đoán bừa và trả về `LOW_CONFIDENCE` (yêu cầu check-in thủ công).
+5. **Cảnh báo người chưa đăng ký (BR-15):** Nếu không ai trong sự kiện đạt ngưỡng, hệ thống mới quét với các hồ sơ `ACTIVE`/`PENDING_VERIFICATION` ngoài sự kiện. Nếu tìm thấy người khớp, trả về `NOT_REGISTERED` ("Bạn chưa đăng ký sự kiện này, gặp ban tổ chức.") và không kèm bất kỳ thông tin danh tính nào.
+6. **Chỗ duy nhất ghi bản ghi `FACE`:** Sau khi hoàn thành thử thách ở Pha 2 và có hồ sơ `ACTIVE`, bản ghi điểm danh mới được ghi nhận (`status = PRESENT, source = FACE`). Không ghi nhật ký thao tác `audit_logs` cho từng lần nhận diện tự động (nhật ký dành cho thao tác của con người).
+
+### 20.2. Các cấu hình mới (config.py)
+- `CENTER_ZONE_WIDTH_RATIO = 0.5`: Chiều rộng vùng trung tâm (50% khung hình).
+- `CENTER_ZONE_HEIGHT_RATIO = 0.7`: Chiều cao vùng trung tâm (70% khung hình). Tâm khuôn mặt phải nằm trong vùng này ở Pha 1, khớp chính xác với `CENTER_ZONE` của frontend camera.
+- `FACE_MATCH_MARGIN = 0.05`: Khoảng cách độ tương đồng tối thiểu giữa ứng viên số 1 và số 2.
+
+### 20.3. Bảng dữ liệu: `identity_verifications` (BR-36)
+- **Mục đích:** Hỗ trợ kết quả `NEEDS_VERIFICATION` khi người có hồ sơ `PENDING_VERIFICATION` (ảnh tải lên chờ duyệt) nhận diện thành công tại sự kiện. Hệ thống không tự động ghi nhận điểm danh mà sinh yêu cầu xuất trình giấy tờ cho ban tổ chức.
+- **Cấu trúc bảng:**
+  - `id`: UUID (chuỗi 36 ký tự) - chính là `verificationId`.
+  - `session_id`: FK `checkin_sessions.id`, `ondelete="CASCADE"`.
+  - `participant_id`: FK `users.id`, `ondelete="CASCADE"`.
+  - `similarity`: Float, điểm tương đồng khuôn mặt lúc nhận diện.
+  - `status`: `PENDING` | `MATCHED` | `MISMATCHED` (Chức năng 12 chỉ tạo `PENDING`).
+  - `created_at`: DateTime có múi giờ (UTC).
+  - `decided_at`, `decided_by_id`, `reason`: Cho phép null, dùng cho Chức năng 13.
+- **Partial Unique Index:**
+  - `CREATE UNIQUE INDEX uq_identity_verifications_session_participant_pending ON identity_verifications (session_id, participant_id) WHERE status = 'PENDING';`
+  - Đảm bảo mỗi người chỉ có tối đa một lượt chờ xác minh trong một phiên check-in. Nếu người đó đứng lại trước camera, hệ thống tái sử dụng lượt đang chờ, không sinh thêm dòng mới.
+
+### 20.4. Danh sách Endpoint (`/api`)
+
+| Endpoint | Quyền hạn | Mô tả & Quy tắc nghiệp vụ |
+|---|---|---|
+| `POST /api/sessions/{id}/recognize` | ORGANIZER chủ sự kiện | Nhận diện check-in bằng khuôn mặt tại phiên. Tự động đóng phiên nếu hết hạn. Phiên không `OPEN` $\rightarrow$ 409 `SESSION_CLOSED`. Admin $\rightarrow$ 403. Người quản lý khác $\rightarrow$ 403.<br>Phản hồi luôn đủ 9 trường: `{ outcome, participant, similarityScore, livenessPassed, latencyMs, message, record, challenge, verificationId }`.<br>Tuân thủ 5 quy tắc chuẩn của frontend schema:<br>1. `participant = { id, fullName, organization }` (khác null khi và chỉ khi `ACCEPTED`, `ALREADY_RECORDED`, hoặc `NEEDS_VERIFICATION`).<br>2. `record` khác null khi và chỉ khi `ACCEPTED` hoặc `ALREADY_RECORDED`, và `record.participantId == participant.id`.<br>3. `challenge` khác null khi và chỉ khi `CHALLENGE_PENDING` (chỉ lộ `candidate: { fullName, organization }`).<br>4. `verificationId` khác null khi và chỉ khi `NEEDS_VERIFICATION`.<br>5. Không lộ email, MSSV trong bất kỳ trường hợp nào.<br>• **Pha 1 (không có `challengeId`):** Kiểm tra 1 mặt, tâm mặt trong vùng giữa, tư thế mở mắt nhìn thẳng. Phân tích khuôn mặt hợp lệ. So khớp trong danh sách đăng ký của phiên. Nếu cách biệt $< 0.05 \rightarrow$ `LOW_CONFIDENCE`. Nếu dưới ngưỡng $0.363 \rightarrow$ so ngoài sự kiện để báo `NOT_REGISTERED` hoặc `LOW_CONFIDENCE`. Đã check-in $\rightarrow$ `ALREADY_RECORDED` (không mở thử thách). Đạt yêu cầu $\rightarrow$ tạo `face_challenges` ngẫu nhiên và trả về `CHALLENGE_PENDING`.<br>• **Pha 2 (có `challengeId`):** Khóa dòng thử thách `FOR UPDATE`. Kiểm tra hợp lệ phiên, mục đích `CHECKIN`, chưa dùng, chưa hết hạn (sai/hết hạn $\rightarrow$ 422 hoặc `LIVENESS_FAILED`). Bỏ qua khung mờ/nhỏ. Kiểm tra danh tính ở mọi khung so với hồ sơ. Chấm cử động. Đạt $\rightarrow$ khóa dòng điểm danh `FOR UPDATE`. Nếu hồ sơ `ACTIVE` $\rightarrow$ `ACCEPTED`, ghi bản ghi `source = 'FACE', status = 'PRESENT'`. Nếu hồ sơ `PENDING_VERIFICATION` $\rightarrow$ `NEEDS_VERIFICATION`, tạo hoặc tái sử dụng dòng `identity_verifications` (`PENDING`). |
+| `GET /api/sessions/{id}/verifications` | ORGANIZER chủ sự kiện | Lấy danh sách người tham gia đang chờ xác minh giấy tờ (`PENDING`) của phiên, sắp xếp mới nhất trước (`created_at` giảm dần). Trả về mảng các đối tượng có đúng 6 trường strict: `{ id, sessionId, fullName, organization, createdAt, status }`. Tuyệt đối không chứa email, MSSV hay lý do chờ xác minh. |
+
+
+**Ghi chú triển khai nhận diện:** điểm tương đồng (cosine, có thể âm) luôn được ép về `[0, 1]` trước khi trả
+ra, vì frontend chỉ nhận khoảng này. Câu truy vấn ứng viên dùng `undefer(FaceProfile.embedding)` để lấy đặc
+trưng của cả nhóm trong một câu (cột khai báo `deferred()`), nên số câu truy vấn mỗi khung không tăng theo
+số hồ sơ. Ở pha 2, trạng thái hồ sơ được kiểm lại ở mỗi khung: hồ sơ bị vô hiệu hóa giữa thử thách thì
+trượt, không được ghi nhận.
