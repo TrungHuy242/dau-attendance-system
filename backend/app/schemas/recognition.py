@@ -58,3 +58,28 @@ class SessionVerificationResponse(ApiSchema):
     organization: str
     created_at: UtcDateTime
     status: str
+
+
+class VerificationMatchResponse(ApiSchema):
+    """Phản hồi khi xác minh giấy tờ khớp (POST /sessions/{id}/verifications/{vid}/match).
+    
+    Đúng 2 khóa ở cấp ngoài cùng: verification và record (khớp verificationMatchResponseSchema).
+    """
+
+    verification: SessionVerificationResponse
+    record: AttendanceRecordResponse
+
+
+class VerificationMismatchRequest(ApiSchema):
+    """Body gửi lên khi xác minh giấy tờ không khớp (POST /sessions/{id}/verifications/{vid}/mismatch)."""
+
+    reason: str = ""
+
+
+class VerificationMismatchResponse(ApiSchema):
+    """Phản hồi khi xác minh giấy tờ không khớp (POST /sessions/{id}/verifications/{vid}/mismatch).
+    
+    Đúng 1 khóa ở cấp ngoài cùng: verification.
+    """
+
+    verification: SessionVerificationResponse

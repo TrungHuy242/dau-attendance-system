@@ -50,8 +50,6 @@ from app.models.identity_verification import (
     IdentityVerification,
 )
 from app.models.session import (
-    ATTENDANCE_SOURCE_FACE,
-    ATTENDANCE_STATUS_PRESENT,
     SESSION_STATUS_OPEN,
     AttendanceRecord,
     CheckinSession,
@@ -64,6 +62,7 @@ from app.schemas.recognition import (
     RecognizeResponse,
 )
 from app.schemas.session import AttendanceRecordResponse
+from app.services.attendance_writer import ep_diem, ghi_nhan_khuon_mat
 from app.services.session_service import (
     lay_su_kien_trong_pham_vi,
     to_attendance_response,
@@ -97,17 +96,6 @@ MSG_DANG_CHO = "Đang chờ thử thách"
 MSG_DO_TUONG_DONG_THAP = "Độ tương đồng thấp — gặp ban tổ chức để check-in thủ công."
 
 
-def _diem(x: Optional[float]) -> Optional[float]:
-    """Độ giống cosine nằm trong [-1, 1], frontend chỉ nhận [0, 1]: ép vào [0, 1] trước khi trả ra.
-
-    Không ép thì một người KHÁC HẲN đứng vào giữa thử thách cho điểm âm, phản hồi LIVENESS_FAILED bị frontend
-    coi là sai định dạng — màn hình báo lỗi đúng lúc phải báo "đổi người".
-    """
-    if x is None:
-        return None
-    return round(max(0.0, min(1.0, float(x))), 4)
-
-
 def _ms(bat_dau: float) -> int:
     return max(0, int((time.perf_counter() - bat_dau) * 1000))
 
@@ -127,7 +115,7 @@ def _phan_hoi_nhan_dien(
     return RecognizeResponse(
         outcome=outcome,
         participant=participant if outcome in _KQ_KEM_NGUOI else None,
-        similarity_score=_diem(similarity_score),
+        similarity_score=ep_diem(similarity_score),
         liveness_passed=liveness_passed,
         latency_ms=_ms(bat_dau),
         message=message,
@@ -163,15 +151,6 @@ def _da_check_in(bat_dau: float, record: AttendanceRecord, user: User, diem_du_p
         similarity_score=record.similarity_score if record.similarity_score is not None else diem_du_phong,
         liveness_passed=record.liveness_passed,
     )
-
-
-def _ghi_nhan_khuon_mat(record: AttendanceRecord, similarity: float, recorded_at: datetime) -> None:
-    """Chỗ DUY NHẤT trong toàn bộ code ghi nhận bản ghi điểm danh FACE."""
-    record.status = ATTENDANCE_STATUS_PRESENT
-    record.source = ATTENDANCE_SOURCE_FACE
-    record.similarity_score = _diem(similarity)
-    record.liveness_passed = True
-    record.recorded_at = recorded_at
 
 
 def _ma_tran(embeddings: List[bytes]) -> Optional[np.ndarray]:
@@ -425,7 +404,7 @@ def _pha_2_thu_thach(
                 id=str(uuid.uuid4()),
                 session_id=session.id,
                 participant_id=challenge.user_id,
-                similarity=_diem(diem),
+                similarity=ep_diem(diem),
                 status=IDENTITY_VERIFICATION_STATUS_PENDING,
                 created_at=now,
             )
@@ -442,7 +421,7 @@ def _pha_2_thu_thach(
         )
 
     # Chỉ hồ sơ ACTIVE mới tới được đây (đã loại mọi trạng thái khác ở trên).
-    _ghi_nhan_khuon_mat(ban_ghi, diem, now)
+    ghi_nhan_khuon_mat(ban_ghi, diem, now)
     db.commit()
     db.refresh(ban_ghi)
     return _phan_hoi_nhan_dien(

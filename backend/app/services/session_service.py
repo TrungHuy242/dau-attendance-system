@@ -27,6 +27,7 @@ from app.models.audit_log import (
     TARGET_TYPE_SESSION,
 )
 from app.models.event import Event
+from app.models.face_profile import FACE_PROFILE_PENDING_VERIFICATION, FaceProfile
 from app.models.identity_verification import (
     IDENTITY_VERIFICATION_STATUS_PENDING,
     IdentityVerification,
@@ -319,7 +320,7 @@ def get_session_verifications(
 ) -> List[SessionVerificationResponse]:
     """Danh sách "Chờ xác minh" của phiên (GET /sessions/{id}/verifications, khung bên phải MH-23).
 
-    Trả các lượt PENDING của phiên, mới nhất trước.
+    Trả các lượt PENDING của phiên mà hồ sơ vẫn đang PENDING_VERIFICATION, mới nhất trước.
     Mỗi phần tử có đúng 6 trường { id, sessionId, fullName, organization, createdAt, status }.
     Không email, MSSV hay lý do chờ xác minh: màn này quay về phía đám đông.
     """
@@ -332,9 +333,11 @@ def get_session_verifications(
     rows = (
         db.query(IdentityVerification, User)
         .join(User, IdentityVerification.participant_id == User.id)
+        .join(FaceProfile, User.id == FaceProfile.user_id)
         .filter(
             IdentityVerification.session_id == session_id,
             IdentityVerification.status == IDENTITY_VERIFICATION_STATUS_PENDING,
+            FaceProfile.status == FACE_PROFILE_PENDING_VERIFICATION,
         )
         .order_by(IdentityVerification.created_at.desc(), IdentityVerification.id.desc())
         .all()

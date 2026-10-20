@@ -14,6 +14,9 @@ from app.schemas.recognition import (
     RecognizeRequest,
     RecognizeResponse,
     SessionVerificationResponse,
+    VerificationMatchResponse,
+    VerificationMismatchRequest,
+    VerificationMismatchResponse,
 )
 from app.schemas.session import (
     AttendanceChangeResponse,
@@ -22,7 +25,11 @@ from app.schemas.session import (
     PatchAttendanceRequest,
     SessionResponse,
 )
-from app.services import recognition_service, session_service
+from app.services import (
+    identity_verification_service,
+    recognition_service,
+    session_service,
+)
 
 router = APIRouter(tags=["Phiên check-in"])
 
@@ -79,6 +86,50 @@ def get_session_verifications_endpoint(
     db: Session = Depends(get_db),
 ):
     return session_service.get_session_verifications(db=db, user=user, session_id=id)
+
+
+# POST /sessions/{id}/verifications/{vid}/match - "Giấy tờ khớp" (Chức năng 13, BR-36)
+@router.post(
+    "/sessions/{id}/verifications/{vid}/match",
+    response_model=VerificationMatchResponse,
+    status_code=status.HTTP_200_OK,
+)
+def match_verification_endpoint(
+    id: str,
+    vid: str,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Xác minh giấy tờ: Khớp (hồ sơ thành ACTIVE, ghi bản ghi FACE, identityVerified = True)."""
+    return identity_verification_service.match_identity_verification(
+        db=db,
+        organizer=organizer,
+        session_id=id,
+        verification_id=vid,
+    )
+
+
+# POST /sessions/{id}/verifications/{vid}/mismatch - "Không khớp" (Chức năng 13, BR-36)
+@router.post(
+    "/sessions/{id}/verifications/{vid}/mismatch",
+    response_model=VerificationMismatchResponse,
+    status_code=status.HTTP_200_OK,
+)
+def mismatch_verification_endpoint(
+    id: str,
+    vid: str,
+    data: VerificationMismatchRequest,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Xác minh giấy tờ: Không khớp (hồ sơ về NOT_ENROLLED, xóa đặc trưng, không tạo bản ghi)."""
+    return identity_verification_service.mismatch_identity_verification(
+        db=db,
+        organizer=organizer,
+        session_id=id,
+        verification_id=vid,
+        data=data,
+    )
 
 
 # POST /sessions/{id}/recognize - ORGANIZER chủ sự kiện nhận diện khuôn mặt điểm danh (Chức năng 12, BR-12..BR-16)
