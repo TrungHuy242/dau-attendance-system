@@ -131,6 +131,10 @@ export const adminHandlers = [
     if (!body?.email?.includes('@')) details.email = 'Email không hợp lệ';
     if (!body?.organization?.trim()) details.organization = 'Nhập đơn vị';
     if (!body?.roles || !isValidRoleSet(body.roles)) details.roles = 'Chọn vai trò';
+    // BR-35 — khop may chu that: tao ho chi {PARTICIPANT} hoac {ADMIN}; nguoi quan ly cap quyen sau khi tao.
+    else if (body.roles.includes(ROLE.ORGANIZER)) {
+      details.roles = 'Tài khoản mới chỉ là Người tham gia hoặc Quản trị viên. Cấp quyền quản lý sau khi tạo.';
+    }
     if (Object.keys(details).length) {
       return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
     }
@@ -156,9 +160,12 @@ export const adminHandlers = [
       createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
     };
     db.users.push(user);
+    // Khop may chu that: mat khau tam tra DUNG MOT LAN, nam phang cung cac truong User.
+    const matKhauTam = sinhMatKhauTam();
+    setPassword(user.id, matKhauTam);
 
     auditAs(g.user, 'USER_CREATE', 'User', user.id, user.email, body!.reason!.trim());
-    return HttpResponse.json(user, { status: 201 });
+    return HttpResponse.json({ ...user, temporaryPassword: matKhauTam }, { status: 201 });
   }),
 
   http.patch('*/api/users/:id', async ({ request, params }) => {

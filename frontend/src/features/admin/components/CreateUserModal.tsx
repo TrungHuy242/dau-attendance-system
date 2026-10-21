@@ -1,10 +1,17 @@
 import { useState } from 'react';
 import { Form, Input, Select } from 'antd';
 import { ReasonModal, type ReasonFormValues } from '@/shared/components/ReasonModal';
-import { ROLE, ROLE_LABEL, ROLE_PRIORITY, ROLE_SET, type Role } from '@/shared/constants/roles';
+import { ROLE, ROLE_LABEL, ROLE_SET, type Role } from '@/shared/constants/roles';
 import type { CreateUserRequest } from '@/shared/schemas';
 import { FONT } from '@/shared/theme/tokens';
 import { USER_ADMIN_LABEL as L } from '../constants/labels';
+
+/**
+ * BR-35 — tai khoan TAO HO chi la {PARTICIPANT} hoac {ADMIN}; may chu tu choi {PARTICIPANT, ORGANIZER}.
+ * Nguoi quan ly su kien: tao xong roi bam "Cap quyen quan ly" (co ly do + nhat ky rieng). Khong cho chon
+ * o day de Admin khong bi tu choi bang mot loi kho hieu.
+ */
+const VAI_TRO_KHI_TAO: Role[] = [ROLE.PARTICIPANT, ROLE.ADMIN];
 
 interface Props {
   open: boolean;
@@ -94,13 +101,14 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
           <Form.Item
             label={L.role}
             required
+            extra={L.roleCreateHint}
             validateStatus={fieldErrors.roles ? 'error' : undefined}
             help={fieldErrors.roles}
           >
             <Select
               value={role}
               onChange={setRole}
-              options={ROLE_PRIORITY.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+              options={VAI_TRO_KHI_TAO.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
             />
           </Form.Item>
         </>

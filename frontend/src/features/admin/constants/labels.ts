@@ -74,6 +74,7 @@ export const USER_ADMIN_LABEL = {
 
   /** Ma tran phan quyen danh 📝 cho ca ba thao tac — ly do la bat buoc. */
   createHint: 'Tài khoản mới được ghi vào Audit Log. Ghi rõ vì sao cần tạo tài khoản này.',
+  roleCreateHint: 'Cần người quản lý sự kiện: tạo tài khoản Người tham gia, rồi bấm "Cấp quyền quản lý".',
   lockHint:
     'Tài khoản bị khóa không đăng nhập được nữa. Người quản lý bị khóa không mở được phiên check-in cho sự kiện của mình. Thao tác được ghi vào Audit Log.',
   unlockHint: 'Mở khóa cho phép tài khoản đăng nhập trở lại. Thao tác được ghi vào Audit Log.',

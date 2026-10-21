@@ -21,7 +21,7 @@ import type { CreateUserRequest, User } from '@/shared/schemas';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { SPACE } from '@/shared/theme/tokens';
 import { adminKeys } from '../api/queryKeys';
-import { createUser, lockUser, resetPassword, setOrganizer } from '../api/userApi';
+import { createUser, lockUser, resetPassword, setOrganizer, type CreatedUser } from '../api/userApi';
 import { CreateUserModal } from '../components/CreateUserModal';
 import { TemporaryPasswordModal } from '../components/TemporaryPasswordModal';
 import { userColumns, type UserAction } from '../components/userColumns';
@@ -76,11 +76,13 @@ export function UserAdminPage() {
     onError: (error) => message.error(apiErrorMessage(error, L.errorTitle)),
   });
 
-  const tao = useScopedMutation<User, unknown, { values: CreateUserRequest; reason: string }>({
+  const tao = useScopedMutation<CreatedUser, unknown, { values: CreateUserRequest; reason: string }>({
     mutationFn: ({ values, reason }) => createUser(values, reason),
-    onSuccess: async () => {
+    onSuccess: async (ketQua) => {
       message.success(L.createSuccess);
       setMoTao(false);
+      // Mat khau tam chi tra ve MOT LAN: hien ngay, dung chung hop thoai voi "Cap lai mat khau".
+      setMatKhauTam({ password: ketQua.temporaryPassword, email: ketQua.user.email });
       await invalidateScoped(adminKeys.users(truyVan));
     },
     onError: (error) => message.error(apiErrorMessage(error, L.errorTitle)),

@@ -33,10 +33,22 @@ export async function fetchUsers(q: UserQuery): Promise<Paginated<User>> {
   return trangUserSchema.parse(res.data);
 }
 
+/**
+ * POST /users tra 11 truong User + `temporaryPassword` NAM PHANG cung cap (BR-35). Mat khau tam chi
+ * xuat hien DUNG MOT LAN o day: khong hien cho Admin thi tai khoan moi khong ai dang nhap duoc.
+ */
+const createUserResponseSchema = userSchema.extend({ temporaryPassword: z.string().min(1) });
+
+export interface CreatedUser {
+  user: User;
+  temporaryPassword: string;
+}
+
 /** Thao tac mang nhan 📝 trong ma tran phan quyen (docs/04 muc 4) — bat buoc ly do. */
-export async function createUser(values: CreateUserRequest, reason: string): Promise<User> {
+export async function createUser(values: CreateUserRequest, reason: string): Promise<CreatedUser> {
   const res = await axiosClient.post('/users', { ...values, reason });
-  return userSchema.parse(res.data);
+  const { temporaryPassword, ...user } = createUserResponseSchema.parse(res.data);
+  return { user, temporaryPassword };
 }
 
 export async function lockUser(id: string, isActive: boolean, reason: string): Promise<User> {

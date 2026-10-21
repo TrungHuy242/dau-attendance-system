@@ -86,9 +86,11 @@ export const userById = new Map(users.map((u) => [u.id, u]));
  * Tai khoan in san duoi form dang nhap o moi truong dev. Mat khau chung: MOCK_PASSWORD.
  */
 export const DEMO_ACCOUNTS = [
-  { email: admin.email, label: 'Quản trị viên' },
-  { email: organizerUsers[0]!.email, label: 'Người quản lý sự kiện' },
-  { email: organizerUsers[2]!.email, label: 'Người quản lý chưa có sự kiện' },
-  { email: participantUsers[0]!.email, label: 'Người tham gia (sinh viên)' },
-  { email: participantUsers[80]!.email, label: 'Khách ngoài trường' },
+  { email: admin.email, label: 'Quản trị viên', chiCoTrongMock: false },
+  { email: organizerUsers[0]!.email, label: 'Người quản lý sự kiện', chiCoTrongMock: false },
+  // Seed cua backend (python -m app.commands.seed) KHONG co tai khoan nay: tat mock thi phai an di,
+  // khong thi bam vao la dang nhap loi.
+  { email: organizerUsers[2]!.email, label: 'Người quản lý chưa có sự kiện', chiCoTrongMock: true },
+  { email: participantUsers[0]!.email, label: 'Người tham gia (sinh viên)', chiCoTrongMock: false },
+  { email: participantUsers[80]!.email, label: 'Khách ngoài trường', chiCoTrongMock: false },
 ] as const;

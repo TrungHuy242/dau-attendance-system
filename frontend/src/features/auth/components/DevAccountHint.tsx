@@ -1,6 +1,10 @@
 import { Typography } from 'antd';
 import { DEMO_ACCOUNTS, MOCK_PASSWORD } from '@/mocks/data';
+import { isMockEnabled } from '@/mocks/env';
 import { FONT, FONT_SIZE, PALETTE, RADIUS, SPACE } from '@/shared/theme/tokens';
+
+/** Tat mock (noi backend that) thi chi hien tai khoan ma seed cua backend cung co. */
+const taiKhoanHien = () => DEMO_ACCOUNTS.filter((acc) => isMockEnabled() || !acc.chiCoTrongMock);
 
 /**
  * Danh sach tai khoan mock in duoi form dang nhap, chi o moi truong dev.
@@ -24,7 +28,7 @@ export function DevAccountHint({ onPick }: { onPick: (email: string) => void }) 
       </Typography.Text>
 
       <div style={{ marginTop: SPACE.sm, display: 'grid', gap: SPACE.xs }}>
-        {DEMO_ACCOUNTS.map((acc) => (
+        {taiKhoanHien().map((acc) => (
           <button
             key={acc.email}
             type="button"
