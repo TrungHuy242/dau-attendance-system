@@ -7,6 +7,7 @@ import { startMockWorker } from '@/mocks/browser';
 import { axiosClient } from '@/shared/api/axiosClient';
 import { bootstrapSession } from '@/shared/api/authRefresh';
 import 'antd/dist/reset.css';
+import '@/shared/theme/fonts.css';
 
 async function main() {
   // PHAI await truoc khi render: khong thi request dau tien lot ra mang that

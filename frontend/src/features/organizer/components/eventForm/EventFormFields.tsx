@@ -12,7 +12,7 @@ import { SPACE } from '@/shared/theme/tokens';
 import { EVENT_FORM_LABEL as L } from '../../constants/labels';
 
 const DINH_DANG = 'HH:mm DD/MM/YYYY';
-/** Be rong toi thieu truoc khi xuong dong — hai o ngay gio dung canh nhau tu man hinh vua tro len. */
+/** Bề rộng tối thiểu trước khi xuống dòng — hai ô ngày giờ đứng cạnh nhau từ màn hình vừa trở lên. */
 const NGAY_MIN = 220;
 const DIA_DIEM_MIN = 260;
 const LOAI_MIN = 200;
@@ -28,15 +28,30 @@ interface Props {
   disabled: boolean;
 }
 
-/** O ngay gio: luu chuoi ISO co mui gio (hop dong), hien Day.js. Giay ve 0. */
-function ONgayGio({ control, name, label, extra, disabled }: Props & { name: FieldPath<EventForm>; label: string; extra?: string }) {
+/** Ô ngày giờ: lưu chuỗi ISO có múi giờ (hợp đồng), hiện Day.js. Giây về 0. */
+function ONgayGio({
+  control,
+  name,
+  label,
+  extra,
+  disabled,
+  id,
+}: Props & { name: FieldPath<EventForm>; label: string; extra?: string; id?: string }) {
   return (
     <Controller
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <Form.Item label={label} required extra={extra} validateStatus={fieldState.error ? 'error' : undefined} help={fieldState.error?.message}>
+        <Form.Item
+          htmlFor={id}
+          label={label}
+          required
+          extra={extra}
+          validateStatus={fieldState.error ? 'error' : undefined}
+          help={fieldState.error?.message}
+        >
           <DatePicker
+            id={id}
             showTime={{ format: 'HH:mm' }}
             format={DINH_DANG}
             placeholder={L.pickTime}
@@ -53,8 +68,9 @@ function ONgayGio({ control, name, label, extra, disabled }: Props & { name: Fie
 }
 
 /**
- * Cac o cua form su kien (MH-21). Rang buoc thoi gian lay tu `eventFormSchema` — cung
- * schema may chu dung, nen loi hien duoi dung o truoc khi gui.
+ * Các ô của form sự kiện (MH-21). Ràng buộc thời gian lấy từ `eventFormSchema` — cùng
+ * schema máy chủ dùng, nên lỗi hiện dưới đúng ô trước khi gửi.
+ * Gắn nhãn htmlFor với id tương ứng (Đợt A - A4).
  */
 export function EventFormFields({ control, disabled }: Props) {
   return (
@@ -63,8 +79,14 @@ export function EventFormFields({ control, disabled }: Props) {
         control={control}
         name="name"
         render={({ field, fieldState }) => (
-          <Form.Item label={L.name} required validateStatus={fieldState.error ? 'error' : undefined} help={fieldState.error?.message}>
-            <Input {...field} placeholder={L.namePlaceholder} disabled={disabled} />
+          <Form.Item
+            htmlFor="sk-name"
+            label={L.name}
+            required
+            validateStatus={fieldState.error ? 'error' : undefined}
+            help={fieldState.error?.message}
+          >
+            <Input id="sk-name" {...field} placeholder={L.namePlaceholder} disabled={disabled} />
           </Form.Item>
         )}
       />
@@ -72,17 +94,39 @@ export function EventFormFields({ control, disabled }: Props) {
         control={control}
         name="description"
         render={({ field, fieldState }) => (
-          <Form.Item label={L.description} validateStatus={fieldState.error ? 'error' : undefined} help={fieldState.error?.message}>
-            <Input.TextArea {...field} autoSize={{ minRows: 2, maxRows: 6 }} disabled={disabled} />
+          <Form.Item
+            htmlFor="sk-description"
+            label={L.description}
+            validateStatus={fieldState.error ? 'error' : undefined}
+            help={fieldState.error?.message}
+          >
+            <Input.TextArea
+              id="sk-description"
+              {...field}
+              autoSize={{ minRows: 2, maxRows: 6 }}
+              disabled={disabled}
+            />
           </Form.Item>
         )}
       />
       <Flex gap={SPACE.base} wrap>
         <div style={{ flex: O_NGAY }}>
-          <ONgayGio control={control} name="startsAt" label={L.startsAt} disabled={disabled} />
+          <ONgayGio
+            id="sk-startsAt"
+            control={control}
+            name="startsAt"
+            label={L.startsAt}
+            disabled={disabled}
+          />
         </div>
         <div style={{ flex: O_NGAY }}>
-          <ONgayGio control={control} name="endsAt" label={L.endsAt} disabled={disabled} />
+          <ONgayGio
+            id="sk-endsAt"
+            control={control}
+            name="endsAt"
+            label={L.endsAt}
+            disabled={disabled}
+          />
         </div>
       </Flex>
       <Flex gap={SPACE.base} wrap>
@@ -91,8 +135,14 @@ export function EventFormFields({ control, disabled }: Props) {
             control={control}
             name="venueName"
             render={({ field, fieldState }) => (
-              <Form.Item label={L.venueName} required validateStatus={fieldState.error ? 'error' : undefined} help={fieldState.error?.message}>
-                <Input {...field} placeholder={L.venuePlaceholder} disabled={disabled} />
+              <Form.Item
+                htmlFor="sk-venueName"
+                label={L.venueName}
+                required
+                validateStatus={fieldState.error ? 'error' : undefined}
+                help={fieldState.error?.message}
+              >
+                <Input id="sk-venueName" {...field} placeholder={L.venuePlaceholder} disabled={disabled} />
               </Form.Item>
             )}
           />
@@ -119,23 +169,41 @@ export function EventFormFields({ control, disabled }: Props) {
         control={control}
         name="capacity"
         render={({ field, fieldState }) => (
-          <Form.Item label={L.capacity} extra={L.capacityHint} validateStatus={fieldState.error ? 'error' : undefined} help={fieldState.error?.message}>
+          <Form.Item
+            htmlFor="sk-capacity"
+            label={L.capacity}
+            extra={L.capacityHint}
+            validateStatus={fieldState.error ? 'error' : undefined}
+            help={fieldState.error?.message}
+          >
             <Flex gap={SPACE.base} align="center" wrap>
               <InputNumber
+                id="sk-capacity"
                 min={1}
                 precision={0}
                 value={field.value}
                 disabled={disabled || field.value === null}
                 onChange={(v) => field.onChange(v ?? 1)}
               />
-              <Checkbox checked={field.value === null} disabled={disabled} onChange={(e) => field.onChange(e.target.checked ? null : 50)}>
+              <Checkbox
+                checked={field.value === null}
+                disabled={disabled}
+                onChange={(e) => field.onChange(e.target.checked ? null : 50)}
+              >
                 {L.unlimited}
               </Checkbox>
             </Flex>
           </Form.Item>
         )}
       />
-      <ONgayGio control={control} name="registrationDeadline" label={L.registrationDeadline} extra={L.deadlineHint} disabled={disabled} />
+      <ONgayGio
+        id="sk-registrationDeadline"
+        control={control}
+        name="registrationDeadline"
+        label={L.registrationDeadline}
+        extra={L.deadlineHint}
+        disabled={disabled}
+      />
       <Controller
         control={control}
         name="audience"

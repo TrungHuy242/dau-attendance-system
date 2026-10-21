@@ -118,6 +118,15 @@ export const SPACE = {
 } as const;
 
 /**
+ * Bố cục khung ứng dụng. `menuWidth` bằng chiều rộng mặc định của `Sider` (200px): menu trái ở màn
+ * rộng và `Drawer` menu ở màn hẹp rộng như nhau. Đổi số này là đổi chiều rộng vùng nội dung của MỌI
+ * trang (bảng nhiều cột có thể bị đẩy tràn), nên phải chạy lại bộ e2e sau khi đổi.
+ */
+export const LAYOUT = {
+  menuWidth: 200,
+} as const;
+
+/**
  * Nét viền. `hairline` dựng mọi bề mặt; `edge` là vạch nhấn bên trái của Alert info —
  * chỗ duy nhất được dày hơn hairline, thay cho việc tô nền cả khối bằng màu chính.
  */

@@ -1,37 +1,47 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { RequireAuth, RequireFreshPassword, RequireRole } from './guards';
 import { ROLE } from '@/shared/constants/roles';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { UserLayout } from '@/layouts/UserLayout';
-import { LoginPage } from '@/features/auth/pages/LoginPage';
-import { RegisterPage } from '@/features/auth/pages/RegisterPage';
-import { VerifyEmailPage } from '@/features/auth/pages/VerifyEmailPage';
-import { PublicEventDetailPage } from '@/features/public/pages/PublicEventDetailPage';
-import { PublicEventsPage } from '@/features/public/pages/PublicEventsPage';
-import { ChangePasswordPage } from '@/features/auth/pages/ChangePasswordPage';
-import { ChangePasswordRedirect } from '@/features/auth/pages/ChangePasswordRedirect';
-import { EventAdminPage } from '@/features/admin/pages/EventAdminPage';
-import { UserAdminPage } from '@/features/admin/pages/UserAdminPage';
-import { FaceProfileAdminPage } from '@/features/admin/pages/FaceProfileAdminPage';
-import { AuditLogPage } from '@/features/admin/pages/AuditLogPage';
-import { OverviewPage } from '@/features/admin/pages/OverviewPage';
-import { ForbiddenPage } from '@/shared/components/ForbiddenPage';
-import { NotFoundPage } from '@/shared/components/NotFoundPage';
-import { StyleguidePage } from '@/features/dev/pages/StyleguidePage';
-import { EventDetailPage } from '@/features/organizer/pages/EventDetailPage';
-import { EventFormPage } from '@/features/organizer/pages/EventFormPage';
-import { MyEventsPage } from '@/features/organizer/pages/MyEventsPage';
-import { RecognitionPage } from '@/features/organizer/pages/RecognitionPage';
-import { ReviewSessionPage } from '@/features/organizer/pages/ReviewSessionPage';
-import { ReportPage } from '@/features/organizer/pages/ReportPage';
-import { ParticipantHomePage } from '@/features/participant/pages/ParticipantHomePage';
-import { FaceProfilePage } from '@/features/participant/pages/FaceProfilePage';
-import { HistoryPage } from '@/features/participant/pages/HistoryPage';
+import { lazyNamed } from './lazyNamed';
 
-// Chi ton tai o moi truong dev. Vite loai bo nhanh nay khoi ban build production.
-const devRoutes = import.meta.env.DEV
-  ? [{ path: '/dev/styleguide', element: <StyleguidePage /> }]
+
+
+// Chuyển toàn bộ các trang sang React.lazy để tách bundle theo route (Đợt A - A2)
+const LoginPage = lazyNamed(() => import('@/features/auth/pages/LoginPage'), 'LoginPage');
+const RegisterPage = lazyNamed(() => import('@/features/auth/pages/RegisterPage'), 'RegisterPage');
+const VerifyEmailPage = lazyNamed(() => import('@/features/auth/pages/VerifyEmailPage'), 'VerifyEmailPage');
+const ChangePasswordPage = lazyNamed(() => import('@/features/auth/pages/ChangePasswordPage'), 'ChangePasswordPage');
+const ChangePasswordRedirect = lazyNamed(() => import('@/features/auth/pages/ChangePasswordRedirect'), 'ChangePasswordRedirect');
+const PublicEventsPage = lazyNamed(() => import('@/features/public/pages/PublicEventsPage'), 'PublicEventsPage');
+const PublicEventDetailPage = lazyNamed(() => import('@/features/public/pages/PublicEventDetailPage'), 'PublicEventDetailPage');
+const OverviewPage = lazyNamed(() => import('@/features/admin/pages/OverviewPage'), 'OverviewPage');
+const UserAdminPage = lazyNamed(() => import('@/features/admin/pages/UserAdminPage'), 'UserAdminPage');
+const EventAdminPage = lazyNamed(() => import('@/features/admin/pages/EventAdminPage'), 'EventAdminPage');
+const FaceProfileAdminPage = lazyNamed(() => import('@/features/admin/pages/FaceProfileAdminPage'), 'FaceProfileAdminPage');
+const AuditLogPage = lazyNamed(() => import('@/features/admin/pages/AuditLogPage'), 'AuditLogPage');
+const MyEventsPage = lazyNamed(() => import('@/features/organizer/pages/MyEventsPage'), 'MyEventsPage');
+const EventFormPage = lazyNamed(() => import('@/features/organizer/pages/EventFormPage'), 'EventFormPage');
+const EventDetailPage = lazyNamed(() => import('@/features/organizer/pages/EventDetailPage'), 'EventDetailPage');
+const RecognitionPage = lazyNamed(() => import('@/features/organizer/pages/RecognitionPage'), 'RecognitionPage');
+const ReviewSessionPage = lazyNamed(() => import('@/features/organizer/pages/ReviewSessionPage'), 'ReviewSessionPage');
+const ReportPage = lazyNamed(() => import('@/features/organizer/pages/ReportPage'), 'ReportPage');
+const ParticipantHomePage = lazyNamed(() => import('@/features/participant/pages/ParticipantHomePage'), 'ParticipantHomePage');
+const FaceProfilePage = lazyNamed(() => import('@/features/participant/pages/FaceProfilePage'), 'FaceProfilePage');
+const HistoryPage = lazyNamed(() => import('@/features/participant/pages/HistoryPage'), 'HistoryPage');
+const ForbiddenPage = lazyNamed(() => import('@/shared/components/ForbiddenPage'), 'ForbiddenPage');
+const NotFoundPage = lazyNamed(() => import('@/shared/components/NotFoundPage'), 'NotFoundPage');
+
+// StyleguidePage chỉ được import() bên trong nhánh import.meta.env.DEV, để bản build production hoàn toàn sạch
+const devRoutes: RouteObject[] = import.meta.env.DEV
+  ? (() => {
+      const StyleguidePage = lazyNamed(
+        () => import('@/features/dev/pages/StyleguidePage'),
+        'StyleguidePage',
+      );
+      return [{ path: '/dev/styleguide', element: <StyleguidePage /> }];
+    })()
   : [];
 
 export const router = createBrowserRouter([
@@ -39,7 +49,7 @@ export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   { path: '/register', element: <RegisterPage /> },
   { path: '/', element: <Navigate to="/events" replace /> },
-  /** Nhanh CONG KHAI — khong can dang nhap (MH-05, MH-06). */
+  /** Nhánh CÔNG KHAI — không cần đăng nhập (MH-05, MH-06). */
   {
     element: <PublicLayout />,
     children: [
@@ -52,67 +62,67 @@ export const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [
       {
-        // Long trong RequireAuth: chi chan dieu huong, khong bao ve du lieu.
+        // Lồng trong RequireAuth: chỉ chặn điều hướng, không bảo vệ dữ liệu.
         element: <RequireFreshPassword />,
         children: [
-      { path: '/verify-email', element: <VerifyEmailPage /> },
-      /**
-       * Duong cu tu buoc 3. KHONG xoa: co the da nam trong bookmark hay mot
-       * duong dan cu dau do. Chuyen huong sang route cua dung vai tro de nguoi
-       * dung van o trong khung layout cua minh, khong roi ra ngoai.
-       */
-      { path: '/change-password', element: <ChangePasswordRedirect /> },
-      {
-        element: <RequireRole allow={[ROLE.ADMIN]} />,
-        children: [
+          { path: '/verify-email', element: <VerifyEmailPage /> },
+          /**
+           * Đường cũ từ bước 3. KHÔNG xóa: có thể đã nằm trong bookmark hay một
+           * đường dẫn cũ đâu đó. Chuyển hướng sang route của đúng vai trò để người
+           * dùng vẫn ở trong khung layout của mình, không rơi ra ngoài.
+           */
+          { path: '/change-password', element: <ChangePasswordRedirect /> },
           {
-            path: '/admin',
-            element: <AdminLayout />,
+            element: <RequireRole allow={[ROLE.ADMIN]} />,
             children: [
-              { path: 'change-password', element: <ChangePasswordPage /> },
-              { index: true, element: <OverviewPage /> },
-              { path: 'accounts', element: <UserAdminPage /> },
-              { path: 'events', element: <EventAdminPage /> },
-              { path: 'face-profiles', element: <FaceProfileAdminPage /> },
-              { path: 'audit-log', element: <AuditLogPage /> },
+              {
+                path: '/admin',
+                element: <AdminLayout />,
+                children: [
+                  { path: 'change-password', element: <ChangePasswordPage /> },
+                  { index: true, element: <OverviewPage /> },
+                  { path: 'accounts', element: <UserAdminPage /> },
+                  { path: 'events', element: <EventAdminPage /> },
+                  { path: 'face-profiles', element: <FaceProfileAdminPage /> },
+                  { path: 'audit-log', element: <AuditLogPage /> },
+                ],
+              },
             ],
           },
-        ],
-      },
-      {
-        element: <RequireRole allow={[ROLE.ORGANIZER]} />,
-        children: [
           {
-            path: '/organizer',
-            element: <UserLayout />,
+            element: <RequireRole allow={[ROLE.ORGANIZER]} />,
             children: [
-              { path: 'change-password', element: <ChangePasswordPage /> },
-              { index: true, element: <MyEventsPage /> },
-              { path: 'events/new', element: <EventFormPage /> },
-              { path: 'events/:eventId', element: <EventDetailPage /> },
-              { path: 'events/:eventId/edit', element: <EventFormPage /> },
-              { path: 'events/:eventId/checkin', element: <RecognitionPage /> },
-              { path: 'events/:eventId/results', element: <ReviewSessionPage /> },
-              { path: 'reports', element: <ReportPage /> },
+              {
+                path: '/organizer',
+                element: <UserLayout />,
+                children: [
+                  { path: 'change-password', element: <ChangePasswordPage /> },
+                  { index: true, element: <MyEventsPage /> },
+                  { path: 'events/new', element: <EventFormPage /> },
+                  { path: 'events/:eventId', element: <EventDetailPage /> },
+                  { path: 'events/:eventId/edit', element: <EventFormPage /> },
+                  { path: 'events/:eventId/checkin', element: <RecognitionPage /> },
+                  { path: 'events/:eventId/results', element: <ReviewSessionPage /> },
+                  { path: 'reports', element: <ReportPage /> },
+                ],
+              },
             ],
           },
-        ],
-      },
-      {
-        element: <RequireRole allow={[ROLE.PARTICIPANT]} />,
-        children: [
           {
-            path: '/participant',
-            element: <UserLayout />,
+            element: <RequireRole allow={[ROLE.PARTICIPANT]} />,
             children: [
-              { path: 'change-password', element: <ChangePasswordPage /> },
-              { index: true, element: <ParticipantHomePage /> },
-              { path: 'face-profile', element: <FaceProfilePage /> },
-              { path: 'history', element: <HistoryPage /> },
+              {
+                path: '/participant',
+                element: <UserLayout />,
+                children: [
+                  { path: 'change-password', element: <ChangePasswordPage /> },
+                  { index: true, element: <ParticipantHomePage /> },
+                  { path: 'face-profile', element: <FaceProfilePage /> },
+                  { path: 'history', element: <HistoryPage /> },
+                ],
+              },
             ],
           },
-        ],
-      },
         ],
       },
     ],

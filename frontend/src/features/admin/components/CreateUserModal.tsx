@@ -59,12 +59,14 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
       extra={
         <>
           <Form.Item
+            htmlFor="tk-fullName"
             label={L.fullName}
             required
             validateStatus={fieldErrors.fullName ? 'error' : undefined}
             help={fieldErrors.fullName}
           >
             <Input
+              id="tk-fullName"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Nguyễn Văn A"
@@ -72,12 +74,14 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
           </Form.Item>
 
           <Form.Item
+            htmlFor="tk-email"
             label={L.email}
             required
             validateStatus={fieldErrors.email ? 'error' : undefined}
             help={fieldErrors.email}
           >
             <Input
+              id="tk-email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="ten@dau.edu.vn"
@@ -86,12 +90,14 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
           </Form.Item>
 
           <Form.Item
+            htmlFor="tk-organization"
             label={L.organization}
             required
             validateStatus={fieldErrors.organization ? 'error' : undefined}
             help={fieldErrors.organization}
           >
             <Input
+              id="tk-organization"
               value={organization}
               onChange={(e) => setOrganization(e.target.value)}
               placeholder={L.organizationPlaceholder}
@@ -99,6 +105,7 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
           </Form.Item>
 
           <Form.Item
+            htmlFor="tk-role"
             label={L.role}
             required
             extra={L.roleCreateHint}
@@ -106,12 +113,14 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
             help={fieldErrors.roles}
           >
             <Select
+              id="tk-role"
               value={role}
               onChange={setRole}
               options={VAI_TRO_KHI_TAO.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
             />
           </Form.Item>
         </>
+
       }
     />
   );

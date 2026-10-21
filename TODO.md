@@ -235,21 +235,22 @@ chỉ cho `INSERT` ở tầng CSDL. Mock chỉ mô phỏng được phía API.
 
 ## Kỹ thuật, làm sau
 
-- [ ] **Tách chunk bằng `React.lazy` theo route.** Bundle hiện > 1,5 MB (cảnh báo của Vite). Chi
-      phí thật của stack đã chốt (Zod, React Hook Form, `antd/Form` vào bundle từ màn đăng nhập),
-      không phải rò rỉ: đã kiểm `dist/` không chứa chuỗi nào của `src/mocks/data`.
-- [ ] `StyleguidePage` đang vào bundle production dù route bị chặn — chuyển sang `React.lazy` cùng lúc tách chunk.
-- [ ] **Khi menu có divider/submenu:** lọc item không có `key` trước khi `map` trong `AppShell`.
+- [x] **Tách chunk bằng `React.lazy` theo route.** Đã chuyển toàn bộ trang sang `React.lazy` bọc `Suspense` và `Skeleton`. Entry JS giảm từ 1.703,55 kB xuống 172,66 kB (gzip 54,22 kB), 107 chunk, hết cảnh báo chunk > 500 kB (Đợt A - A2).
+- [x] `StyleguidePage` đã được đưa vào nhánh `import.meta.env.DEV`, hoàn toàn không xuất hiện trong bundle production (Đợt A - A2).
+- [x] **Khi menu có divider/submenu:** Đã thêm hàm `locItems` lọc bỏ mục không có `key` trước khi đưa vào Menu trong `AppShell.tsx` (Đợt A - A3).
 - [ ] **Màn gửi khuôn mặt (MH-31):** dựng lại kiểm Playwright cho 4 đường thu hồi object URL của
       ảnh xem trước (gửi / hủy / chụp lại / rời trang, BR-30). Logic đã có test ở
       `previewUrl.test.ts`; chưa có màn hình gọi `usePreviewUrl`.
+- [ ] **e2e chập chờn `checkin-xac-minh.mjs`** — 21/10/2026: bước "khung chờ xác minh NẰM DƯỚI
+      banner" và "'Không khớp' -> KHÔNG vào danh sách Đã check-in" lúc đạt lúc trượt. Có từ TRƯỚC Đợt A
+      (commit `4161441` trượt 1/3 lượt), sau Đợt A khoảng 4/8. Nghi so vị trí bounding box ngay sau
+      `choBanner` khi bố cục chưa ổn định. Chưa sửa.
 - [ ] **Test chập chờn `UC-01: sai mat khau tra 401...`** — đỏ MỘT lần ngày 24/09/2026 với
       `TypeError: Body is unusable: Body has already been read` trong lượt chạy toàn bộ. Chạy
       riêng 3/3 xanh. Chưa tìm ra nguyên nhân. Nếu đỏ lại, ghi thời điểm và file nào chạy cùng lúc.
-- [ ] **`AppShell` ở màn hẹp:** nút mở menu ☰ (của `Sider` thu gọn) nổi đè lên góc trái nội dung.
-      Header đã sửa ở đợt 3b; nút ☰ chưa.
-- [ ] **Trước demo:** nhúng Inter + JetBrains Mono vào `public/` thay vì tải từ Google Fonts (mạng
-      trường chập chờn thì font không tải được). Gỡ 2 thẻ `<link>` Google Fonts trong `index.html`.
+- [x] **`AppShell` ở màn hẹp:** Dưới mốc `lg`, ẩn Sider và chuyển sang dùng `Drawer` mở từ nút ☰ trên Header (`aria-label="Mở menu"`), không còn bị nút nổi đè lên nội dung (Đợt A - A3).
+- [x] **Trước demo:** Đã nhúng InterVariable.woff2 và JetBrainsMono-Regular/Medium.woff2 kèm file giấy phép SIL OFL vào `public/fonts/`, khai báo `@font-face` trong `src/shared/theme/fonts.css`, gỡ bỏ liên kết Google Fonts trong `index.html` (Đợt A - A1).
+
 
 ---
 
