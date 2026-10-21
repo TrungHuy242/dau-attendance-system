@@ -176,6 +176,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   SESSION_CONFIRM: 'Xác nhận danh sách tham gia',
   ATTENDANCE_MANUAL: 'Check-in thủ công',
   ATTENDANCE_UPDATE: 'Sửa kết quả check-in',
+  REPORT_EXPORT: 'Xuất danh sách tham gia',
 };
 
 export const TARGET_TYPE_LABEL: Record<string, string> = {

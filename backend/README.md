@@ -558,3 +558,48 @@ ra, vì frontend chỉ nhận khoảng này. Câu truy vấn ứng viên dùng `
 trưng của cả nhóm trong một câu (cột khai báo `deferred()`), nên số câu truy vấn mỗi khung không tăng theo
 số hồ sơ. Ở pha 2, trạng thái hồ sơ được kiểm lại ở mỗi khung: hồ sơ bị vô hiệu hóa giữa thử thách thì
 trượt, không được ghi nhận.
+
+---
+
+## 22. Báo cáo sự kiện và xuất danh sách (Chức năng 14 — UC-18, BR-20, BR-21)
+
+Mục tiêu cốt lõi: Người quản lý (sự kiện của mình) và quản trị viên (mọi sự kiện) xem thống kê tổng hợp một sự kiện ở màn hình "Thống kê & xuất dữ liệu", sau đó tải danh sách người tham gia về máy dưới dạng tệp CSV mở được trực tiếp bằng Microsoft Excel mà không bị lỗi font tiếng Việt hoặc sai định dạng chuỗi số.
+
+### 22.1. Một hàm tính duy nhất (`tinh_bao_cao`)
+- **Tập trung tính toán:** Cả giao diện xem báo cáo và luồng xuất file CSV đều gọi chung hàm `tinh_bao_cao(db, event)` trong `app/services/report_service.py` để đảm bảo dữ liệu luôn đồng nhất tuyệt đối giữa hai nơi.
+- **Tự động đóng phiên:** Nếu sự kiện đã có phiên check-in, tự động gọi `tu_dong_dong_phien` để chốt trạng thái phiên nếu thời điểm hiện tại đã quá giờ kết thúc sự kiện (`ends_at`).
+- **Danh sách dòng:** Truy vấn danh sách bản ghi điểm danh `AttendanceRecord` join với bảng `User` trong một câu SQL duy nhất, sắp xếp theo họ tên (`full_name`) tăng dần (A–Z).
+- **Quy tắc số liệu:**
+  - `registeredCount`: Đếm số dòng đăng ký `Registration` của sự kiện.
+  - `presentCount` / `absentCount`: Số bản ghi có trạng thái `PRESENT` / `ABSENT`.
+  - `byFace` / `byManual`: Trong số bản ghi `PRESENT`, đếm số bản ghi có nguồn `FACE` / `MANUAL`.
+  - **Tỷ lệ thủ công (BR-21):** Đơn vị tính là cặp (người, sự kiện), mỗi cặp đếm đúng một lần.
+    - `totalParticipations = presentCount`, `manualParticipations = byManual`.
+    - `manualRatePercent = round(manualParticipations / totalParticipations * 100, 2)` (nếu `totalParticipations == 0` thì trả về `0.0`).
+    - Người đăng ký mà không đến (`ABSENT`) **không bao giờ** vào mẫu số; mẫu số bắt buộc là `presentCount`.
+  - **Thống kê theo nguyên nhân (`manualByReason`):** Đếm các bản ghi `PRESENT` + `MANUAL` theo từng lý do trong `manual_reason`. Luôn trả về đủ cả 6 khóa của `MANUAL_REASON` (kể cả những khóa bằng 0) để frontend dựng biểu đồ phân bố nguyên nhân đầy đủ.
+  - **Phát hiện nhận nhầm thực địa (`faceFalseAcceptCount` - BR-20):** Đếm số dòng `AttendanceChange` thuộc các bản ghi của phiên có `field = 'status'` và `face_correction_kind = 'MISIDENTIFIED'`. Đây là số lần người quản lý phát hiện AI nhận nhầm người và sửa lại ở Chức năng 9. Chỉ phản ánh số ca đã được phát hiện; các bản ghi thủ công hoặc đã sửa không được tính là AI nhận đúng, con số này chỉ dùng để đếm thống kê, không tính "tỷ lệ nhận đúng".
+  - **Sự kiện chưa có phiên:** Trả về HTTP 200, `sessionStatus = null`, mọi số đếm bằng 0, `manualByReason` đủ 6 khóa mang giá trị 0, `rows = []`.
+
+### 22.2. Xuất danh sách tham gia dạng file CSV
+- **Header phản hồi:**
+  - `Content-Type: text/csv; charset=utf-8`
+  - `Content-Disposition: attachment; filename="danh-sach-<mã sự kiện>.csv"`
+- **Định dạng dữ liệu:**
+  - Mở đầu tệp bằng BOM UTF-8 (`\ufeff`) giúp Excel tự động nhận diện bảng mã UTF-8 tiếng Việt có dấu.
+  - Dòng tiêu đề 7 cột: `Họ tên,Đơn vị,MSSV,Trạng thái,Nguồn,Nguyên nhân thủ công,Ghi nhận lúc`.
+  - Các giá trị trạng thái, nguồn, nguyên nhân được chuyển sang nhãn tiếng Việt (`Có mặt` / `Vắng`; `Khuôn mặt` / `Thủ công`; 6 nhãn nguyên nhân thủ công) khai báo một lần tại `app/core/constants.py`.
+  - Cột "Ghi nhận lúc" được định dạng theo giờ Việt Nam (`UTC+7`), dạng `dd/MM/yyyy HH:mm`; để trống nếu chưa ghi nhận.
+  - Cột MSSV được định dạng dạng `="2100000001"` để Excel giữ nguyên kiểu chuỗi (không bị tự động chuyển sang số mũ khoa học `2.1E+09`).
+- **An toàn & Bảo mật:**
+  - **Chống CSV Injection (Formula Injection):** Mọi ô dữ liệu do người dùng nhập (`full_name`, `organization`) nếu bắt đầu bằng các ký tự nguy hiểm (`=`, `+`, `-`, `@`, tab `\t`, xuống dòng `\r`) đều được tự động chèn thêm dấu nháy đơn `'` ở đầu (`sanitize_csv_cell`).
+  - **Bảo mật dữ liệu:** File xuất tuyệt đối không chứa email hay số điện thoại của người tham gia.
+  - **Xử lý bộ nhớ:** Sử dụng `io.StringIO` và thư viện chuẩn `csv.writer` để tự động xử lý dấu phẩy, dấu ngoặc kép, không lưu tệp tạm ra đĩa cứng.
+  - **Nhật ký kiểm toán:** Thao tác xuất file được ghi lại trong `AuditLog` với `action = "REPORT_EXPORT"`, `target_type = "Event"`, `target_label = "<mã> · <tên>"`.
+
+### 22.3. Danh sách Endpoint (`/api`)
+
+| Endpoint | Quyền hạn | Mô tả & Quy tắc nghiệp vụ |
+|---|---|---|
+| `GET /api/reports/events/{id}` | ADMIN, ORGANIZER | Lấy báo cáo chi tiết sự kiện và danh sách điểm danh. Dùng lại `lay_su_kien_trong_pham_vi`: Admin xem mọi sự kiện; Người quản lý xem sự kiện của mình; Người quản lý xem sự kiện người khác $\rightarrow$ 403 (đã công bố) / 404 (bản nháp); Chỉ có vai trò PARTICIPANT $\rightarrow$ 403. Trả về đúng 15 trường summary và 8 trường mỗi dòng row (khớp `eventReportResponseSchema` của frontend). |
+| `GET /api/reports/events/{id}/export` | ADMIN, ORGANIZER | Xuất danh sách tham gia sự kiện ra tệp CSV. Quyền hạn và phạm vi giống như xem báo cáo. Ghi nhật ký thao tác `REPORT_EXPORT`. |
