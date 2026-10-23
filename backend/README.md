@@ -603,3 +603,45 @@ Mục tiêu cốt lõi: Người quản lý (sự kiện của mình) và quản
 |---|---|---|
 | `GET /api/reports/events/{id}` | ADMIN, ORGANIZER | Lấy báo cáo chi tiết sự kiện và danh sách điểm danh. Dùng lại `lay_su_kien_trong_pham_vi`: Admin xem mọi sự kiện; Người quản lý xem sự kiện của mình; Người quản lý xem sự kiện người khác $\rightarrow$ 403 (đã công bố) / 404 (bản nháp); Chỉ có vai trò PARTICIPANT $\rightarrow$ 403. Trả về đúng 15 trường summary và 8 trường mỗi dòng row (khớp `eventReportResponseSchema` của frontend). |
 | `GET /api/reports/events/{id}/export` | ADMIN, ORGANIZER | Xuất danh sách tham gia sự kiện ra tệp CSV. Quyền hạn và phạm vi giống như xem báo cáo. Ghi nhật ký thao tác `REPORT_EXPORT`. |
+
+---
+
+## 23. Tự xóa dữ liệu khuôn mặt sau 12 tháng không tham gia (Chức năng 15 — BR-29, UC-24)
+
+### 23.1. Quy tắc xóa dữ liệu (BR-29)
+Hồ sơ khuôn mặt bị xóa khi thỏa mãn đồng thời cả 3 điều kiện:
+1. `embedding IS NOT NULL` ở bất kỳ trạng thái nào (`ACTIVE`, `PENDING_VERIFICATION`, `DISABLED`).
+2. Mốc hoạt động cuối `< now - FACE_RETENTION_MONTHS` (mặc định 12 tháng lịch). Mốc hoạt động cuối là giá trị lớn nhất trong:
+   - `recorded_at` lớn nhất của các lượt điểm danh `PRESENT` (không tính `ABSENT`).
+   - `accepted_at` lớn nhất trong lịch sử đồng ý `face_consents` (gửi lại ảnh tức là đồng ý lại).
+   - Nếu cả hai đều không có (dữ liệu cũ), dùng `face_profiles.updated_at` (nếu null coi như quá hạn).
+3. Không có đăng ký `Registration` nào tới các sự kiện chưa kết thúc (`ends_at > now` hoặc bản nháp).
+
+Khi xóa: đặt `embedding = null`, `version = 0`, `has_consent = false`, `updated_at = now`. Nếu hồ sơ đang `DISABLED` thì giữ nguyên `DISABLED` (chống lách luật BR-28); trường hợp còn lại về `NOT_ENROLLED`, `method = null`. Đồng thời xóa dòng chờ xác minh `face_verifications`. Bản ghi điểm danh và tài khoản được giữ nguyên.
+Dọn kèm: xóa các dòng `face_challenges` và `liveness_tokens` có `expires_at < now - 1 ngày`.
+
+### 23.2. Câu lệnh chạy
+Khuyên chạy kiểm tra thử với `--dry-run` trước khi xóa thật:
+
+```powershell
+# Chạy thử nghiệm (không thay đổi CSDL)
+python -m app.commands.don_du_lieu_khuon_mat --dry-run
+
+# Chạy thật
+python -m app.commands.don_du_lieu_khuon_mat
+```
+
+### 23.3. Đặt lịch chạy định kỳ mỗi ngày
+- **Windows (Task Scheduler):**
+  ```cmd
+  schtasks /create /tn "DAU_DonKhuonMat" /sc daily /st 02:00 /tr "cmd /c cd /d D:\TrungHuy\DOANTN\backend && .venv\Scripts\python.exe -m app.commands.don_du_lieu_khuon_mat >> logs\don_khuon_mat.log 2>&1"
+  ```
+  Phải `cd` vào thư mục `backend/` trước: Task Scheduler mặc định chạy ở `C:\Windows\System32`, khi đó
+  `python -m app...` không tìm thấy module và không đọc được `.env` — tác vụ hỏng mà không ai thấy.
+  Tạo sẵn thư mục `backend\logs\` (đã nằm trong `.gitignore`) để giữ kết quả mỗi lần chạy — đây là vết
+  duy nhất, vì lệnh không ghi `audit_logs`.
+- **Linux (Cron):**
+  ```bash
+  0 2 * * * cd /duong/dan/backend && .venv/bin/python -m app.commands.don_du_lieu_khuon_mat >> /var/log/dau_retention.log 2>&1
+  ```
+

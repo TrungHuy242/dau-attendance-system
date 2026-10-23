@@ -9,7 +9,7 @@ import hashlib
 import secrets
 import time
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import List, Optional, Tuple
 
 import numpy as np
@@ -555,6 +555,33 @@ def submit_live_face_profile(
     )
 
 
+def xoa_dac_trung(
+    db: Session,
+    profile: FaceProfile,
+    now: datetime,
+    giu_disabled: bool = True,
+) -> None:
+    """Xóa đặc trưng khuôn mặt của hồ sơ và xóa hàng chờ xác minh nếu có.
+
+    - Đặt embedding = None, version = 0, has_consent = False, updated_at = now;
+    - Nếu hồ sơ đang DISABLED và giu_disabled = True thì giữ nguyên DISABLED (chống lách luật BR-28);
+      trường hợp còn lại về NOT_ENROLLED và method = None;
+    - Xóa dòng face_verifications của người đó.
+    Không commit và không ghi nhật ký — người gọi tự làm hai việc này.
+    Dùng chung cho: người dùng tự xóa (BR-28), quản trị viên xóa (BR-27), lệnh dọn định kỳ (BR-29).
+    """
+    profile.embedding = None
+    profile.version = 0
+    profile.has_consent = False
+    profile.updated_at = now
+
+    if not (giu_disabled and profile.status == FACE_PROFILE_DISABLED):
+        profile.status = FACE_PROFILE_NOT_ENROLLED
+        profile.method = None
+
+    db.query(FaceVerification).filter(FaceVerification.user_id == profile.user_id).delete()
+
+
 def self_delete_face_profile(db: Session, participant: User) -> FaceProfileResponse:
     """Người tham gia tự xóa hồ sơ khuôn mặt của mình (DELETE /api/me/face-profile - BR-28).
     
@@ -576,20 +603,7 @@ def self_delete_face_profile(db: Session, participant: User) -> FaceProfileRespo
         raise ConflictException(message="Chưa có dữ liệu khuôn mặt để xóa.")
 
     now = utcnow()
-
-    # Xóa đặc trưng khuôn mặt và phiên bản
-    profile.embedding = None
-    profile.version = 0
-    profile.has_consent = False
-    profile.updated_at = now
-
-    # Nếu đang DISABLED thì giữ nguyên DISABLED (chống lách luật); nếu không thì về NOT_ENROLLED
-    if profile.status != FACE_PROFILE_DISABLED:
-        profile.status = FACE_PROFILE_NOT_ENROLLED
-        profile.method = None
-
-    # Xóa dòng chờ xác minh nếu có
-    db.query(FaceVerification).filter(FaceVerification.user_id == participant.id).delete()
+    xoa_dac_trung(db, profile, now, giu_disabled=True)
 
     # Ghi nhật ký thao tác
     log_action(
@@ -722,15 +736,7 @@ def delete_face_profile_admin(
         raise ConflictException(message="Hồ sơ chưa có dữ liệu để xóa.")
 
     now = utcnow()
-    profile.status = FACE_PROFILE_NOT_ENROLLED
-    profile.method = None
-    profile.embedding = None
-    profile.version = 0
-    profile.has_consent = False
-    profile.updated_at = now
-
-    # Xóa khỏi hàng chờ xác minh
-    db.query(FaceVerification).filter(FaceVerification.user_id == user_id).delete()
+    xoa_dac_trung(db, profile, now, giu_disabled=False)
 
     # Ghi nhật ký thao tác
     log_action(

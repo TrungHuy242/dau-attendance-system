@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, sessionmaker, undefer
 
 from app.ai.face_engine import (
     BaseFaceEngine,
@@ -829,3 +829,30 @@ def test_tu_xoa_ho_so_bi_vo_hieu_hoa_lan_hai_tra_409(
     assert lan_1.status_code == 200
     assert lan_1.json()["status"] == "DISABLED"
     assert client.delete("/api/me/face-profile", headers=h_p).status_code == 409
+
+
+def test_admin_xoa_ho_so_bi_vo_hieu_hoa_ve_chua_dang_ky(
+    client: TestClient, session_test: sessionmaker[Session], fake_engine: FakeFaceEngine
+) -> None:
+    """Admin xóa hồ sơ DISABLED -> về NOT_ENROLLED (khác người dùng tự xóa, vốn giữ DISABLED).
+
+    Khóa hành vi của nhánh `giu_disabled=False` trong `xoa_dac_trung`: đổi nhầm tham số thì test này đỏ.
+    """
+    admin = tao_user(session_test, email="admin.xoa@dau.edu.vn", roles=[ROLE_ADMIN])
+    p = tao_user(session_test, email="bixoa@dau.edu.vn")
+    h_p = {"Authorization": f"Bearer {dang_nhap_lay_token(client, p.email)}"}
+    h_a = {"Authorization": f"Bearer {dang_nhap_lay_token(client, admin.email)}"}
+    body = {"imageBase64": tao_anh_hop_le_base64(), "consentAccepted": True, "consentVersion": settings.FACE_CONSENT_VERSION}
+    assert client.post("/api/me/face-profile/upload", headers=h_p, json=body).status_code == 200
+    assert client.post(f"/api/face-profiles/{p.id}/disable", headers=h_a, json={"reason": "Nghi dùng ảnh người khác"}).status_code == 200
+
+    res = client.request("DELETE", f"/api/face-profiles/{p.id}", headers=h_a, json={"reason": "Xóa theo yêu cầu"})
+    assert res.status_code == 200
+    assert res.json()["status"] == FACE_PROFILE_NOT_ENROLLED
+
+    with session_test() as s:
+        ho_so = s.query(FaceProfile).options(undefer(FaceProfile.embedding)).filter(FaceProfile.user_id == p.id).one()
+        assert ho_so.status == FACE_PROFILE_NOT_ENROLLED
+        assert ho_so.embedding is None
+        assert ho_so.method is None
+        assert ho_so.has_consent is False
