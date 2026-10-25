@@ -59,7 +59,7 @@ export function RegistrationTable({ eventId, isDraft }: { eventId: string; isDra
             type="warning"
             showIcon
             message={L.pendingVerifyTitle(choXacMinh.length)}
-            description={`${L.pendingVerifyDesc} ${choXacMinh.map((r) => r.fullName).join(', ')}.`}
+            description={choXacMinh.map((r) => r.fullName).join(', ')}
           />
         ) : null}
         <DataTable<RegistrationRow> rowKey="id" columns={columns} dataSource={ds.data} isLoading={ds.isPending} pageSize={20} />
@@ -68,7 +68,7 @@ export function RegistrationTable({ eventId, isDraft }: { eventId: string; isDra
   }
 
   return (
-    <Card size="small" title={L.regTitle} extra={<Typography.Text type="secondary">{L.regHint}</Typography.Text>}>
+    <Card size="small" title={L.regTitle}>
       {than}
     </Card>
   );

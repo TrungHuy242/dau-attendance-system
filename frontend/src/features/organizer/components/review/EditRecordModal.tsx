@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Form, Radio, Typography } from 'antd';
+import { Form, Radio, Typography } from 'antd';
 import { ReasonModal } from '@/shared/components/ReasonModal';
 import {
   ATTENDANCE_STATUS_LABEL,
@@ -8,7 +8,6 @@ import {
   type AttendanceStatus,
 } from '@/shared/constants/attendance';
 import type { AttendanceRecord, PatchAttendanceRequest } from '@/shared/schemas';
-import { SPACE } from '@/shared/theme/tokens';
 import { REVIEW_LABEL as L } from '../../constants/labels';
 import {
   CORRECTION_PROMPT,
@@ -56,7 +55,6 @@ export function EditRecordModal({ record, submitting, onSubmit, onCancel }: Prop
     <ReasonModal
       open
       title={L.editTitle(`${record.fullName} · ${record.organization}`)}
-      hint={L.editHint}
       okText={L.editOk}
       okDisabled={khongDoi}
       confirmLoading={submitting}
@@ -81,14 +79,6 @@ export function EditRecordModal({ record, submitting, onSubmit, onCancel }: Prop
               onChange={(e) => setNhap({ status: e.target.value as AttendanceStatus })}
             />
           </Form.Item>
-          {hoi ? (
-            <Alert
-              type="info"
-              showIcon
-              message={laThuCong ? L.editToManual : L.editFaceHint}
-              style={{ marginBottom: SPACE.base }}
-            />
-          ) : null}
           {/* Khong phai canh bao — chi giai thich vi sao nut Luu dang khoa. Khong dung dai mau am. */}
           {khongDoi ? (
             <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>

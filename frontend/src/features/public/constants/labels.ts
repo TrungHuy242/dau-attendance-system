@@ -10,7 +10,6 @@ export const PUBLIC_SHELL_LABEL = {
 /** MH-05 — Danh sach su kien cong khai. */
 export const PUBLIC_LIST_LABEL = {
   title: 'Sự kiện của trường',
-  description: 'Xem không cần đăng nhập. Đăng nhập để đăng ký tham gia.',
   when: 'Thời gian',
   whenAll: 'Tất cả',
   whenUpcoming: 'Sắp diễn ra',
@@ -41,7 +40,6 @@ export const PUBLIC_DETAIL_LABEL = {
   registerLogin: 'Đăng nhập để đăng ký',
   registered: 'Đã đăng ký thành công',
   registeredAt: (gio: string) => `Bạn đã đăng ký lúc ${gio}.`,
-  faceHint: 'Gửi khuôn mặt trước ngày diễn ra để check-in nhanh bằng camera.',
   faceLink: 'Hồ sơ khuôn mặt của tôi',
   cancel: 'Hủy đăng ký',
   cancelTitle: 'Hủy đăng ký sự kiện này?',

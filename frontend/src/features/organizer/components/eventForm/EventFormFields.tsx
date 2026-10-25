@@ -172,7 +172,6 @@ export function EventFormFields({ control, disabled }: Props) {
           <Form.Item
             htmlFor="sk-capacity"
             label={L.capacity}
-            extra={L.capacityHint}
             validateStatus={fieldState.error ? 'error' : undefined}
             help={fieldState.error?.message}
           >
@@ -201,14 +200,13 @@ export function EventFormFields({ control, disabled }: Props) {
         control={control}
         name="registrationDeadline"
         label={L.registrationDeadline}
-        extra={L.deadlineHint}
         disabled={disabled}
       />
       <Controller
         control={control}
         name="audience"
         render={({ field }) => (
-          <Form.Item label={L.audience} required extra={L.audienceHint}>
+          <Form.Item label={L.audience} required>
             <Radio.Group
               optionType="button"
               value={field.value}

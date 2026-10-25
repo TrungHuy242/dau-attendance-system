@@ -24,8 +24,6 @@ import { MY_EVENTS_LABEL as L } from '../constants/labels';
 import { useMyEvents } from '../hooks/useEvents';
 
 const mono = (v: string) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
-/** Do rong dong goi y o trang thai rong — du cho hai dong chu, khong keo dai het trang. */
-const GOI_Y_WIDTH = 480;
 const phu = (v: string) => <span style={{ fontSize: FONT_SIZE.sm, color: PALETTE.textSecondary }}>{v}</span>;
 
 /** "08:00 12/10 – 11:00" — cung ngay thi khong lap ngay o moc ket thuc. */
@@ -95,7 +93,6 @@ export function MyEventsPage() {
   const header = (
     <PageHeader
       title={L.pageTitle}
-      description={L.pageDescription}
       extra={
         <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/organizer/events/new')}>
           {L.create}
@@ -119,9 +116,6 @@ export function MyEventsPage() {
         {header}
         <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
           <EmptyState description={L.empty} />
-          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm, textAlign: 'center', maxWidth: GOI_Y_WIDTH }}>
-            {L.emptyHint}
-          </Typography.Text>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/organizer/events/new')}>
             {L.create}
           </Button>

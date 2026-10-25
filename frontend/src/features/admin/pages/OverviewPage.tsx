@@ -68,7 +68,7 @@ function The({ nhan, gia_tri, phu, mau, den }: TheProps) {
 export function OverviewPage() {
   const { data, isPending, isError, refetch } = useOverview();
 
-  const header = <PageHeader title={L.pageTitle} description={L.pageDescription} />;
+  const header = <PageHeader title={L.pageTitle} />;
 
   if (isError) {
     return (
@@ -132,13 +132,6 @@ export function OverviewPage() {
           den="/admin/audit-log"
         />
       </Flex>
-
-      <Typography.Paragraph
-        type="secondary"
-        style={{ marginTop: SPACE.lg, marginBottom: 0, fontSize: FONT_SIZE.xs }}
-      >
-        {L.manualRateNote}
-      </Typography.Paragraph>
 
       <Typography.Paragraph
         type="secondary"

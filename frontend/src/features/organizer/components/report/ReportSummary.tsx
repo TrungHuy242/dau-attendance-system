@@ -47,7 +47,7 @@ export function ReportSummary({ s }: { s: EventReportSummary }) {
         <TheSo
           nhan={L.manualRate}
           so={`${s.manualRatePercent}%`}
-          chu={`${L.manualRateHint(s.manualParticipations, s.totalParticipations)}. ${L.manualRateNote}`}
+          chu={L.manualRateHint(s.manualParticipations, s.totalParticipations)}
         />
         <TheSo nhan={L.falseAccept} so={String(s.faceFalseAcceptCount)} chu={L.falseAcceptHint} />
       </Flex>

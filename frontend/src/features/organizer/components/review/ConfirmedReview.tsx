@@ -66,7 +66,6 @@ export function ConfirmedReview({ session, records }: Props) {
         type="success"
         showIcon
         message={L.confirmedTitle(session.confirmedAt ? dayjs(session.confirmedAt).format('HH:mm DD/MM/YYYY') : '—')}
-        description={L.confirmedDesc}
         // Mau nen do AntD tu suy tu colorSuccess ra mot mang xanh xam dam — ghim ve token.
         style={{ background: PALETTE.successBg, borderColor: PALETTE.successBorder }}
       />

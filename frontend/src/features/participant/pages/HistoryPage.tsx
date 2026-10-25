@@ -56,7 +56,7 @@ export function HistoryPage() {
 
   return (
     <>
-      <PageHeader title={L.pageTitle} description={`${L.pageDescription}. ${L.expandHint}`} />
+      <PageHeader title={L.pageTitle} />
       <DataTable<MyAttendanceRow>
         rowKey={(r) => r.record.id}
         columns={columns}

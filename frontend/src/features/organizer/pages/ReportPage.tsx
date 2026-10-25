@@ -55,7 +55,6 @@ export function ReportPage() {
     than = (
       <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
         <EmptyState description={L.pickTitle} />
-        <Typography.Text type="secondary">{L.pickHint}</Typography.Text>
       </Flex>
     );
   } else if (bc.isError) {
@@ -64,7 +63,6 @@ export function ReportPage() {
     than = (
       <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
         <EmptyState description={L.empty} />
-        <Typography.Text type="secondary">{L.emptyHint}</Typography.Text>
       </Flex>
     );
   } else {
@@ -82,7 +80,6 @@ export function ReportPage() {
     <>
       <PageHeader
         title={L.pageTitle}
-        description={L.pageDescription}
         extra={
           suKienId ? (
             <Button

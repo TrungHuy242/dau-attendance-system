@@ -21,7 +21,7 @@ export function FaceProfileAdminPage() {
 
   return (
     <>
-      <PageHeader title={L.pageTitle} description={L.pageDescription} />
+      <PageHeader title={L.pageTitle} />
       <Tabs
         activeKey={the}
         onChange={(k) => setParams(k === 'review' ? { tab: 'review' } : {}, { replace: true })}

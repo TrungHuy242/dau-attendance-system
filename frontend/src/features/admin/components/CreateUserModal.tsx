@@ -46,7 +46,6 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
     <ReasonModal
       open={open}
       title={L.modalCreateTitle}
-      hint={L.createHint}
       okText={L.create}
       confirmLoading={submitting}
       onSubmit={(values: ReasonFormValues) => {

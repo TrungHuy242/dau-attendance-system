@@ -25,11 +25,11 @@ type O = { name: FieldPath<RegisterRequest>; label: string; placeholder?: string
 
 const CAC_O: O[] = [
   { name: 'fullName', label: L.fullName, placeholder: L.fullNamePlaceholder, required: true },
-  { name: 'email', label: L.email, placeholder: 'ten@dau.edu.vn', extra: L.emailHint, type: 'email', required: true },
-  { name: 'password', label: L.password, extra: L.passwordHint, type: 'password', required: true },
+  { name: 'email', label: L.email, placeholder: 'ten@dau.edu.vn', type: 'email', required: true },
+  { name: 'password', label: L.password, type: 'password', required: true },
   { name: 'confirmPassword', label: L.confirmPassword, type: 'password', required: true },
-  { name: 'organization', label: L.organization, placeholder: L.organizationPlaceholder, extra: L.organizationHint, required: true },
-  { name: 'phone', label: `${L.phone} ${L.optional}`, extra: L.phoneHint, type: 'tel' },
+  { name: 'organization', label: L.organization, placeholder: L.organizationPlaceholder, required: true },
+  { name: 'phone', label: `${L.phone} ${L.optional}`, type: 'tel' },
 ];
 
 export function RegisterPage() {
@@ -65,7 +65,7 @@ export function RegisterPage() {
   const loiChung = tao.error && Object.keys(apiFieldErrors(tao.error)).length === 0;
 
   return (
-    <AuthShell title={L.title} subtitle={L.subtitle}>
+    <AuthShell title={L.title}>
       {loiChung ? <Alert type="error" showIcon message={apiErrorMessage(tao.error, L.failed)} style={{ marginBottom: SPACE.base }} /> : null}
       <Form layout="vertical" onFinish={handleSubmit((v) => tao.mutate(v))} disabled={tao.isPending}>
         {CAC_O.map((o) => (

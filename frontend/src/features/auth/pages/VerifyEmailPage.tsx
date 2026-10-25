@@ -6,7 +6,7 @@
  * Can xac nhan truoc khi gui khuon mat (BR-03) va de dang ky su kien noi bo (BR-06).
  * Xac nhan xong quay lai dich `from` (vd. su kien dang xem), khong co thi ve trang chinh.
  */
-import { Alert, App, Button, Flex, Form, Input, Result, Typography } from 'antd';
+import { Alert, App, Button, Flex, Form, Input, Result } from 'antd';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -52,7 +52,6 @@ export function VerifyEmailPage() {
         <Result
           status="success"
           title={L.doneTitle}
-          subTitle={L.doneDesc}
           extra={
             <Button type="primary" onClick={() => navigate(dich, { replace: true })}>
               {L.continue}
@@ -66,8 +65,6 @@ export function VerifyEmailPage() {
   const loiO = apiFieldErrors(xacNhan.error).code;
   return (
     <AuthShell title={L.title} subtitle={L.sent(user.email)}>
-      <Typography.Paragraph type="secondary">{L.why}</Typography.Paragraph>
-      {import.meta.env.DEV ? <Alert type="info" showIcon message={L.devHint} style={{ marginBottom: SPACE.base }} /> : null}
       {xacNhan.error && !loiO ? <Alert type="error" showIcon message={apiErrorMessage(xacNhan.error, L.failed)} style={{ marginBottom: SPACE.base }} /> : null}
       <Form layout="vertical" onFinish={handleSubmit((v) => xacNhan.mutate(v))} disabled={xacNhan.isPending}>
         <Controller

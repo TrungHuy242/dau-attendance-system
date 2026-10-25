@@ -128,7 +128,7 @@ console.log('MH-25 Thong ke & xuat danh sach');
   await chup(page, 'DOT3A_07_MH-25', true);
   await page.goto(page.url().split('?')[0]);
   await page.getByText('Chưa chọn sự kiện').waitFor({ timeout: 20000 });
-  khang((await chu(page)).includes('Chọn một sự kiện bạn quản lý'), 'MH-25: chua chon su kien -> trang thai rong co huong dan');
+  khang((await chu(page)).includes('Chưa chọn sự kiện'), 'MH-25: chua chon su kien -> trang thai rong');
   await chup(page, 'DOT3A_08_MH-25-chua-chon');
   sach(loi);
   await ctx.close();

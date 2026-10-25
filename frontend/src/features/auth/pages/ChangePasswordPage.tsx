@@ -81,7 +81,7 @@ export function ChangePasswordPage() {
 
   return (
     <>
-      <PageHeader title={L.pageTitle} description={L.pageDescription} />
+      <PageHeader title={L.pageTitle} />
 
       <Card style={{ maxWidth: 480 }}>
         {/*
@@ -127,7 +127,6 @@ export function ChangePasswordPage() {
                   label={o.label}
                   validateStatus={fieldState.error ? 'error' : undefined}
                   help={fieldState.error?.message}
-                  extra={o.name === 'newPassword' && !fieldState.error ? L.hint : undefined}
                 >
                   <Input.Password
                     {...field}

@@ -142,9 +142,6 @@ function ResultsView({ sessionId }: { sessionId: string }) {
       {records.length === 0 ? (
         <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
           <EmptyState description={L.empty} />
-          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
-            {L.emptyHint}
-          </Typography.Text>
         </Flex>
       ) : session.status === SESSION_STATUS.OPEN ? (
         <OpenReview session={session} records={records} />

@@ -30,12 +30,9 @@ import { UploadSteps } from '../components/face/UploadSteps';
 import { FACE_LABEL as L } from '../constants/labels';
 import { useDeleteMyFace, useMyFaceProfile } from '../hooks/useMe';
 
-const MO_TA: Record<FaceProfile['status'], string> = {
-  NOT_ENROLLED: L.notEnrolledDesc,
+const MO_TA: Partial<Record<FaceProfile['status'], string>> = {
   PENDING_VERIFICATION: L.pendingDesc,
-  ACTIVE: L.activeDesc,
   DISABLED: L.disabledDesc,
-  REPLACED: L.activeDesc,
 };
 const KHUNG_WIDTH = 640;
 
@@ -49,7 +46,7 @@ export function FaceProfilePage() {
   const [che, setChe] = useState<Che>('xem');
   const [hoiXoa, setHoiXoa] = useState(false);
 
-  const header = <PageHeader title={L.pageTitle} description={L.pageDescription} />;
+  const header = <PageHeader title={L.pageTitle} />;
   if (q.isError) {
     return (
       <>
@@ -83,7 +80,7 @@ export function FaceProfilePage() {
           <Result
             status={choDuyet ? 'info' : 'success'}
             title={choDuyet ? L.donePending : L.doneActive}
-            subTitle={choDuyet ? L.donePendingDesc : L.doneActiveDesc}
+            subTitle={choDuyet ? L.donePendingDesc : undefined}
             extra={<Button onClick={() => setChe('xem')}>{L.backToProfile}</Button>}
           />
         </Card>
@@ -103,7 +100,7 @@ export function FaceProfilePage() {
                 {L.updatedAt} <span style={{ fontFamily: FONT.mono }}>{dayjs(hs.updatedAt).format('HH:mm DD/MM/YYYY')}</span>
               </Typography.Text>
             ) : null}
-            <Typography.Text>{MO_TA[status]}</Typography.Text>
+            {MO_TA[status] ? <Typography.Text>{MO_TA[status]}</Typography.Text> : null}
             {che === 'xem' ? (
               <Flex gap={SPACE.sm} wrap>
                 {!biKhoa && user.emailVerified ? (
@@ -118,9 +115,6 @@ export function FaceProfilePage() {
                 ) : null}
               </Flex>
             ) : null}
-            <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
-              {L.noImageNote}
-            </Typography.Text>
           </Flex>
         </Card>
 

@@ -118,7 +118,7 @@ export function AuditLogPage() {
     },
   ];
 
-  const header = <PageHeader title={L.pageTitle} description={L.pageDescription} />;
+  const header = <PageHeader title={L.pageTitle} />;
 
   if (isError) {
     return (
@@ -206,13 +206,6 @@ export function AuditLogPage() {
           }}
         />
       )}
-
-      <Typography.Paragraph
-        type="secondary"
-        style={{ marginTop: SPACE.md, marginBottom: 0, fontSize: FONT_SIZE.xs }}
-      >
-        {L.readOnlyNote}
-      </Typography.Paragraph>
 
       <AuditLogDrawer log={dangXem} onClose={() => setDangXem(null)} />
     </>

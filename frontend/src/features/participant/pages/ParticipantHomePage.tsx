@@ -53,9 +53,6 @@ function TheHoSo() {
           <Button onClick={() => navigate('/participant/face-profile')}>
             {L.faceOpen} <RightOutlined />
           </Button>
-          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
-            {L.faceHint}
-          </Typography.Text>
         </Flex>
       )}
     </Card>
@@ -117,7 +114,7 @@ export function ParticipantHomePage() {
   const ten = useAuthStore((s) => s.user?.fullName ?? '');
   return (
     <>
-      <PageHeader title={L.greeting(ten)} description={L.description} />
+      <PageHeader title={L.greeting(ten)} />
       <Flex gap={SPACE.lg} wrap align="flex-start">
         <TheHoSo />
         <SapToi />

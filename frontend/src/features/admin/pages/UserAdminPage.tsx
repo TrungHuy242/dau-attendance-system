@@ -96,7 +96,6 @@ export function UserAdminPage() {
   const header = (
     <PageHeader
       title={L.pageTitle}
-      description={L.pageDescription}
       extra={
         <Button
           type="primary"
@@ -218,16 +217,16 @@ export function UserAdminPage() {
 }
 
 /** Noi dung hop ly do theo thao tac dang mo. */
-function noiDungHop(t: ThaoTac | null): { title: string; hint: string; ok: string; danger: boolean } {
-  if (!t) return { title: '', hint: '', ok: '', danger: false };
+function noiDungHop(t: ThaoTac | null): { title: string; hint?: string; ok: string; danger: boolean } {
+  if (!t) return { title: '', ok: '', danger: false };
   if (t.kieu === 'reset') return { title: L.modalResetTitle, hint: L.resetHint, ok: L.reset, danger: false };
   if (t.kieu === 'quyen') {
     const thu = hasRole(t.nguoi, ROLE.ORGANIZER);
     return thu
       ? { title: L.modalRevokeTitle(t.nguoi.fullName), hint: L.revokeHint, ok: L.revokeOrganizer, danger: true }
-      : { title: L.modalGrantTitle(t.nguoi.fullName), hint: L.grantHint, ok: L.grantOrganizer, danger: false };
+      : { title: L.modalGrantTitle(t.nguoi.fullName), ok: L.grantOrganizer, danger: false };
   }
   return t.nguoi.isActive
-    ? { title: L.modalLockTitle, hint: L.lockHint, ok: L.lock, danger: true }
-    : { title: L.modalUnlockTitle, hint: L.unlockHint, ok: L.unlock, danger: false };
+    ? { title: L.modalLockTitle, ok: L.lock, danger: true }
+    : { title: L.modalUnlockTitle, ok: L.unlock, danger: false };
 }

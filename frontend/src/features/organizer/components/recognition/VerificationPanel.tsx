@@ -78,11 +78,6 @@ export function VerificationPanel({ sessionId, disabled }: { sessionId: string; 
   return (
     <Card size="small" title={L.title(n)} data-testid="khung-cho-xac-minh">
       <Flex vertical gap={SPACE.xs}>
-        {n > 0 ? (
-          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
-            {L.hint}
-          </Typography.Text>
-        ) : null}
         {noiDung}
       </Flex>
 
@@ -125,9 +120,6 @@ export function VerificationPanel({ sessionId, disabled }: { sessionId: string; 
               </Descriptions.Item>
               <Descriptions.Item label={L.organization}>{dangXem.organization}</Descriptions.Item>
             </Descriptions>
-            <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
-              {L.modalNote}
-            </Typography.Text>
           </Flex>
         ) : null}
       </Modal>

@@ -100,7 +100,7 @@ export function EventAdminPage() {
     },
   ];
 
-  const header = <PageHeader title={L.pageTitle} description={L.pageDescription} />;
+  const header = <PageHeader title={L.pageTitle} />;
 
   if (isError) {
     return (

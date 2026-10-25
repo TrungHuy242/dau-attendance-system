@@ -58,7 +58,7 @@ export function ClosedReview({ session, records }: Props) {
 
   return (
     <Flex vertical gap={SPACE.base}>
-      <Alert type="info" showIcon message={L.closedTitle} description={L.closedDesc} />
+      <Alert type="info" showIcon message={L.closedTitle} />
 
       {loi ? (
         <Alert type="error" showIcon closable message={L.confirmFailTitle} description={loi} onClose={() => setLoi(null)} />

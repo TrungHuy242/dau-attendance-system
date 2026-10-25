@@ -35,7 +35,6 @@ export function ChangeOrganizerModal({ event, onDone, onCancel }: Props) {
     <ReasonModal
       open={event !== null}
       title={event ? L.changeTitle(event.code) : ''}
-      hint={L.changeHint}
       okText={L.changeOrganizer}
       okDisabled={chon === null}
       confirmLoading={doi.isPending}

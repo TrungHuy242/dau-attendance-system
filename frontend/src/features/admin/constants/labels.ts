@@ -3,7 +3,6 @@
 /** MH-12 — Tat ca su kien. Admin chi xem va doi nguoi quan ly (BR-05). */
 export const EVENT_ADMIN_LABEL = {
   pageTitle: 'Tất cả sự kiện',
-  pageDescription: 'Mọi sự kiện trong hệ thống, kể cả bản nháp. Nội dung sự kiện do người quản lý sửa.',
 
   code: 'Mã',
   name: 'Sự kiện',
@@ -19,7 +18,6 @@ export const EVENT_ADMIN_LABEL = {
   changeOrganizer: 'Đổi người quản lý',
   changeShort: 'Đổi',
   changeTitle: (code: string) => `Đổi người quản lý · ${code}`,
-  changeHint: 'Người quản lý mới nhận toàn quyền với sự kiện này. Lý do được ghi vào nhật ký.',
   newOrganizer: 'Người quản lý mới',
   newOrganizerPlaceholder: 'Chọn người quản lý sự kiện',
   currentOrganizer: (ten: string) => `Hiện tại: ${ten}`,
@@ -36,7 +34,6 @@ export const EVENT_ADMIN_LABEL = {
 
 export const USER_ADMIN_LABEL = {
   pageTitle: 'Quản lý tài khoản',
-  pageDescription: 'Tài khoản quản trị viên, người quản lý sự kiện và người tham gia',
 
   fullName: 'Họ tên',
   email: 'Email',
@@ -46,7 +43,6 @@ export const USER_ADMIN_LABEL = {
   revokeOrganizer: 'Thu quyền quản lý',
   modalGrantTitle: (ten: string) => `Cấp quyền người quản lý sự kiện · ${ten}`,
   modalRevokeTitle: (ten: string) => `Thu quyền người quản lý sự kiện · ${ten}`,
-  grantHint: 'Người này sẽ tạo và quản lý được sự kiện, vẫn giữ quyền tham gia. Lý do được ghi vào nhật ký.',
   revokeHint: 'Chỉ thu được khi người này không còn quản lý sự kiện nào chưa kết thúc. Lý do được ghi vào nhật ký.',
   organizerChanged: 'Đã cập nhật quyền người quản lý',
   adminNoRole: 'Tài khoản quản trị viên không kiêm vai trò khác',
@@ -67,17 +63,12 @@ export const USER_ADMIN_LABEL = {
   allRoles: 'Tất cả vai trò',
   onlyMustChange: 'Chưa đổi mật khẩu lần đầu',
 
+  roleCreateHint: 'Cần người quản lý sự kiện: tạo tài khoản Người tham gia, rồi bấm "Cấp quyền quản lý".',
   modalCreateTitle: 'Thêm tài khoản',
   modalLockTitle: 'Khóa tài khoản',
   modalUnlockTitle: 'Mở khóa tài khoản',
   modalResetTitle: 'Cấp lại mật khẩu',
 
-  /** Ma tran phan quyen danh 📝 cho ca ba thao tac — ly do la bat buoc. */
-  createHint: 'Tài khoản mới được ghi vào Audit Log. Ghi rõ vì sao cần tạo tài khoản này.',
-  roleCreateHint: 'Cần người quản lý sự kiện: tạo tài khoản Người tham gia, rồi bấm "Cấp quyền quản lý".',
-  lockHint:
-    'Tài khoản bị khóa không đăng nhập được nữa. Người quản lý bị khóa không mở được phiên check-in cho sự kiện của mình. Thao tác được ghi vào Audit Log.',
-  unlockHint: 'Mở khóa cho phép tài khoản đăng nhập trở lại. Thao tác được ghi vào Audit Log.',
   resetHint:
     'Cấp lại mật khẩu sẽ đăng xuất người dùng khỏi mọi thiết bị đang đăng nhập, và bắt họ đổi mật khẩu ở lần đăng nhập kế tiếp. Thao tác được ghi vào Audit Log.',
 
@@ -85,8 +76,6 @@ export const USER_ADMIN_LABEL = {
   tempPasswordWarn:
     'Mật khẩu này chỉ hiện một lần. Đóng cửa sổ là không xem lại được — hãy sao chép và chuyển cho người dùng ngay bây giờ.',
   tempPasswordFor: 'Cấp cho tài khoản',
-  tempPasswordNote:
-    'Người dùng sẽ bị bắt đổi mật khẩu ngay khi đăng nhập, và chưa vào được màn hình nào khác cho tới khi đổi xong.',
   tempPasswordDone: 'Tôi đã sao chép',
   copy: 'Sao chép',
   copied: 'Đã sao chép',
@@ -106,7 +95,6 @@ export const USER_ADMIN_LABEL = {
 
 export const FACE_PROFILE_ADMIN_LABEL = {
   pageTitle: 'Hồ sơ khuôn mặt',
-  pageDescription: 'Trạng thái hồ sơ khuôn mặt của người tham gia',
 
   fullName: 'Họ tên',
   organization: 'Đơn vị',
@@ -139,12 +127,6 @@ export const FACE_PROFILE_ADMIN_LABEL = {
   disableSuccess: 'Đã vô hiệu hóa hồ sơ',
   deleteSuccess: 'Đã xóa dữ liệu khuôn mặt',
 
-  /**
-   * BR-27 — man hinh nay CHI hien trang thai. Cau nay de o
-   * cuoi trang de nguoi doc biet day la thiet ke co chu dich, khong phai thieu sot.
-   */
-  noImageNote:
-    'Màn hình này chỉ hiển thị trạng thái. Hệ thống không cho xem, tải hay xuất ảnh khuôn mặt và vector đặc trưng — kể cả với quản trị viên.',
 
   errorTitle: 'Không tải được danh sách hồ sơ',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
@@ -190,7 +172,6 @@ export const TARGET_TYPE_LABEL: Record<string, string> = {
 
 export const AUDIT_LABEL = {
   pageTitle: 'Audit Log',
-  pageDescription: 'Nhật ký thao tác của toàn hệ thống',
 
   time: 'Thời gian',
   actor: 'Người thao tác',
@@ -213,12 +194,6 @@ export const AUDIT_LABEL = {
   changeEmpty: 'Không tìm thấy lịch sử thay đổi cho bản ghi này.',
   changeBy: 'Người sửa',
 
-  /**
-   * BR-31 — Nhat ky CHI DOC. Cau nay de o cuoi trang de nguoi doc
-   * biet viec khong co nut sua/xoa la rang buoc, khong phai tinh nang con thieu.
-   */
-  readOnlyNote:
-    'Nhật ký chỉ đọc. Hệ thống không cho sửa, xóa hay xuất file nhật ký — kể cả với quản trị viên. Dữ liệu chỉ được ghi thêm, không bao giờ bị thay đổi.',
 
   errorTitle: 'Không tải được nhật ký',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
@@ -228,7 +203,6 @@ export const AUDIT_LABEL = {
 
 export const OVERVIEW_LABEL = {
   pageTitle: 'Tổng quan',
-  pageDescription: 'Số liệu tổng hợp các sự kiện của toàn trường',
 
   events: 'Sự kiện đã công bố',
   participants: 'Người tham gia',
@@ -244,9 +218,6 @@ export const OVERVIEW_LABEL = {
   openSessionSub: 'Mỗi sự kiện một phiên',
   manualRateSub: (thuCong: number, tong: number) => `${thuCong} trên ${tong} lượt tham gia đã xác nhận`,
 
-  /** NFR-01 — 20% la tin hieu can phan tich, khong phai nguong that bai. */
-  manualRateNote:
-    'NFR-01: tỷ lệ thủ công trên 20% là tín hiệu cần phân tích nguyên nhân, không phải kết luận hệ thống hỏng.',
 
   generatedAt: 'Số liệu tính lúc',
   goDetail: 'Xem chi tiết',
@@ -260,8 +231,6 @@ export const FACE_VERIFY_LABEL = {
   tabProfiles: 'Hồ sơ khuôn mặt',
   tabPending: (n: number) => `Chờ xác minh (${n})`,
   guide: 'Người quản lý sự kiện đối chiếu giấy tờ khi người này check-in lần đầu.',
-  guideDetail:
-    'Quản trị viên chỉ xem và vô hiệu hóa khi cần — không duyệt, không từ chối. Màn hình không hiện ảnh: việc xác minh cần người thật và giấy tờ thật tại sự kiện.',
   fullName: 'Họ tên · đơn vị',
   email: 'Email',
   reason: 'Lý do',

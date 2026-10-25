@@ -75,7 +75,7 @@ export function FaceVerificationList() {
 
   return (
     <Flex vertical gap={SPACE.base}>
-      <Alert type="info" showIcon message={L.guide} description={L.guideDetail} />
+      <Alert type="info" showIcon message={L.guide} />
       <DataTable<FaceVerification>
         rowKey="userId"
         columns={columns}

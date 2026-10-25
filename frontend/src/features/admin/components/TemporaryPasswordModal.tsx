@@ -95,13 +95,6 @@ export function TemporaryPasswordModal({ password, email, onClose }: Props) {
           {daChep ? L.copied : L.copy}
         </Button>
       </div>
-
-      <Typography.Paragraph
-        type="secondary"
-        style={{ marginTop: SPACE.base, marginBottom: 0, fontSize: FONT_SIZE.xs }}
-      >
-        {L.tempPasswordNote}
-      </Typography.Paragraph>
     </Modal>
   );
 }

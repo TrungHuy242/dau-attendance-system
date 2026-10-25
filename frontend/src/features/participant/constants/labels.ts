@@ -3,10 +3,8 @@
 /** MH-30 — Trang chinh nguoi tham gia. */
 export const HOME_LABEL = {
   greeting: (ten: string) => `Xin chào, ${ten}`,
-  description: 'Sự kiện bạn đã đăng ký và hồ sơ khuôn mặt',
 
   faceTitle: 'Hồ sơ khuôn mặt',
-  faceHint: 'Màn hình chỉ hiện trạng thái hồ sơ. Không có ảnh hay dữ liệu sinh trắc.',
   faceNotActive: 'Chưa có hồ sơ khuôn mặt hợp lệ. Tới sự kiện, bạn vẫn được check-in thủ công.',
   /** BR-26 — nguoi gui KHONG thay vi sao cho xac minh (tai anh len hay trung voi ai). */
   facePendingReview: 'Hồ sơ đang chờ xác minh. Ban tổ chức sẽ đối chiếu giấy tờ khi bạn check-in lần đầu.',
@@ -25,13 +23,11 @@ export const HOME_LABEL = {
 /** MH-32 — Lich su tham gia. */
 export const HISTORY_LABEL = {
   pageTitle: 'Lịch sử tham gia',
-  pageDescription: 'Các sự kiện đã đóng phiên check-in, mới nhất trước',
   date: 'Thời gian',
   event: 'Sự kiện',
   status: 'Trạng thái',
   source: 'Nguồn',
   notRecorded: 'Chưa ghi nhận',
-  expandHint: 'Bấm vào dòng để xem chi tiết.',
   empty: 'Chưa có sự kiện nào đã kết thúc.',
 } as const;
 
@@ -55,10 +51,8 @@ export const SESSION_DETAIL_LABEL = {
 /** MH-31 — Ho so khuon mat cua toi. */
 export const FACE_LABEL = {
   pageTitle: 'Hồ sơ khuôn mặt của tôi',
-  pageDescription: 'Gửi khuôn mặt một lần để check-in bằng camera ở mọi sự kiện.',
   statusTitle: 'Trạng thái hồ sơ',
   updatedAt: 'Cập nhật',
-  noImageNote: 'Hệ thống không cho xem, tải hay xuất ảnh khuôn mặt — kể cả với quản trị viên.',
 
   needVerifyTitle: 'Cần xác nhận email trước',
   needVerifyDesc: 'Xác nhận email để bảo đảm hồ sơ khuôn mặt thuộc đúng chủ tài khoản.',
@@ -66,8 +60,6 @@ export const FACE_LABEL = {
   disabledDesc: 'Hồ sơ đang bị quản trị viên vô hiệu hóa nên chưa gửi lại được. Liên hệ quản trị viên của trường.',
   pendingDesc:
     'Hồ sơ đang chờ xác minh. Ở sự kiện đầu tiên bạn tham gia, cứ đứng trước camera như mọi người rồi xuất trình giấy tờ (thẻ sinh viên, căn cước, thẻ cán bộ) cho ban tổ chức.',
-  activeDesc: 'Hồ sơ hợp lệ — bạn check-in được bằng camera ở các sự kiện đã đăng ký.',
-  notEnrolledDesc: 'Chưa đăng ký khuôn mặt. Tới sự kiện, bạn vẫn được check-in thủ công.',
 
   start: 'Gửi khuôn mặt',
   restart: 'Gửi lại khuôn mặt',
@@ -89,7 +81,6 @@ export const FACE_LABEL = {
   cancel: 'Hủy',
 
   livenessTitle: 'Thử thách chống giả mạo',
-  livenessHint: 'Nhìn thẳng vào camera, làm theo hướng dẫn. Đây là bước xác minh người thật, chưa chụp ảnh.',
   promptScan: 'Nhìn thẳng vào camera, giữ mặt trong khung',
   promptBlink: 'Hãy chớp mắt',
   promptLeft: 'Quay đầu sang trái',
@@ -99,10 +90,8 @@ export const FACE_LABEL = {
   promptPaused: 'Đang chờ camera…',
 
   captureTitle: 'Chụp ảnh',
-  captureHint: 'Đã qua thử thách. Giữ nguyên tư thế, chụp một ảnh rõ mặt. Bạn sẽ xem lại đúng ảnh này trước khi gửi.',
   capture: 'Chụp ảnh',
   previewTitle: 'Xem lại ảnh trước khi gửi',
-  previewHint: 'Hệ thống tạo đặc trưng từ đúng ảnh này. Ảnh chỉ nằm trong bộ nhớ trình duyệt và bị xóa ngay khi gửi, chụp lại, hủy hoặc rời trang.',
   previewAlt: 'Ảnh vừa chụp để xem lại',
   send: 'Gửi',
   retake: 'Chụp lại',
@@ -110,7 +99,6 @@ export const FACE_LABEL = {
   redoLiveness: 'Làm lại thử thách',
 
   doneActive: 'Đã gửi — hồ sơ hợp lệ',
-  doneActiveDesc: 'Bạn check-in được bằng camera ở các sự kiện đã đăng ký.',
   donePending: 'Đã gửi — hồ sơ đang chờ xác minh',
   donePendingDesc:
     'Ở sự kiện đầu tiên bạn tham gia, đứng trước camera như mọi người rồi xuất trình giấy tờ cho ban tổ chức. Đối chiếu xong, hồ sơ thành Hợp lệ.',
@@ -118,7 +106,6 @@ export const FACE_LABEL = {
   /** BR-24 — hai cach gui. Cau nhac dung nguyen van theo yeu cau cua giang vien. */
   methodTitle: 'Chọn cách gửi khuôn mặt',
   methodLive: 'Chụp trực tiếp (khuyến khích)',
-  methodLiveDesc: 'Đứng trước camera, làm theo thử thách chống giả mạo rồi chụp. Hồ sơ hợp lệ ngay.',
   methodUpload: 'Tải ảnh lên',
   methodUploadDesc: 'Chọn một ảnh JPG hoặc PNG rõ mặt, tối đa 5 MB.',
   methodNote:
@@ -132,8 +119,6 @@ export const FACE_LABEL = {
   uploadBadType: 'Chỉ nhận ảnh JPG hoặc PNG.',
   uploadTooBig: 'Ảnh lớn hơn 5 MB. Chọn ảnh nhỏ hơn.',
   uploadUnreadable: 'Không đọc được ảnh này. Chọn ảnh khác.',
-  uploadPreviewHint:
-    'Đây đúng là ảnh sẽ gửi: trình duyệt đã vẽ lại, xóa thông tin ẩn và thu nhỏ. Ảnh chỉ nằm trong bộ nhớ trình duyệt, bị xóa ngay khi gửi, chọn ảnh khác, hủy hoặc rời trang.',
   uploadRejected: 'Ảnh chưa đạt — hệ thống không lưu gì',
   backToProfile: 'Về hồ sơ khuôn mặt',
 

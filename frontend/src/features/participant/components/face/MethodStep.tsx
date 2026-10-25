@@ -16,9 +16,6 @@ export function MethodStep({ onLive, onUpload, onCancel }: { onLive: () => void;
           <Button type="primary" icon={<CameraOutlined />} onClick={onLive} style={{ alignSelf: 'flex-start' }}>
             {L.methodLive}
           </Button>
-          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
-            {L.methodLiveDesc}
-          </Typography.Text>
         </Flex>
         <Flex vertical gap={SPACE.xs}>
           <Button icon={<CloudUploadOutlined />} onClick={onUpload} style={{ alignSelf: 'flex-start' }}>

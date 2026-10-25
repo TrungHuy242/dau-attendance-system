@@ -101,7 +101,6 @@ export function UploadSteps({ onDone, onCancel }: { onDone: (hs: FaceProfile) =>
               data-testid="anh-xem-truoc"
               style={{ width: '100%', maxWidth: KHUNG, borderRadius: RADIUS.lg, border: `${STROKE.hairline}px solid ${PALETTE.border}` }}
             />
-            <Typography.Text type="secondary">{L.uploadPreviewHint}</Typography.Text>
             <Flex gap={SPACE.sm} wrap>
               <Button type="primary" icon={<SendOutlined />} onClick={guiDi}>
                 {L.send}

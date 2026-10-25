@@ -3,7 +3,7 @@
  * khong nut xem anh (BR-27); kieu `FaceProfile` cung khong co truong nao nhu vay.
  */
 import { useState } from 'react';
-import { App, Flex, Input, Select, Typography } from 'antd';
+import { App, Flex, Input, Select } from 'antd';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { invalidateScoped, useScopedMutation } from '@/shared/api/scopedQuery';
 import { DataTable } from '@/shared/components/DataTable';
@@ -12,7 +12,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { ReasonModal, type ReasonFormValues } from '@/shared/components/ReasonModal';
 import { FACE_PROFILE_STATUS, FACE_PROFILE_STATUS_LABEL } from '@/shared/constants/attendance';
 import type { FaceProfile } from '@/shared/schemas';
-import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
+import { SPACE } from '@/shared/theme/tokens';
 import { disableFaceProfile, deleteFaceProfile } from '../api/faceProfileApi';
 import { adminKeys } from '../api/queryKeys';
 import { DeleteFaceProfileModal } from '../components/DeleteFaceProfileModal';
@@ -128,15 +128,6 @@ export function FaceProfileList() {
           }}
         />
       )}
-
-      {/*
-        Noi ro day la thiet ke co chu dich. Nguoi doc bao cao hay nguoi tiep quan
-        man hinh nay can biet viec khong co cot anh la mot rang buoc, khong phai
-        mot tinh nang con thieu.
-      */}
-      <Typography.Paragraph type="secondary" style={{ marginTop: SPACE.md, marginBottom: 0, fontSize: FONT_SIZE.xs }}>
-        {L.noImageNote}
-      </Typography.Paragraph>
 
       <ReasonModal
         open={dangVoHieu !== null}

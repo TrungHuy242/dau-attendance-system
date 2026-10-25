@@ -112,7 +112,6 @@ function FormSuKien({ event }: { event: Event | null }) {
       <ReasonModal
         open={choLyDo !== null}
         title={L.reasonTitle}
-        hint={L.reasonHint}
         okText={L.reasonOk}
         confirmLoading={luu.isPending}
         onCancel={() => setChoLyDo(null)}
@@ -140,7 +139,7 @@ export function EventFormPage() {
     return (
       <>
         {quayLai}
-        <PageHeader title={L.createTitle} description={L.createDescription} />
+        <PageHeader title={L.createTitle} />
         <FormSuKien event={null} />
       </>
     );
@@ -166,7 +165,7 @@ export function EventFormPage() {
   return (
     <>
       {quayLai}
-      <PageHeader title={L.editTitle(suKien.data.code)} description={L.editDescription} />
+      <PageHeader title={L.editTitle(suKien.data.code)} />
       <FormSuKien key={suKien.data.id} event={suKien.data} />
     </>
   );

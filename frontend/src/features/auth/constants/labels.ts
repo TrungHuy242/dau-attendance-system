@@ -1,5 +1,3 @@
-import { MIN_PASSWORD_LENGTH } from '@/shared/schemas';
-
 /** Chuoi tieng Viet cua khoi Xac thuc. Khong lam da ngon ngu (CLAUDE.md muc 4). */
 
 export const LOGIN_LABEL = {
@@ -18,7 +16,6 @@ export const LOGIN_LABEL = {
 
 export const CHANGE_PASSWORD_LABEL = {
   pageTitle: 'Đổi mật khẩu',
-  pageDescription: 'Đổi mật khẩu cho tài khoản bạn đang đăng nhập',
 
   currentPassword: 'Mật khẩu hiện tại',
   newPassword: 'Mật khẩu mới',
@@ -27,7 +24,6 @@ export const CHANGE_PASSWORD_LABEL = {
   submit: 'Đổi mật khẩu',
   cancel: 'Hủy',
 
-  hint: `Mật khẩu mới tối thiểu ${MIN_PASSWORD_LENGTH} ký tự và phải khác mật khẩu hiện tại.`,
 
   /**
    * Bao truoc hau qua NGAY TREN FORM, khong doi toi luc bam xong moi bao.
@@ -59,19 +55,14 @@ export const AUTH_LINK_LABEL = {
 /** MH-02 — Tao tai khoan. */
 export const REGISTER_LABEL = {
   title: 'Tạo tài khoản',
-  subtitle: 'Tài khoản người tham gia — đăng ký sự kiện và gửi khuôn mặt để check-in nhanh.',
   fullName: 'Họ và tên',
   fullNamePlaceholder: 'Nguyễn Văn An',
   email: 'Email',
-  emailHint: 'Sự kiện nội bộ trường chỉ nhận email @dau.edu.vn đã xác nhận.',
   password: 'Mật khẩu',
   confirmPassword: 'Nhập lại mật khẩu',
-  passwordHint: `Tối thiểu ${MIN_PASSWORD_LENGTH} ký tự.`,
   organization: 'Đơn vị',
   organizationPlaceholder: 'Khoa Kiến trúc, Trường THPT…, Công ty…',
-  organizationHint: 'Hiện cùng họ tên trên màn hình check-in để người quản lý đối chiếu.',
   phone: 'Số điện thoại',
-  phoneHint: 'Không bắt buộc. Không bao giờ hiện trên màn hình check-in.',
   optional: '(không bắt buộc)',
   submit: 'Tạo tài khoản',
   failed: 'Chưa tạo được tài khoản.',
@@ -81,15 +72,12 @@ export const REGISTER_LABEL = {
 export const VERIFY_LABEL = {
   title: 'Xác nhận email',
   sent: (email: string) => `Mã xác nhận đã gửi tới ${email}. Nhập mã để hoàn tất.`,
-  why: 'Cần xác nhận email trước khi gửi khuôn mặt, và để đăng ký sự kiện nội bộ trường.',
-  devHint: 'Môi trường phát triển: mã hiện trong công cụ dev ở góc dưới màn hình.',
   code: 'Mã xác nhận',
   submit: 'Xác nhận',
   resend: 'Gửi lại mã',
   resent: 'Đã gửi mã mới',
   failed: 'Chưa xác nhận được.',
   doneTitle: 'Email đã được xác nhận',
-  doneDesc: 'Bạn đã có thể gửi khuôn mặt và đăng ký sự kiện nội bộ trường.',
   continue: 'Tiếp tục',
   later: 'Để sau',
 } as const;

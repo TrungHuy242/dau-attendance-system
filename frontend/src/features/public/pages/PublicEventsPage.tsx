@@ -67,7 +67,7 @@ export function PublicEventsPage() {
 
   return (
     <>
-      <PageHeader title={L.title} description={L.description} />
+      <PageHeader title={L.title} />
       <Form layout="inline" component="div" style={{ marginBottom: SPACE.base, rowGap: SPACE.sm }}>
         <Form.Item label={L.when}>
           <Radio.Group

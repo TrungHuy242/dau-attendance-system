@@ -56,7 +56,6 @@ export function ManualAttendanceModal({
     <ReasonModal
       open={open}
       title={L.manualTitle}
-      hint={L.manualHint}
       categoryLabel={L.manualReasonLabel}
       categoryOptions={NGUYEN_NHAN}
       okText={L.manualOk}

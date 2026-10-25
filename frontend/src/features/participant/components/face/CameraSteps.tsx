@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Alert, Button, Card, Flex, Typography } from 'antd';
+import { Alert, Button, Card, Flex } from 'antd';
 import { CameraOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons';
 import { apiErrorMessage, apiFieldErrors } from '@/shared/api/axiosClient';
 import { CameraView } from '@/shared/components/CameraView';
@@ -99,7 +99,6 @@ export function CameraSteps({ onDone, onCancel }: { onDone: (hs: FaceProfile) =>
 
         {buoc.ten === 'liveness' ? (
           <>
-            <Typography.Text type="secondary">{L.livenessHint}</Typography.Text>
             <LivenessLoop camera={camera} onPassed={(ve) => setBuoc({ ten: 'capture', ve })} />
             <Button onClick={huy}>{L.cancel}</Button>
           </>
@@ -120,9 +119,7 @@ export function CameraSteps({ onDone, onCancel }: { onDone: (hs: FaceProfile) =>
               />
             ) : gui.isError ? (
               <Alert type="error" showIcon message={apiErrorMessage(gui.error)} />
-            ) : (
-              <Typography.Text type="secondary">{L.captureHint}</Typography.Text>
-            )}
+            ) : null}
             <Flex gap={SPACE.sm} wrap>
               <Button type="primary" icon={<CameraOutlined />} disabled={het || camera.state.kind !== 'active'} onClick={() => void chup()}>
                 {L.capture}
@@ -134,7 +131,6 @@ export function CameraSteps({ onDone, onCancel }: { onDone: (hs: FaceProfile) =>
 
         {buoc.ten === 'preview' ? (
           <>
-            <Typography.Text type="secondary">{L.previewHint}</Typography.Text>
             <Flex gap={SPACE.sm} wrap>
               <Button type="primary" icon={<SendOutlined />} loading={gui.isPending} onClick={guiDi}>
                 {L.send}
