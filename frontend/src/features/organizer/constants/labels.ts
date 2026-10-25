@@ -299,3 +299,14 @@ export const VERIFY_LABEL = {
   errorTitle: 'Không tải được danh sách chờ xác minh',
   retry: 'Thử lại',
 } as const;
+
+/** MH-22 — khoi "Link dang ky" + ma QR (docs/05, BR-37). Thay link Google Form truong dang dung. */
+export const REG_LINK_LABEL = {
+  title: 'Link đăng ký',
+  copy: 'Sao chép link',
+  copied: 'Đã sao chép link',
+  copyFailed: 'Chưa sao chép được — chọn link và sao chép tay',
+  downloadQr: 'Tải mã QR',
+  openForm: 'Mở biểu mẫu',
+  qrAlt: (code: string) => `Mã QR đăng ký sự kiện ${code}`,
+} as const;

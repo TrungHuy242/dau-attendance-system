@@ -5,6 +5,7 @@ import {
   type AuthResponse,
   type ChangePasswordRequest,
   type RegisterRequest,
+  type SetPasswordRequest,
   type User,
 } from '@/shared/schemas';
 
@@ -44,5 +45,14 @@ export async function sendVerifyCode(): Promise<void> {
 /** POST /auth/verify-email — MH-03. Tra lai tai khoan da xac nhan. */
 export async function verifyEmail(code: string): Promise<User> {
   const res = await axiosClient.post('/auth/verify-email', { code });
+  return userSchema.parse(res.data);
+}
+
+/** POST /auth/set-password — dat mat khau LAN DAU cho tai khoan tao qua link / QR (BR-40). Phien giu nguyen. */
+export async function setPassword(values: SetPasswordRequest): Promise<User> {
+  const res = await axiosClient.post('/auth/set-password', {
+    newPassword: values.newPassword,
+    confirmPassword: values.confirmPassword,
+  });
   return userSchema.parse(res.data);
 }

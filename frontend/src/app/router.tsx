@@ -16,6 +16,7 @@ const ChangePasswordPage = lazyNamed(() => import('@/features/auth/pages/ChangeP
 const ChangePasswordRedirect = lazyNamed(() => import('@/features/auth/pages/ChangePasswordRedirect'), 'ChangePasswordRedirect');
 const PublicEventsPage = lazyNamed(() => import('@/features/public/pages/PublicEventsPage'), 'PublicEventsPage');
 const PublicEventDetailPage = lazyNamed(() => import('@/features/public/pages/PublicEventDetailPage'), 'PublicEventDetailPage');
+const RegisterByLinkPage = lazyNamed(() => import('@/features/public/pages/RegisterByLinkPage'), 'RegisterByLinkPage');
 const OverviewPage = lazyNamed(() => import('@/features/admin/pages/OverviewPage'), 'OverviewPage');
 const UserAdminPage = lazyNamed(() => import('@/features/admin/pages/UserAdminPage'), 'UserAdminPage');
 const EventAdminPage = lazyNamed(() => import('@/features/admin/pages/EventAdminPage'), 'EventAdminPage');
@@ -55,6 +56,8 @@ export const router = createBrowserRouter([
     children: [
       { path: '/events', element: <PublicEventsPage /> },
       { path: '/events/:eventId', element: <PublicEventDetailPage /> },
+      // MH-08 — link / ma QR dang ky do nguoi quan ly phat (docs/05).
+      { path: '/dk/:eventId', element: <RegisterByLinkPage /> },
     ],
   },
   { path: '/403', element: <ForbiddenPage /> },

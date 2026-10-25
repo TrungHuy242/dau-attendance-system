@@ -11,6 +11,9 @@ export const HOME_LABEL = {
   faceUpdatedAt: 'Cập nhật',
   faceOpen: 'Mở hồ sơ khuôn mặt',
 
+  noPassword: 'Bạn chưa đặt mật khẩu cho tài khoản.',
+  setPassword: 'Đặt mật khẩu',
+
   upcomingTitle: 'Sự kiện sắp tới đã đăng ký',
   upcomingEmpty: 'Bạn chưa đăng ký sự kiện nào sắp diễn ra.',
   findEvents: 'Tìm sự kiện',

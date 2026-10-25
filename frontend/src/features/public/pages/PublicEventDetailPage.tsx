@@ -3,7 +3,7 @@
  * genre: modern-minimal · surface: hairline, khong do bong
  *
  * MH-06 — Chi tiet su kien + Dang ky / Huy dang ky (UC-04, UC-05). Khong can dang nhap de
- * xem; bam Dang ky khi chua dang nhap thi sang dang nhap roi QUAY LAI dung trang nay.
+ * xem; bam Dang ky khi chua dang nhap thi mo bieu mau dang ky qua link (MH-08, docs/05).
  * Goi GET /public/events/:id, GET /me/registrations, POST/DELETE /events/:id/registrations.
  */
 import { Button, Card, Col, Descriptions, Flex, Row, Skeleton, Tag, Typography } from 'antd';

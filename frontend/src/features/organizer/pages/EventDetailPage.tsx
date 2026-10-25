@@ -21,6 +21,7 @@ import type { Event } from '@/shared/schemas';
 import { SPACE } from '@/shared/theme/tokens';
 import { CheckinActions } from '../components/eventDetail/CheckinActions';
 import { EventInfoCard } from '../components/eventDetail/EventInfoCard';
+import { RegistrationLinkCard } from '../components/eventDetail/RegistrationLinkCard';
 import { RegistrationTable } from '../components/eventDetail/RegistrationTable';
 import { EVENT_DETAIL_LABEL as L } from '../constants/labels';
 import { useEvent, usePublishEvent } from '../hooks/useEvents';
@@ -124,6 +125,7 @@ export function EventDetailPage() {
       <Flex vertical gap={SPACE.base}>
         <EventInfoCard event={e} />
         <CheckinActions event={e} />
+        <RegistrationLinkCard event={e} />
         <RegistrationTable eventId={e.id} isDraft={e.status === EVENT_STATUS.DRAFT} />
       </Flex>
     </>

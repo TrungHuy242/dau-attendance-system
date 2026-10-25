@@ -6,7 +6,7 @@
  * khuon mat (CHI trang thai, BR-27) dan sang MH-31, va su kien sap toi da dang ky dan sang MH-06.
  * Goi GET /me/face-profile, GET /me/registrations.
  */
-import { Button, Card, Flex, List, Skeleton, Typography } from 'antd';
+import { Alert, Button, Card, Flex, List, Skeleton, Typography } from 'antd';
 import { RightOutlined, SearchOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
@@ -111,10 +111,25 @@ function SapToi() {
 }
 
 export function ParticipantHomePage() {
-  const ten = useAuthStore((s) => s.user?.fullName ?? '');
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
   return (
     <>
-      <PageHeader title={L.greeting(ten)} />
+      <PageHeader title={L.greeting(user?.fullName ?? '')} />
+      {/* BR-40 — tai khoan tao qua link / QR chua co mat khau: nhac dat de dang nhap lai tren may khac. */}
+      {user && !user.hasPassword ? (
+        <Alert
+          type="info"
+          showIcon
+          message={L.noPassword}
+          action={
+            <Button size="small" onClick={() => navigate('/participant/change-password')}>
+              {L.setPassword}
+            </Button>
+          }
+          style={{ marginBottom: SPACE.base }}
+        />
+      ) : null}
       <Flex gap={SPACE.lg} wrap align="flex-start">
         <TheHoSo />
         <SapToi />

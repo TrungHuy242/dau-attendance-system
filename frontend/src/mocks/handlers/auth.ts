@@ -53,7 +53,8 @@ export const authHandlers = [
     // Khong phan biet "sai email" va "sai mat khau" — tranh do email ton tai hay khong.
     // So voi mat khau DANG CO HIEU LUC, khong voi hang so: sau khi doi mat khau
     // thi mat khau cu phai that bai .
-    if (!user || password !== passwordOf(user.id)) {
+    // Tai khoan tao qua link / QR chua dat mat khau (BR-39): bao y het sai mat khau.
+    if (!user || !user.hasPassword || password !== passwordOf(user.id)) {
       return errorResponse(API_ERROR_CODE.UNAUTHORIZED, 'Email hoặc mật khẩu không đúng.');
     }
 
@@ -99,6 +100,7 @@ export const authHandlers = [
       emailVerified: false,
       isActive: true,
       mustChangePassword: false,
+      hasPassword: true,
       createdAt: bayGio(),
     };
     db.users.push(user);
@@ -180,6 +182,27 @@ export const authHandlers = [
     const g = guard(request);
     if (!g.ok) return g.response;
     return HttpResponse.json(g.user);
+  }),
+
+  /**
+   * POST /auth/set-password — BR-40: tai khoan tao qua link / QR dat mat khau LAN DAU, khong hoi mat
+   * khau cu. Da co mat khau -> 409. Phien dang dung giu nguyen (khong tang phien ban token).
+   */
+  http.post('*/api/auth/set-password', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request);
+    if (!g.ok) return g.response;
+    if (g.user.hasPassword) return errorResponse(API_ERROR_CODE.CONFLICT, 'Tài khoản đã có mật khẩu — hãy dùng Đổi mật khẩu.');
+    const body = await readJson<{ newPassword?: string }>(request);
+    const moi = body?.newPassword ?? '';
+    if (moi.length < MIN_PASSWORD_LENGTH) {
+      return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', {
+        newPassword: `Mật khẩu mới tối thiểu ${MIN_PASSWORD_LENGTH} ký tự`,
+      });
+    }
+    setPassword(g.user.id, moi);
+    g.user.hasPassword = true;
+    return HttpResponse.json(findUser(g.user.id));
   }),
 
   http.post('*/api/auth/change-password', async ({ request }) => {

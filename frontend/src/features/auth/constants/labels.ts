@@ -81,3 +81,13 @@ export const VERIFY_LABEL = {
   continue: 'Tiếp tục',
   later: 'Để sau',
 } as const;
+
+/** MH-04 (bien the) — dat mat khau lan dau cho tai khoan tao qua link / QR (BR-40). */
+export const SET_PASSWORD_LABEL = {
+  pageTitle: 'Đặt mật khẩu',
+  newPassword: 'Mật khẩu mới',
+  confirmPassword: 'Nhập lại mật khẩu mới',
+  submit: 'Đặt mật khẩu',
+  done: 'Đã đặt mật khẩu',
+  failed: 'Chưa đặt được mật khẩu.',
+} as const;

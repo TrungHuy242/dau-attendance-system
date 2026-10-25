@@ -34,6 +34,7 @@ const USER: User = {
   emailVerified: true,
   isActive: true,
   mustChangePassword: false,
+  hasPassword: true,
   createdAt: '2026-09-01T08:00:00+07:00',
 };
 

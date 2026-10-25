@@ -66,6 +66,24 @@ export interface MockDb {
    * sau vai phut, dung mot lan. Khong co ve hop le thi khong gui duoc khuon mat.
    */
   livenessTokens: Map<string, { userId: string; expiresAtMs: number }>;
+  /**
+   * docs/05 — yeu cau dang ky qua link / QR dang cho nhap ma, khoa la `requestId`. CHUA tao tai khoan,
+   * CHUA ghi dang ky cho toi khi nhap dung ma (BR-38).
+   */
+  registrationRequests: Map<string, RegistrationRequestState>;
+}
+
+export interface RegistrationRequestState {
+  eventId: string;
+  email: string;
+  fullName: string;
+  organization: string;
+  phone: string | null;
+  code: string;
+  expiresAtMs: number;
+  failedAttempts: number;
+  lastSentAtMs: number;
+  completed: boolean;
 }
 
 export interface ChallengeState {
@@ -100,6 +118,7 @@ export function createDb(): MockDb {
     faceVerifications: clone(faceVerificationSeeds),
     identityVerifications: [],
     livenessTokens: new Map(),
+    registrationRequests: new Map(),
   };
 }
 
@@ -107,14 +126,14 @@ export function createDb(): MockDb {
  * LUU DB VAO sessionStorage — chi o moi truong DEV. F5 giu nguyen, dong tab la sach;
  * moi tab gioi rieng de mo hai tab thu hai vai tro.
  *
- * Khoa co hau to phien ban: doi hinh du lieu hay du lieu mau (v5: ho so cho xac minh) ma doc lai ban
+ * Khoa co hau to phien ban: doi hinh du lieu hay du lieu mau (v5: ho so cho xac minh; v6: yeu cau dang ky qua link) ma doc lai ban
  * luu cu thi app vo ngay khi mo. Tang hau to la bo ban cu.
  *
  * Map khong qua duoc JSON nen phai chuyen thanh mang khi luu va dung lai khi doc.
  */
-const KHOA_LUU = 'dau.mock.db.v5';
+const KHOA_LUU = 'dau.mock.db.v6';
 
-const CAC_MAP = ['passwords', 'tokenVersions', 'challenges', 'verifyCodes', 'livenessTokens'] as const;
+const CAC_MAP = ['passwords', 'tokenVersions', 'challenges', 'verifyCodes', 'livenessTokens', 'registrationRequests'] as const;
 
 /** Chi luu o DEV. O ban production ca tang mock da bi loai bo, nhung van chan cho chac. */
 const duocLuu = () => import.meta.env.DEV;

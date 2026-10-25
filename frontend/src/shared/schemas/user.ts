@@ -32,6 +32,11 @@ export const userSchema = z.object({
    * Them 22/09/2026.
    */
   mustChangePassword: z.boolean(),
+  /**
+   * `false` khi tai khoan tao ngam luc dang ky qua link / QR (docs/05, BR-39): chua tung dat mat khau,
+   * vao bang ma email. Man Doi mat khau chuyen thanh "Dat mat khau" (BR-40).
+   */
+  hasPassword: z.boolean(),
   createdAt: isoDateTimeSchema,
 });
 
@@ -114,6 +119,19 @@ export const changePasswordRequestSchema = z
   });
 
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
+
+/** POST /auth/set-password — dat mat khau LAN DAU, khong hoi mat khau cu (BR-40). */
+export const setPasswordRequestSchema = z
+  .object({
+    newPassword: z.string().min(MIN_PASSWORD_LENGTH, `Mật khẩu mới tối thiểu ${MIN_PASSWORD_LENGTH} ký tự`),
+    confirmPassword: z.string().min(1, 'Nhập lại mật khẩu mới'),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    message: 'Mật khẩu nhập lại không khớp',
+    path: ['confirmPassword'],
+  });
+
+export type SetPasswordRequest = z.infer<typeof setPasswordRequestSchema>;
 
 // --- Quan ly tai khoan (Admin, UC-19) ---
 

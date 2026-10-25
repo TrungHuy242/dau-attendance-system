@@ -1,38 +1,17 @@
 import { useState } from 'react';
 import { Alert, App, Button, Card, Flex, Typography } from 'antd';
-import { CheckCircleOutlined, LockOutlined, LoginOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, FormOutlined, LockOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
-import { EVENT_AUDIENCE, INTERNAL_EMAIL_DOMAIN, REGISTRATION_STATE } from '@/shared/constants/events';
-import { ROLE } from '@/shared/constants/roles';
 import { useNow } from '@/shared/hooks/useNow';
-import type { Event, MyRegistration, User } from '@/shared/schemas';
+import type { Event, MyRegistration } from '@/shared/schemas';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { SPACE } from '@/shared/theme/tokens';
-import { isInternalEmail, registrationState } from '@/shared/utils/events';
-import { hasRole } from '@/shared/utils/roles';
 import { PUBLIC_DETAIL_LABEL as L } from '../constants/labels';
 import { useCancelRegistration, useRegisterEvent } from '../hooks/usePublicEvents';
-
-/**
- * Ly do KHONG dang ky duoc, bang chu — hoac null neu dang ky duoc. Chi la giao dien: may chu
- * chan lai dung nhung dieu nay (BR-06, BR-07). Nguoi chua dang nhap khong bi chan o day: bam
- * Dang ky se sang dang nhap.
- */
-function lyDoKhoa(event: Event, user: User | null, now: number): { text: string; verify?: boolean } | null {
-  const tt = registrationState(event, now);
-  if (tt === null) return { text: L.lockedEnded };
-  if (tt === REGISTRATION_STATE.DEADLINE_PASSED) return { text: L.lockedDeadline };
-  if (user && !hasRole(user, ROLE.PARTICIPANT)) return { text: L.lockedAdmin };
-  if (user && event.audience === EVENT_AUDIENCE.INTERNAL) {
-    if (!isInternalEmail(user.email, INTERNAL_EMAIL_DOMAIN)) return { text: L.lockedDomain(INTERNAL_EMAIL_DOMAIN) };
-    if (!user.emailVerified) return { text: L.lockedUnverified, verify: true };
-  }
-  if (tt === REGISTRATION_STATE.FULL) return { text: L.lockedFull };
-  return null;
-}
+import { lyDoKhoa } from '../utils/registrationLock';
 
 /** MH-06 — khoi Dang ky / Huy dang ky. Danh tinh lay tu token, body rong (CLAUDE.md muc 6). */
 export function RegistrationBox({ event, mine }: { event: Event; mine: MyRegistration | undefined }) {
@@ -95,8 +74,9 @@ export function RegistrationBox({ event, mine }: { event: Event; mine: MyRegistr
       <Flex vertical gap={SPACE.sm} align="flex-start">
         {dangKy.isError ? <Alert type="error" showIcon message={apiErrorMessage(dangKy.error)} /> : null}
         {!user && !khoa ? (
-          <Button type="primary" icon={<LoginOutlined />} onClick={() => navigate('/login', { state: { from: location } })}>
-            {L.registerLogin}
+          // Chua dang nhap: mo bieu mau dang ky qua link (MH-08) — cung duong voi ma QR (docs/05).
+          <Button type="primary" icon={<FormOutlined />} onClick={() => navigate(`/dk/${event.id}`)}>
+            {L.register}
           </Button>
         ) : (
           <Button

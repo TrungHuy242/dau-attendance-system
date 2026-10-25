@@ -25,6 +25,7 @@ export const admin: User = {
   emailVerified: true,
   isActive: true,
   mustChangePassword: false,
+  hasPassword: true,
   createdAt: '2026-08-01T08:00:00+07:00',
 };
 
@@ -58,6 +59,7 @@ export const organizerUsers: User[] = [
   emailVerified: true,
   isActive: true,
   mustChangePassword: false,
+  hasPassword: true,
 }));
 
 /** Khoa vai tai khoan de man hinh Admin co du lieu that. */
@@ -75,6 +77,7 @@ export const participantUsers: User[] = participantSeeds.map((p) => ({
   emailVerified: !UNVERIFIED_INDEXES.has(p.index),
   isActive: !LOCKED_INDEXES.has(p.index),
   mustChangePassword: false,
+  hasPassword: true,
   createdAt: '2026-08-15T09:00:00+07:00',
 }));
 

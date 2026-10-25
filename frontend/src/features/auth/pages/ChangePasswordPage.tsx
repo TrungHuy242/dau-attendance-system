@@ -15,6 +15,7 @@ import { changePasswordRequestSchema, type ChangePasswordRequest } from '@/share
 import { useAuthStore } from '@/shared/stores/authStore';
 import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { changePassword } from '../api/authApi';
+import { SetPasswordForm } from '../components/SetPasswordForm';
 import { CHANGE_PASSWORD_LABEL as L, LOGIN_LABEL } from '../constants/labels';
 
 const GIA_TRI_RONG: ChangePasswordRequest = {
@@ -78,6 +79,9 @@ export function ChangePasswordPage() {
   });
 
   const onSubmit = handleSubmit((values) => doiMatKhau.mutate(values));
+
+  // Tai khoan tao qua link / QR chua co mat khau: khong co "mat khau hien tai" de hoi -> dat lan dau (BR-40).
+  if (user && !user.hasPassword) return <SetPasswordForm />;
 
   return (
     <>

@@ -29,19 +29,20 @@ console.log('MH-05 Danh sach su kien cong khai — khach chua dang nhap');
   await ctx.close();
 }
 
-console.log('MH-06 Chi tiet — bam Dang ky khi chua dang nhap -> dang nhap -> quay lai dung trang');
+console.log('MH-06 Chi tiet — khach bam Dang ky -> bieu mau MH-08; da dang nhap -> dang ky / huy');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: '', vao: '/events/ev-10' });
-  const nut = page.getByRole('button', { name: /Đăng nhập để đăng ký/ });
-  await nut.waitFor({ timeout: 20000 });
-  await chup(page, 'DOT4_03_MH-06-chua-dang-nhap', true);
-  await nut.click();
-  await page.waitForURL((u) => u.pathname === '/login');
-  await page.fill('input[placeholder*="dau.edu.vn"]', SV);
-  await page.fill('input[type="password"]', '123456');
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await page.waitForURL((u) => u.pathname === '/events/ev-10', { timeout: 15000 });
-  khang(true, 'dang nhap xong quay lai DUNG /events/ev-10');
+  // Tu 26/10/2026 (docs/05): khach bam Dang ky mo bieu mau dang ky qua link, khong sang trang dang nhap.
+  // Luong bieu mau kiem day du o e2e/dang-ky-qua-link.mjs.
+  const { ctx: ctxKhach, page: khach } = await moTrang(browser, { email: '', vao: '/events/ev-10' });
+  const nutKhach = khach.getByRole('button', { name: /Đăng ký$/ });
+  await nutKhach.waitFor({ timeout: 20000 });
+  await chup(khach, 'DOT4_03_MH-06-chua-dang-nhap', true);
+  await nutKhach.click();
+  await khach.waitForURL((u) => u.pathname === '/dk/ev-10', { timeout: 15000 });
+  khang(true, 'khach bam Dang ky -> mo bieu mau /dk/ev-10');
+  await ctxKhach.close();
+
+  const { ctx, page, loi } = await moTrang(browser, { email: SV, vao: '/events/ev-10' });
   await page.getByRole('button', { name: 'Đăng ký', exact: true }).click();
   await page.getByText(/Bạn đã đăng ký lúc/).waitFor({ timeout: 15000 });
   khang(true, 'dang ky xong hien "Ban da dang ky luc ..."');

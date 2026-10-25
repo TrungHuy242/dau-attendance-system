@@ -5,6 +5,7 @@ import { faceSelfHandlers } from './faceSelf';
 import { participantHandlers } from './participant';
 import { publicHandlers } from './public';
 import { recognizeHandlers } from './recognize';
+import { registrationRequestHandlers } from './registrationRequest';
 import { reportHandlers } from './reports';
 import { verificationHandlers } from './verification';
 
@@ -16,6 +17,7 @@ import { verificationHandlers } from './verification';
 export const handlers = [
   ...authHandlers,
   ...publicHandlers,
+  ...registrationRequestHandlers,
   ...reportHandlers,
   ...recognizeHandlers,
   ...verificationHandlers,

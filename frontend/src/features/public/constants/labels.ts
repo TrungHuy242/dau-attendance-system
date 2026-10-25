@@ -37,7 +37,6 @@ export const PUBLIC_DETAIL_LABEL = {
 
   boxTitle: 'Đăng ký tham gia',
   register: 'Đăng ký',
-  registerLogin: 'Đăng nhập để đăng ký',
   registered: 'Đã đăng ký thành công',
   registeredAt: (gio: string) => `Bạn đã đăng ký lúc ${gio}.`,
   faceLink: 'Hồ sơ khuôn mặt của tôi',
@@ -60,4 +59,40 @@ export const PUBLIC_DETAIL_LABEL = {
   notFoundDesc: 'Sự kiện không tồn tại hoặc chưa được công bố.',
   errorTitle: 'Không tải được sự kiện',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+} as const;
+
+/** MH-08 — Bieu mau dang ky qua link / QR (docs/05). It chu: man nay mo tren dien thoai. */
+export const REGISTER_LINK_LABEL = {
+  formTitle: 'Đăng ký tham gia',
+  fullName: 'Họ và tên',
+  fullNamePlaceholder: 'Nguyễn Văn An',
+  email: 'Email',
+  organization: 'Đơn vị',
+  organizationPlaceholder: 'Khoa, lớp hoặc cơ quan',
+  phone: 'Số điện thoại (không bắt buộc)',
+  submit: 'Gửi đăng ký',
+
+  codeTitle: 'Nhập mã xác nhận',
+  codeSent: (email: string) => `Mã 6 số đã gửi tới ${email}.`,
+  code: 'Mã xác nhận',
+  verify: 'Xác nhận',
+  resend: 'Gửi lại mã',
+  resendIn: (giay: number) => `Gửi lại mã sau ${giay} giây`,
+  resent: 'Đã gửi mã mới',
+  editInfo: 'Sửa thông tin',
+
+  doneTitle: 'Đã đăng ký thành công',
+  alreadyTitle: 'Bạn đã đăng ký sự kiện này',
+  doneAt: (gio: string) => `Ghi nhận lúc ${gio}.`,
+  faceNow: 'Gửi khuôn mặt ngay',
+  setPassword: 'Đặt mật khẩu',
+  later: 'Để sau',
+  /** BR-41 — tai khoan co san da co mat khau: khong tu dang nhap. */
+  loginToContinue: 'Đăng nhập bằng mật khẩu của bạn để gửi khuôn mặt và xem lịch sử.',
+  login: 'Đăng nhập',
+
+  signedInAs: (ten: string) => `Đăng ký bằng tài khoản ${ten}`,
+  registerNow: 'Đăng ký',
+
+  closedTitle: 'Sự kiện không nhận đăng ký',
 } as const;
