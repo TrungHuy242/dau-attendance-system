@@ -645,3 +645,76 @@ python -m app.commands.don_du_lieu_khuon_mat
   0 2 * * * cd /duong/dan/backend && .venv/bin/python -m app.commands.don_du_lieu_khuon_mat >> /var/log/dau_retention.log 2>&1
   ```
 
+---
+
+## 24. Đo số liệu (Giai đoạn 2)
+
+Phục vụ thu thập số liệu thực nghiệm khoa học, tái lập được cho chương kiểm thử của khóa luận:
+- Độ trễ nhận diện ($p50/p95$);
+- Độ chính xác nhận diện (tỷ lệ nhận đúng, nhận nhầm, từ chối người thật, chặn người lạ);
+- Tỷ lệ chặn các hình thức tấn công giả mạo (ảnh in, ảnh màn hình, video).
+
+### 24.1. Cách bật ghi nhận số liệu
+Mặc định hệ thống tắt hẳn ghi đo (`MEASURE_LOG_DIR=""`). Để bật, mở file `.env` ở thư mục `backend/` và cấu hình:
+
+```env
+MEASURE_LOG_DIR=../do_lieu
+```
+
+Khởi động lại backend. Khi có đường dẫn, máy chủ tự tạo thư mục nếu chưa có và tự động ghi các lượt nhận diện vào file `{MEASURE_LOG_DIR}/do_<YYYY-MM-DD>.csv` — ngày theo **giờ Việt Nam** (chia theo UTC sẽ cắt đôi buổi check-in sáng vì 0 giờ UTC là 7 giờ sáng VN); cột `thoi_diem` bên trong vẫn là UTC. Ghi lỗi (thư mục không ghi được, đĩa đầy) không làm hỏng request và chỉ cảnh báo một lần trong log. Khi để trống, module ghi đo thoát ngay ở dòng đầu, không mở file, không làm chậm request.
+
+### 24.2. Ý nghĩa các cột trong file CSV đo tự động
+File CSV gồm đúng 9 cột:
+`thoi_diem,loai,session_id,outcome,challenge_type,latency_ms,server_ms,client_rtt_prev_ms,similarity_score`
+
+- `thoi_diem`: Thời điểm xử lý theo chuẩn ISO 8601 UTC.
+- `loai`: Phân loại lượt đo (`RECOGNIZE` hoặc `LIVENESS`).
+- `session_id`: ID phiên check-in (chỉ có ở `RECOGNIZE`, với `LIVENESS` để trống).
+- `outcome`: Kết quả xử lý (`ACCEPTED`, `CHALLENGE_PENDING`, `LIVENESS_FAILED`, v.v.).
+- `challenge_type`: Loại thử thách cử động nếu có (`BLINK`, `TURN_LEFT`, `TURN_RIGHT`).
+- `latency_ms`: Thời gian xử lý thuần trong service (giải mã ảnh, chạy mô hình AI YuNet/SFace/MediaPipe, truy vấn cơ sở dữ liệu).
+- `server_ms`: Tổng thời gian thực thi của cả hàm endpoint (từ lúc router FastAPI nhận request tới khi chuẩn bị trả response).
+- `client_rtt_prev_ms`: Thời gian khứ hồi (Round-Trip Time) của **lượt trước** do trình duyệt đo bằng `performance.now()`. Trình duyệt gửi lên qua header `X-Client-Rtt-Ms` ở lượt kế tiếp; lượt đầu tiên hoặc khi có lỗi mạng sẽ để trống.
+- `similarity_score`: Điểm tương đồng Cosine chuẩn hóa trong khoảng $[0, 1]$ (để trống nếu không có).
+
+> **Cam kết bảo vệ quyền riêng tư:** File đo tự động **tuyệt đối không lưu ảnh, không chuỗi base64, không vector đặc trưng khuôn mặt, không họ tên, email hay id người dùng**. Thư mục `do_lieu/` đã được cấu hình trong `.gitignore` để không đưa lên git.
+
+### 24.3. Các lệnh tổng hợp số liệu
+
+#### 1. Lệnh tổng hợp độ trễ từ file CSV đo tự động:
+```powershell
+python -m app.commands.tong_hop_do_tre <duong_dan_file.csv> [--loai RECOGNIZE|LIVENESS]
+```
+Lệnh sẽ in:
+- Tổng số lượt đo;
+- Số lượt và tỷ lệ phần trăm theo từng `outcome`;
+- Với mỗi chỉ số `latency_ms`, `server_ms`, `client_rtt_prev_ms`: số mẫu hợp lệ, phân vị $p50$, phân vị $p95$ (tính theo phương pháp nearest-rank) và giá trị lớn nhất ($max$).
+
+#### 2. Lệnh tổng hợp từ bảng ghi tay thực địa:
+Các file bảng ghi tay mẫu đặt tại `docs/do-so-lieu/`:
+- `docs/do-so-lieu/mau_do_chinh_xac.csv` (các cột: `luot,nguoi_that,ket_qua,nhan_la,so_giay,ghi_chu`)
+- `docs/do-so-lieu/mau_chong_gia_mao.csv` (các cột: `luot,loai_tan_cong,nguoi_bi_gia,ket_qua_cuoi,outcome_cuoi,ghi_chu`)
+
+> **Lưu ý bảng ghi tay:** Chỉ dùng mã tình nguyện viên (ví dụ `TNV01`, `TNV02`...) hoặc `LA` (người lạ chưa đăng ký khuôn mặt), không ghi thông tin cá nhân.
+>
+> **Điền bằng Excel được:** chép file mẫu vào `do_lieu/` rồi mở bằng Excel. Lệnh đọc được cả file Excel lưu lại (có BOM, dấu phân cách `;`, số thập phân `1,25` của Windows tiếng Việt). Cột `ket_qua` phải là một outcome nhận diện (`ACCEPTED`, `LOW_CONFIDENCE`, `NOT_REGISTERED`…) hoặc `HET_GIO`; gõ sai sẽ bị báo kèm số dòng.
+
+Tổng hợp độ chính xác:
+```powershell
+python -m app.commands.tong_hop_bang_tay chinh-xac <file_ghi_tay.csv>
+```
+Lệnh sẽ thống kê số lượt và tỷ lệ của 4 trường hợp:
+- Nhận đúng (`nguoi_that != LA` và `nhan_la == nguoi_that`);
+- Nhận nhầm người (`nhan_la != -` và `nhan_la != nguoi_that` - in danh sách cảnh báo chi tiết từng lượt);
+- Người thật bị từ chối (`nguoi_that != LA` và `nhan_la == -`);
+- Người lạ bị chặn (`nguoi_that == LA` và `nhan_la == -`);
+- Phân vị $p50/p95$ của thời gian nhận diện (`so_giay`).
+
+Tổng hợp tỷ lệ chặn giả mạo:
+```powershell
+python -m app.commands.tong_hop_bang_tay gia-mao <file_ghi_tay.csv>
+```
+Lệnh sẽ thống kê tỷ lệ bị chặn (`BI_CHAN`) theo từng hình thức tấn công (`ANH_IN`, `ANH_MAN_HINH`, `VIDEO`) và tổng chung toàn bộ các đợt thử nghiệm.
+Dòng sai định dạng sẽ được cảnh báo số dòng cụ thể và tự động bỏ qua để lệnh chạy trọn vẹn.
+
+

@@ -308,7 +308,7 @@ def _phan_hoi_thu_thach(
         outcome=outcome,
         challenge=thu_thach,
         liveness_token=ve,
-        latency_ms=max(0, int((time.time() - bat_dau) * 1000)),
+        latency_ms=max(0, int((time.perf_counter() - bat_dau) * 1000)),
         message=message,
     )
 
@@ -334,7 +334,7 @@ def process_enroll_liveness(
     - Pha 2 (có challengeId): kiểm lại danh tính ở MỌI khung so với đặc trưng mẫu, rồi mới chấm động tác.
       Đạt -> vé dùng một lần.
     """
-    bat_dau = time.time()
+    bat_dau = time.perf_counter()
 
     # Điều kiện chung kiểm trước cả 2 pha
     if not participant.email_verified:

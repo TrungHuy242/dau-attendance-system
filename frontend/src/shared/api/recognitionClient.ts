@@ -67,6 +67,13 @@ export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, o
   useEffect(() => {
     let daRoi = false;
     let dangBay: AbortController | null = null;
+    /**
+     * RTT (round-trip time) do trinh duyet do o luot truoc bang performance.now().
+     * Luot hien tai chua xong thi chua the biet thoi gian khu hoi, nen phai gui
+     * so cua luot truoc. May chu chi dung so nay de thong ke, khong anh huong logic.
+     * Luot dau tien chua co so (null) thi khong kem header.
+     */
+    let lastRttMs: number | null = null;
     const { dispatch } = useRecognitionStore.getState();
 
     const nhip = window.setInterval(() => {
@@ -90,13 +97,16 @@ export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, o
 
       const ctrl = new AbortController();
       dangBay = ctrl;
+      const t0 = performance.now();
       axiosClient
         .post(url, than, {
           signal: ctrl.signal,
           timeout: TIMEOUT_NHAN_DIEN_MS,
+          headers: lastRttMs !== null ? { 'X-Client-Rtt-Ms': String(lastRttMs) } : undefined,
         })
         .then((res) => {
           if (daRoi || ctrl.signal.aborted) return;
+          lastRttMs = Math.round(performance.now() - t0);
           const r = parseRef.current(res.data);
           useRecognitionStore.getState().dispatch({ type: 'RESPONSE', response: r, at: Date.now() });
           nhanRef.current(r, res.data);

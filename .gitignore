@@ -27,9 +27,10 @@ lerna-debug.log*
 .agents/
 .claude/
 
-# Dữ liệu cá nhân — TUYỆT ĐỐI KHÔNG ĐẨY LÊN
+# Dữ liệu cá nhân & đo số liệu thực địa — TUYỆT ĐỐI KHÔNG ĐẨY LÊN
 data/faces/
 data/embeddings/
+do_lieu/
 ai_models/
 backend/ai_models/
 *.jpg

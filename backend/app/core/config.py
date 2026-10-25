@@ -125,6 +125,9 @@ class Settings(BaseSettings):
     # Khoảng cách tối thiểu giữa ứng viên giống nhất và ứng viên giống nhì (Chức năng 12)
     FACE_MATCH_MARGIN: float = 0.05
 
+    # Thư mục lưu file log đo số liệu thực địa (CSV). Mặc định rỗng là tắt ghi đo (Giai đoạn 2.2).
+    MEASURE_LOG_DIR: str = ""
+
     @field_validator("FACE_MODEL_DIR", mode="before")
     @classmethod
     def _chuan_hoa_model_dir(cls, v: str | None) -> str:

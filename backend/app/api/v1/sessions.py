@@ -1,13 +1,15 @@
 """API Router cho Phiên check-in và Điểm danh thủ công (Chức năng 7)."""
 
-from typing import List
+import time
+from typing import List, Optional
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, status
 from sqlalchemy.orm import Session
 
 from app.ai.face_engine import BaseFaceEngine, get_face_engine
 from app.ai.liveness import BaseLivenessEngine, get_liveness_engine
 from app.api.deps import require_roles
+from app.core.do_so_lieu import ghi_luot, parse_client_rtt
 from app.db.session import get_db
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
 from app.schemas.recognition import (
@@ -145,9 +147,11 @@ def recognize_participant_face_endpoint(
     db: Session = Depends(get_db),
     face_engine: BaseFaceEngine = Depends(get_face_engine),
     liveness_engine: BaseLivenessEngine = Depends(get_liveness_engine),
+    x_client_rtt_ms: Optional[str] = Header(default=None, alias="X-Client-Rtt-Ms"),
 ):
     """Nhận diện khuôn mặt tại sự kiện (BR-12..BR-16)."""
-    return recognition_service.recognize_participant_face(
+    t0 = time.perf_counter()
+    res = recognition_service.recognize_participant_face(
         db=db,
         organizer=organizer,
         session_id=id,
@@ -155,6 +159,18 @@ def recognize_participant_face_endpoint(
         face_engine=face_engine,
         liveness_engine=liveness_engine,
     )
+    server_ms = round((time.perf_counter() - t0) * 1000, 2)
+    ghi_luot(
+        loai="RECOGNIZE",
+        outcome=res.outcome,
+        latency_ms=res.latency_ms,
+        server_ms=server_ms,
+        session_id=id,
+        challenge_type=res.challenge.type if res.challenge else None,
+        client_rtt_prev_ms=parse_client_rtt(x_client_rtt_ms),
+        similarity_score=res.similarity_score,
+    )
+    return res
 
 
 # 4. POST /sessions/{id}/attendance/manual - ORGANIZER chủ sự kiện điểm danh thủ công
