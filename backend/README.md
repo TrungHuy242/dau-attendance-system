@@ -718,3 +718,30 @@ Lệnh sẽ thống kê tỷ lệ bị chặn (`BI_CHAN`) theo từng hình th�
 Dòng sai định dạng sẽ được cảnh báo số dòng cụ thể và tự động bỏ qua để lệnh chạy trọn vẹn.
 
 
+
+---
+
+## 25. Đăng ký sự kiện qua link / mã QR (docs/05, BR-37..BR-42)
+
+Người quản lý phát link `…/dk/<id sự kiện>` (kèm mã QR); người tham gia điền biểu mẫu, nhập mã 6 số gửi về email
+là xong — không phải tạo tài khoản trước. Đặc tả đầy đủ: `docs/05_DangKyQuaLink.md`.
+
+| Endpoint | Quyền | Mô tả |
+|---|---|---|
+| `POST /api/public/events/{id}/registration-requests` | Công khai | Nhận biểu mẫu (họ tên, email, đơn vị, SĐT không bắt buộc), gửi mã. **Chưa** tạo tài khoản, **chưa** ghi đăng ký. Mọi email nhận cùng một câu trả lời (không lộ email đã có tài khoản). Giới hạn 60 giây / email và `REGISTRATION_REQUEST_IP_LIMIT` yêu cầu / IP. |
+| `POST /api/public/registration-requests/{id}/resend` | Công khai | Gửi lại mã (cách nhau ≥ 60 giây); mã cũ hết hiệu lực. |
+| `POST /api/public/registration-requests/{id}/verify` | Công khai | Nhập mã. Email mới → tạo tài khoản người tham gia **chưa có mật khẩu** + đăng nhập luôn. Email đã có tài khoản có mật khẩu → ghi đăng ký nhưng **không** đăng nhập. Điều kiện đăng ký (hạn, chỗ, nội bộ) kiểm lại tại đây. |
+| `POST /api/auth/set-password` | Đã đăng nhập | Đặt mật khẩu lần đầu cho tài khoản tạo qua link (không hỏi mật khẩu cũ). |
+
+### Gửi mã qua Gmail thật
+
+1. Tạo một tài khoản Gmail riêng cho hệ thống, bật **Xác minh 2 bước**.
+2. Vào *Tài khoản Google → Bảo mật → Mật khẩu ứng dụng*, tạo một mật khẩu (16 ký tự).
+3. Thêm vào `backend/.env` (file này KHÔNG lên git):
+   ```
+   MAILER_BACKEND=smtp
+   SMTP_USER=ten.tai.khoan@gmail.com
+   SMTP_PASSWORD=<mật khẩu ứng dụng 16 ký tự>
+   MAIL_FROM=Điểm danh DAU <ten.tai.khoan@gmail.com>
+   ```
+4. Khởi động lại backend. Để `MAILER_BACKEND=console` thì mã vẫn in ra cửa sổ chạy server như trước.

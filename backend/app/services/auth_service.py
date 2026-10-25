@@ -10,7 +10,13 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.core.constants import MIN_PASSWORD_LENGTH
-from app.core.errors import BusinessRuleException, ForbiddenException, UnauthorizedException, ValidationException
+from app.core.errors import (
+    BusinessRuleException,
+    ConflictException,
+    ForbiddenException,
+    UnauthorizedException,
+    ValidationException,
+)
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -46,6 +52,10 @@ def authenticate(db: Session, email: str, password: str) -> User:
     """
     user = find_by_email(db, email)
     if user is None:
+        dummy_verify_password(password)
+        raise UnauthorizedException(SAI_DANG_NHAP)
+    if not user.has_password:
+        # Tài khoản tạo qua link / QR chưa đặt mật khẩu (BR-39): trả y hệt sai mật khẩu, không lộ trạng thái.
         dummy_verify_password(password)
         raise UnauthorizedException(SAI_DANG_NHAP)
     if not verify_password(password, user.hashed_password):
@@ -84,6 +94,8 @@ def change_password(
     confirm_password: Optional[str],
 ) -> None:
     """Đổi mật khẩu. Thành công: tắt mật khẩu tạm và TĂNG phiên bản token — mọi token / cookie cũ chết ngay."""
+    if not user.has_password:
+        raise ConflictException("Tài khoản chưa có mật khẩu — hãy dùng Đặt mật khẩu.")
     if not verify_password(current_password, user.hashed_password):
         raise BusinessRuleException(
             "Mật khẩu hiện tại không đúng.",
@@ -109,3 +121,28 @@ def change_password(
     user.must_change_password = False
     user.token_version += 1
     db.commit()
+
+
+def set_password(db: Session, user: User, new_password: str, confirm_password: Optional[str]) -> User:
+    """Đặt mật khẩu LẦN ĐẦU cho tài khoản tạo qua link / QR (BR-40) — không hỏi mật khẩu cũ vì chưa từng có.
+
+    Không tăng phiên bản token: chưa có mật khẩu cũ nào bị lộ, phiên đang dùng (đăng nhập bằng mã email)
+    cứ giữ, người dùng không bị đá ra giữa chừng.
+    """
+    if user.has_password:
+        raise ConflictException("Tài khoản đã có mật khẩu — hãy dùng Đổi mật khẩu.")
+    if len(new_password) < MIN_PASSWORD_LENGTH:
+        raise ValidationException(
+            f"Mật khẩu mới phải có ít nhất {MIN_PASSWORD_LENGTH} ký tự.",
+            details={"newPassword": f"Mật khẩu mới tối thiểu {MIN_PASSWORD_LENGTH} ký tự"},
+        )
+    if confirm_password is not None and confirm_password != new_password:
+        raise ValidationException(
+            "Mật khẩu nhập lại không khớp.",
+            details={"confirmPassword": "Mật khẩu nhập lại không khớp"},
+        )
+    user.hashed_password = hash_password(new_password)
+    user.has_password = True
+    db.commit()
+    db.refresh(user)
+    return user

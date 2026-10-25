@@ -18,6 +18,7 @@ from app.api.v1.sessions import router as sessions_router
 from app.api.v1.me import router as me_router
 from app.api.v1.face_profiles import router as face_profiles_router
 from app.api.v1.reports import router as reports_router
+from app.api.v1.registration_requests import router as registration_requests_router
 
 
 logging.basicConfig(
@@ -60,6 +61,7 @@ def create_app() -> FastAPI:
     app.include_router(me_router, prefix=settings.API_PREFIX)
     app.include_router(face_profiles_router, prefix=settings.API_PREFIX)
     app.include_router(reports_router, prefix=settings.API_PREFIX)
+    app.include_router(registration_requests_router, prefix=settings.API_PREFIX)
 
     return app
 

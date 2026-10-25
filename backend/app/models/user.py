@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import List, Optional
 
-from sqlalchemy import Boolean, DateTime, Integer, String
+from sqlalchemy import Boolean, DateTime, Integer, String, true
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
@@ -61,6 +61,10 @@ class User(Base):
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # False = tài khoản tạo ngầm khi đăng ký qua link / QR (docs/05, BR-39): chưa từng đặt mật khẩu,
+    # `hashed_password` là chuỗi băm ngẫu nhiên không ai biết. Mã email là cách duy nhất để vào cho tới
+    # khi người dùng tự đặt mật khẩu (BR-40).
+    has_password: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
 
     # Tăng phiên bản token khi đổi mật khẩu để hủy mọi phiên cũ ngay lập tức
     token_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)

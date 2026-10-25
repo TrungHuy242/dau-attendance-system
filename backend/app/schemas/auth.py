@@ -11,7 +11,7 @@ from app.core.constants import MIN_PASSWORD_LENGTH
 
 
 class UserResponse(ApiSchema):
-    """Thông tin người dùng trả ra cho Frontend — đúng 11 trường, không lộ hashed_password."""
+    """Thông tin người dùng trả ra cho Frontend — đúng 12 trường, không lộ hashed_password."""
 
     id: str
     full_name: str
@@ -23,6 +23,8 @@ class UserResponse(ApiSchema):
     email_verified: bool
     is_active: bool
     must_change_password: bool
+    # False: tài khoản tạo khi đăng ký qua link / QR, chưa đặt mật khẩu (BR-39, BR-40).
+    has_password: bool
     created_at: UtcDateTime
 
 
@@ -63,13 +65,11 @@ class ChangePasswordRequest(ApiSchema):
     new_password: str = Field(..., description="Mật khẩu mới (tối thiểu 8 ký tự)")
     confirm_password: Optional[str] = Field(None, description="Nhập lại mật khẩu mới (nếu có)")
 
-class RegisterRequest(ApiSchema):
-    """Dữ liệu gửi lên khi khách tự tạo tài khoản (POST /auth/register)."""
+class ThongTinNguoiDangKy(ApiSchema):
+    """Bốn trường hồ sơ người tham gia (BR-04) — dùng chung cho tạo tài khoản và biểu mẫu đăng ký qua link."""
 
     full_name: str = Field(..., description="Họ và tên")
     email: str = Field(..., description="Địa chỉ email")
-    password: str = Field(..., description="Mật khẩu (tối thiểu 8 ký tự)")
-    confirm_password: Optional[str] = Field(None, description="Nhập lại mật khẩu (tùy chọn)")
     organization: str = Field(..., description="Đơn vị: khoa, trường hoặc cơ quan")
     phone: Optional[str] = Field(None, description="Số điện thoại (tùy chọn)")
 
@@ -87,13 +87,6 @@ class RegisterRequest(ApiSchema):
         v = v.strip().lower()
         if not v or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", v):
             raise ValueError("Email không hợp lệ")
-        return v
-
-    @field_validator("password")
-    @classmethod
-    def validate_password(cls, v: str) -> str:
-        if len(v) < MIN_PASSWORD_LENGTH:
-            raise ValueError(f"Mật khẩu tối thiểu {MIN_PASSWORD_LENGTH} ký tự")
         return v
 
     @field_validator("organization")
@@ -114,6 +107,34 @@ class RegisterRequest(ApiSchema):
             return None
         if not re.match(r"^[0-9+ ]{8,15}$", v):
             raise ValueError("Số điện thoại chỉ gồm chữ số, 8–15 ký tự")
+        return v
+
+
+class RegisterRequest(ThongTinNguoiDangKy):
+    """Dữ liệu gửi lên khi khách tự tạo tài khoản (POST /auth/register)."""
+
+    password: str = Field(..., description="Mật khẩu (tối thiểu 8 ký tự)")
+    confirm_password: Optional[str] = Field(None, description="Nhập lại mật khẩu (tùy chọn)")
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
+        if len(v) < MIN_PASSWORD_LENGTH:
+            raise ValueError(f"Mật khẩu tối thiểu {MIN_PASSWORD_LENGTH} ký tự")
+        return v
+
+
+class SetPasswordRequest(ApiSchema):
+    """Đặt mật khẩu lần đầu cho tài khoản tạo qua link / QR (POST /auth/set-password, BR-40)."""
+
+    new_password: str = Field(..., description="Mật khẩu mới (tối thiểu 8 ký tự)")
+    confirm_password: Optional[str] = Field(None, description="Nhập lại mật khẩu mới (nếu có)")
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, v: str) -> str:
+        if len(v) < MIN_PASSWORD_LENGTH:
+            raise ValueError(f"Mật khẩu tối thiểu {MIN_PASSWORD_LENGTH} ký tự")
         return v
 
 

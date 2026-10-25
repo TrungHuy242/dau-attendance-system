@@ -255,6 +255,8 @@ def reset_user_password(
     temp_password = generate_temporary_password(12)
     user.hashed_password = hash_password(temp_password)
     user.must_change_password = True
+    # Tài khoản tạo qua link / QR (chưa có mật khẩu) giờ đã có mật khẩu tạm -> đăng nhập bằng mật khẩu được.
+    user.has_password = True
     user.token_version += 1  # Mọi phiên cũ chết ngay
 
     log_action(

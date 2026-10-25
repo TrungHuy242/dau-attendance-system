@@ -18,7 +18,15 @@ from app.core.mailer import Mailer, get_mailer
 from app.core.security import REFRESH_COOKIE_NAME, delete_refresh_cookie, set_refresh_cookie
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.auth import AuthResponse, ChangePasswordRequest, LoginRequest, UserResponse, RegisterRequest, VerifyEmailRequest
+from app.schemas.auth import (
+    AuthResponse,
+    ChangePasswordRequest,
+    LoginRequest,
+    RegisterRequest,
+    SetPasswordRequest,
+    UserResponse,
+    VerifyEmailRequest,
+)
 from app.services import auth_service, registration_service
 
 
@@ -88,6 +96,17 @@ def change_password(
     """Đổi mật khẩu; mọi phiên cũ chết ngay (phiên bản token tăng), cookie làm mới bị xóa."""
     auth_service.change_password(db, current_user, data.current_password, data.new_password, data.confirm_password)
     delete_refresh_cookie(response)
+
+
+@router.post("/set-password", response_model=UserResponse, summary="Đặt mật khẩu lần đầu")
+def set_password(
+    data: SetPasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    """Tài khoản tạo qua link / QR đặt mật khẩu lần đầu (BR-40). Phiên hiện tại giữ nguyên."""
+    user = auth_service.set_password(db, current_user, data.new_password, data.confirm_password)
+    return UserResponse.model_validate(user)
 
 
 def _xoa_cookie_header() -> str:

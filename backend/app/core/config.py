@@ -11,7 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _DRIVER = "postgresql+psycopg://"
 _JWT_SECRET_MAU = "thay_bang_chuoi_ngau_nhien_dai_it_nhat_32_ky_tu"
 _JWT_ALGORITHMS = {"HS256", "HS384", "HS512"}
-_MAILER_BACKENDS = {"console"}
+_MAILER_BACKENDS = {"console", "smtp"}
 
 
 class Settings(BaseSettings):
@@ -86,8 +86,21 @@ class Settings(BaseSettings):
     VERIFY_CODE_MAX_ATTEMPTS: int = 5
     CHECKIN_OPEN_BEFORE_MINUTES: int = 30
 
-    # Cách gửi thư. Hiện chỉ có "console" (ghi mã vào log khi phát triển); gửi thư thật làm sau.
+    # Cách gửi thư: "console" ghi mã vào log khi phát triển; "smtp" gửi thư thật (Gmail: mật khẩu ứng dụng).
     MAILER_BACKEND: str = "console"
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    # Địa chỉ người gửi hiện trong thư; để trống thì dùng SMTP_USER.
+    MAIL_FROM: str = ""
+    SMTP_TIMEOUT_SECONDS: int = 15
+
+    # Đăng ký qua link / QR (docs/05, BR-38): giới hạn số yêu cầu gửi mã từ MỘT địa chỉ IP trong một
+    # khoảng thời gian — chặn dùng biểu mẫu công khai để spam thư vào email người khác. Đặt rộng tay vì
+    # cả lớp dùng chung Wi-Fi trường có thể ra cùng một IP.
+    REGISTRATION_REQUEST_IP_LIMIT: int = 20
+    REGISTRATION_REQUEST_IP_WINDOW_MINUTES: int = 10
 
     # Cấu hình AI Khuôn mặt (YuNet + SFace - Chức năng 10 & 11)
     FACE_MODEL_DIR: str = ""
@@ -140,6 +153,8 @@ class Settings(BaseSettings):
         """Production mà vẫn dùng mailer ghi log -> mã xác nhận của người dùng thật nằm trong log. Chặn ngay."""
         if self.MAILER_BACKEND not in _MAILER_BACKENDS:
             raise ValueError(f"MAILER_BACKEND chỉ nhận {', '.join(sorted(_MAILER_BACKENDS))}.")
+        if self.MAILER_BACKEND == "smtp" and not (self.SMTP_USER and self.SMTP_PASSWORD):
+            raise ValueError("MAILER_BACKEND=smtp cần SMTP_USER và SMTP_PASSWORD (Gmail: mật khẩu ứng dụng) trong .env.")
         if self.ENVIRONMENT == "production" and self.MAILER_BACKEND == "console":
             raise ValueError(
                 "ENVIRONMENT=production không được dùng MAILER_BACKEND=console (mã xác nhận sẽ nằm trong log). "
