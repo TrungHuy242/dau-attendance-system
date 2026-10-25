@@ -29,7 +29,7 @@ function napPlaywright() {
 
 export const { chromium } = napPlaywright();
 
-/** Dev server phai dang chay (`npm run dev`) — mock MSW chi co o che do dev. */
+/** Dev server CHE DO MOCK phai dang chay (`npm run dev:mock`) — `npm run dev` mac dinh goi backend that. */
 export const BASE = process.env.BASE ?? 'https://localhost:5173';
 /** Anh chup: frontend/screenshots/ (nam trong .gitignore, sinh lai duoc). */
 export const OUT = path.join(GOC_FRONTEND, 'screenshots');
@@ -114,7 +114,7 @@ export async function moTrang(browser, { email = QL, vao, kichBan, tocDo = 'FAST
   try {
     await page.goto(`${BASE}/login`, { timeout: 60000 });
   } catch (e) {
-    console.error(`Khong mo duoc ${BASE} — dev server da chay chua (npm run dev)? ${e.message.split('\n')[0]}`);
+    console.error(`Khong mo duoc ${BASE} — dev server da chay chua (npm run dev:mock)? ${e.message.split('\n')[0]}`);
     process.exit(2);
   }
   if (email) {
@@ -124,7 +124,13 @@ export async function moTrang(browser, { email = QL, vao, kichBan, tocDo = 'FAST
     await page.waitForURL((u) => !u.pathname.startsWith('/login'));
   }
   if (vao) await page.goto(`${BASE}${vao}`);
-  await page.waitForFunction(() => window.__mock !== undefined, null, { timeout: 30000 });
+  try {
+    await page.waitForFunction(() => window.__mock !== undefined, null, { timeout: 30000 });
+  } catch {
+    // Dev server dang goi backend that: du lieu va kich ban cua bo kiem se khong khop, dung ngay thay vi truot lung tung.
+    console.error(`${BASE} khong chay mock — bo e2e can \`npm run dev:mock\` (\`npm run dev\` mac dinh goi backend that).`);
+    process.exit(2);
+  }
   return { ctx, page, loi, req, refresh };
 }
 

@@ -1,4 +1,5 @@
-// Chay bo kiem Playwright. Can dev server dang chay: `npm run dev` (mock MSW chi co o dev).
+// Chay bo kiem Playwright. Can dev server CHE DO MOCK dang chay: `npm run dev:mock`.
+// (`npm run dev` mac dinh goi backend that — cac bo nay can du lieu gia + kich ban ep ket qua nhan dien.)
 //
 //   npm run e2e                 -> chay het
 //   npm run e2e -- checkin      -> chi chay bo ten chua "checkin"

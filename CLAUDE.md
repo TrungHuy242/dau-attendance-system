@@ -9,7 +9,8 @@
 Nguồn chân lý về phạm vi: `docs/04_DacTa_SuKien_v0.1.md` (mã màn hình MH-xx, UC-xx, BR-xx)
 và `docs/03_ChuyenHuong_SuKien_v0.2.md`.
 
-Backend: FastAPI + PostgreSQL (làm sau). Frontend chạy trên **mock API (MSW)** trước.
+Backend: FastAPI + PostgreSQL ở `backend/` — đã nối. **Từ 23/10/2026 frontend mặc định gọi backend thật**
+(`npm run dev`). Mock MSW chỉ còn là công cụ cho bộ e2e (`npm run dev:mock`), không dùng để demo hay đo số liệu.
 
 3 role, **cộng dồn**: `ADMIN`, `ORGANIZER` (Người quản lý sự kiện), `PARTICIPANT` (Người tham gia).
 Tài khoản mang `roles[]`; tập hợp lệ: `{ADMIN}`, `{PARTICIPANT}`, `{PARTICIPANT, ORGANIZER}`.
@@ -31,8 +32,8 @@ Tài khoản mang `roles[]`; tập hợp lệ: `{ADMIN}`, `{PARTICIPANT}`, `{PAR
 | HTTP         | Axios + interceptor                             |
 | Biểu đồ      | Recharts                                        |
 | Ngày giờ     | Day.js                                          |
-| Mock API     | MSW                                             |
-| Test         | Vitest cho hàm logic (`npm test`) · Playwright 1.62.1 kiểm giao diện trên dev server (`npm run e2e`, script Node thuần trong `frontend/e2e/`, không dùng `@playwright/test`) |
+| Mock API     | MSW — chỉ cho e2e (`npm run dev:mock`)          |
+| Test         | Vitest cho hàm logic (`npm test`) · Playwright 1.62.1 kiểm giao diện trên dev server chế độ mock (`npm run dev:mock` rồi `npm run e2e`, script Node thuần trong `frontend/e2e/`, không dùng `@playwright/test`) |
 | Dev HTTPS    | vite-plugin-mkcert                              |
 
 **Không** thêm thư viện khác nếu chưa hỏi. Không dùng Tailwind (đã chọn AntD). Không Redux. Không styled-components — dùng CSS Module cho style riêng, còn lại dùng props của AntD.

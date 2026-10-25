@@ -3,7 +3,7 @@
 > **Đồ án tốt nghiệp, đang trong quá trình phát triển.** Chưa phải bản hoàn chỉnh, chưa triển khai thực tế.
 > Khoa Công nghệ Thông tin — Trường Đại học Kiến trúc Đà Nẵng.
 
-Đây là phần giao diện người dùng (frontend) của hệ thống. Phần backend nằm ở kho mã riêng, phát triển sau.
+Đây là phần giao diện người dùng (frontend) của hệ thống. Backend (FastAPI + PostgreSQL) nằm ở thư mục [`backend/`](../backend/README.md) cùng kho mã.
 
 ---
 
@@ -54,14 +54,18 @@ Hệ màu và kiểu chữ: xem [`src/shared/theme/design.md`](src/shared/theme/
 
 ## Chạy thử
 
-Yêu cầu **Node.js LTS** (đã kiểm trên v22).
+Yêu cầu **Node.js LTS** (đã kiểm trên v22) và **backend đang chạy** ở `http://localhost:8000`
+(cách chạy: [`backend/README.md`](../backend/README.md) mục 1–5 và mục 8 để nạp dữ liệu mẫu).
 
 ```bash
+cp .env.example .env.development   # lần đầu
 npm i
 npm run dev
 ```
 
-Mở `https://localhost:5173`.
+Mở `https://localhost:5173`. Vite chuyển mọi request `/api` sang backend (xem `vite.config.ts`),
+nên frontend luôn làm việc với **dữ liệu thật trong PostgreSQL** — không còn dữ liệu giả.
+Backend chưa chạy thì trang đăng nhập báo lỗi kết nối.
 
 Lần chạy đầu, `vite-plugin-mkcert` sẽ sinh chứng chỉ tự ký để bật HTTPS; Windows có thể hỏi quyền cài chứng chỉ gốc. Nếu từ chối, ứng dụng vẫn chạy được trên `localhost` qua HTTP — trình duyệt coi `localhost` là ngữ cảnh an toàn nên camera vẫn hoạt động. HTTPS chỉ thực sự cần khi mở từ máy hoặc điện thoại khác qua mạng LAN.
 
@@ -72,7 +76,8 @@ npm run build     # kiểm kiểu dữ liệu rồi đóng gói bản phát hàn
 npm run preview   # xem thử bản đã đóng gói
 npm run lint      # soát mã nguồn
 npm test          # test logic (Vitest)
-npm run e2e       # kiểm giao diện bằng Playwright (e2e/) — cần npm run dev đang chạy
+npm run dev:mock  # chạy với lớp API giả lập (MSW) — CHỈ dùng cho bộ e2e
+npm run e2e       # kiểm giao diện bằng Playwright (e2e/) — cần npm run dev:mock đang chạy
 ```
 
 Trước lần chạy `npm run e2e` đầu tiên, tải trình duyệt cho Playwright (thư viện đã có trong `devDependencies`, cài cùng `npm i`):
@@ -83,22 +88,32 @@ npx playwright install chromium
 
 ### Đăng nhập khi phát triển
 
-Trang `/login` là biểu mẫu thật, gọi `POST /auth/login` của lớp API giả lập (MSW). Danh sách tài khoản thử nghiệm in sẵn ngay dưới biểu mẫu — **chỉ hiện ở chế độ phát triển**, không có trong bản phát hành. Mật khẩu chung: `123456`.
+Trang `/login` gọi `POST /api/auth/login` của backend. Tài khoản mẫu do lệnh seed của backend tạo
+(`python -m app.commands.seed`), mật khẩu chung `123456`. Danh sách tài khoản thử nghiệm in sẵn ngay
+dưới biểu mẫu — **chỉ hiện ở chế độ phát triển**, không có trong bản phát hành.
+
+### Vì sao còn lớp giả lập (MSW)
+
+Bộ e2e cần ép đủ các kết quả nhận diện (chấp nhận, đã check-in, chưa đăng ký, chờ xác minh…) để chụp
+từng trạng thái màn check-in. Webcam giả của Playwright không có mặt người, nên trên backend thật chỉ
+ra được "không thấy mặt". Vì vậy `src/mocks/` vẫn giữ, nhưng **chỉ bật khi chạy `npm run dev:mock`**
+(hoặc ép bằng `VITE_USE_MOCK=true`). `npm run dev` và bản phát hành không bao giờ dùng nó.
 
 ### Công cụ khi phát triển
 
 | Công cụ | Ở đâu | Làm gì |
 |---|---|---|
 | Trang kiểu mẫu | `/dev/styleguide` | Soát hệ màu, kiểu chữ, thành phần dùng chung |
-| Bộ chuyển kịch bản | Góc trái dưới (góc phải dưới trên điện thoại) | Ép kết quả của endpoint nhận diện, và **Khôi phục dữ liệu mẫu** |
+| Bộ chuyển kịch bản | Góc trái dưới — **chỉ ở `npm run dev:mock`** | Ép kết quả của endpoint nhận diện, và **Khôi phục dữ liệu mẫu** |
 
-Dữ liệu giả lập được lưu trong `sessionStorage` của tab đang mở: tải lại trang (F5) thì giữ nguyên thay đổi, đóng tab là mất. Muốn về trạng thái gốc thì bấm **Khôi phục dữ liệu mẫu**. Cả hai công cụ này đều không có trong bản phát hành.
+Ở chế độ giả lập, dữ liệu lưu trong `sessionStorage` của tab đang mở: đóng tab là mất. Cả hai công cụ đều không có trong bản phát hành.
 
 ---
 
 ## Trạng thái hiện tại
 
-Đang chạy hoàn toàn trên lớp API giả lập (MSW) — chưa nối backend thật.
+Đã nối backend thật (23/10/2026): mọi màn hình gọi API của `backend/`; nhận diện khuôn mặt và
+chống giả mạo chạy bằng model thật (YuNet + SFace, MediaPipe) — đã thử bằng webcam thật.
 
 Đủ mọi màn hình trong đặc tả (`docs/04_DacTa_SuKien_v0.1.md` mục 2). Bản này gắn tag git
 `frontend-su-kien-v1.1` (thêm hai cách gửi khuôn mặt và xác minh giấy tờ tại sự kiện, sửa 08/10/2026).
@@ -110,9 +125,6 @@ Dữ liệu giả lập được lưu trong `sessionStorage` của tab đang m�
 | Quản trị viên | Tổng quan, tài khoản (tạo hộ, khóa, cấp lại mật khẩu, cấp / thu quyền người quản lý), tất cả sự kiện (đổi người quản lý), hồ sơ khuôn mặt + danh sách "Chờ xác minh" (chỉ xem, vô hiệu hóa có lý do; không ảnh), nhật ký |
 | Người quản lý | Sự kiện tôi quản lý, tạo / sửa sự kiện, chi tiết sự kiện (thấy trước ai "Chờ xác minh"), check-in (máy tính và điện thoại, khung "Chờ xác minh" đối chiếu giấy tờ), kết quả và xác nhận, thống kê và xuất danh sách |
 | Người tham gia | Trang chính (sự kiện sắp tới đã đăng ký, trạng thái hồ sơ), hồ sơ khuôn mặt của tôi (đồng ý; chụp trực tiếp có thử thách hoặc tải ảnh lên đã xóa thông tin ẩn; xem lại, gửi, tự xóa), lịch sử tham gia (bấm dòng xem chi tiết) |
-
-Màn hình check-in chạy trọn vòng trên webcam giả và kịch bản ép kết quả, nhưng dựa trên các
-giả định về model **chưa được PoC xác nhận** — xem `TODO.md`.
 
 Việc còn nợ được ghi trong [`TODO.md`](../TODO.md) ở thư mục gốc của kho mã.
 

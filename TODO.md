@@ -241,6 +241,9 @@ chỉ cho `INSERT` ở tầng CSDL. Mock chỉ mô phỏng được phía API.
 - [ ] **Màn gửi khuôn mặt (MH-31):** dựng lại kiểm Playwright cho 4 đường thu hồi object URL của
       ảnh xem trước (gửi / hủy / chụp lại / rời trang, BR-30). Logic đã có test ở
       `previewUrl.test.ts`; chưa có màn hình gọi `usePreviewUrl`.
+- [ ] **e2e chập chờn `checkin-luong-chinh.mjs`, bước "khoa 3 giay sau ACCEPTED"** — 23/10/2026: trượt
+      (2,6–2,8 s, ngưỡng 2,8 s) trên dev server đã chạy lâu / máy đang gánh backend; code cũ trượt 1/7,
+      server mới bật đạt 8/8 (2943–3028 ms). Thời điểm sự kiện `response` của Playwright đến muộn khi máy bận.
 - [ ] **e2e chập chờn `checkin-xac-minh.mjs`** — 21/10/2026: bước "khung chờ xác minh NẰM DƯỚI
       banner" và "'Không khớp' -> KHÔNG vào danh sách Đã check-in" lúc đạt lúc trượt. Có từ TRƯỚC Đợt A
       (commit `4161441` trượt 1/3 lượt), sau Đợt A khoảng 4/8. Nghi so vị trí bounding box ngay sau
