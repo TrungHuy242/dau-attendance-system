@@ -19,6 +19,7 @@
 | Q3 *(v0.2)* | Chặn "gửi mặt mình dưới tên người khác" khi không có mã email | **Đối chiếu giấy tờ tại sự kiện**: ảnh của khách luôn "Chờ xác minh", lần check-in đầu người quản lý bấm "Giấy tờ khớp" / "Không khớp". |
 | Q4 *(v0.2)* | Phân biệt người của trường và người ngoài | **Người của trường đăng nhập** (đã có tài khoản + ảnh, không hỏi lại ảnh). **Người ngoài** điền biểu mẫu khách + gửi ảnh. |
 | Q5 *(v0.2)* | Người ngoài gửi ảnh bằng cách nào | **Chụp trực tiếp hoặc tải ảnh lên** (như MH-31), có ô đồng ý riêng (BR-23). |
+| Q6 *(26/10)* | Khách ngoài trường phần lớn là đại biểu, cấp cao | **Ảnh tùy chọn** (không gửi → check-in thủ công) + **câu chữ lịch sự**: banner "mời gặp ban tổ chức để xác nhận", nút "Xác nhận đúng người" / "Không đúng người". Người xác nhận vẫn là người quản lý của sự kiện. |
 
 ---
 
@@ -40,13 +41,15 @@ Trang chi tiết (MH-22): khối "Link đăng ký"
           [Đăng nhập để đăng ký]                                        Họ tên · Email · Đơn vị · SĐT
           → đăng nhập → quay lại đúng link                              [Gửi đăng ký]
           → [Đăng ký] → xong                                            → tạo tài khoản khách + ghi đăng ký NGAY
-          (ảnh đã có trong tài khoản, không hỏi lại)                    → "Đã đăng ký — còn một bước"
+          (ảnh đã có trong tài khoản, không hỏi lại)                    → "Đã đăng ký thành công"     
                                                                           [Gửi ảnh khuôn mặt] → MH-31
                                                                             đồng ý + chụp trực tiếp / tải ảnh
                                                                           → hồ sơ "Chờ xác minh"
+                                                                          (ảnh không bắt buộc — [Để sau])
 
-TẠI SỰ KIỆN (MH-23): khách đứng trước camera → qua thử thách → banner "vui lòng xuất trình giấy tờ"
-  → người quản lý "Giấy tờ khớp" → hồ sơ Hợp lệ + bản ghi check-in  /  "Không khớp" → không ghi, hồ sơ về Chưa có
+TẠI SỰ KIỆN (MH-23): khách đứng trước camera → qua thử thách → banner "mời gặp ban tổ chức để xác nhận"
+  → người quản lý "Xác nhận đúng người" → hồ sơ Hợp lệ + bản ghi check-in  /  "Không đúng người" → không ghi, hồ sơ về Chưa có
+KHÁCH KHÔNG GỬI ẢNH (thường là đại biểu): người quản lý check-in thủ công như mọi trường hợp không dùng camera.
 ```
 
 ---

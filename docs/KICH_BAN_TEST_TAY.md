@@ -34,7 +34,7 @@ Tạo bản nháp  ──►  Công bố  ──►  Đăng ký + gửi khuôn m
 **Hồ sơ khuôn mặt của người tham gia:**
 - *Chưa có hồ sơ* → **Chụp trực tiếp** (có thử thách chớp mắt / quay đầu) → *Hợp lệ* ngay.
 - *Chưa có hồ sơ* → **Tải ảnh lên** → *Chờ xác minh* → tới sự kiện, người quản lý đối chiếu giấy tờ:
-  "Giấy tờ khớp" → *Hợp lệ* · "Không khớp" → về *Chưa có hồ sơ*.
+  "Xác nhận đúng người" → *Hợp lệ* · "Không đúng người" → về *Chưa có hồ sơ*.
 - Admin chỉ **xem** và **vô hiệu hóa / xóa**, không duyệt.
 
 **Tại màn check-in:** người đứng trước camera → hệ thống tìm ra là ai → ra **thử thách** (chớp mắt / quay
@@ -271,19 +271,19 @@ QL → **E1**.
   có **5 lượt gần nhất**, khung **Chờ xác minh**, danh sách *Đã check-in / Chưa check-in*.
 - [ ] Từ chối quyền camera (thử ở lần khác) → có thông báo rõ, không trắng màn.
 
-### TC-42 · Xác minh giấy tờ — **Không khớp** (MH-23)
+### TC-42 · Xác nhận tại sự kiện — **Không đúng người** (MH-23)
 1. Anh đứng vào giữa khung, nhìn thẳng → làm theo thử thách (chớp mắt / quay đầu).
-- [ ] Banner *"Chào <tên anh> — vui lòng xuất trình giấy tờ cho ban tổ chức"*.
+- [ ] Banner *"Chào <tên anh> — mời gặp ban tổ chức để xác nhận"*.
 - [ ] Tên anh hiện trong khung **Chờ xác minh**; **chưa** vào danh sách Đã check-in.
 - [ ] Banner chỉ có **họ tên + đơn vị** — không email, không số điện thoại, không MSSV.
-2. Bấm tên anh trong khung Chờ xác minh → **Không khớp** → nhập lý do → xác nhận.
-- [ ] *"Đã ghi 'Không khớp' — không ghi nhận check-in"*; anh vẫn ở *Chưa check-in*.
+2. Bấm tên anh trong khung Chờ xác minh → **Không đúng người** → nhập lý do → xác nhận.
+- [ ] *"Đã ghi 'Không đúng người' — không ghi nhận check-in"*; anh vẫn ở *Chưa check-in*.
 - [ ] Ẩn danh (ANH) → Hồ sơ khuôn mặt về **Chưa có hồ sơ**.
 
-### TC-43 · Xác minh giấy tờ — **Giấy tờ khớp** (MH-31 → MH-23)
+### TC-43 · Xác nhận tại sự kiện — **Xác nhận đúng người** (MH-31 → MH-23)
 1. ANH tải ảnh lên lại (như TC-33) → **Chờ xác minh**.
-2. Đứng trước camera → thử thách → vào khung Chờ xác minh → QL bấm **Giấy tờ khớp**.
-- [ ] *"Đã xác minh — ghi nhận check-in bằng khuôn mặt"*; anh vào **Đã check-in** với nhãn nguồn **Khuôn mặt**.
+2. Đứng trước camera → thử thách → vào khung Chờ xác minh → QL bấm **Xác nhận đúng người**.
+- [ ] *"Đã xác nhận — ghi nhận check-in bằng khuôn mặt"*; anh vào **Đã check-in** với nhãn nguồn **Khuôn mặt**.
 - [ ] Hồ sơ của ANH thành **Hợp lệ**.
 3. Bước ra rồi đứng vào lại.
 - [ ] Banner tông **xám trung tính** *"<tên> — đã check-in lúc HH:mm"* — **không** xanh, **không** thêm dòng mới.
@@ -442,7 +442,7 @@ QL → chi tiết **E2**.
 - [ ] Mở link không cần đăng nhập; trên cùng có tên, giờ, địa điểm của E2.
 - [ ] Có hai phần: **Người của trường** (nút *Đăng nhập để đăng ký*) và **Khách ngoài trường** (biểu mẫu). **Không** có bước nhập mã email.
 - [ ] Để trống → báo lỗi dưới từng ô.
-- [ ] Gửi xong → **"Đã đăng ký — còn một bước"**, nút **Gửi ảnh khuôn mặt** và **Để sau**.
+- [ ] Gửi xong → **"Đã đăng ký thành công"**, ghi rõ ảnh **không bắt buộc**, nút **Gửi ảnh khuôn mặt** và **Để sau**.
 4. Bấm **Gửi ảnh khuôn mặt**.
 - [ ] Sang **Hồ sơ khuôn mặt của tôi**, **không** bị chặn "Cần xác nhận email trước"; có nút **Gửi khuôn mặt**.
 5. *(Cần ảnh chân dung thật của chính người thử — Antigravity BỎ QUA bước này.)* Đồng ý → Tải ảnh lên hoặc Chụp trực tiếp → Gửi.

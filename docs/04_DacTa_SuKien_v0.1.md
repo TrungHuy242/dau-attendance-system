@@ -138,11 +138,11 @@ Quan hệ:
 
 ### 3.2 Luồng chính UC-25 — xác minh giấy tờ tại sự kiện `[CHỐT]` 08/10/2026
 1. Người có hồ sơ `PENDING_VERIFICATION` đứng trước camera ở MH-23. So khớp + **thử thách chống giả mạo như mọi người** (BR-13).
-2. Đạt → kết quả `NEEDS_VERIFICATION`, **chưa tạo bản ghi tham gia**. Banner công khai: *"Chào {họ tên} — vui lòng xuất trình giấy tờ cho ban tổ chức"*. Vòng nhận diện **chạy tiếp** cho người kế.
+2. Đạt → kết quả `NEEDS_VERIFICATION`, **chưa tạo bản ghi tham gia**. Banner công khai: *"Chào {họ tên} — mời gặp ban tổ chức để xác nhận"* (đổi 26/10/2026: không đòi xuất trình giấy tờ trước đám đông). Vòng nhận diện **chạy tiếp** cho người kế.
 3. Người đó vào khung "Chờ xác minh" của người quản lý (màn rộng và bố cục dọc điện thoại).
-4. Người quản lý bấm vào người đó, đối chiếu giấy tờ thật với họ tên, đơn vị:
-   - **"Giấy tờ khớp"** → hồ sơ `ACTIVE`; tạo bản ghi nguồn `FACE`, đánh dấu *đã xác minh giấy tờ tại sự kiện*; ghi nhật ký.
-   - **"Không khớp"** (bắt buộc lý do) → **không** tạo bản ghi; hồ sơ về `NOT_ENROLLED` (xóa đặc trưng); ghi nhật ký. Người đó vẫn được check-in thủ công nếu ban tổ chức xác định đúng người.
+4. Người quản lý bấm vào người đó, đối chiếu họ tên, đơn vị với người thật (danh sách khách mời, nhận mặt hoặc giấy tờ):
+   - **"Xác nhận đúng người"** → hồ sơ `ACTIVE`; tạo bản ghi nguồn `FACE`, đánh dấu *đã xác minh tại sự kiện*; ghi nhật ký.
+   - **"Không đúng người"** (bắt buộc lý do) → **không** tạo bản ghi; hồ sơ về `NOT_ENROLLED` (xóa đặc trưng); ghi nhật ký. Người đó vẫn được check-in thủ công nếu ban tổ chức xác định đúng người.
 - Chỉ người quản lý của **đúng sự kiện đó** xác minh được; không xác minh cho chính mình (BR-18).
 - MH-22 hiện trước ai trong danh sách đăng ký đang "Chờ xác minh" để chuẩn bị.
 
@@ -216,8 +216,8 @@ DRAFT ──(ORGANIZER bấm "Công bố")──> PUBLISHED ──(tới startsA
 NOT_ENROLLED ──(chụp trực tiếp + qua thử thách + không trùng)──> ACTIVE
 NOT_ENROLLED ──(tải ảnh lên + đạt chất lượng)──> PENDING_VERIFICATION   (lý do UPLOAD)
 NOT_ENROLLED ──(cả hai cách + TRÙNG tài khoản khác)──> PENDING_VERIFICATION   (lý do DUPLICATE)
-PENDING_VERIFICATION ──(người quản lý: "Giấy tờ khớp" tại sự kiện, nhật ký)──> ACTIVE
-PENDING_VERIFICATION ──(người quản lý: "Không khớp" 📝)──> NOT_ENROLLED   (đặc trưng bị xóa)
+PENDING_VERIFICATION ──(người quản lý: "Xác nhận đúng người" tại sự kiện, nhật ký)──> ACTIVE
+PENDING_VERIFICATION ──(người quản lý: "Không đúng người" 📝)──> NOT_ENROLLED   (đặc trưng bị xóa)
 ACTIVE ──(gửi lại thành công)──> REPLACED   (hồ sơ mới thành ACTIVE)
 mọi trạng thái ──(Admin vô hiệu hóa 📝)──> DISABLED
 ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLLED
@@ -295,7 +295,7 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 |---|---|---|
 | BR-33 | [CHỐT] | Sửa sự kiện sau khi công bố: được sửa. Đổi **thời gian** hoặc **địa điểm** bắt buộc lý do, ghi nhật ký. Không hạ số người tối đa thấp hơn số đã đăng ký → 409 `CONFLICT` |
 | BR-34 | [CHỐT] | Người tham gia hủy đăng ký được **trước `registrationDeadline`**; chỗ được trả lại ngay. Lý do: sự kiện giới hạn chỗ mà không cho hủy thì báo đầy trong khi thực tế còn trống. Quá hạn → 422 `BUSINESS_RULE_VIOLATION` |
-| BR-36 | [CHỐT] | Xác minh tại sự kiện (08/10/2026): hồ sơ `PENDING_VERIFICATION` vẫn qua thử thách như mọi người; đạt → `NEEDS_VERIFICATION`, **chưa tạo bản ghi**, vào khung "Chờ xác minh", vòng nhận diện chạy tiếp. Người quản lý **của đúng sự kiện** bấm "Giấy tờ khớp" → `ACTIVE` + bản ghi `FACE` đánh dấu đã xác minh giấy tờ + nhật ký; "Không khớp" (bắt buộc lý do) → **không** bản ghi, hồ sơ `NOT_ENROLLED` (xóa đặc trưng) + nhật ký. Không xác minh cho chính mình |
+| BR-36 | [CHỐT] | Xác minh tại sự kiện (08/10/2026): hồ sơ `PENDING_VERIFICATION` vẫn qua thử thách như mọi người; đạt → `NEEDS_VERIFICATION`, **chưa tạo bản ghi**, vào khung "Chờ xác minh", vòng nhận diện chạy tiếp. Người quản lý **của đúng sự kiện** bấm "Xác nhận đúng người" → `ACTIVE` + bản ghi `FACE` đánh dấu đã xác minh giấy tờ + nhật ký; "Không khớp" (bắt buộc lý do) → **không** bản ghi, hồ sơ `NOT_ENROLLED` (xóa đặc trưng) + nhật ký. Không xác minh cho chính mình |
 | BR-35 | [CHỐT] | Admin tạo tài khoản hộ (cán bộ không tự đăng ký): tập vai trò `{PARTICIPANT}` hoặc `{ADMIN}`, mật khẩu tạm, bắt đổi mật khẩu lần đầu (cơ chế `mustChangePassword` giữ từ hệ cũ) |
 
 ### An toàn phiên đăng nhập

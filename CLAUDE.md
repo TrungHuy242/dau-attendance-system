@@ -99,7 +99,7 @@ MANUAL_REASON =
 FACE_PROFILE_STATUS =
   "NOT_ENROLLED" | "ACTIVE" | "PENDING_VERIFICATION" | "DISABLED" | "REPLACED";
 FACE_ENROLL_METHOD = "LIVE" | "UPLOAD";
-FACE_VERIFICATION_REASON = "UPLOAD" | "DUPLICATE";      // vi sao "Cho xac minh"
+FACE_VERIFICATION_REASON = "UPLOAD" | "DUPLICATE" | "GUEST";  // vi sao "Cho xac minh"; GUEST = khach tu dang ky
 UPLOAD_QUALITY_ISSUE = "NO_FACE" | "MULTIPLE_FACES" | "BLURRY" | "TOO_SMALL";
 RECOGNIZE_OUTCOME =
   "ACCEPTED" | "ALREADY_RECORDED" | "NO_FACE" | "LIVENESS_FAILED" |
@@ -122,7 +122,7 @@ API_ERROR_CODE =
 - Access token giữ **trong bộ nhớ** (Zustand), không lưu localStorage. Refresh token nằm ở cookie `httpOnly` do backend set.
 - Interceptor: 401 → gọi refresh một lần → thất bại thì đăng xuất, chuyển về `/login`.
 - Route guard theo role, kiểm **"có chứa"** trong `roles[]`, không kiểm "bằng". Sai role → trang 403, không im lặng chuyển hướng.
-- Có nhánh route **công khai** không cần đăng nhập: danh sách / chi tiết sự kiện, tạo tài khoản, xác nhận email, **biểu mẫu đăng ký qua link `/dk/:eventId`** (docs/05). Bấm "Đăng ký" khi chưa đăng nhập → mở biểu mẫu đó (điền thông tin + mã email, tài khoản tạo ngầm). Vào trang cần đăng nhập khi chưa đăng nhập → `/login`, đăng nhập xong quay lại đúng trang.
+- Có nhánh route **công khai** không cần đăng nhập: danh sách / chi tiết sự kiện, tạo tài khoản, xác nhận email, **biểu mẫu đăng ký qua link `/dk/:eventId`** (docs/05). Bấm "Đăng ký" khi chưa đăng nhập → mở trang đó: người của trường đăng nhập rồi đăng ký; khách điền biểu mẫu (không mã email, tài khoản khách tạo ngầm). Vào trang cần đăng nhập khi chưa đăng nhập → `/login`, đăng nhập xong quay lại đúng trang.
 - **Ẩn nút trên UI không phải là phân quyền.** Backend mới là nơi chặn. Không bao giờ dựa vào FE để bảo vệ dữ liệu.
 - FE không bao giờ gửi id người tham gia để quyết định ai được check-in bằng khuôn mặt. Danh tính chỉ đến từ kết quả nhận diện của backend. Đăng ký sự kiện lấy danh tính từ token, không từ body.
 - `ORGANIZER` không check-in thủ công cho chính mình ở sự kiện mình quản lý — máy chủ chặn (BR-18), FE chỉ ẩn lựa chọn.
@@ -181,10 +181,14 @@ Mã quy tắc theo file 04 mục 6.
   trùng với ai. MH-31 ghi rõ: "Tải ảnh lên thì hồ sơ cần ban tổ chức đối chiếu giấy tờ ở sự kiện
   đầu tiên bạn tham gia. Chụp trực tiếp thì không cần."
 - **Xác minh tại sự kiện** (BR-36): hồ sơ chờ xác minh vẫn qua thử thách; đạt → `NEEDS_VERIFICATION`,
-  **chưa tạo bản ghi**, banner *"Chào {họ tên} — vui lòng xuất trình giấy tờ cho ban tổ chức"*,
-  vào khung "Chờ xác minh", vòng nhận diện chạy tiếp. Người quản lý **của đúng sự kiện** bấm
-  "Giấy tờ khớp" (→ `ACTIVE` + bản ghi `FACE` đã xác minh giấy tờ) hoặc "Không khớp" (bắt buộc lý do,
-  không bản ghi, hồ sơ về `NOT_ENROLLED`). Admin **không** duyệt / từ chối, chỉ xem và vô hiệu hóa.
+  **chưa tạo bản ghi**, banner *"Chào {họ tên} — mời gặp ban tổ chức để xác nhận"* (không xưng hô, không đòi
+  "xuất trình giấy tờ" trước đám đông — khách ngoài trường thường là đại biểu, đổi 26/10/2026), vào khung
+  "Chờ xác minh", vòng nhận diện chạy tiếp. Người quản lý **của đúng sự kiện** đối chiếu theo danh sách khách
+  mời, nhận mặt hoặc giấy tờ, rồi bấm "Xác nhận đúng người" (→ `ACTIVE` + bản ghi `FACE` đã xác minh) hoặc
+  "Không đúng người" (bắt buộc lý do, không bản ghi, hồ sơ về `NOT_ENROLLED`). Admin **không** duyệt / từ chối,
+  chỉ xem và vô hiệu hóa.
+- **Khách ngoài trường** (docs/05 v0.2): gửi ảnh khuôn mặt là **tùy chọn**; không gửi thì người quản lý
+  check-in thủ công. Ảnh khách gửi luôn "Chờ xác minh" (lý do `GUEST`).
 - Mỗi lượt check-in thành công trên MH-23 hiện **họ tên + đơn vị** (khoa, trường, cơ quan).
   **Không** email, số điện thoại, MSSV — màn hình quay về phía đám đông, và khách ngoài trường
   không có MSSV (BR-16, SEC-02). Cách hiện:
