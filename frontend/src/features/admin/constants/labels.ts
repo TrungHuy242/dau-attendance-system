@@ -237,6 +237,7 @@ export const FACE_VERIFY_LABEL = {
   submittedAt: 'Gửi lúc',
   matchedWith: (ten: string, email: string, phanTram: number) => `Trùng với ${ten} (${email}) · giống ${phanTram}%`,
   uploadDetail: 'Ảnh tải lên — không có thử thách chống giả mạo lúc gửi',
+  guestDetail: 'Khách đăng ký qua link — chưa xác minh danh tính, đối chiếu giấy tờ khi check-in lần đầu',
   disable: 'Vô hiệu hóa',
   disableTitle: (ten: string) => `Vô hiệu hóa hồ sơ khuôn mặt · ${ten}`,
   disableHint: 'Người này không check-in bằng camera được nữa và không tự gửi lại được. Lý do được ghi vào nhật ký.',

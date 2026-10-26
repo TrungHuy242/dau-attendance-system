@@ -49,7 +49,8 @@ function phanHoi(outcome: EnrollLivenessOutcome, batDau: number, them: Partial<E
  * BR-03: phai xac nhan email truoc. BR-27: ho so bi vo hieu hoa thi khong tu gui lai duoc.
  */
 function chanGui(user: User): Response | null {
-  if (!user.emailVerified) return businessRuleViolation('Cần xác nhận email trước khi gửi khuôn mặt.');
+  // Khach (docs/05 v0.2) khong co email da xac nhan: danh tinh doi chieu bang giay to tai su kien thay the.
+  if (!user.emailVerified && !user.isGuest) return businessRuleViolation('Cần xác nhận email trước khi gửi khuôn mặt.');
   const hs = findFaceProfile(user.id);
   if (!hs) return errorResponse(API_ERROR_CODE.NOT_FOUND, 'Không tìm thấy hồ sơ khuôn mặt.');
   if (hs.status === FACE_PROFILE_STATUS.DISABLED) {
@@ -93,6 +94,9 @@ function luuHoSo(user: User, consentVersion: string, method: FaceEnrollMethod) {
       matchedUserId: trung.userId,
       similarity: Number((0.88 + Math.random() * 0.1).toFixed(3)),
     });
+  } else if (user.isGuest) {
+    // Anh cua khach luon cho xac minh, ke ca chup truc tiep: khong ai chung minh nguoi do dung ten da khai.
+    datChoXacMinh({ userId: user.id, reason: FACE_VERIFICATION_REASON.GUEST, method, submittedAt: luc, matchedUserId: null, similarity: null });
   } else if (method === FACE_ENROLL_METHOD.UPLOAD) {
     datChoXacMinh({ userId: user.id, reason: FACE_VERIFICATION_REASON.UPLOAD, method, submittedAt: luc, matchedUserId: null, similarity: null });
   } else {

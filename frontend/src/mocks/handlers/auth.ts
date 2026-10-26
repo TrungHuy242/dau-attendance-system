@@ -101,6 +101,7 @@ export const authHandlers = [
       isActive: true,
       mustChangePassword: false,
       hasPassword: true,
+      isGuest: false,
       createdAt: bayGio(),
     };
     db.users.push(user);

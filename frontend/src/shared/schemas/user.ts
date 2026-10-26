@@ -37,6 +37,11 @@ export const userSchema = z.object({
    * vao bang ma email. Man Doi mat khau chuyen thanh "Dat mat khau" (BR-40).
    */
   hasPassword: z.boolean(),
+  /**
+   * `true` = tai khoan KHACH tao tu bieu mau dang ky qua link / QR (docs/05 v0.2): khong co ma email nen
+   * gui khuon mat khong doi xac nhan email, va anh luon "Cho xac minh" (doi chieu giay to tai su kien).
+   */
+  isGuest: z.boolean(),
   createdAt: isoDateTimeSchema,
 });
 

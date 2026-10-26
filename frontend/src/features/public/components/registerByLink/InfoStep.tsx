@@ -4,16 +4,16 @@ import { SendOutlined } from '@ant-design/icons';
 import { Controller, useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { apiErrorMessage, apiFieldErrors } from '@/shared/api/axiosClient';
-import { registrationFormSchema, type RegistrationForm, type RegistrationRequestCreated } from '@/shared/schemas';
+import { registrationFormSchema, type GuestRegistrationResult, type RegistrationForm } from '@/shared/schemas';
 import { SPACE } from '@/shared/theme/tokens';
 import { REGISTER_LINK_LABEL as L } from '../../constants/labels';
-import { useCreateRegistrationRequest } from '../../hooks/usePublicEvents';
+import { useGuestRegistration } from '../../hooks/usePublicEvents';
 
 type O = { name: FieldPath<RegistrationForm>; label: string; placeholder?: string; type?: 'email' | 'tel'; required?: boolean; auto?: string };
 
 const CAC_O: O[] = [
   { name: 'fullName', label: L.fullName, placeholder: L.fullNamePlaceholder, required: true, auto: 'name' },
-  { name: 'email', label: L.email, placeholder: 'ten@dau.edu.vn', type: 'email', required: true, auto: 'email' },
+  { name: 'email', label: L.email, placeholder: 'ten@email.com', type: 'email', required: true, auto: 'email' },
   { name: 'organization', label: L.organization, placeholder: L.organizationPlaceholder, required: true, auto: 'organization' },
   { name: 'phone', label: L.phone, type: 'tel', auto: 'tel' },
 ];
@@ -22,20 +22,21 @@ const RONG: RegistrationForm = { fullName: '', email: '', organization: '', phon
 
 interface Props {
   eventId: string;
-  /** Giu lai noi dung da go khi nguoi dung bam "Sua thong tin" o buoc nhap ma. */
-  initial?: RegistrationForm;
-  onSent: (created: RegistrationRequestCreated, values: RegistrationForm) => void;
+  onDone: (result: GuestRegistrationResult) => void;
 }
 
-/** Buoc 1 — bieu mau co dinh (BR-04). Gui xong may chu chi phat ma, CHUA ghi dang ky (BR-38). */
-export function InfoStep({ eventId, initial, onSent }: Props) {
-  const gui = useCreateRegistrationRequest(eventId);
+/**
+ * Bieu mau khach (BR-04), KHONG ma email (docs/05 v0.2): gui la ghi dang ky ngay. Email cua tai khoan truong
+ * -> may chu tra 409 kem details.email "da co tai khoan — dang nhap", gan ngay duoi o email.
+ */
+export function InfoStep({ eventId, onDone }: Props) {
+  const gui = useGuestRegistration(eventId);
   const { control, handleSubmit, setError } = useForm<RegistrationForm>({
     resolver: zodResolver(registrationFormSchema),
-    defaultValues: initial ?? RONG,
+    defaultValues: RONG,
   });
 
-  // Loi theo truong tu may chu (vd. email ngoai ten mien o su kien noi bo) gan dung o.
+  // Loi theo truong tu may chu (vd. email da co tai khoan truong) gan dung o.
   useEffect(() => {
     if (!gui.error) return;
     for (const [ten, loi] of Object.entries(apiFieldErrors(gui.error))) {
@@ -51,7 +52,7 @@ export function InfoStep({ eventId, initial, onSent }: Props) {
       <Form
         layout="vertical"
         disabled={gui.isPending}
-        onFinish={handleSubmit((v) => gui.mutate(v, { onSuccess: (created) => onSent(created, v) }))}
+        onFinish={handleSubmit((v) => gui.mutate(v, { onSuccess: onDone }))}
       >
         {CAC_O.map((o) => (
           <Controller

@@ -4,7 +4,7 @@ import { idSchema, isoDateTimeSchema } from './common';
 import { userSchema } from './user';
 
 /**
- * Dang ky su kien qua link / QR (docs/05, BR-37..BR-42).
+ * Dang ky KHACH qua link / QR (docs/05 v0.2) — khong ma email.
  * Bieu mau co dinh dung BR-04: ho ten, email, don vi; so dien thoai khong bat buoc.
  */
 export const registrationFormSchema = z.object({
@@ -19,24 +19,12 @@ export const registrationFormSchema = z.object({
 
 export type RegistrationForm = z.infer<typeof registrationFormSchema>;
 
-/** POST /public/events/:id/registration-requests — cung mot hinh dang cho moi email (BR-42). */
-export const registrationRequestCreatedSchema = z
-  .object({
-    requestId: idSchema,
-    /** `n•••@dau.edu.vn` — du de nguoi gui nhan ra, khong lo dia chi cho nguoi dung canh. */
-    emailMasked: z.string().min(1),
-    resendAfterSeconds: z.number().int().nonnegative(),
-  })
-  .strict();
-
-export type RegistrationRequestCreated = z.infer<typeof registrationRequestCreatedSchema>;
-
 /**
- * POST /public/registration-requests/:id/verify.
- * `signedIn` = tai khoan CHUA co mat khau (moi tao, hoac tao qua link truoc do): may chu cap phien luon.
- * Tai khoan da co mat khau thi KHONG cap phien (BR-41) — `accessToken`, `user` la null.
+ * POST /public/events/:id/guest-registrations.
+ * `signedIn` CHI khi vua tao tai khoan khach moi (de gui anh ngay). Khach quay lai lan sau thi khong cap
+ * phien — go email cua khach khac khong chiem duoc tai khoan nguoi do.
  */
-export const registrationRequestResultSchema = z
+export const guestRegistrationResultSchema = z
   .object({
     outcome: z.enum(REGISTRATION_OUTCOME),
     eventId: idSchema,
@@ -48,4 +36,4 @@ export const registrationRequestResultSchema = z
   })
   .strict();
 
-export type RegistrationRequestResult = z.infer<typeof registrationRequestResultSchema>;
+export type GuestRegistrationResult = z.infer<typeof guestRegistrationResultSchema>;

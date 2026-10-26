@@ -61,35 +61,28 @@ export const PUBLIC_DETAIL_LABEL = {
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
 
-/** MH-08 — Bieu mau dang ky qua link / QR (docs/05). It chu: man nay mo tren dien thoai. */
+/** MH-08 — Bieu mau dang ky qua link / QR (docs/05 v0.2). It chu: man nay mo tren dien thoai. */
 export const REGISTER_LINK_LABEL = {
-  formTitle: 'Đăng ký tham gia',
+  schoolTitle: 'Người của trường',
+  schoolLogin: 'Đăng nhập để đăng ký',
+  internalOnly: (domain: string) => `Sự kiện nội bộ trường: đăng nhập bằng tài khoản @${domain} để đăng ký.`,
+  guestTitle: 'Khách ngoài trường',
   fullName: 'Họ và tên',
   fullNamePlaceholder: 'Nguyễn Văn An',
   email: 'Email',
   organization: 'Đơn vị',
-  organizationPlaceholder: 'Khoa, lớp hoặc cơ quan',
+  organizationPlaceholder: 'Trường, công ty hoặc cơ quan',
   phone: 'Số điện thoại (không bắt buộc)',
   submit: 'Gửi đăng ký',
-
-  codeTitle: 'Nhập mã xác nhận',
-  codeSent: (email: string) => `Mã 6 số đã gửi tới ${email}.`,
-  code: 'Mã xác nhận',
-  verify: 'Xác nhận',
-  resend: 'Gửi lại mã',
-  resendIn: (giay: number) => `Gửi lại mã sau ${giay} giây`,
-  resent: 'Đã gửi mã mới',
-  editInfo: 'Sửa thông tin',
 
   doneTitle: 'Đã đăng ký thành công',
   alreadyTitle: 'Bạn đã đăng ký sự kiện này',
   doneAt: (gio: string) => `Ghi nhận lúc ${gio}.`,
-  faceNow: 'Gửi khuôn mặt ngay',
-  setPassword: 'Đặt mật khẩu',
+  /** Khach moi: con buoc gui anh. Can noi ro vi sao (de check-in bang camera) va viec doi chieu giay to. */
+  guestFaceTitle: 'Đã đăng ký — còn một bước',
+  guestFaceDesc: 'Gửi ảnh khuôn mặt để check-in bằng camera. Lần check-in đầu, ban tổ chức đối chiếu giấy tờ của bạn.',
+  faceNow: 'Gửi ảnh khuôn mặt',
   later: 'Để sau',
-  /** BR-41 — tai khoan co san da co mat khau: khong tu dang nhap. */
-  loginToContinue: 'Đăng nhập bằng mật khẩu của bạn để gửi khuôn mặt và xem lịch sử.',
-  login: 'Đăng nhập',
 
   signedInAs: (ten: string) => `Đăng ký bằng tài khoản ${ten}`,
   registerNow: 'Đăng ký',

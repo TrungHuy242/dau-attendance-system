@@ -158,6 +158,7 @@ export const adminHandlers = [
       // BR-35 — mat khau tam: bat doi lan dau, dung lai co che cu.
       mustChangePassword: true,
       hasPassword: true,
+      isGuest: false,
       createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
     };
     db.users.push(user);

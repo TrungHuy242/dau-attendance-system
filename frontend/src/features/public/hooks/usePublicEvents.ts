@@ -6,13 +6,11 @@ import { hasRole } from '@/shared/utils/roles';
 import { publicKeys } from '../api/queryKeys';
 import {
   cancelRegistration,
-  createRegistrationRequest,
+  createGuestRegistration,
   fetchMyRegistrations,
   fetchPublicEvent,
   fetchPublicEvents,
   registerEvent,
-  resendRegistrationCode,
-  verifyRegistrationRequest,
 } from '../api/publicApi';
 
 export const usePublicEvents = (q: PublicEventQuery) =>
@@ -40,16 +38,9 @@ export const useRegisterEvent = (eventId: string) =>
 export const useCancelRegistration = (eventId: string) =>
   useScopedMutation({ mutationFn: () => cancelRegistration(eventId), onSuccess: () => lamMoi(eventId) });
 
-/** MH-08 — dang ky qua link / QR (docs/05). Gui bieu mau: chua ghi gi, chi phat ma. */
-export const useCreateRegistrationRequest = (eventId: string) =>
-  useScopedMutation({ mutationFn: (values: RegistrationForm) => createRegistrationRequest(eventId, values) });
-
-export const useResendRegistrationCode = () =>
-  useScopedMutation({ mutationFn: (requestId: string) => resendRegistrationCode(requestId) });
-
-/** Nhap dung ma la da ghi dang ky -> lam moi so cho va danh sach cua minh. */
-export const useVerifyRegistrationRequest = (eventId: string) =>
+/** MH-08 — dang ky khach qua link / QR (docs/05 v0.2): gui bieu mau la ghi dang ky ngay. */
+export const useGuestRegistration = (eventId: string) =>
   useScopedMutation({
-    mutationFn: ({ requestId, code }: { requestId: string; code: string }) => verifyRegistrationRequest(requestId, code),
+    mutationFn: (values: RegistrationForm) => createGuestRegistration(eventId, values),
     onSuccess: () => lamMoi(eventId),
   });

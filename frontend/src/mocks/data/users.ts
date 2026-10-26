@@ -26,6 +26,7 @@ export const admin: User = {
   isActive: true,
   mustChangePassword: false,
   hasPassword: true,
+  isGuest: false,
   createdAt: '2026-08-01T08:00:00+07:00',
 };
 
@@ -60,6 +61,7 @@ export const organizerUsers: User[] = [
   isActive: true,
   mustChangePassword: false,
   hasPassword: true,
+  isGuest: false,
 }));
 
 /** Khoa vai tai khoan de man hinh Admin co du lieu that. */
@@ -78,6 +80,7 @@ export const participantUsers: User[] = participantSeeds.map((p) => ({
   isActive: !LOCKED_INDEXES.has(p.index),
   mustChangePassword: false,
   hasPassword: true,
+  isGuest: false,
   createdAt: '2026-08-15T09:00:00+07:00',
 }));
 

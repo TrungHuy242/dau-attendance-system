@@ -1,16 +1,23 @@
 import { useState } from 'react';
 import { Alert, App, Button, Flex, Tag, Typography } from 'antd';
-import { CloudUploadOutlined, CopyOutlined } from '@ant-design/icons';
+import { CloudUploadOutlined, CopyOutlined, UserAddOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { DataTable } from '@/shared/components/DataTable';
 import { ReasonModal } from '@/shared/components/ReasonModal';
-import { FACE_VERIFICATION_REASON_LABEL } from '@/shared/constants/face';
+import { FACE_VERIFICATION_REASON, FACE_VERIFICATION_REASON_LABEL, type FaceVerificationReason } from '@/shared/constants/face';
 import type { FaceVerification } from '@/shared/schemas';
 import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { FACE_VERIFY_LABEL as L } from '../constants/labels';
 import { useDisablePending, useFaceVerifications } from '../hooks/useFaceVerifications';
+
+/** Moi ly do mot HINH bieu tuong khac nhau — doc duoc khi in den trang (khong chi bang mau). */
+const BIEU_TUONG_LY_DO: Record<FaceVerificationReason, React.ReactNode> = {
+  UPLOAD: <CloudUploadOutlined />,
+  DUPLICATE: <CopyOutlined />,
+  GUEST: <UserAddOutlined />,
+};
 
 const mono = (v: string) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 /** Cot ly do + chi tiet: du rong cho mot dong email, con lai xuong dong. */
@@ -49,13 +56,15 @@ export function FaceVerificationList() {
       // Ly do luon kem CHU va icon khac hinh — doc duoc khi in den trang. Chi tiet duoc xuong dong.
       render: (_, v) => (
         <Flex vertical gap={SPACE.xs} align="flex-start" style={{ maxWidth: COT_LY_DO }}>
-          <Tag style={VANG} icon={v.reason === 'UPLOAD' ? <CloudUploadOutlined /> : <CopyOutlined />}>
+          <Tag style={VANG} icon={BIEU_TUONG_LY_DO[v.reason]}>
             {FACE_VERIFICATION_REASON_LABEL[v.reason]}
           </Tag>
           <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
             {v.matched && v.similarity !== null
               ? L.matchedWith(v.matched.fullName, v.matched.email, Math.round(v.similarity * 100))
-              : L.uploadDetail}
+              : v.reason === FACE_VERIFICATION_REASON.GUEST
+                ? L.guestDetail
+                : L.uploadDetail}
           </Typography.Text>
         </Flex>
       ),

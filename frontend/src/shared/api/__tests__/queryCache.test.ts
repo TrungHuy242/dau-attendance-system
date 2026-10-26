@@ -31,6 +31,7 @@ const QL_A: User = {
   isActive: true,
   mustChangePassword: false,
   hasPassword: true,
+  isGuest: false,
   createdAt: '2026-08-01T08:05:00+07:00',
 };
 
@@ -45,6 +46,7 @@ const QL_B: User = {
   isActive: true,
   mustChangePassword: false,
   hasPassword: true,
+  isGuest: false,
   createdAt: '2026-09-15T08:00:00+07:00',
 };
 

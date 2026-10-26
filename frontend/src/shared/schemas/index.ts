@@ -13,4 +13,4 @@ export * from './auditLog';
 export * from './overview';
 export * from './reports';
 export * from './me';
-export * from './registrationRequest';
+export * from './guestRegistration';

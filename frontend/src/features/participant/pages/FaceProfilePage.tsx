@@ -70,6 +70,8 @@ export function FaceProfilePage() {
   const status = hs?.status ?? FACE_PROFILE_STATUS.NOT_ENROLLED;
   const biKhoa = status === FACE_PROFILE_STATUS.DISABLED;
   const coDuLieu = status !== FACE_PROFILE_STATUS.NOT_ENROLLED && !biKhoa;
+  // BR-03: phai xac nhan email moi gui duoc khuon mat — tru tai khoan khach (docs/05 v0.2), doi chieu giay to thay the.
+  const duocGui = user.emailVerified || user.isGuest;
 
   if (typeof che === 'object') {
     const choDuyet = che.xong.status === FACE_PROFILE_STATUS.PENDING_VERIFICATION;
@@ -103,7 +105,7 @@ export function FaceProfilePage() {
             {MO_TA[status] ? <Typography.Text>{MO_TA[status]}</Typography.Text> : null}
             {che === 'xem' ? (
               <Flex gap={SPACE.sm} wrap>
-                {!biKhoa && user.emailVerified ? (
+                {!biKhoa && duocGui ? (
                   <Button type="primary" icon={<ScanOutlined />} onClick={() => setChe('dongY')}>
                     {coDuLieu ? L.restart : L.start}
                   </Button>
@@ -118,8 +120,8 @@ export function FaceProfilePage() {
           </Flex>
         </Card>
 
-        {/* BR-03 — chua xac nhan email thi chua gui duoc; noi ly do va dan toi cho xac nhan. */}
-        {!user.emailVerified && !biKhoa ? (
+        {/* BR-03 — chua xac nhan email thi chua gui duoc; noi ly do va dan toi cho xac nhan. Khach thi khong can. */}
+        {!duocGui && !biKhoa ? (
           <Alert
             type="warning"
             showIcon

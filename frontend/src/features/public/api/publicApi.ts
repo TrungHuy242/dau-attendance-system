@@ -3,14 +3,12 @@ import { axiosClient } from '@/shared/api/axiosClient';
 import {
   eventSchema,
   myRegistrationSchema,
-  registrationRequestCreatedSchema,
-  registrationRequestResultSchema,
+  guestRegistrationResultSchema,
   type Event,
   type MyRegistration,
   type PublicEventQuery,
+  type GuestRegistrationResult,
   type RegistrationForm,
-  type RegistrationRequestCreated,
-  type RegistrationRequestResult,
 } from '@/shared/schemas';
 
 /** GET /public/events — MH-05, khong can dang nhap. */
@@ -44,24 +42,16 @@ export async function cancelRegistration(eventId: string): Promise<void> {
   await axiosClient.delete(`/events/${encodeURIComponent(eventId)}/registrations/me`);
 }
 
-/** POST /public/events/:id/registration-requests — gui bieu mau dang ky qua link, may chu gui ma ve email. */
-export async function createRegistrationRequest(eventId: string, values: RegistrationForm): Promise<RegistrationRequestCreated> {
-  const res = await axiosClient.post(`/public/events/${encodeURIComponent(eventId)}/registration-requests`, {
+/**
+ * POST /public/events/:id/guest-registrations — bieu mau khach (docs/05 v0.2), KHONG ma email: ghi dang ky ngay.
+ * Email moi: tao tai khoan khach + cap phien de gui anh. Email cua tai khoan that -> 409 moi dang nhap.
+ */
+export async function createGuestRegistration(eventId: string, values: RegistrationForm): Promise<GuestRegistrationResult> {
+  const res = await axiosClient.post(`/public/events/${encodeURIComponent(eventId)}/guest-registrations`, {
     fullName: values.fullName,
     email: values.email,
     organization: values.organization,
     phone: values.phone || null,
   });
-  return registrationRequestCreatedSchema.parse(res.data);
-}
-
-/** POST /public/registration-requests/:id/resend — gui lai ma (cach nhau toi thieu 60 giay). */
-export async function resendRegistrationCode(requestId: string): Promise<void> {
-  await axiosClient.post(`/public/registration-requests/${encodeURIComponent(requestId)}/resend`);
-}
-
-/** POST /public/registration-requests/:id/verify — nhap ma; tai khoan chua co mat khau thi duoc cap phien luon. */
-export async function verifyRegistrationRequest(requestId: string, code: string): Promise<RegistrationRequestResult> {
-  const res = await axiosClient.post(`/public/registration-requests/${encodeURIComponent(requestId)}/verify`, { code });
-  return registrationRequestResultSchema.parse(res.data);
+  return guestRegistrationResultSchema.parse(res.data);
 }
