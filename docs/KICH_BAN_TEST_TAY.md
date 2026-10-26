@@ -105,10 +105,9 @@ Nên dùng:
 
 ### TC-02 · Chi tiết sự kiện khi chưa đăng nhập (MH-06)
 1. Bấm **Xem chi tiết** một sự kiện công khai.
-2. Bấm **Đăng nhập để đăng ký** → đăng nhập **SV**.
+2. Bấm **Đăng ký** (chưa đăng nhập).
 - [ ] Trang chi tiết có giờ, địa điểm, đối tượng, số chỗ, hạn đăng ký, người quản lý.
-- [ ] Đăng nhập xong **quay lại đúng trang sự kiện đó** (không bị đưa về trang chủ).
-3. Đăng xuất (bấm tên ở góc phải → **Đăng xuất**).
+- [ ] Bấm **Đăng ký** → mở **trang đăng ký** `/dk/<id sự kiện>` (người của trường đăng nhập, khách điền biểu mẫu). Kiểm ở nhóm J.
 
 ### TC-03 · Tạo tài khoản (MH-02) — tạo tài khoản **ANH**
 1. Ở `/login` bấm **Tạo tài khoản**.
@@ -380,7 +379,7 @@ ANH → **Lịch sử tham gia**.
 
 ### TC-73 · Hồ sơ khuôn mặt (MH-13)
 1. **Hồ sơ khuôn mặt** → lọc trạng thái, tìm theo tên.
-- [ ] Chỉ có **trạng thái** — không ảnh, không vector; cuối trang có câu giải thích vì sao.
+- [ ] Chỉ có **trạng thái** — không ảnh, không vector, không nút tải ảnh.
 - [ ] Tab **Chờ xác minh** (nếu có người đang chờ) — admin chỉ xem và vô hiệu hóa, **không** có nút duyệt.
 2. Dòng **ANH** → **Vô hiệu hóa** → lý do.
 - [ ] ANH (ẩn danh) → Hồ sơ khuôn mặt: *"Hồ sơ đang bị quản trị viên vô hiệu hóa nên chưa gửi lại được…"*.
@@ -394,7 +393,7 @@ ANH → **Lịch sử tham gia**.
   vô hiệu hóa/xóa hồ sơ.
 2. Mở dòng **Sửa kết quả check-in** (từ TC-51).
 - [ ] Chi tiết hiện **Giá trị thay đổi** (cũ → mới) — **không** báo *"Không tìm thấy lịch sử thay đổi"*.
-- [ ] Không có nút sửa / xóa / xuất nhật ký; cuối trang có câu *"Nhật ký chỉ đọc…"*.
+- [ ] Không có nút sửa / xóa / xuất nhật ký.
 
 ---
 
@@ -423,6 +422,58 @@ ANH → **Lịch sử tham gia**.
 ### TC-84 · Màn hẹp (thu nhỏ cửa sổ hoặc `F12` → chế độ điện thoại)
 - [ ] Dưới khoảng 990px chiều rộng: menu trái ẩn, có nút **☰** trên thanh tiêu đề, bấm mở menu trượt.
 - [ ] Màn check-in ở chế độ điện thoại: camera trên, banner dưới, danh sách bên cạnh ẩn.
+
+---
+
+## J — Đăng ký qua link / mã QR (docs/05 v0.2, MH-08) — không mã email
+
+Dùng sự kiện **E2** (công khai, đang nhận đăng ký).
+
+### TC-90 · Khối "Link đăng ký" (MH-22)
+QL → chi tiết **E2**.
+- [ ] Có khối **Link đăng ký**: mã QR, ô link kết thúc bằng `/dk/<id E2>`, nút **Sao chép link**, **Tải mã QR**, **Mở biểu mẫu**.
+- [ ] **Tải mã QR** → tải về file `QR-dang-ky-<mã sự kiện>.png`.
+- [ ] Chi tiết **E4** (bản nháp) → **không** có khối Link đăng ký.
+
+### TC-91 · Khách ngoài trường — email mới (MH-08)
+1. Cửa sổ ẩn danh, thu hẹp như điện thoại (khoảng 390px). Mở link vừa sao chép.
+2. Bấm **Gửi đăng ký** khi để trống.
+3. Điền: họ tên `Khách QR Thử`, email **`khach.<giờ phút>@truong-ngoai.test`** (email chưa dùng), đơn vị `Công ty Thử` → **Gửi đăng ký**.
+- [ ] Mở link không cần đăng nhập; trên cùng có tên, giờ, địa điểm của E2.
+- [ ] Có hai phần: **Người của trường** (nút *Đăng nhập để đăng ký*) và **Khách ngoài trường** (biểu mẫu). **Không** có bước nhập mã email.
+- [ ] Để trống → báo lỗi dưới từng ô.
+- [ ] Gửi xong → **"Đã đăng ký — còn một bước"**, nút **Gửi ảnh khuôn mặt** và **Để sau**.
+4. Bấm **Gửi ảnh khuôn mặt**.
+- [ ] Sang **Hồ sơ khuôn mặt của tôi**, **không** bị chặn "Cần xác nhận email trước"; có nút **Gửi khuôn mặt**.
+5. *(Cần ảnh chân dung thật của chính người thử — Antigravity BỎ QUA bước này.)* Đồng ý → Tải ảnh lên hoặc Chụp trực tiếp → Gửi.
+- [ ] Hồ sơ **"Chờ xác minh"** — kể cả chụp trực tiếp.
+- [ ] AD → **Hồ sơ khuôn mặt** → tab **Chờ xác minh**: dòng của khách có lý do **"Khách tự đăng ký"**.
+
+### TC-92 · Người của trường — đăng nhập từ link
+1. Ẩn danh, mở link E2, bấm **Đăng nhập để đăng ký** → đăng nhập **KH** (hoặc tài khoản trường chưa đăng ký E2).
+- [ ] Đăng nhập xong **quay lại đúng link E2**, thấy *"Đăng ký bằng tài khoản …"* + nút **Đăng ký**, **không** có biểu mẫu, **không** hỏi ảnh.
+2. Bấm **Đăng ký**.
+- [ ] *"Đã đăng ký thành công"*.
+
+### TC-93 · Khách gõ email của tài khoản trường
+1. Ẩn danh, mở link E2, phần khách điền email của **SV** → **Gửi đăng ký**.
+- [ ] Báo ngay dưới ô email: *"Email này đã có tài khoản — đăng nhập để đăng ký."*, **không** đăng ký hộ.
+
+### TC-94 · Khách quay lại lần sau
+1. Ẩn danh, mở link **E1** (còn chỗ thì dùng E1, hết chỗ thì dùng một sự kiện công khai khác), điền **đúng email khách ở TC-91** → **Gửi đăng ký**.
+- [ ] *"Đã đăng ký thành công"* nhưng **không** tự đăng nhập (không có nút *Gửi ảnh khuôn mặt*).
+2. Gửi lại lần nữa cùng sự kiện.
+- [ ] *"Bạn đã đăng ký sự kiện này"*, không đăng ký trùng.
+
+### TC-95 · Sự kiện không nhận khách / không nhận đăng ký
+- [ ] Mở link **E3** (nội bộ) khi chưa đăng nhập → chỉ có *"Sự kiện nội bộ trường: đăng nhập bằng tài khoản @dau.edu.vn…"* + nút đăng nhập, **không** có biểu mẫu khách.
+- [ ] Mở `/dk/<id E1>` khi E1 đã đủ chỗ → *"Sự kiện không nhận đăng ký"* + lý do đủ chỗ.
+- [ ] Mở `/dk/<id E4>` (bản nháp) → *"Không tìm thấy sự kiện"*.
+
+### TC-96 · Đặt mật khẩu cho tài khoản khách (tuỳ chọn)
+1. Vẫn phiên khách ở TC-91 → trang chính có dòng *"Bạn chưa đặt mật khẩu…"* → **Đặt mật khẩu**.
+- [ ] Form **không** hỏi mật khẩu hiện tại. Đặt `Test@2026` → về trang chính, dòng nhắc biến mất.
+- [ ] Đăng xuất, đăng nhập bằng email khách + `Test@2026` → đăng nhập được.
 
 ---
 
