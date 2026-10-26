@@ -63,6 +63,7 @@ from app.models.face_profile import (
     FaceVerification,
     LivenessToken,
     VERIFICATION_REASON_DUPLICATE,
+    VERIFICATION_REASON_GUEST,
     VERIFICATION_REASON_UPLOAD,
 )
 from app.models.user import ROLE_PARTICIPANT, User
@@ -129,6 +130,8 @@ def _luu_ho_so(
     Quy tắc phân biệt:
     - UPLOAD: không bao giờ thành ACTIVE (nếu trùng -> DUPLICATE, không trùng -> UPLOAD; status luôn là PENDING_VERIFICATION).
     - LIVE: nếu trùng -> PENDING_VERIFICATION (reason DUPLICATE); nếu KHÔNG trùng -> ACTIVE (và xóa dòng face_verifications cũ nếu có).
+    - Tài khoản KHÁCH (docs/05 v0.2): không trùng thì luôn PENDING_VERIFICATION, reason GUEST — kể cả LIVE. Chụp
+      trực tiếp chỉ chứng minh đó là người thật, không chứng minh người đó đúng tên đã khai (không có mã email).
     """
     now = utcnow()
 
@@ -162,6 +165,11 @@ def _luu_ho_so(
         verif_reason = VERIFICATION_REASON_DUPLICATE
         matched_user_id = matched_profile.user_id  # type: ignore[union-attr]
         similarity = float(max_sim)
+    elif participant.is_guest:
+        new_status = FACE_PROFILE_PENDING_VERIFICATION
+        verif_reason = VERIFICATION_REASON_GUEST
+        matched_user_id = None
+        similarity = None
     else:
         if method == FACE_METHOD_LIVE:
             new_status = FACE_PROFILE_ACTIVE
@@ -241,7 +249,8 @@ def upload_face_profile(
     db.execute(select(User.id).where(User.id == participant.id).with_for_update())
 
     # 1. Email chưa xác nhận (BR-03)
-    if not participant.email_verified:
+    # Khách (docs/05 v0.2) không có email đã xác nhận: danh tính đối chiếu bằng giấy tờ tại sự kiện thay thế.
+    if not participant.email_verified and not participant.is_guest:
         raise BusinessRuleException(message="Cần xác nhận email trước khi gửi khuôn mặt.")
 
     # 2. Hồ sơ đang bị vô hiệu hóa
@@ -337,7 +346,8 @@ def process_enroll_liveness(
     bat_dau = time.perf_counter()
 
     # Điều kiện chung kiểm trước cả 2 pha
-    if not participant.email_verified:
+    # Khách (docs/05 v0.2) không có email đã xác nhận: danh tính đối chiếu bằng giấy tờ tại sự kiện thay thế.
+    if not participant.email_verified and not participant.is_guest:
         raise BusinessRuleException(message="Cần xác nhận email trước khi gửi khuôn mặt.")
     profile = db.query(FaceProfile).filter(FaceProfile.user_id == participant.id).first()
     if profile and profile.status == FACE_PROFILE_DISABLED:
@@ -471,7 +481,8 @@ def submit_live_face_profile(
     db.execute(select(User.id).where(User.id == participant.id).with_for_update())
 
     # 1. Email chưa xác nhận (BR-03)
-    if not participant.email_verified:
+    # Khách (docs/05 v0.2) không có email đã xác nhận: danh tính đối chiếu bằng giấy tờ tại sự kiện thay thế.
+    if not participant.email_verified and not participant.is_guest:
         raise BusinessRuleException(message="Cần xác nhận email trước khi gửi khuôn mặt.")
 
     profile = db.query(FaceProfile).filter(FaceProfile.user_id == participant.id).first()

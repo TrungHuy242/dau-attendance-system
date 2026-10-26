@@ -22,10 +22,10 @@ from app.main import create_app
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User, is_valid_role_set
 from tests.conftest import ghi_de_db
 
-MUOI_HAI_TRUONG = {
+MUOI_BA_TRUONG = {
     "id", "fullName", "email", "roles", "organization",
     "studentCode", "phone", "emailVerified", "isActive",
-    "mustChangePassword", "hasPassword", "createdAt",
+    "mustChangePassword", "hasPassword", "isGuest", "createdAt",
 }
 
 
@@ -114,12 +114,12 @@ def test_login_va_lay_thong_tin_me_thanh_cong(client: TestClient, session_test: 
     assert "httponly" in set_cookie and "samesite=lax" in set_cookie and "path=/api/auth" in set_cookie
 
     user_data = data["user"]
-    assert set(user_data) == MUOI_HAI_TRUONG
+    assert set(user_data) == MUOI_BA_TRUONG
 
     res_me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {data['accessToken']}"})
     assert res_me.status_code == 200
     assert res_me.json()["id"] == user_data["id"]
-    assert set(res_me.json()) == MUOI_HAI_TRUONG
+    assert set(res_me.json()) == MUOI_BA_TRUONG
 
 
 # 2. Làm mới phiên bằng cookie mà client đang giữ

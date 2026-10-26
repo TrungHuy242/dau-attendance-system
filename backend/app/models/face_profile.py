@@ -32,6 +32,8 @@ FACE_METHOD_LIVE = "LIVE"
 # Lý do chờ xác minh
 VERIFICATION_REASON_UPLOAD = "UPLOAD"
 VERIFICATION_REASON_DUPLICATE = "DUPLICATE"
+# Khách tự đăng ký qua biểu mẫu (docs/05 v0.2): chưa ai xác minh danh tính -> đối chiếu giấy tờ tại sự kiện.
+VERIFICATION_REASON_GUEST = "GUEST"
 
 
 class FaceProfile(Base):

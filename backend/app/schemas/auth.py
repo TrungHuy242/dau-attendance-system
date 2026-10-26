@@ -11,7 +11,7 @@ from app.core.constants import MIN_PASSWORD_LENGTH
 
 
 class UserResponse(ApiSchema):
-    """Thông tin người dùng trả ra cho Frontend — đúng 12 trường, không lộ hashed_password."""
+    """Thông tin người dùng trả ra cho Frontend — đúng 13 trường, không lộ hashed_password."""
 
     id: str
     full_name: str
@@ -23,8 +23,10 @@ class UserResponse(ApiSchema):
     email_verified: bool
     is_active: bool
     must_change_password: bool
-    # False: tài khoản tạo khi đăng ký qua link / QR, chưa đặt mật khẩu (BR-39, BR-40).
+    # False: tài khoản khách tạo khi đăng ký qua link / QR, chưa đặt mật khẩu (BR-40).
     has_password: bool
+    # True: tài khoản khách (docs/05 v0.2) — gửi khuôn mặt không cần xác nhận email, ảnh luôn "Chờ xác minh".
+    is_guest: bool
     created_at: UtcDateTime
 
 
@@ -66,7 +68,7 @@ class ChangePasswordRequest(ApiSchema):
     confirm_password: Optional[str] = Field(None, description="Nhập lại mật khẩu mới (nếu có)")
 
 class ThongTinNguoiDangKy(ApiSchema):
-    """Bốn trường hồ sơ người tham gia (BR-04) — dùng chung cho tạo tài khoản và biểu mẫu đăng ký qua link."""
+    """Bốn trường hồ sơ người tham gia (BR-04) — dùng chung cho tạo tài khoản và biểu mẫu đăng ký khách qua link."""
 
     full_name: str = Field(..., description="Họ và tên")
     email: str = Field(..., description="Địa chỉ email")

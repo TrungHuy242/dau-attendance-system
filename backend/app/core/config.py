@@ -96,11 +96,11 @@ class Settings(BaseSettings):
     MAIL_FROM: str = ""
     SMTP_TIMEOUT_SECONDS: int = 15
 
-    # Đăng ký qua link / QR (docs/05, BR-38): giới hạn số yêu cầu gửi mã từ MỘT địa chỉ IP trong một
-    # khoảng thời gian — chặn dùng biểu mẫu công khai để spam thư vào email người khác. Đặt rộng tay vì
-    # cả lớp dùng chung Wi-Fi trường có thể ra cùng một IP.
-    REGISTRATION_REQUEST_IP_LIMIT: int = 20
-    REGISTRATION_REQUEST_IP_WINDOW_MINUTES: int = 10
+    # Đăng ký khách qua link / QR (docs/05 v0.2): giới hạn số lượt đăng ký khách từ MỘT địa chỉ IP trong một
+    # khoảng thời gian — biểu mẫu công khai, không mã email, nên chặn việc dùng nó để tạo tài khoản rác hàng loạt.
+    # Đặt rộng tay vì cả lớp dùng chung Wi-Fi trường có thể ra cùng một IP.
+    GUEST_REGISTRATION_IP_LIMIT: int = 30
+    GUEST_REGISTRATION_IP_WINDOW_MINUTES: int = 10
 
     # Cấu hình AI Khuôn mặt (YuNet + SFace - Chức năng 10 & 11)
     FACE_MODEL_DIR: str = ""
