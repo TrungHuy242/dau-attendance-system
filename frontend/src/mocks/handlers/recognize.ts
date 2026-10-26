@@ -202,7 +202,7 @@ export const recognizeHandlers = [
             participant: { id: banGhi.participantId, fullName: banGhi.fullName, organization: banGhi.organization },
             similarityScore: similarity,
             livenessPassed: true,
-            message: 'Vui lòng xuất trình giấy tờ cho ban tổ chức.',
+            message: 'Mời gặp ban tổ chức để xác nhận.',
             verificationId: moLuotXacMinh(sessionId, tt.participantId, similarity),
           }),
         );

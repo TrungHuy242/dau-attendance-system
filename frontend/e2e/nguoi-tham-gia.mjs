@@ -247,7 +247,7 @@ console.log('MH-31 Tai anh len — kiem tep, anh khong dat, xoa EXIF, cho xac mi
     khang(!(await chu(page)).includes('Đã gửi — hồ sơ hợp lệ'), 'BR-26: anh tai len KHONG thanh Hop le');
     await chup(page, 'V11_04_MH-31-cho-xac-minh');
     await page.getByRole('button', { name: 'Về hồ sơ khuôn mặt' }).click();
-    khang((await chu(page)).includes('Chờ xác minh') && (await chu(page)).includes('xuất trình giấy tờ'), 'ho so: "Cho xac minh" kem huong dan xuat trinh giay to');
+    khang((await chu(page)).includes('Chờ xác minh') && (await chu(page)).includes('gặp ban tổ chức để xác nhận'), 'ho so: "Cho xac minh" kem huong dan xuat trinh giay to');
     // Duong "huy" va "roi trang".
     await dongY(page, false);
     await page.getByRole('button', { name: /Tải ảnh lên/ }).click();

@@ -67,7 +67,8 @@ console.log('MH-08 Khach moi: dien form -> dang ky ngay (khong ma) -> gui anh ->
 
   await dienForm(page, { ten: 'Khách Ngoài Thử', email: 'khach.thu@truong-ngoai.test', donVi: 'Công ty Thử Nghiệm' });
   await page.getByRole('button', { name: 'Gửi đăng ký' }).click();
-  await page.getByText('Đã đăng ký — còn một bước').waitFor({ timeout: 20000 });
+  await page.getByText('Đã đăng ký thành công').waitFor({ timeout: 20000 });
+  khang((await chu(page)).includes('không bắt buộc'), 'khach: anh ghi ro KHONG bat buoc (dai bieu duoc check-in thu cong)');
   khang((await page.getByRole('button', { name: /Gửi ảnh khuôn mặt/ }).count()) === 1, 'gui form -> dang ky xong NGAY, moi gui anh khuon mat');
   await chup(page, 'DKL_03_MH-08-khach-con-mot-buoc');
 

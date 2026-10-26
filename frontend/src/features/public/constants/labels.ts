@@ -78,9 +78,9 @@ export const REGISTER_LINK_LABEL = {
   doneTitle: 'Đã đăng ký thành công',
   alreadyTitle: 'Bạn đã đăng ký sự kiện này',
   doneAt: (gio: string) => `Ghi nhận lúc ${gio}.`,
-  /** Khach moi: con buoc gui anh. Can noi ro vi sao (de check-in bang camera) va viec doi chieu giay to. */
-  guestFaceTitle: 'Đã đăng ký — còn một bước',
-  guestFaceDesc: 'Gửi ảnh khuôn mặt để check-in bằng camera. Lần check-in đầu, ban tổ chức đối chiếu giấy tờ của bạn.',
+  /** Khach moi: anh KHONG bat buoc (khach thuong la dai bieu — ban to chuc check-in thu cong giup duoc). */
+  guestFaceTitle: 'Đã đăng ký thành công',
+  guestFaceDesc: 'Gửi ảnh khuôn mặt để check-in nhanh bằng camera — không bắt buộc, ban tổ chức có thể check-in giúp bạn.',
   faceNow: 'Gửi ảnh khuôn mặt',
   later: 'Để sau',
 

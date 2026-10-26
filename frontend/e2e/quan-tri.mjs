@@ -78,7 +78,7 @@ console.log('MH-13 Danh sach "Cho xac minh" — chi xem, khong anh, khong duyet 
   await choXong(page);
   await page.getByText('Hồ sơ chờ xác minh').first().waitFor({ timeout: 20000 });
   await page.goto(page.url().replace(/\/admin.*$/, '/admin/face-profiles?tab=review'));
-  await page.getByText('Người quản lý sự kiện đối chiếu giấy tờ khi người này check-in lần đầu.').waitFor({ timeout: 20000 });
+  await page.getByText('Người quản lý sự kiện xác nhận đúng người khi người này check-in lần đầu.').waitFor({ timeout: 20000 });
   await choXong(page);
   const dong = page.locator('.ant-tabs-tabpane-active tr.ant-table-row');
   await dong.first().waitFor({ timeout: 20000 });

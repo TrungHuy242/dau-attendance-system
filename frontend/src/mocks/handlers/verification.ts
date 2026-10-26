@@ -72,7 +72,7 @@ export const verificationHandlers = [
       const body = await readJson<{ reason?: string }>(request);
       const lyDo = body?.reason?.trim() ?? '';
       if (lyDo.length < MIN_REASON) {
-        return validationError('"Không khớp" bắt buộc nhập lý do.', { reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự` });
+        return validationError('"Không đúng người" bắt buộc nhập lý do.', { reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự` });
       }
       // KHONG tao ban ghi. Ho so ve NOT_ENROLLED, xoa dac trung (BR-36).
       hs.status = FACE_PROFILE_STATUS.NOT_ENROLLED;

@@ -7,7 +7,7 @@ export const HOME_LABEL = {
   faceTitle: 'Hồ sơ khuôn mặt',
   faceNotActive: 'Chưa có hồ sơ khuôn mặt hợp lệ. Tới sự kiện, bạn vẫn được check-in thủ công.',
   /** BR-26 — nguoi gui KHONG thay vi sao cho xac minh (tai anh len hay trung voi ai). */
-  facePendingReview: 'Hồ sơ đang chờ xác minh. Ban tổ chức sẽ đối chiếu giấy tờ khi bạn check-in lần đầu.',
+  facePendingReview: 'Hồ sơ đang chờ xác minh. Ban tổ chức sẽ xác nhận khi bạn check-in lần đầu.',
   faceUpdatedAt: 'Cập nhật',
   faceOpen: 'Mở hồ sơ khuôn mặt',
 
@@ -62,7 +62,7 @@ export const FACE_LABEL = {
   verifyNow: 'Xác nhận email',
   disabledDesc: 'Hồ sơ đang bị quản trị viên vô hiệu hóa nên chưa gửi lại được. Liên hệ quản trị viên của trường.',
   pendingDesc:
-    'Hồ sơ đang chờ xác minh. Ở sự kiện đầu tiên bạn tham gia, cứ đứng trước camera như mọi người rồi xuất trình giấy tờ (thẻ sinh viên, căn cước, thẻ cán bộ) cho ban tổ chức.',
+    'Hồ sơ đang chờ xác minh. Ở sự kiện đầu tiên bạn tham gia, cứ đứng trước camera như mọi người rồi gặp ban tổ chức để xác nhận (có thể cần giấy tờ: thẻ sinh viên, căn cước, thẻ cán bộ).',
 
   start: 'Gửi khuôn mặt',
   restart: 'Gửi lại khuôn mặt',
@@ -104,7 +104,7 @@ export const FACE_LABEL = {
   doneActive: 'Đã gửi — hồ sơ hợp lệ',
   donePending: 'Đã gửi — hồ sơ đang chờ xác minh',
   donePendingDesc:
-    'Ở sự kiện đầu tiên bạn tham gia, đứng trước camera như mọi người rồi xuất trình giấy tờ cho ban tổ chức. Đối chiếu xong, hồ sơ thành Hợp lệ.',
+    'Ở sự kiện đầu tiên bạn tham gia, đứng trước camera như mọi người rồi gặp ban tổ chức để xác nhận. Xác nhận xong, hồ sơ thành Hợp lệ.',
 
   /** BR-24 — hai cach gui. Cau nhac dung nguyen van theo yeu cau cua giang vien. */
   methodTitle: 'Chọn cách gửi khuôn mặt',
