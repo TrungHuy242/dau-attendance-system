@@ -1101,7 +1101,7 @@ def test_needs_verification_va_dung_lai_luot_cho(
     assert res_p2.status_code == 200
     p2 = res_p2.json()
     assert p2["outcome"] == "NEEDS_VERIFICATION"
-    assert p2["message"] == f"Chào {part_a.full_name} — vui lòng xuất trình giấy tờ cho ban tổ chức"
+    assert p2["message"] == f"Chào {part_a.full_name} — mời gặp ban tổ chức để xác nhận"
     assert p2["livenessPassed"] is True
     assert p2["record"] is None  # Không tạo bản ghi điểm danh
     assert p2["verificationId"] is not None

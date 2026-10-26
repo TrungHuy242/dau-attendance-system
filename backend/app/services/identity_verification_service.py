@@ -237,12 +237,12 @@ def mismatch_identity_verification(
     reason_clean = (data.reason or "").strip()
     if len(reason_clean) < 5:
         raise ValidationException(
-            message='"Không khớp" bắt buộc nhập lý do.',
+            message='"Không đúng người" bắt buộc nhập lý do.',
             details={"reason": "Nhập lý do, tối thiểu 5 ký tự"},
         )
     if len(reason_clean) > 300:
         raise ValidationException(
-            message='"Không khớp" bắt buộc nhập lý do.',
+            message='"Không đúng người" bắt buộc nhập lý do.',
             details={"reason": "Lý do tối đa 300 ký tự"},
         )
 

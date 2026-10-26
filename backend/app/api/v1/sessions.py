@@ -90,7 +90,7 @@ def get_session_verifications_endpoint(
     return session_service.get_session_verifications(db=db, user=user, session_id=id)
 
 
-# POST /sessions/{id}/verifications/{vid}/match - "Giấy tờ khớp" (Chức năng 13, BR-36)
+# POST /sessions/{id}/verifications/{vid}/match - "Xác nhận đúng người" (Chức năng 13, BR-36)
 @router.post(
     "/sessions/{id}/verifications/{vid}/match",
     response_model=VerificationMatchResponse,
@@ -111,7 +111,7 @@ def match_verification_endpoint(
     )
 
 
-# POST /sessions/{id}/verifications/{vid}/mismatch - "Không khớp" (Chức năng 13, BR-36)
+# POST /sessions/{id}/verifications/{vid}/mismatch - "Không đúng người" (Chức năng 13, BR-36)
 @router.post(
     "/sessions/{id}/verifications/{vid}/mismatch",
     response_model=VerificationMismatchResponse,

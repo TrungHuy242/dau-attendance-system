@@ -413,7 +413,7 @@ def _pha_2_thu_thach(
         return _phan_hoi_nhan_dien(
             RECOGNIZE_NEEDS_VERIFICATION,
             bat_dau,
-            f"Chào {ung_vien.full_name} — vui lòng xuất trình giấy tờ cho ban tổ chức",
+            f"Chào {ung_vien.full_name} — mời gặp ban tổ chức để xác nhận",
             participant=_nguoi(ung_vien),
             similarity_score=diem,
             liveness_passed=True,
