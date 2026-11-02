@@ -7,6 +7,8 @@
 > **Sửa 08/10/2026 (giảng viên xác nhận):** gửi khuôn mặt có **hai cách** — chụp trực tiếp hoặc tải ảnh lên.
 > Bỏ `PENDING_REVIEW`, thay bằng `PENDING_VERIFICATION` "Chờ xác minh"; việc xác minh chuyển từ Admin
 > sang người quản lý **tại sự kiện** (BR-24, BR-26, BR-36). Các chỗ sửa: mục 2, 3, 4, 5.4, 6, 7, 8.
+> **Sửa 27/10/2026 — tài khoản do nhà trường cấp** (docs/06): bỏ MH-02, MH-03, UC-02, UC-03; tài khoản người
+> của trường do Admin cấp (tạo lẻ hoặc nhập CSV), mật khẩu ban đầu là MSSV, sinh viên đăng nhập **bằng MSSV** (cán bộ, khách: email) (BR-44..BR-48).
 > Nhãn: `[CHỐT]` đã quyết định · `[ĐX]` đề xuất, chờ duyệt · `[HỎI]` cần hỏi lại cô · `[WON'T]` không làm ở bản này
 
 Mã trong tài liệu này **đánh số lại từ đầu**. Mã cũ (S-xx, UC-xx, BR-xx của file 01, 02) chỉ còn
@@ -40,8 +42,8 @@ một mình, không có `ADMIN` đi kèm vai trò khác.
 | Mã | Màn hình | Route FE `[ĐX]` | Từ màn cũ | Mức |
 |---|---|---|---|---|
 | MH-01 | Đăng nhập (+ liên kết "Tạo tài khoản") | `/login` | S-01 | Sửa nhỏ |
-| MH-02 | Tạo tài khoản | `/register` | — | **Mới** |
-| MH-03 | Xác nhận email (mock: mã giả) | `/verify-email` | — | **Mới** |
+| ~~MH-02~~ | ~~Tạo tài khoản~~ — *bỏ 27/10/2026: tài khoản do nhà trường cấp (docs/06)* | ~~`/register`~~ → chuyển về `/login` | — | Bỏ |
+| ~~MH-03~~ | ~~Xác nhận email~~ — *bỏ 27/10/2026 (docs/06)* | — | — | Bỏ |
 | MH-04 | Đổi mật khẩu | `/<vai trò>/change-password` | S-02 | Giữ |
 | MH-05 | Danh sách sự kiện công khai | `/events` | — | **Mới** |
 | MH-06 | Chi tiết sự kiện + nút Đăng ký | `/events/:eventId` | — | **Mới** |
@@ -88,8 +90,8 @@ S-27 Timeline ra/vào · S-30 Cấu hình camera và vạch ảo · S-42 Chi ti�
 | Mã | Use Case | Actor | MoSCoW |
 |---|---|---|---|
 | UC-01 | Đăng nhập / đăng xuất / đổi mật khẩu | Mọi tài khoản | Must |
-| UC-02 | Tạo tài khoản | Khách | Must |
-| UC-03 | Xác nhận email | Người tham gia | Must — bắt buộc trước khi gửi khuôn mặt (BR-03); báo lại cô |
+| ~~UC-02~~ | ~~Tạo tài khoản~~ — *bỏ 27/10/2026: Admin cấp tài khoản (UC-19, docs/06)* | — | — |
+| ~~UC-03~~ | ~~Xác nhận email~~ — *bỏ 27/10/2026: tài khoản trường cấp coi như đã xác nhận* | — | — |
 | UC-04 | Xem danh sách và chi tiết sự kiện công khai | Khách, mọi tài khoản | Must |
 | UC-05 | Đăng ký / hủy đăng ký sự kiện | Người tham gia | Must |
 | UC-06 | Gửi khuôn mặt lần đầu (tự phục vụ, có đồng ý; chụp trực tiếp có thử thách, hoặc tải ảnh lên) | Người tham gia | Must |
@@ -156,7 +158,7 @@ Quan hệ:
 |---|---|---|---|---|
 | Xem DS / chi tiết sự kiện đã công bố | ✅ | ✅ | ✅ | ✅ |
 | Xem sự kiện `DRAFT` | ❌ | ❌ | 🔸 của mình | ✅ |
-| Tạo tài khoản | ✅ | — | — | ✅ 📝 tạo hộ (BR-35) |
+| Tạo tài khoản | ❌ (khách ngoài trường: tài khoản khách qua link, docs/05) | — | — | ✅ 📝 tạo lẻ / nhập CSV (BR-35, BR-48) |
 | Đăng ký / hủy đăng ký sự kiện | ❌ | ✅ (BR-06, BR-07, BR-34) | ✅ kể cả sự kiện mình quản lý | ❌ |
 | Gửi / gửi lại / xóa khuôn mặt **của mình** (chụp trực tiếp hoặc tải ảnh lên, chỉ ở MH-31) | ❌ | ✅ | ✅ | ❌ |
 | Tạo / sửa / công bố sự kiện | ❌ | ❌ | 🔸 của mình (đổi giờ, địa điểm sau công bố: 📝, BR-33) | ❌ |
@@ -190,6 +192,8 @@ DRAFT ──(ORGANIZER bấm "Công bố")──> PUBLISHED ──(tới startsA
 - `PUBLISHED → ONGOING → ENDED`: **chỉ theo thời gian**. Máy chủ tính từ đồng hồ khi đọc; không có nút chuyển tay, không có tác vụ nền.
 - **Đổi 05/10/2026:** `REGISTRATION_OPEN` → `PUBLISHED`. Việc còn nhận đăng ký là nhãn **tính ra** từ trạng thái, hạn đăng ký và số chỗ: "Đang nhận đăng ký", "Hết hạn đăng ký", "Đã đủ chỗ" — không phải trạng thái lưu trữ.
 - Không quay ngược. Xóa sự kiện: chỉ khi còn `DRAFT`. Hủy sự kiện đã công bố: `[WON'T]` ở bản này.
+  *(26/10/2026: đã làm — nút "Xóa bản nháp" ở MH-22, chỉ người quản lý của chính sự kiện; `DELETE /events/{id}`,
+  đã công bố → 422, người quản lý khác → 404, Admin → 403; ghi nhật ký `EVENT_DELETE`.)*
 
 ### 5.2 Phiên check-in — `SESSION_STATUS`
 ```
@@ -241,7 +245,7 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 ### Tài khoản và vai trò
 | Mã | Nhãn | Quy tắc |
 |---|---|---|
-| BR-01 | [CHỐT] | Mọi tài khoản tự đăng ký là `PARTICIPANT`. `ORGANIZER` chỉ do Admin cấp thêm, kèm lý do, ghi nhật ký. Vai trò cộng dồn (mục 1). Tài khoản Admin tạo hộ: xem BR-35 |
+| BR-01 | [CHỐT] | *(27/10/2026: không còn tự đăng ký — BR-44, docs/06.)* Mọi tài khoản tự đăng ký là `PARTICIPANT`. `ORGANIZER` chỉ do Admin cấp thêm, kèm lý do, ghi nhật ký. Vai trò cộng dồn (mục 1). Tài khoản Admin tạo hộ: xem BR-35 |
 | BR-02 | [CHỐT] | `ADMIN` không tham gia sự kiện, không có hồ sơ khuôn mặt, không kiêm vai trò khác |
 | BR-03 | [CHỐT] | Phải xác nhận email trước khi **gửi khuôn mặt**. Đăng ký sự kiện `PUBLIC` không cần email đã xác nhận (sự kiện `INTERNAL`: BR-06) |
 | BR-04 | [ĐX] | Chỉ thu họ tên, email, đơn vị (khoa / trường / cơ quan); số điện thoại không bắt buộc |
@@ -278,7 +282,7 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 | BR-23 | [CHỐT] | Phải có **đồng ý rõ ràng** trước khi gửi: ô riêng, không tick sẵn, nêu mục đích, ai xem được, thời hạn lưu, cách xóa. Lưu phiên bản nội dung và thời điểm đồng ý. Rút đồng ý = xóa đặc trưng |
 | BR-24 | [CHỐT] | Hai cách gửi (sửa 08/10/2026): **chụp trực tiếp** (khuyến khích) hoặc **tải ảnh lên**. Tải lên chỉ ở MH-31, chỉ cho chính mình: JPG/PNG, tối đa `UPLOAD_MAX_MB` (5) MB; trình duyệt vẽ lại qua canvas, **xóa EXIF/GPS**, cạnh dài tối đa 640px; máy chủ kiểm chất lượng (đúng một khuôn mặt, đủ rõ, đủ cỡ), không đạt → báo lý do cụ thể, **không lưu gì**. Không vai trò nào tải ảnh khuôn mặt cho người khác hay gán khuôn mặt cho người khác |
 | BR-25 | [ĐX] | Chụp trực tiếp: thử thách chống giả mạo ngay lúc gửi, không chỉ lúc check-in. Ảnh tải lên không có thử thách → luôn `PENDING_VERIFICATION` (BR-26) |
-| BR-26 | [CHỐT] | Ảnh tải lên → `PENDING_VERIFICATION`, **không bao giờ** thẳng lên `ACTIVE`. Đặc trưng mới quá giống hồ sơ `ACTIVE` của **tài khoản khác** (cả hai cách) → `PENDING_VERIFICATION`. Không lộ danh tính tài khoản kia cho người gửi. Xác minh theo BR-36 |
+| BR-26 | [CHỐT] | Ảnh tải lên → `PENDING_VERIFICATION`, **không bao giờ** thẳng lên `ACTIVE`. Đặc trưng mới quá giống hồ sơ `ACTIVE` của **tài khoản khác** (cả hai cách) → `PENDING_VERIFICATION`. Không lộ danh tính tài khoản kia cho người gửi. Xác minh theo BR-36. *31/10/2026: so trùng cả hồ sơ `PENDING_VERIFICATION`; xác nhận đúng người một ca trùng → hồ sơ bên kia về `PENDING_VERIFICATION` (một khuôn mặt chỉ `ACTIVE` ở một tài khoản); hồ sơ `ACTIVE` gửi lại khuôn mặt **khác hẳn** mặt cũ → `PENDING_VERIFICATION`, lý do `FACE_CHANGED` (khóa đổi mặt).* |
 | BR-27 | [CHỐT] | Không vai trò nào xem hoặc tải xuống ảnh, đặc trưng khuôn mặt. Admin chỉ quản lý trạng thái: xem danh sách "Chờ xác minh" kèm lý do (tải ảnh lên / trùng hồ sơ), vô hiệu hóa, xóa — có lý do + nhật ký; **không** duyệt / từ chối. ORGANIZER chỉ thấy **trạng thái** hồ sơ của người đăng ký sự kiện mình |
 | BR-28 | [ĐX] | Người dùng tự xóa dữ liệu khuôn mặt của mình bất cứ lúc nào → `NOT_ENROLLED` |
 | BR-29 | [ĐX] | Tự xóa dữ liệu khuôn mặt sau `FACE_RETENTION_MONTHS` (12) tháng không tham gia sự kiện nào. Chỉ backend |
@@ -296,7 +300,7 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 | BR-33 | [CHỐT] | Sửa sự kiện sau khi công bố: được sửa. Đổi **thời gian** hoặc **địa điểm** bắt buộc lý do, ghi nhật ký. Không hạ số người tối đa thấp hơn số đã đăng ký → 409 `CONFLICT` |
 | BR-34 | [CHỐT] | Người tham gia hủy đăng ký được **trước `registrationDeadline`**; chỗ được trả lại ngay. Lý do: sự kiện giới hạn chỗ mà không cho hủy thì báo đầy trong khi thực tế còn trống. Quá hạn → 422 `BUSINESS_RULE_VIOLATION` |
 | BR-36 | [CHỐT] | Xác minh tại sự kiện (08/10/2026): hồ sơ `PENDING_VERIFICATION` vẫn qua thử thách như mọi người; đạt → `NEEDS_VERIFICATION`, **chưa tạo bản ghi**, vào khung "Chờ xác minh", vòng nhận diện chạy tiếp. Người quản lý **của đúng sự kiện** bấm "Xác nhận đúng người" → `ACTIVE` + bản ghi `FACE` đánh dấu đã xác minh giấy tờ + nhật ký; "Không khớp" (bắt buộc lý do) → **không** bản ghi, hồ sơ `NOT_ENROLLED` (xóa đặc trưng) + nhật ký. Không xác minh cho chính mình |
-| BR-35 | [CHỐT] | Admin tạo tài khoản hộ (cán bộ không tự đăng ký): tập vai trò `{PARTICIPANT}` hoặc `{ADMIN}`, mật khẩu tạm, bắt đổi mật khẩu lần đầu (cơ chế `mustChangePassword` giữ từ hệ cũ) |
+| BR-35 | [CHỐT] | Admin tạo tài khoản hộ (cán bộ không tự đăng ký): tập vai trò `{PARTICIPANT}` hoặc `{ADMIN}`, mật khẩu tạm, bắt đổi mật khẩu lần đầu (cơ chế `mustChangePassword` giữ từ hệ cũ). *27/10/2026: có MSSV thì mật khẩu ban đầu là MSSV (BR-46); thêm nhập CSV (BR-48) — docs/06* |
 
 ### An toàn phiên đăng nhập
 | Mã | Quy tắc |

@@ -1,8 +1,12 @@
-# Đăng ký sự kiện qua link / mã QR — đặc tả logic (v0.2, 26/10/2026)
+# Đăng ký sự kiện qua link / mã QR — đặc tả logic (v0.3, 31/10/2026)
 
 > Thay cách trường đang làm: người tổ chức gửi **link Google Form / mã QR**, sinh viên điền biểu mẫu rồi bấm Gửi.
 > Link và mã QR do **chính hệ thống** sinh ra, biểu mẫu nằm trên web, người đăng ký đi thẳng tới check-in bằng
 > khuôn mặt — không còn bảng tính rời phải chép tay sang hệ thống điểm danh.
+>
+> **v0.3 (31/10/2026) — một biểu mẫu chung.** Bỏ khối "Người của trường — Đăng nhập để đăng ký" giữa trang; nút
+> Đăng nhập chỉ ở góc phải thanh trên. Ai cũng điền cùng biểu mẫu: email trùng **tài khoản trường** và **họ tên khớp**
+> → ghi đăng ký vào đúng tài khoản đó (không đăng nhập hộ, không sửa tài khoản). Sửa BR-41, BR-43.
 >
 > **v0.2 (26/10/2026) — bỏ mã email.** Bản v0.1 bắt nhập mã 6 số gửi về Gmail; người dùng thấy rườm rà. v0.2: điền
 > đúng biểu mẫu là xong; danh tính của khách được xác minh bằng **đối chiếu giấy tờ tại sự kiện** (BR-36) thay cho
@@ -17,7 +21,8 @@
 | Q1 | Các ô của biểu mẫu | **Cố định cho mọi sự kiện**: họ tên, email, đơn vị, số điện thoại (không bắt buộc). Đúng BR-04. |
 | Q2 | Trang danh sách công khai (MH-05) | **Giữ cả hai đường**: link/QR là đường chính; nút Đăng ký ở trang sự kiện mở cùng biểu mẫu. |
 | Q3 *(v0.2)* | Chặn "gửi mặt mình dưới tên người khác" khi không có mã email | **Đối chiếu giấy tờ tại sự kiện**: ảnh của khách luôn "Chờ xác minh", lần check-in đầu người quản lý bấm "Giấy tờ khớp" / "Không khớp". |
-| Q4 *(v0.2)* | Phân biệt người của trường và người ngoài | **Người của trường đăng nhập** (đã có tài khoản + ảnh, không hỏi lại ảnh). **Người ngoài** điền biểu mẫu khách + gửi ảnh. |
+| Q4 *(v0.3)* | Phân biệt người của trường và người ngoài | **Cùng một biểu mẫu.** Email trùng tài khoản trường + họ tên khớp → ghi vào tài khoản đó (ảnh đã có trong tài khoản, không hỏi lại). Email mới → tài khoản khách + gửi ảnh (tùy chọn). Đã đăng nhập thì một nút Đăng ký. |
+| Q7 *(31/10)* | Email trùng tài khoản trường mà không đăng nhập — chặn đăng ký hộ thế nào | **Họ tên phải khớp** tài khoản (không phân biệt hoa thường, khoảng trắng; giữ dấu). Không cấp phiên, không sửa tài khoản: biết email của bạn khác thì cùng lắm đăng ký hộ, không vào được tài khoản; check-in vẫn bằng khuôn mặt. |
 | Q5 *(v0.2)* | Người ngoài gửi ảnh bằng cách nào | **Chụp trực tiếp hoặc tải ảnh lên** (như MH-31), có ô đồng ý riêng (BR-23). |
 | Q6 *(26/10)* | Khách ngoài trường phần lớn là đại biểu, cấp cao | **Ảnh tùy chọn** (không gửi → check-in thủ công) + **câu chữ lịch sự**: banner "mời gặp ban tổ chức để xác nhận", nút "Xác nhận đúng người" / "Không đúng người". Người xác nhận vẫn là người quản lý của sự kiện. |
 
@@ -35,17 +40,15 @@ Trang chi tiết (MH-22): khối "Link đăng ký"
    │  dán vào nhóm Zalo / in poster / chiếu slide
    └───────────────────────────────────────►  Quét QR / bấm link → MH-08 (không cần đăng nhập trước)
                                                   │
+                                     MỘT biểu mẫu: Họ tên · Email · Đơn vị · SĐT  [Gửi đăng ký]
+                                     (nút Đăng nhập ở góc phải thanh trên)
                      ┌────────────────────────────┴───────────────────────────────┐
                      ▼                                                            ▼
-          NGƯỜI CỦA TRƯỜNG                                              KHÁCH NGOÀI TRƯỜNG
-          [Đăng nhập để đăng ký]                                        Họ tên · Email · Đơn vị · SĐT
-          → đăng nhập → quay lại đúng link                              [Gửi đăng ký]
-          → [Đăng ký] → xong                                            → tạo tài khoản khách + ghi đăng ký NGAY
-          (ảnh đã có trong tài khoản, không hỏi lại)                    → "Đã đăng ký thành công"     
-                                                                          [Gửi ảnh khuôn mặt] → MH-31
-                                                                            đồng ý + chụp trực tiếp / tải ảnh
-                                                                          → hồ sơ "Chờ xác minh"
-                                                                          (ảnh không bắt buộc — [Để sau])
+          EMAIL TRÙNG TÀI KHOẢN TRƯỜNG                                  EMAIL MỚI (KHÁCH NGOÀI TRƯỜNG)
+          họ tên khớp → ghi vào tài khoản đó                            → tạo tài khoản khách + ghi đăng ký NGAY
+          sai tên → "Họ tên không khớp…" dưới ô Họ tên                  → "Đã đăng ký thành công"
+          không đăng nhập hộ, không hỏi ảnh                               [Gửi ảnh khuôn mặt] → MH-31 (không bắt buộc)
+          → "Đăng nhập bằng MSSV để xem"                                  → hồ sơ "Chờ xác minh"
 
 TẠI SỰ KIỆN (MH-23): khách đứng trước camera → qua thử thách → banner "mời gặp ban tổ chức để xác nhận"
   → người quản lý "Xác nhận đúng người" → hồ sơ Hợp lệ + bản ghi check-in  /  "Không đúng người" → không ghi, hồ sơ về Chưa có
@@ -62,9 +65,9 @@ KHÁCH KHÔNG GỬI ẢNH (thường là đại biểu): người quản lý che
 | ~~BR-38~~ | *(Bỏ ở v0.2)* Xác nhận email bằng mã 6 số. |
 | **BR-39** *(v0.2)* | Biểu mẫu khách với **email mới**: tạo tài khoản khách (`{PARTICIPANT}`, `is_guest = true`, email **chưa** xác nhận, **chưa** có mật khẩu), ghi đăng ký ngay, **cấp phiên** để gửi ảnh. |
 | **BR-40** | Tài khoản chưa có mật khẩu tự **đặt mật khẩu** khi đang đăng nhập, không cần mật khẩu cũ. Khách đặt mật khẩu rồi **vẫn là khách**. |
-| **BR-41** *(v0.2)* | Biểu mẫu khách **không chạm vào tài khoản thật**: email đã có tài khoản không phải khách → từ chối *"Email này đã có tài khoản — đăng nhập để đăng ký"*; quản trị viên → từ chối (BR-02). Email **khách** đã có từ trước → ghi đăng ký nhưng **không cấp phiên**, không đổi họ tên (gõ email của khách khác không chiếm được tài khoản người đó). Tài khoản bị khóa → từ chối. |
+| **BR-41** *(v0.3)* | Email trùng **tài khoản trường** → ghi đăng ký vào tài khoản đó **chỉ khi họ tên khớp** (không phân biệt hoa thường / khoảng trắng, giữ dấu); sai tên → *"Họ tên không khớp với tài khoản trường của email này."* dưới ô Họ tên. **Không cấp phiên, không sửa** họ tên / đơn vị / SĐT của tài khoản. Quản trị viên → từ chối (BR-02). Email **khách** đã có từ trước → ghi đăng ký nhưng **không cấp phiên**, không đổi họ tên (gõ email của khách khác không chiếm được tài khoản người đó). Tài khoản bị khóa → từ chối. |
 | **BR-42** *(v0.2)* | **Ảnh của khách luôn "Chờ xác minh"** (lý do `GUEST`), kể cả chụp trực tiếp có thử thách — chụp trực tiếp chỉ chứng minh người thật, không chứng minh đúng tên đã khai. Trùng hồ sơ người khác thì lý do `DUPLICATE`. Khách gửi khuôn mặt **không** cần email đã xác nhận (BR-03 không áp cho khách). |
-| **BR-43** *(v0.2)* | Sự kiện **nội bộ trường**: biểu mẫu khách bị ẩn, chỉ nút đăng nhập (BR-06: chỉ tài khoản `@dau.edu.vn` đã xác nhận). |
+| **BR-43** *(v0.3)* | Sự kiện **nội bộ trường**: vẫn cùng biểu mẫu, nhưng **chỉ nhận email của tài khoản trường** (họ tên khớp, BR-06). Email ngoài / chưa có tài khoản / tài khoản khách → *"Sự kiện nội bộ trường: chỉ nhận tài khoản trường cấp…"* dưới ô Email, **không** tạo tài khoản khách. |
 | BR-07 (giữ) | Còn mở, chưa quá hạn, còn chỗ, mỗi người một đăng ký. Hết chỗ đúng lúc gửi → không để lại tài khoản khách rỗng. |
 | BR-04 (giữ) | Chỉ thu họ tên, email, đơn vị; số điện thoại không bắt buộc. |
 | **BR-08 (sửa)** | Quét QR tại cửa = **đăng ký tại chỗ bằng điện thoại của chính người đó** — được phép nếu còn chỗ và chưa quá hạn. *Cần báo lại cô.* |

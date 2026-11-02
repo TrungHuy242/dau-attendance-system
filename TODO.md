@@ -267,3 +267,24 @@ chỉ cho `INSERT` ở tầng CSDL. Mock chỉ mô phỏng được phía API.
   Chấp nhận được ở phạm vi đồ án.
 - **`testTimeout` đã nâng lên 30s** trong `vitest.config.ts`: mỗi handler mock ngủ 400–900ms theo
   thiết kế, trần 5s mặc định làm test đỏ ngẫu nhiên.
+
+## Rà soát logic 31/10/2026 (báo cáo B1–B10)
+
+Đã sửa 31/10 (kèm test, đã kiểm đột biến): **B3** không hủy đăng ký sau khi đã check-in / đang chờ xác minh (409);
+**B5** giới hạn IP đếm ngay đầu biểu mẫu, quản trị viên / tài khoản khóa trả một câu chung; **B2** kiểm trùng so cả
+hồ sơ "Chờ xác minh", và xác nhận đúng người một ca trùng thì hồ sơ bên kia về "Chờ xác minh" (`FACE_DUPLICATE_FLAG`).
+
+- [ ] **B4 — đã chốt BỎ nhánh NOT_REGISTERED** (chỉ so trong danh sách đăng ký, khớp đề cương). Làm sau buổi báo
+      cáo cô 31/10, trước Code Freeze. Sửa BR-15 (docs/04), CLAUDE.md mục 8 (`NOT_REGISTERED`), test nhận diện.
+- [x] **B1 — đã chốt 31/10:** giữ check-in tự động (KHÔNG đối chiếu mọi người tại sự kiện). Đã làm **khóa đổi mặt**
+      (hồ sơ ACTIVE gửi mặt khác hẳn -> PENDING, lý do `FACE_CHANGED`) + "một mặt một tài khoản" (B2). Giới hạn còn lại
+      (thông đồng ngay từ đầu) ghi ở `docs/GIOI_HAN_DA_BIET.md`; hướng phát triển: ảnh thẻ SV làm tham chiếu (hỏi cô).
+- [ ] **B6** (tuần 8) — role CSDL `dau_app` chỉ INSERT/SELECT trên `audit_logs`, `attendance_changes`; trigger
+      `BEFORE TRUNCATE`; test chạy bằng role đó.
+- [ ] **B10** (tuần 8) — cảnh báo khi đóng phiên còn lượt chờ xác minh; đã có phiên thì chỉ cho kéo dài giờ kết thúc.
+- [ ] **B8** (tuần 8) — tách `FACE_DUPLICATE_THRESHOLD`, chốt bằng số liệu đo.
+- [ ] **B7** (sau buổi đo) — nhiều khuôn mặt trong khung: chọn mặt lớn nhất nếu ≥ 2 lần mặt thứ hai và ở giữa khung.
+- [ ] **Tài liệu**: sửa báo cáo cho đúng code (YuNet + SFace, vector 128 chiều, ngưỡng 0.363, token liveness 180 s,
+      khách có phiên 7 ngày, module đo `MEASURE_LOG_DIR`); B9 kênh yêu cầu xóa dữ liệu cho khách; walk-in bằng QR
+      ở cửa; ADR (vai trò cộng dồn, tài khoản trường cấp, SFace, kiểm trùng toàn trường); bảng rủi ro (mật khẩu ban
+      đầu = MSSV, mất mạng ngoài trời, lịch chạy job xóa dữ liệu 12 tháng).

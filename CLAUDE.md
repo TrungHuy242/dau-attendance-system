@@ -4,10 +4,11 @@
 
 ## 1. Bối cảnh
 
-Đồ án tốt nghiệp, làm một mình, hạn Code Freeze 01/11/2026. Hệ thống **điểm danh người tham gia sự kiện** bằng nhận diện khuôn mặt cho Trường Đại học Kiến trúc Đà Nẵng: tự tạo tài khoản, gửi khuôn mặt một lần, đăng ký sự kiện, check-in trước camera (laptop hoặc điện thoại), người quản lý xác nhận và xuất danh sách.
+Đồ án tốt nghiệp, làm một mình, hạn Code Freeze 01/11/2026. Hệ thống **điểm danh người tham gia sự kiện** bằng nhận diện khuôn mặt cho Trường Đại học Kiến trúc Đà Nẵng: đăng nhập bằng tài khoản nhà trường cấp, gửi khuôn mặt một lần, đăng ký sự kiện, check-in trước camera (laptop hoặc điện thoại), người quản lý xác nhận và xuất danh sách.
 
 Nguồn chân lý về phạm vi: `docs/04_DacTa_SuKien_v0.1.md` (mã màn hình MH-xx, UC-xx, BR-xx)
-và `docs/03_ChuyenHuong_SuKien_v0.2.md`.
+và `docs/03_ChuyenHuong_SuKien_v0.2.md`; đăng ký qua link `docs/05_DangKyQuaLink.md`; tài khoản trường cấp
+`docs/06_TaiKhoanTruongCap.md`.
 
 Backend: FastAPI + PostgreSQL ở `backend/` — đã nối. **Từ 23/10/2026 frontend mặc định gọi backend thật**
 (`npm run dev`). Mock MSW chỉ còn là công cụ cho bộ e2e (`npm run dev:mock`), không dùng để demo hay đo số liệu.
@@ -99,7 +100,7 @@ MANUAL_REASON =
 FACE_PROFILE_STATUS =
   "NOT_ENROLLED" | "ACTIVE" | "PENDING_VERIFICATION" | "DISABLED" | "REPLACED";
 FACE_ENROLL_METHOD = "LIVE" | "UPLOAD";
-FACE_VERIFICATION_REASON = "UPLOAD" | "DUPLICATE" | "GUEST";  // vi sao "Cho xac minh"; GUEST = khach tu dang ky
+FACE_VERIFICATION_REASON = "UPLOAD" | "DUPLICATE" | "GUEST" | "FACE_CHANGED";  // vi sao "Cho xac minh"; GUEST = khach tu dang ky; FACE_CHANGED = ho so Hop le doi sang mat khac han
 UPLOAD_QUALITY_ISSUE = "NO_FACE" | "MULTIPLE_FACES" | "BLURRY" | "TOO_SMALL";
 RECOGNIZE_OUTCOME =
   "ACCEPTED" | "ALREADY_RECORDED" | "NO_FACE" | "LIVENESS_FAILED" |
@@ -122,7 +123,11 @@ API_ERROR_CODE =
 - Access token giữ **trong bộ nhớ** (Zustand), không lưu localStorage. Refresh token nằm ở cookie `httpOnly` do backend set.
 - Interceptor: 401 → gọi refresh một lần → thất bại thì đăng xuất, chuyển về `/login`.
 - Route guard theo role, kiểm **"có chứa"** trong `roles[]`, không kiểm "bằng". Sai role → trang 403, không im lặng chuyển hướng.
-- Có nhánh route **công khai** không cần đăng nhập: danh sách / chi tiết sự kiện, tạo tài khoản, xác nhận email, **biểu mẫu đăng ký qua link `/dk/:eventId`** (docs/05). Bấm "Đăng ký" khi chưa đăng nhập → mở trang đó: người của trường đăng nhập rồi đăng ký; khách điền biểu mẫu (không mã email, tài khoản khách tạo ngầm). Vào trang cần đăng nhập khi chưa đăng nhập → `/login`, đăng nhập xong quay lại đúng trang.
+- **Không tự tạo tài khoản** (docs/06, BR-44): tài khoản người của trường do Admin cấp — tạo lẻ hoặc nhập CSV;
+  **sinh viên đăng nhập CHỈ bằng MSSV** (gõ email của sinh viên bị từ chối), mật khẩu ban đầu là MSSV, **bắt đổi ở lần
+  đăng nhập đầu**. Tài khoản không có MSSV (quản trị viên, giảng viên, khách) đăng nhập bằng email (BR-47). Email vẫn bắt
+  buộc khi cấp tài khoản nhưng chỉ là liên hệ; MSSV không đoán từ email. Sai gì cũng cùng một câu báo.
+- Có nhánh route **công khai** không cần đăng nhập: danh sách / chi tiết sự kiện, **biểu mẫu đăng ký qua link `/dk/:eventId`** (docs/05). Bấm "Đăng ký" khi chưa đăng nhập → mở trang đó: **một biểu mẫu chung** (nút Đăng nhập ở góc phải thanh trên). Email trùng tài khoản trường + **họ tên khớp** → ghi vào tài khoản đó, không đăng nhập hộ; email mới → tài khoản khách tạo ngầm (không mã email). Sự kiện nội bộ chỉ nhận tài khoản trường (docs/05 v0.3). Vào trang cần đăng nhập khi chưa đăng nhập → `/login`, đăng nhập xong quay lại đúng trang.
 - **Ẩn nút trên UI không phải là phân quyền.** Backend mới là nơi chặn. Không bao giờ dựa vào FE để bảo vệ dữ liệu.
 - FE không bao giờ gửi id người tham gia để quyết định ai được check-in bằng khuôn mặt. Danh tính chỉ đến từ kết quả nhận diện của backend. Đăng ký sự kiện lấy danh tính từ token, không từ body.
 - `ORGANIZER` không check-in thủ công cho chính mình ở sự kiện mình quản lý — máy chủ chặn (BR-18), FE chỉ ẩn lựa chọn.

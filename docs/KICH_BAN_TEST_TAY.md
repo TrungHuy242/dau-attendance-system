@@ -48,7 +48,7 @@ người quản lý **check-in thủ công** (bắt buộc chọn nguyên nhân 
 ### 1.1. Bật hệ thống
 
 ```
-# Cửa sổ terminal 1 — backend (GIỮ CỬA SỔ NÀY MỞ: mã xác nhận email in ở đây)
+# Cửa sổ terminal 1 — backend (giữ cửa sổ này mở)
 cd D:\TrungHuy\DOANTN\backend
 .venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
 
@@ -68,15 +68,19 @@ Nên dùng:
 
 ### 1.3. Tài khoản dùng trong kịch bản (mật khẩu seed: `123456`)
 
+> **Sinh viên đăng nhập bằng MSSV, không bằng email** (docs/06 v0.2). KHOA = `2100000099`, TAM = `2100000088`.
+> Quản trị viên, người quản lý, khách: đăng nhập bằng email.
+
 | Gọi tắt | Email | Vai trò | Dùng để |
 |---|---|---|---|
 | **AD** | `admin@dau.edu.vn` | Quản trị viên | Phần B, H |
 | **QL** | `quanly.nguyen@dau.edu.vn` | Người quản lý + tham gia | Tạo sự kiện, chạy check-in |
-| **SV** | `sv.2100000001@dau.edu.vn` | Người tham gia | Người **không** có khuôn mặt → check-in thủ công |
+| **SV** | đăng nhập `2100000001` (email `sv.2100000001@dau.edu.vn`) | Người tham gia | Người **không** có khuôn mặt → check-in thủ công |
 | **KH** | `khach01@truong-ngoai.test` | Người tham gia (ngoài trường) | Bị chặn ở sự kiện nội bộ |
 | **KHOA** | `khoa.taikhoan@dau.edu.vn` | Đã bị khóa | Thử đăng nhập bị chặn |
 | **TAM** | `tamthoi.doimatkhau@dau.edu.vn` | Mật khẩu tạm | Bị bắt đổi mật khẩu |
-| **ANH** | tự tạo ở TC-03 | Người tham gia | **Chính anh** — người có khuôn mặt, đứng trước webcam |
+| **ANH** | AD cấp ở TC-03 (`<tên-anh>_2251229999@dau.edu.vn`) | Người tham gia | **Chính anh** — người có khuôn mặt, đứng trước webcam |
+| **AN** | đăng nhập `2251220001` | Người tham gia | Seed dạng trường cấp: mật khẩu là MSSV `2251220001`, bị bắt đổi lần đầu |
 | **QL2** | Admin tạo ở TC-11 | Sẽ được cấp quyền quản lý | Đổi người quản lý (TC-71) |
 
 > Nếu đăng nhập seed báo sai mật khẩu: trong `backend/` chạy `.venv\Scripts\python.exe -m app.commands.seed`
@@ -109,29 +113,40 @@ Nên dùng:
 - [ ] Trang chi tiết có giờ, địa điểm, đối tượng, số chỗ, hạn đăng ký, người quản lý.
 - [ ] Bấm **Đăng ký** → mở **trang đăng ký** `/dk/<id sự kiện>` (người của trường đăng nhập, khách điền biểu mẫu). Kiểm ở nhóm J.
 
-### TC-03 · Tạo tài khoản (MH-02) — tạo tài khoản **ANH**
-1. Ở `/login` bấm **Tạo tài khoản**.
-2. Thử bấm **Tạo tài khoản** khi để trống; thử mật khẩu ngắn; thử "Nhập lại mật khẩu" khác.
-3. Điền thật: Họ và tên của anh, email **`<tên-anh>.test@dau.edu.vn`** (email chưa dùng), mật khẩu ≥ 8 ký tự,
-   Đơn vị `Khoa Công nghệ thông tin`. Số điện thoại để trống.
-- [ ] Để trống / sai → báo lỗi ngay dưới ô, không gửi.
-- [ ] Tạo xong chuyển sang màn **Xác nhận email**.
-- [ ] Tạo lại bằng **chính email đó** → báo email đã tồn tại.
+### TC-03 · Quản trị viên cấp tài khoản cho **ANH** bằng file CSV (MH-11, docs/06)
+> Ở trường không tự tạo tài khoản: nhà trường cấp, **tên đăng nhập là MSSV**, mật khẩu ban đầu cũng là MSSV.
+> Dùng MSSV **giả** cho bài test, ví dụ `2251229999` — không dùng MSSV thật.
+1. Mở Notepad, gõ rồi lưu thành `ds.csv` (chọn Encoding **UTF-8**):
+   ```
+   Họ tên,Email,Đơn vị,MSSV
+   <Họ tên anh>,<tên-anh>.test@dau.edu.vn,Khoa Công nghệ thông tin,2251229999
+   Người Sai,sai@gmail.com,Khoa Kiến trúc,2251229998
+   ```
+2. Đăng nhập **AD** → **Tài khoản** → **Nhập danh sách** → **Chọn file CSV** → chọn `ds.csv`.
+- [ ] Bảng xem trước hiện *"2 dòng · 1 dòng lỗi"*; dòng 3 báo *"Email phải thuộc @dau.edu.vn"*; nút **Tạo 2 tài khoản** bị khóa.
+3. Xóa dòng `Người Sai` trong file, lưu, bấm **Chọn file khác** → chọn lại. Nhập lý do `Cấp tài khoản thử nghiệm` → **Tạo 1 tài khoản**.
+- [ ] Hiện *"Đã tạo 1 tài khoản"* kèm *"Sinh viên đăng nhập bằng MSSV, mật khẩu ban đầu là MSSV…"*.
+- [ ] Ô tìm kiếm gõ `2251229999` → ra đúng tài khoản ANH, cột **MSSV** = `2251229999`.
+4. Bấm **Nhập danh sách** lần nữa với cùng file → **Tạo 1 tài khoản**.
+- [ ] *"Đã tạo 0 tài khoản"*, *"Bỏ qua 1 dòng vì email đã có tài khoản"* — không tạo trùng.
+5. (Tuỳ chọn) bấm **Tải file mẫu**, mở bằng Excel → tiếng Việt hiển thị đúng dấu.
 
-### TC-04 · Xác nhận email (MH-03)
-1. Nhìn **cửa sổ terminal backend**: có dòng `[DEV MAIL] Verification code for <email>: 123456` (6 số).
-2. Nhập **sai** mã trước → rồi nhập đúng mã.
-3. (Tuỳ chọn) bấm **Gửi lại mã** → phải chờ 60 giây mới gửi lại được.
-- [ ] Sai mã → báo lỗi, không qua.
-- [ ] Đúng mã → *"Email đã được xác nhận"* → **Tiếp tục** vào trang người tham gia.
-- [ ] Màn **không** còn dòng *"mã hiện trong công cụ dev ở góc dưới màn hình"* (câu này chỉ đúng với chế độ mock,
-  đã bỏ ngày 26/10 cùng đợt tối giản chữ).
+### TC-04 · ANH đăng nhập lần đầu bằng MSSV (MH-01 → MH-04)
+1. Đăng xuất. Ở `/login`: ô **Tên đăng nhập** gõ **email** `<tên-anh>.test@dau.edu.vn`, mật khẩu `2251229999`.
+- [ ] Báo *"Tài khoản hoặc mật khẩu không đúng."* — sinh viên **không** đăng nhập bằng email được.
+- [ ] Trang đăng nhập **không** có nút / liên kết *"Tạo tài khoản"*; có dòng *"Sinh viên đăng nhập bằng MSSV, lần đầu mật khẩu cũng là MSSV."*
+2. Gõ `2251229999` / `2251229999`.
+- [ ] Vào được nhưng **bị giữ ở màn Đổi mật khẩu**, khung *"Bạn đang dùng mật khẩu tạm"* nói rõ *"mật khẩu ban đầu (MSSV)"*.
+3. Mật khẩu hiện tại `2251229999`, mật khẩu mới tự đặt (≥ 8 ký tự) → **Đổi mật khẩu** → đăng nhập lại bằng `2251229999`
+   và mật khẩu mới.
+- [ ] Vào thẳng trang người tham gia. Từ giờ **ANH** luôn đăng nhập bằng MSSV.
+- [ ] Mở `https://localhost:5173/register` → tự chuyển về trang đăng nhập.
 
 ### TC-05 · Đăng nhập: sai mật khẩu, tài khoản khóa, mật khẩu tạm (MH-01)
 1. Đăng nhập **SV** với mật khẩu sai.
 2. Đăng nhập **KHOA** / `123456`.
 3. Đăng nhập **TAM** / `123456`.
-- [ ] Sai mật khẩu → *"Đăng nhập không thành công."*, không nói rõ là sai email hay sai mật khẩu.
+- [ ] Sai mật khẩu → *"Tài khoản hoặc mật khẩu không đúng."*, không nói rõ là sai email / MSSV hay sai mật khẩu.
 - [ ] KHOA → bị chặn với *"Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."*
 - [ ] TAM → vào được nhưng **bị giữ ở màn Đổi mật khẩu** với khung *"Bạn đang dùng mật khẩu tạm"*;
   bấm menu khác cũng không đi được.
@@ -159,7 +174,9 @@ Cửa sổ thường, đăng nhập **AD**.
 3. **Cuộn xuống trong hộp thoại**: ô **Lý do** (bắt buộc, ≥ 5 ký tự) → `Tạo tài khoản thử nghiệm quản lý`.
 - [ ] Ô Vai trò chỉ có **Người tham gia** và **Quản trị viên** (người quản lý phải cấp quyền sau).
 - [ ] Nút **Thêm tài khoản** khóa cho tới khi có lý do.
-- [ ] Tạo xong hiện hộp **Mật khẩu tạm** (chỉ hiện một lần) → bấm **Sao chép**, dán ra Notepad giữ lại → **Tôi đã sao chép**.
+- [ ] Email `ql2.test@…` không có MSSV → tạo xong hiện hộp **Mật khẩu tạm** (chỉ hiện một lần) → bấm **Sao chép**, dán ra Notepad giữ lại → **Tôi đã sao chép**.
+4. (Tuỳ chọn) **Thêm tài khoản** với email `thu.test@dau.edu.vn`, ô **MSSV** `2251229997`.
+- [ ] Tạo xong **không** hiện hộp mật khẩu tạm mà báo *"mật khẩu ban đầu là MSSV 2251229997"*.
 
 ### TC-12 · Cấp quyền người quản lý (MH-11)
 1. Dòng **QL2** → **Cấp quyền quản lý** → nhập lý do → xác nhận.
@@ -214,6 +231,15 @@ Tạo lần lượt theo bảng ở mục 1.4. Hạn đăng ký của E1, E2 **�
 - [ ] Hiện hộp *"Vì sao đổi thời gian hoặc địa điểm?"* — bắt buộc lý do mới lưu được.
 2. Sửa **mô tả** (không đổi giờ, địa điểm) → Lưu.
 - [ ] Lần này **không** hỏi lý do.
+
+### TC-25 · Xóa bản nháp (MH-22)
+1. **Tạo sự kiện** tên `TEST-Xóa` (giờ bất kỳ) → **Tạo bản nháp**. **Không dùng E4** — E4 còn cần ở phần H và J.
+2. Ở chi tiết `TEST-Xóa` bấm **Xóa bản nháp**.
+- [ ] Hiện hộp *"Xóa bản nháp này?"* — bấm **Hủy** thì không có gì thay đổi.
+3. Bấm lại **Xóa bản nháp** → xác nhận.
+- [ ] Hiện *"Đã xóa bản nháp"*, quay về **Sự kiện tôi quản lý**, không còn `TEST-Xóa`.
+- [ ] Mở chi tiết **E1** (đã công bố): **không** có nút Xóa bản nháp — sự kiện đã công bố chỉ sửa được.
+- [ ] Đăng nhập **QL2** (hoặc Admin): không xóa được sự kiện của QL1.
 
 ---
 
@@ -389,7 +415,7 @@ ANH → **Lịch sử tham gia**.
 ### TC-74 · Nhật ký (MH-14)
 1. **Audit Log** → lọc theo vai trò, hành động, khoảng thời gian; tìm theo tên.
 - [ ] Có đủ các thao tác anh vừa làm: tạo tài khoản, cấp/thu quyền, khóa, cấp lại mật khẩu, tạo/công bố/sửa
-  sự kiện, đổi người quản lý, mở/đóng phiên, check-in thủ công, xác nhận, sửa kết quả, xác minh giấy tờ, xuất danh sách,
+  sự kiện, xóa bản nháp, đổi người quản lý, mở/đóng phiên, check-in thủ công, xác nhận, sửa kết quả, xác minh giấy tờ, xuất danh sách,
   vô hiệu hóa/xóa hồ sơ.
 2. Mở dòng **Sửa kết quả check-in** (từ TC-51).
 - [ ] Chi tiết hiện **Giá trị thay đổi** (cũ → mới) — **không** báo *"Không tìm thấy lịch sử thay đổi"*.
@@ -425,7 +451,7 @@ ANH → **Lịch sử tham gia**.
 
 ---
 
-## J — Đăng ký qua link / mã QR (docs/05 v0.2, MH-08) — không mã email
+## J — Đăng ký qua link / mã QR (docs/05 v0.3, MH-08) — một biểu mẫu chung, không mã email
 
 Dùng sự kiện **E2** (công khai, đang nhận đăng ký).
 
@@ -440,24 +466,27 @@ QL → chi tiết **E2**.
 2. Bấm **Gửi đăng ký** khi để trống.
 3. Điền: họ tên `Khách QR Thử`, email **`khach.<giờ phút>@truong-ngoai.test`** (email chưa dùng), đơn vị `Công ty Thử` → **Gửi đăng ký**.
 - [ ] Mở link không cần đăng nhập; trên cùng có tên, giờ, địa điểm của E2.
-- [ ] Có hai phần: **Người của trường** (nút *Đăng nhập để đăng ký*) và **Khách ngoài trường** (biểu mẫu). **Không** có bước nhập mã email.
+- [ ] Chỉ **một biểu mẫu** (Họ và tên, Email, Đơn vị, SĐT); nút **Đăng nhập** ở góc phải thanh trên, **không** có khối "Người của trường" giữa trang. **Không** có bước nhập mã email.
 - [ ] Để trống → báo lỗi dưới từng ô.
 - [ ] Gửi xong → **"Đã đăng ký thành công"**, ghi rõ ảnh **không bắt buộc**, nút **Gửi ảnh khuôn mặt** và **Để sau**.
 4. Bấm **Gửi ảnh khuôn mặt**.
-- [ ] Sang **Hồ sơ khuôn mặt của tôi**, **không** bị chặn "Cần xác nhận email trước"; có nút **Gửi khuôn mặt**.
+- [ ] Sang **Hồ sơ khuôn mặt của tôi**, **không** bị chặn "Tài khoản chưa được xác nhận"; có nút **Gửi khuôn mặt**.
 5. *(Cần ảnh chân dung thật của chính người thử — Antigravity BỎ QUA bước này.)* Đồng ý → Tải ảnh lên hoặc Chụp trực tiếp → Gửi.
 - [ ] Hồ sơ **"Chờ xác minh"** — kể cả chụp trực tiếp.
 - [ ] AD → **Hồ sơ khuôn mặt** → tab **Chờ xác minh**: dòng của khách có lý do **"Khách tự đăng ký"**.
 
 ### TC-92 · Người của trường — đăng nhập từ link
-1. Ẩn danh, mở link E2, bấm **Đăng nhập để đăng ký** → đăng nhập **KH** (hoặc tài khoản trường chưa đăng ký E2).
+1. Ẩn danh, mở link E2, bấm **Đăng nhập** ở góc phải → đăng nhập **SV** bằng MSSV `2100000001` (hoặc tài khoản trường chưa đăng ký E2).
 - [ ] Đăng nhập xong **quay lại đúng link E2**, thấy *"Đăng ký bằng tài khoản …"* + nút **Đăng ký**, **không** có biểu mẫu, **không** hỏi ảnh.
 2. Bấm **Đăng ký**.
 - [ ] *"Đã đăng ký thành công"*.
 
-### TC-93 · Khách gõ email của tài khoản trường
-1. Ẩn danh, mở link E2, phần khách điền email của **SV** → **Gửi đăng ký**.
-- [ ] Báo ngay dưới ô email: *"Email này đã có tài khoản — đăng nhập để đăng ký."*, **không** đăng ký hộ.
+### TC-93 · Người của trường điền biểu mẫu (không đăng nhập)
+1. Ẩn danh, mở link E2, điền email của **ANH** (tài khoản trường) nhưng **họ tên sai** → **Gửi đăng ký**.
+- [ ] Báo dưới ô Họ tên: *"Họ tên không khớp với tài khoản trường của email này."*, **không** đăng ký.
+2. Sửa họ tên đúng (viết hoa / thường tùy ý) → **Gửi đăng ký**.
+- [ ] *"Đã đăng ký thành công"* + *"Đăng ký đã ghi vào tài khoản trường của bạn…"*, **không** hỏi ảnh, **không** tự đăng nhập (góc phải vẫn là nút Đăng nhập).
+- [ ] Đăng nhập ANH bằng MSSV → **Trang chính** thấy E2 trong sự kiện đã đăng ký.
 
 ### TC-94 · Khách quay lại lần sau
 1. Ẩn danh, mở link **E1** (còn chỗ thì dùng E1, hết chỗ thì dùng một sự kiện công khai khác), điền **đúng email khách ở TC-91** → **Gửi đăng ký**.
@@ -466,7 +495,7 @@ QL → chi tiết **E2**.
 - [ ] *"Bạn đã đăng ký sự kiện này"*, không đăng ký trùng.
 
 ### TC-95 · Sự kiện không nhận khách / không nhận đăng ký
-- [ ] Mở link **E3** (nội bộ) khi chưa đăng nhập → chỉ có *"Sự kiện nội bộ trường: đăng nhập bằng tài khoản @dau.edu.vn…"* + nút đăng nhập, **không** có biểu mẫu khách.
+- [ ] Mở link **E3** (nội bộ) khi chưa đăng nhập → vẫn biểu mẫu, có dòng *"Sự kiện nội bộ trường: chỉ nhận tài khoản trường cấp…"*. Điền email khách → báo dưới ô Email, **không** đăng ký; điền email + họ tên đúng của tài khoản trường → đăng ký được.
 - [ ] Mở `/dk/<id E1>` khi E1 đã đủ chỗ → *"Sự kiện không nhận đăng ký"* + lý do đủ chỗ.
 - [ ] Mở `/dk/<id E4>` (bản nháp) → *"Không tìm thấy sự kiện"*.
 
