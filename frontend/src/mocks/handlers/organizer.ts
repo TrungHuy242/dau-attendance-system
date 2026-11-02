@@ -168,6 +168,22 @@ export const organizerHandlers = [
     return HttpResponse.json(suKienRa(e));
   }),
 
+  /** DELETE /events/:id — CHI ban nhap, CHI chu su kien (docs/04 muc 5.1). */
+  http.delete('*/api/events/:id', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ORGANIZER]);
+    if (!g.ok) return g.response;
+    const scope = guardEventScope(g.user, String(params.id));
+    if (scope) return scope;
+    const e = findEvent(String(params.id))!;
+    if (e.publishedAt) {
+      return businessRuleViolation('Chỉ xóa được bản nháp. Sự kiện đã công bố không xóa được — hãy sửa thông tin nếu cần.');
+    }
+    audit(g.user, 'EVENT_DELETE', 'Event', e.id, nhan(e), null);
+    db.events = db.events.filter((x) => x.id !== e.id);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
   /** POST /events/:id/publish — DRAFT -> Mo dang ky. Chi ban nhap, gio bat dau o tuong lai. */
   http.post('*/api/events/:id/publish', async ({ request, params }) => {
     await mockDelay();

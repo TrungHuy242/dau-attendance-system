@@ -85,6 +85,9 @@ export async function moTrinhDuyet() {
  * roi di toi `vao`. `kichBan`/`tocDo`: kich ban nhan dien mock (localStorage dev).
  * Tra ve { ctx, page, loi, req, refresh }: `req` ghi moi request nhan dien kem thoi diem.
  */
+/** Sinh vien mau `sv.<MSSV>@dau.edu.vn` CHI dang nhap bang MSSV (BR-47, docs/06); can bo, khach dung email. */
+export const tenDangNhap = (email) => /^sv\.(\d{10})@dau\.edu\.vn$/i.exec(email)?.[1] ?? email;
+
 export async function moTrang(browser, { email = QL, vao, kichBan, tocDo = 'FAST', them = [], viewport } = {}) {
   const ctx = await browser.newContext({ viewport: viewport ?? { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
   if (kichBan) {
@@ -118,7 +121,7 @@ export async function moTrang(browser, { email = QL, vao, kichBan, tocDo = 'FAST
     process.exit(2);
   }
   if (email) {
-    await page.fill('input[placeholder*="dau.edu.vn"]', email);
+    await page.fill('input[placeholder*="dau.edu.vn"]', tenDangNhap(email));
     await page.fill('input[type="password"]', '123456');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await page.waitForURL((u) => !u.pathname.startsWith('/login'));

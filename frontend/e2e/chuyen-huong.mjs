@@ -50,7 +50,8 @@ console.log('Dot 2 — Admin: cot vai tro theo vai tro dai dien');
   await page.locator('.ant-select').filter({ hasText: 'Tất cả vai trò' }).click();
   await page.locator('.ant-select-item-option', { hasText: 'Người quản lý sự kiện' }).click();
   await page.waitForFunction(() => document.querySelectorAll('.ant-table-row').length > 0 && document.querySelectorAll('.ant-table-row').length < 10, null, { timeout: 15000 });
-  const vaiTro = await page.locator('.ant-table-row td:nth-child(3)').allInnerTexts();
+  // Cot thu 4: Ho ten, Email, MSSV (docs/06), Vai tro.
+  const vaiTro = await page.locator('.ant-table-row td:nth-child(4)').allInnerTexts();
   khang(vaiTro.length === 3 && vaiTro.every((v) => v.trim() === 'Người quản lý sự kiện'), `loc vai tro: 3 nguoi quan ly (${vaiTro.join(' | ')})`);
   await chup(page, 'DOT2_3_tai-khoan-vai-tro');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);

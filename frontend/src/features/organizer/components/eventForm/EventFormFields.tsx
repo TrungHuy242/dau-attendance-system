@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { Controller, type Control, type FieldPath } from 'react-hook-form';
 import {
   EVENT_AUDIENCE_LABEL,
+  EVENT_CAPACITY_MAX,
   EVENT_VENUE_TYPE_LABEL,
   type EventAudience,
   type EventVenueType,
@@ -19,6 +20,15 @@ const LOAI_MIN = 200;
 const O_NGAY = `1 1 ${NGAY_MIN}px`;
 const O_DIA_DIEM = `2 1 ${DIA_DIEM_MIN}px`;
 const O_LOAI = `1 1 ${LOAI_MIN}px`;
+/** O so nguoi du rong de doc ro so 6 chu so kem don vi "nguoi". */
+const SO_NGUOI_WIDTH = 200;
+
+/**
+ * So nguoi "chua chon" (chua nhap so, chua tick Khong gioi han). Dung NaN chu KHONG dung undefined: React Hook
+ * Form gap undefined thi tra lai gia tri ban dau — su kien dang Khong gioi han (null) se khong bo tick duoc.
+ * Schema bao NaN bang cung cau "Nhap so nguoi toi da hoac chon Khong gioi han".
+ */
+export const SO_NGUOI_CHUA_CHON = Number.NaN;
 
 const luaChon = <K extends string>(nhan: Record<K, string>) =>
   (Object.keys(nhan) as K[]).map((value) => ({ value, label: nhan[value] }));
@@ -169,9 +179,12 @@ export function EventFormFields({ control, disabled }: Props) {
         control={control}
         name="capacity"
         render={({ field, fieldState }) => (
+          // Bat buoc chon mot trong hai: nhap so nguoi HOAC tick "Khong gioi han" — khong tick san, de nguoi tao
+          // khong bo sot o nay. Gia tri: so = gioi han, null = khong gioi han, NaN = chua chon (schema bao loi).
           <Form.Item
             htmlFor="sk-capacity"
             label={L.capacity}
+            required
             validateStatus={fieldState.error ? 'error' : undefined}
             help={fieldState.error?.message}
           >
@@ -179,15 +192,20 @@ export function EventFormFields({ control, disabled }: Props) {
               <InputNumber
                 id="sk-capacity"
                 min={1}
+                max={EVENT_CAPACITY_MAX}
                 precision={0}
-                value={field.value}
+                placeholder={L.capacityPlaceholder}
+                suffix={L.capacityUnit}
+                value={typeof field.value === 'number' && Number.isFinite(field.value) ? field.value : null}
                 disabled={disabled || field.value === null}
-                onChange={(v) => field.onChange(v ?? 1)}
+                onChange={(v) => field.onChange(typeof v === 'number' ? v : SO_NGUOI_CHUA_CHON)}
+                onBlur={field.onBlur}
+                style={{ width: SO_NGUOI_WIDTH }}
               />
               <Checkbox
                 checked={field.value === null}
                 disabled={disabled}
-                onChange={(e) => field.onChange(e.target.checked ? null : 50)}
+                onChange={(e) => field.onChange(e.target.checked ? null : SO_NGUOI_CHUA_CHON)}
               >
                 {L.unlimited}
               </Checkbox>

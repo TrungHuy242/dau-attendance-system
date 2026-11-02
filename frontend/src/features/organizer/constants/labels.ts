@@ -37,6 +37,8 @@ export const EVENT_FORM_LABEL = {
   venuePlaceholder: 'Hội trường A',
   venueType: 'Loại địa điểm',
   capacity: 'Số người tối đa',
+  capacityPlaceholder: 'Ví dụ: 100',
+  capacityUnit: 'người',
   unlimited: 'Không giới hạn',
   registrationDeadline: 'Hạn đăng ký',
   audience: 'Đối tượng',
@@ -73,6 +75,12 @@ export const EVENT_DETAIL_LABEL = {
   publishTitle: 'Công bố sự kiện này?',
   publishContent: 'Sau khi công bố, sự kiện hiện ở danh sách công khai và mọi người đăng ký được.',
   published: 'Đã công bố sự kiện',
+
+  /** docs/04 muc 5.1 — CHI ban nhap xoa duoc; huy su kien da cong bo la [WON'T]. */
+  deleteDraft: 'Xóa bản nháp',
+  deleteTitle: 'Xóa bản nháp này?',
+  deleteContent: 'Bản nháp bị xóa vĩnh viễn, không khôi phục được.',
+  deleted: 'Đã xóa bản nháp',
 
   openSession: 'Mở phiên check-in',
   openTitle: 'Mở phiên check-in?',

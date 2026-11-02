@@ -275,7 +275,7 @@ console.log('MH-31 Chua xac nhan email -> chan gui');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: SV_CHUA_XAC_NHAN, vao: '/participant/face-profile' });
   await choXong(page);
-  khang((await chu(page)).includes('Cần xác nhận email trước'), 'BR-03: bao can xac nhan email');
+  khang((await chu(page)).includes('Tài khoản chưa được xác nhận'), 'BR-03: bao can xac nhan email');
   khang((await page.getByRole('button', { name: /Gửi( lại)? khuôn mặt/ }).count()) === 0, 'BR-03: khong co nut gui');
   await chup(page, 'DOT5_08_MH-31-chua-xac-nhan');
   sach(loi);

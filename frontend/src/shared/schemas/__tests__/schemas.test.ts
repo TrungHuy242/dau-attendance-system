@@ -6,6 +6,7 @@ import {
   recognizeResponseSchema,
 } from '@/shared/schemas';
 import { MANUAL_REASON } from '@/shared/constants/attendance';
+import { EVENT_CAPACITY_MAX } from '@/shared/constants/events';
 
 /**
  * Cac quy tac nghiep vu duoc ma hoa thanh rang buoc CHAY DUOC o tang schema.
@@ -240,6 +241,23 @@ describe('MH-21 — rang buoc thoi gian cua form su kien', () => {
 
   it('cho qua han dang ky dung bang gio ket thuc (bien dong)', () => {
     expect(eventFormSchema.safeParse({ ...base, registrationDeadline: base.endsAt }).success).toBe(true);
+  });
+
+  it('so nguoi: chua chon (NaN, form moi) -> loi bao chon; so hop le va tran -> qua', () => {
+    const chuaChon = eventFormSchema.safeParse({ ...base, capacity: Number.NaN });
+    expect(chuaChon.success).toBe(false);
+    expect(chuaChon.error?.issues[0]?.path).toEqual(['capacity']);
+    expect(chuaChon.error?.issues[0]?.message).toBe('Nhập số người tối đa hoặc chọn "Không giới hạn"');
+    expect(eventFormSchema.safeParse({ ...base, capacity: 1 }).success).toBe(true);
+    expect(eventFormSchema.safeParse({ ...base, capacity: EVENT_CAPACITY_MAX }).success).toBe(true);
+  });
+
+  it('so nguoi: 0, am, so le, qua tran -> chan (qua tran o CSDL la loi 500)', () => {
+    for (const sai of [0, -5, 2.5, EVENT_CAPACITY_MAX + 1]) {
+      const r = eventFormSchema.safeParse({ ...base, capacity: sai });
+      expect(r.success, `capacity=${sai}`).toBe(false);
+      expect(r.error?.issues[0]?.path).toEqual(['capacity']);
+    }
   });
 });
 

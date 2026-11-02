@@ -10,8 +10,6 @@ import { lazyNamed } from './lazyNamed';
 
 // Chuyển toàn bộ các trang sang React.lazy để tách bundle theo route (Đợt A - A2)
 const LoginPage = lazyNamed(() => import('@/features/auth/pages/LoginPage'), 'LoginPage');
-const RegisterPage = lazyNamed(() => import('@/features/auth/pages/RegisterPage'), 'RegisterPage');
-const VerifyEmailPage = lazyNamed(() => import('@/features/auth/pages/VerifyEmailPage'), 'VerifyEmailPage');
 const ChangePasswordPage = lazyNamed(() => import('@/features/auth/pages/ChangePasswordPage'), 'ChangePasswordPage');
 const ChangePasswordRedirect = lazyNamed(() => import('@/features/auth/pages/ChangePasswordRedirect'), 'ChangePasswordRedirect');
 const PublicEventsPage = lazyNamed(() => import('@/features/public/pages/PublicEventsPage'), 'PublicEventsPage');
@@ -48,7 +46,8 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
 export const router = createBrowserRouter([
   ...devRoutes,
   { path: '/login', element: <LoginPage /> },
-  { path: '/register', element: <RegisterPage /> },
+  // Da go tu tao tai khoan (BR-44, docs/06). Giu duong cu chuyen ve dang nhap cho link / bookmark cu.
+  { path: '/register', element: <Navigate to="/login" replace /> },
   { path: '/', element: <Navigate to="/events" replace /> },
   /** Nhánh CÔNG KHAI — không cần đăng nhập (MH-05, MH-06). */
   {
@@ -68,7 +67,6 @@ export const router = createBrowserRouter([
         // Lồng trong RequireAuth: chỉ chặn điều hướng, không bảo vệ dữ liệu.
         element: <RequireFreshPassword />,
         children: [
-          { path: '/verify-email', element: <VerifyEmailPage /> },
           /**
            * Đường cũ từ bước 3. KHÔNG xóa: có thể đã nằm trong bookmark hay một
            * đường dẫn cũ đâu đó. Chuyển hướng sang route của đúng vai trò để người

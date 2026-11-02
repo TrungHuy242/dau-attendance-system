@@ -2,12 +2,12 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * MH-11 — Tai khoan (UC-19): tao ho, khoa / mo khoa, cap lai mat khau, CAP / THU quyen Nguoi
+ * MH-11 — Tai khoan (UC-19): tao le, nhap danh sach CSV (docs/06), khoa / mo khoa, cap lai mat khau, CAP / THU quyen Nguoi
  * quan ly su kien (BR-01). Moi thao tac bat buoc ly do va ghi nhat ky.
  */
 import { useState } from 'react';
 import { App, Button, Checkbox, Flex, Input, Select } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined, UploadOutlined } from '@ant-design/icons';
 import { apiErrorMessage, apiFieldErrors } from '@/shared/api/axiosClient';
 import { invalidateScoped, useScopedMutation } from '@/shared/api/scopedQuery';
 import { DataTable } from '@/shared/components/DataTable';
@@ -23,19 +23,19 @@ import { SPACE } from '@/shared/theme/tokens';
 import { adminKeys } from '../api/queryKeys';
 import { createUser, lockUser, resetPassword, setOrganizer, type CreatedUser } from '../api/userApi';
 import { CreateUserModal } from '../components/CreateUserModal';
+import { ImportUsersModal } from '../components/ImportUsersModal';
 import { TemporaryPasswordModal } from '../components/TemporaryPasswordModal';
-import { userColumns, type UserAction } from '../components/userColumns';
+import { userColumns } from '../components/userColumns';
 import { USER_ADMIN_LABEL as L } from '../constants/labels';
 import { useUsers } from '../hooks/useUsers';
+import { noiDungHop, type ThaoTac } from '../utils/userActions';
 
 const TRANG_DAU = 1;
 const CO_TRANG = 20;
+/** O tim kiem va bo loc vai tro: du rong cho cau goi y, khong keo het hang. */
+const TIM_MAX_WIDTH = 360;
+const LOC_MIN_WIDTH = 180;
 
-/**
- * `khoa` gom ca khoa lan mo khoa — cung mot endpoint, khac gia tri `isActive`.
- * `quyen` gom ca cap lan thu quyen Nguoi quan ly — theo vai tro hien tai cua nguoi do.
- */
-type ThaoTac = { kieu: UserAction; nguoi: User };
 
 export function UserAdminPage() {
   const { message } = App.useApp();
@@ -48,6 +48,7 @@ export function UserAdminPage() {
   const [thaoTac, setThaoTac] = useState<ThaoTac | null>(null);
   const [matKhauTam, setMatKhauTam] = useState<{ password: string; email: string } | null>(null);
   const [moTao, setMoTao] = useState(false);
+  const [moNhap, setMoNhap] = useState(false);
 
   const truyVan = { page, pageSize: CO_TRANG, search, role, mustChangePassword: chuaDoiMatKhau };
   const { data, isPending, isError, refetch } = useUsers(truyVan);
@@ -79,10 +80,16 @@ export function UserAdminPage() {
   const tao = useScopedMutation<CreatedUser, unknown, { values: CreateUserRequest; reason: string }>({
     mutationFn: ({ values, reason }) => createUser(values, reason),
     onSuccess: async (ketQua) => {
-      message.success(L.createSuccess);
       setMoTao(false);
-      // Mat khau tam chi tra ve MOT LAN: hien ngay, dung chung hop thoai voi "Cap lai mat khau".
-      setMatKhauTam({ password: ketQua.temporaryPassword, email: ketQua.user.email });
+      const mssv = ketQua.user.studentCode;
+      if (mssv && ketQua.temporaryPassword === mssv) {
+        // BR-46: mat khau ban dau la MSSV — khong phai bi mat, khong can hop "chi hien mot lan".
+        message.success(L.createdWithStudentCode(mssv));
+      } else {
+        message.success(L.createSuccess);
+        // Mat khau tam chi tra ve MOT LAN: hien ngay, dung chung hop thoai voi "Cap lai mat khau".
+        setMatKhauTam({ password: ketQua.temporaryPassword, email: ketQua.user.email });
+      }
       await invalidateScoped(adminKeys.users(truyVan));
     },
     onError: (error) => message.error(apiErrorMessage(error, L.errorTitle)),
@@ -97,16 +104,21 @@ export function UserAdminPage() {
     <PageHeader
       title={L.pageTitle}
       extra={
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => {
-            tao.reset();
-            setMoTao(true);
-          }}
-        >
-          {L.create}
-        </Button>
+        <Flex gap={SPACE.sm} wrap>
+          <Button icon={<UploadOutlined />} onClick={() => setMoNhap(true)}>
+            {L.importButton}
+          </Button>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              tao.reset();
+              setMoTao(true);
+            }}
+          >
+            {L.create}
+          </Button>
+        </Flex>
       }
     />
   );
@@ -139,12 +151,12 @@ export function UserAdminPage() {
             setSearch(v.trim());
             setPage(TRANG_DAU);
           }}
-          style={{ maxWidth: 360 }}
+          style={{ maxWidth: TIM_MAX_WIDTH }}
         />
         <Select
           allowClear
           placeholder={L.allRoles}
-          style={{ minWidth: 180 }}
+          style={{ minWidth: LOC_MIN_WIDTH }}
           value={role}
           onChange={(v) => {
             setRole(v);
@@ -207,6 +219,12 @@ export function UserAdminPage() {
         onCancel={() => setMoTao(false)}
       />
 
+      <ImportUsersModal
+        open={moNhap}
+        onClose={() => setMoNhap(false)}
+        onDone={() => void invalidateScoped(adminKeys.users(truyVan))}
+      />
+
       <TemporaryPasswordModal
         password={matKhauTam?.password ?? null}
         email={matKhauTam?.email ?? null}
@@ -214,19 +232,4 @@ export function UserAdminPage() {
       />
     </>
   );
-}
-
-/** Noi dung hop ly do theo thao tac dang mo. */
-function noiDungHop(t: ThaoTac | null): { title: string; hint?: string; ok: string; danger: boolean } {
-  if (!t) return { title: '', ok: '', danger: false };
-  if (t.kieu === 'reset') return { title: L.modalResetTitle, hint: L.resetHint, ok: L.reset, danger: false };
-  if (t.kieu === 'quyen') {
-    const thu = hasRole(t.nguoi, ROLE.ORGANIZER);
-    return thu
-      ? { title: L.modalRevokeTitle(t.nguoi.fullName), hint: L.revokeHint, ok: L.revokeOrganizer, danger: true }
-      : { title: L.modalGrantTitle(t.nguoi.fullName), ok: L.grantOrganizer, danger: false };
-  }
-  return t.nguoi.isActive
-    ? { title: L.modalLockTitle, ok: L.lock, danger: true }
-    : { title: L.modalUnlockTitle, ok: L.unlock, danger: false };
 }

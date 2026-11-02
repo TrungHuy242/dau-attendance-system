@@ -24,12 +24,14 @@ export type FaceEnrollMethod = (typeof FACE_ENROLL_METHOD)[keyof typeof FACE_ENR
 
 /** Vi sao ho so "Cho xac minh" — CHI Admin thay, nguoi gui khong thay (BR-26). */
 /** GUEST — khach tu dang ky qua link / QR (docs/05 v0.2): chua ai xac minh danh tinh, doi chieu giay to tai su kien. */
-export const FACE_VERIFICATION_REASON = { UPLOAD: 'UPLOAD', DUPLICATE: 'DUPLICATE', GUEST: 'GUEST' } as const;
+/** FACE_CHANGED — ho so dang Hop le gui lai mot khuon mat KHAC HAN mat cu (khoa doi mat, 31/10/2026). */
+export const FACE_VERIFICATION_REASON = { UPLOAD: 'UPLOAD', DUPLICATE: 'DUPLICATE', GUEST: 'GUEST', FACE_CHANGED: 'FACE_CHANGED' } as const;
 export type FaceVerificationReason = (typeof FACE_VERIFICATION_REASON)[keyof typeof FACE_VERIFICATION_REASON];
 export const FACE_VERIFICATION_REASON_LABEL: Record<FaceVerificationReason, string> = {
   UPLOAD: 'Tải ảnh lên',
   DUPLICATE: 'Trùng hồ sơ',
   GUEST: 'Khách tự đăng ký',
+  FACE_CHANGED: 'Đổi sang khuôn mặt khác',
 };
 
 /** Anh tai len khong dat — may chu bao ly do cu the, KHONG luu gi (BR-24). */

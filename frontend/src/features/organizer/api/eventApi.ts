@@ -43,6 +43,11 @@ export async function publishEvent(eventId: string): Promise<Event> {
   return eventSchema.parse(res.data);
 }
 
+/** DELETE /events/:id — xoa BAN NHAP (docs/04 muc 5.1). Da cong bo -> 422; khong phai chu -> 404. */
+export async function deleteEvent(eventId: string): Promise<void> {
+  await axiosClient.delete(`/events/${eventId}`);
+}
+
 /** GET /events/:id/registrations — MH-22, ho so khuon mat CHI trang thai (BR-27). */
 export async function fetchRegistrations(eventId: string): Promise<RegistrationRow[]> {
   const res = await axiosClient.get(`/events/${eventId}/registrations`);

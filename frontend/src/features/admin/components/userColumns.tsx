@@ -34,6 +34,7 @@ export function userColumns(toiId: string | undefined, onAction: (kieu: UserActi
       ),
     },
     { title: L.email, dataIndex: 'email', key: 'email', render: (v: string) => mono(v) },
+    { title: L.studentCode, dataIndex: 'studentCode', key: 'studentCode', render: (v: string | null) => (v ? mono(v) : '—') },
     {
       title: L.role,
       dataIndex: 'roles',

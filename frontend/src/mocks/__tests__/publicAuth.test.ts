@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authResponseSchema, eventSchema, myRegistrationSchema, userSchema } from '@/shared/schemas';
+import { eventSchema, myRegistrationSchema } from '@/shared/schemas';
 import { z } from 'zod';
 import { db } from '../db';
 import { KHACH, SV, api, dungMayChu, goi, login } from './mayChu';
@@ -7,15 +7,6 @@ import { KHACH, SV, api, dungMayChu, goi, login } from './mayChu';
 dungMayChu();
 
 const ds = z.array(eventSchema);
-const dangKyTk = (body: Record<string, unknown>) =>
-  api('/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-const tkMoi = (them: Record<string, unknown> = {}) => ({
-  fullName: 'Phạm Thị Thu Hà',
-  email: 'sv.2100009999@dau.edu.vn',
-  password: 'matkhau2026',
-  organization: 'Khoa Kiến trúc, ĐH Kiến trúc Đà Nẵng',
-  ...them,
-});
 
 describe('MH-05, MH-06 — su kien cong khai, khong can dang nhap', () => {
   it('duong man hinh: GET /public/events (khong token) -> id tu phan hoi -> GET /public/events/:id', async () => {
@@ -67,70 +58,7 @@ describe('MH-05, MH-06 — su kien cong khai, khong can dang nhap', () => {
   });
 });
 
-describe('MH-02 — tao tai khoan', () => {
-  it('tao tai khoan -> 201, dang nhap luon; Nguoi tham gia, email CHUA xac nhan, ho so chua co', async () => {
-    const res = await dangKyTk(tkMoi({ phone: '0905123456' }));
-    expect(res.status).toBe(201);
-    const { accessToken, user } = authResponseSchema.parse(await res.json());
-    expect(user.roles).toEqual(['PARTICIPANT']);
-    expect(user.emailVerified).toBe(false);
-    expect(user.phone).toBe('0905123456');
-    expect(user.studentCode).toBe('2100009999');
-    expect(db.faceProfiles.find((p) => p.userId === user.id)?.status).toBe('NOT_ENROLLED');
-    expect((await goi(accessToken, '/auth/me')).status).toBe(200);
-  });
-
-  it('so dien thoai KHONG bat buoc; don vi BAT BUOC (BR-04); email trung -> 409', async () => {
-    const khongSdt = await dangKyTk(tkMoi({ email: 'khach99@truong-ngoai.test' }));
-    expect(khongSdt.status).toBe(201);
-    expect(authResponseSchema.parse(await khongSdt.json()).user.phone).toBeNull();
-
-    const thieuDonVi = await dangKyTk(tkMoi({ email: 'khac@truong-ngoai.test', organization: '' }));
-    expect(thieuDonVi.status).toBe(400);
-    expect(((await thieuDonVi.json()) as { details: Record<string, string> }).details.organization).toBeTruthy();
-
-    const trung = await dangKyTk(tkMoi({ email: SV }));
-    expect(trung.status).toBe(409);
-    expect(((await trung.json()) as { details: Record<string, string> }).details.email).toBeTruthy();
-  });
-});
-
-describe('MH-03 — xac nhan email bang ma gia', () => {
-  it('sai ma -> 422 details.code; dung ma -> emailVerified; da xac nhan thi gui lai ma -> 409', async () => {
-    const { accessToken, user } = authResponseSchema.parse(await (await dangKyTk(tkMoi())).json());
-    const sai = await goi(accessToken, '/auth/verify-email', 'POST', { code: '000000' === db.verifyCodes.get(user.id) ? '111111' : '000000' });
-    expect(sai.status).toBe(422);
-    expect(((await sai.json()) as { details: Record<string, string> }).details.code).toBeTruthy();
-
-    // Ma gia: cong cu dev doc dung cho nay de hien cho nguoi thu.
-    expect(db.lastVerifyCode?.email).toBe(user.email);
-    const dung = await goi(accessToken, '/auth/verify-email', 'POST', { code: db.lastVerifyCode!.code });
-    expect(dung.status).toBe(200);
-    expect(userSchema.parse(await dung.json()).emailVerified).toBe(true);
-    expect((await goi(accessToken, '/auth/verify-email/send', 'POST')).status).toBe(409);
-  });
-
-  it('gui lai ma -> ma cu het hieu luc', async () => {
-    const { accessToken, user } = authResponseSchema.parse(await (await dangKyTk(tkMoi())).json());
-    const cu = db.verifyCodes.get(user.id)!;
-    expect((await goi(accessToken, '/auth/verify-email/send', 'POST')).status).toBe(204);
-    const moi = db.verifyCodes.get(user.id)!;
-    if (moi !== cu) expect((await goi(accessToken, '/auth/verify-email', 'POST', { code: cu })).status).toBe(422);
-    expect((await goi(accessToken, '/auth/verify-email', 'POST', { code: moi })).status).toBe(200);
-  });
-
-  it('BR-06 tron luong: tai khoan @dau.edu.vn moi tao chua dang ky duoc su kien noi bo; xac nhan xong thi duoc', async () => {
-    const { accessToken } = authResponseSchema.parse(await (await dangKyTk(tkMoi())).json());
-    const noiBo = ds.parse(await (await api('/public/events?upcoming=true')).json()).find((e) => e.audience === 'INTERNAL')!;
-    // Tra mot cho de loi duy nhat con lai la dieu kien email.
-    const i = db.registrations.findIndex((r) => r.eventId === noiBo.id);
-    if (i >= 0) db.registrations.splice(i, 1);
-
-    expect((await goi(accessToken, `/events/${noiBo.id}/registrations`, 'POST')).status).toBe(422);
-    await goi(accessToken, '/auth/verify-email', 'POST', { code: db.lastVerifyCode!.code });
-    expect((await goi(accessToken, `/events/${noiBo.id}/registrations`, 'POST')).status).toBe(201);
-  });
-
+describe('BR-06 — su kien noi bo', () => {
   it('khach ngoai truong da xac nhan van KHONG dang ky duoc su kien noi bo', async () => {
     const { accessToken } = await login(KHACH);
     const noiBo = ds.parse(await (await api('/public/events?upcoming=true')).json()).find((e) => e.audience === 'INTERNAL')!;

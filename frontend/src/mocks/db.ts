@@ -51,10 +51,6 @@ export interface MockDb {
    * ho ten va don vi — FE khong bao gio biet ung vien la ai (CLAUDE.md muc 6).
    */
   challenges: Map<string, ChallengeState>;
-  /** MH-03 — ma xac nhan email dang cho, khoa la userId. Mock: ma gia, hien trong cong cu dev. */
-  verifyCodes: Map<string, string>;
-  /** Ma vua phat gan nhat — chi de cong cu dev hien ra cho nguoi thu. */
-  lastVerifyCode: { email: string; code: string } | null;
   /** BR-23 — ban ghi dong y gui khuon mat. */
   faceConsents: FaceConsentRecord[];
   /** BR-26 — ly do cua tung ho so PENDING_VERIFICATION (tai anh len / trung). Chi Admin thay. */
@@ -94,8 +90,6 @@ export function createDb(): MockDb {
     passwords: new Map(users.map((u) => [u.id, MOCK_PASSWORD])),
     tokenVersions: new Map(),
     challenges: new Map(),
-    verifyCodes: new Map(),
-    lastVerifyCode: null,
     faceConsents: [],
     faceVerifications: clone(faceVerificationSeeds),
     identityVerifications: [],
@@ -107,14 +101,14 @@ export function createDb(): MockDb {
  * LUU DB VAO sessionStorage — chi o moi truong DEV. F5 giu nguyen, dong tab la sach;
  * moi tab gioi rieng de mo hai tab thu hai vai tro.
  *
- * Khoa co hau to phien ban: doi hinh du lieu hay du lieu mau (v5: ho so cho xac minh; v7: bo yeu cau cho ma, them tai khoan khach) ma doc lai ban
+ * Khoa co hau to phien ban: doi hinh du lieu hay du lieu mau (v5: ho so cho xac minh; v7: bo yeu cau cho ma, them tai khoan khach; v8: bo ma xac nhan email, tai khoan truong cap) ma doc lai ban
  * luu cu thi app vo ngay khi mo. Tang hau to la bo ban cu.
  *
  * Map khong qua duoc JSON nen phai chuyen thanh mang khi luu va dung lai khi doc.
  */
-const KHOA_LUU = 'dau.mock.db.v7';
+const KHOA_LUU = 'dau.mock.db.v8';
 
-const CAC_MAP = ['passwords', 'tokenVersions', 'challenges', 'verifyCodes', 'livenessTokens'] as const;
+const CAC_MAP = ['passwords', 'tokenVersions', 'challenges', 'livenessTokens'] as const;
 
 /** Chi luu o DEV. O ban production ca tang mock da bi loai bo, nhung van chan cho chac. */
 const duocLuu = () => import.meta.env.DEV;

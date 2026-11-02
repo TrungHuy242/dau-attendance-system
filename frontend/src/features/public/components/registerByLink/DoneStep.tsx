@@ -1,5 +1,5 @@
 import { Button, Flex, Result } from 'antd';
-import { CameraOutlined } from '@ant-design/icons';
+import { CameraOutlined, LoginOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import { SPACE } from '@/shared/theme/tokens';
@@ -12,8 +12,10 @@ interface Props {
    * - `khachMoi`: vua tao tai khoan khach (dang dang nhap) -> con buoc gui anh khuon mat.
    * - `taiKhoan`: dang nhap bang tai khoan san co -> anh da co trong tai khoan, khong hoi lai.
    * - `khachCu`: email khach da co tu truoc, KHONG duoc cap phien (docs/05 v0.2) -> chi bao da ghi nhan.
+   * - `taiKhoanTruong`: email trung tai khoan truong, chua dang nhap (docs/05 v0.3) -> ghi vao tai khoan do,
+   *   khong cap phien; moi dang nhap bang MSSV de xem.
    */
-  loai: 'khachMoi' | 'taiKhoan' | 'khachCu';
+  loai: 'khachMoi' | 'taiKhoan' | 'khachCu' | 'taiKhoanTruong';
 }
 
 /** Buoc cuoi cua MH-08. */
@@ -46,11 +48,15 @@ export function DoneStep({ alreadyRegistered, registeredAt, loai }: Props) {
     <Result
       status="success"
       title={alreadyRegistered ? L.alreadyTitle : L.doneTitle}
-      subTitle={gio}
+      subTitle={loai === 'taiKhoanTruong' ? `${gio} ${L.schoolDoneDesc}` : gio}
       style={{ paddingBlock: SPACE.base, paddingInline: 0 }}
       extra={
         loai === 'taiKhoan' ? (
           <Button onClick={() => navigate('/participant')}>{PUBLIC_SHELL_LABEL.myArea}</Button>
+        ) : loai === 'taiKhoanTruong' ? (
+          <Button icon={<LoginOutlined />} onClick={() => navigate('/login')}>
+            {PUBLIC_SHELL_LABEL.login}
+          </Button>
         ) : null
       }
     />

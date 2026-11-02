@@ -1,9 +1,11 @@
-// Bo kiem Dang ky qua link / ma QR (docs/05 v0.2, MH-08) — khong ma email. Chay tren `npm run dev:mock`.
+// Bo kiem Dang ky qua link / ma QR (docs/05 v0.3, MH-08) — MOT bieu mau chung, khong ma email. Chay tren `npm run dev:mock`.
 // Chay rieng: node e2e/dang-ky-qua-link.mjs
-import { QL, SV, chup, chu, khang, ketThuc, loiThat, moTrinhDuyet, moTrang } from './lib/chung.mjs';
+import { QL, SV, chup, chu, khang, ketThuc, loiThat, moTrinhDuyet, moTrang, tenDangNhap } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
 const DIEN_THOAI = { width: 390, height: 844 };
+/** Ho ten cua SV mau (sv.2100000001) trong du lieu mock — nguoi do tu biet ten minh. */
+const TEN_SV = 'Nguyễn Tuấn Kiệt';
 
 async function dienForm(page, { ten, email, donVi }) {
   await page.getByLabel('Họ và tên').fill(ten);
@@ -55,9 +57,10 @@ console.log('MH-08 Khach moi: dien form -> dang ky ngay (khong ma) -> gui anh ->
   const noiDung = await chu(page);
   khang(noiDung.includes('Hội thảo Kiến trúc xanh'), 'mo tu link: dung ten su kien, khong can dang nhap');
   khang(
-    noiDung.includes('Người của trường') && (await page.getByRole('button', { name: /Đăng nhập để đăng ký/ }).count()) === 1 && noiDung.includes('Khách ngoài trường'),
-    'co hai loi: "Nguoi cua truong" (dang nhap) va "Khach ngoai truong" (bieu mau)',
+    !noiDung.includes('Người của trường') && (await page.getByRole('button', { name: /Đăng nhập để đăng ký/ }).count()) === 0,
+    'MOT bieu mau chung: khong con khoi "Nguoi cua truong" / nut dang nhap giua form',
   );
+  khang((await page.locator('header').getByRole('button', { name: 'Đăng nhập' }).count()) === 1, 'nut Dang nhap o goc phai thanh tren');
   khang(!noiDung.includes('Mã xác nhận'), 'KHONG con buoc ma email');
   await chup(page, 'DKL_02_MH-08-bieu-mau-dien-thoai');
 
@@ -89,24 +92,33 @@ console.log('MH-08 Khach moi: dien form -> dang ky ngay (khong ma) -> gui anh ->
   await ctx.close();
 }
 
-console.log('MH-08 Email cua tai khoan truong -> bao "da co tai khoan — dang nhap", khong ghi');
+console.log('MH-08 Email tai khoan truong qua bieu mau: ho ten phai khop -> ghi vao tai khoan do, khong dang nhap ho');
 {
-  const { ctx, page } = await moTrang(browser, { email: '', vao: '/dk/ev-10' });
+  const { ctx, page, loi } = await moTrang(browser, { email: '', vao: '/dk/ev-10' });
   await page.getByRole('button', { name: 'Gửi đăng ký' }).waitFor({ timeout: 20000 });
   await dienForm(page, { ten: 'Tên Gõ Khác', email: SV, donVi: 'Đơn vị khác' });
   await page.getByRole('button', { name: 'Gửi đăng ký' }).click();
-  await page.getByText('Email này đã có tài khoản — đăng nhập để đăng ký.').first().waitFor({ timeout: 20000 });
-  khang((await page.getByText('Đã đăng ký').count()) === 0, 'email tai khoan truong: loi duoi o email, KHONG dang ky ho');
-  await chup(page, 'DKL_05_MH-08-email-tai-khoan-truong');
+  await page.getByText('Họ tên không khớp với tài khoản trường của email này.').first().waitFor({ timeout: 20000 });
+  khang((await page.getByText('Đã đăng ký').count()) === 0, 'email tai khoan truong + sai ten: loi duoi o Ho ten, KHONG dang ky ho');
+  await chup(page, 'DKL_05_MH-08-tai-khoan-truong-sai-ten');
+  // Dung ten (khac hoa thuong) -> ghi vao tai khoan truong, moi dang nhap bang MSSV de xem; khong cap phien.
+  await page.getByLabel('Họ và tên').fill(TEN_SV.toUpperCase());
+  await page.getByRole('button', { name: 'Gửi đăng ký' }).click();
+  await page.getByText('Đã đăng ký thành công').waitFor({ timeout: 20000 });
+  const t = await chu(page);
+  khang(t.includes('tài khoản trường của bạn') && (await page.getByRole('button', { name: /Gửi ảnh khuôn mặt/ }).count()) === 0, 'tai khoan truong: ghi vao tai khoan, KHONG hoi anh');
+  khang((await page.locator('header').getByRole('button', { name: 'Đăng nhập' }).count()) === 1, 'tai khoan truong: KHONG tu dang nhap ho (header van la nut Dang nhap)');
+  await chup(page, 'DKL_05b_MH-08-tai-khoan-truong-xong');
+  khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
   await ctx.close();
 }
 
-console.log('MH-08 Nguoi cua truong: Dang nhap tu link -> quay lai dung link -> Dang ky');
+console.log('MH-08 Nguoi cua truong: Dang nhap (goc phai) tu link -> quay lai dung link -> Dang ky');
 {
   const { ctx, page } = await moTrang(browser, { email: '', vao: '/dk/ev-10' });
-  await page.getByRole('button', { name: /Đăng nhập để đăng ký/ }).click();
+  await page.locator('header').getByRole('button', { name: 'Đăng nhập' }).click();
   await page.waitForURL((u) => u.pathname === '/login', { timeout: 20000 });
-  await page.fill('input[placeholder*="dau.edu.vn"]', SV);
+  await page.fill('input[placeholder*="dau.edu.vn"]', tenDangNhap(SV));
   await page.fill('input[type="password"]', '123456');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.waitForURL((u) => u.pathname === '/dk/ev-10', { timeout: 20000 });
@@ -120,7 +132,7 @@ console.log('MH-08 Nguoi cua truong: Dang nhap tu link -> quay lai dung link -> 
   await ctx.close();
 }
 
-console.log('MH-08 Su kien noi bo -> chi nut Dang nhap; het cho / qua han / ban nhap -> bao bang chu');
+console.log('MH-08 Su kien noi bo -> bieu mau chi nhan tai khoan truong; het cho / qua han / ban nhap -> bao bang chu');
 {
   const { ctx, page } = await moTrang(browser, { email: '', vao: '/dk/ev-08' });
   await page.getByText('Sự kiện không nhận đăng ký').waitFor({ timeout: 20000 });
@@ -144,15 +156,22 @@ console.log('MH-08 Su kien noi bo -> chi nut Dang nhap; het cho / qua han / ban 
   await page.waitForURL((u) => u.pathname === '/organizer/events/ev-08', { timeout: 20000 });
   // Mo menu tai khoan (ten nguoi dung tren header) -> Dang xuat.
   await page.locator('header span[role="button"]').click();
-  await page.getByText('Đăng xuất').click();
+  await page.getByText('Đăng xuất', { exact: true }).click();
   await page.waitForURL((u) => u.pathname === '/login', { timeout: 20000 });
   await page.goto(page.url().replace('/login', '/dk/ev-08'));
-  await page.getByRole('button', { name: /Đăng nhập để đăng ký/ }).waitFor({ timeout: 20000 });
-  khang(
-    (await chu(page)).includes('Sự kiện nội bộ trường: đăng nhập bằng tài khoản') && (await page.getByRole('button', { name: 'Gửi đăng ký' }).count()) === 0,
-    'su kien noi bo con cho: chi nut Dang nhap, KHONG bieu mau khach (BR-06)',
-  );
+  await page.getByRole('button', { name: 'Gửi đăng ký' }).waitFor({ timeout: 20000 });
+  khang((await chu(page)).includes('Sự kiện nội bộ trường: chỉ nhận tài khoản trường cấp'), 'su kien noi bo: van bieu mau, nhac truoc chi nhan tai khoan truong');
+  // Email ngoai truong -> tu choi, KHONG tao tai khoan khach.
+  await dienForm(page, { ten: 'Khách Ngoài', email: 'khach.noibo@truong-ngoai.test', donVi: 'Công ty Thử' });
+  await page.getByRole('button', { name: 'Gửi đăng ký' }).click();
+  await page.getByText(/chỉ nhận tài khoản trường cấp — điền đúng/).first().waitFor({ timeout: 20000 });
+  khang(true, 'noi bo + email ngoai -> bao loi duoi o email, khong dang ky');
   await chup(page, 'DKL_07_MH-08-noi-bo');
+  // Tai khoan truong dung ten -> dang ky duoc (hoac da dang ky tu truoc trong du lieu mau).
+  await dienForm(page, { ten: TEN_SV, email: SV, donVi: 'Khoa Kiến trúc' });
+  await page.getByRole('button', { name: 'Gửi đăng ký' }).click();
+  await page.getByText(/Đã đăng ký thành công|Bạn đã đăng ký sự kiện này/).first().waitFor({ timeout: 20000 });
+  khang(true, 'noi bo + tai khoan truong dung ten -> dang ky duoc');
   await ctx.close();
 }
 

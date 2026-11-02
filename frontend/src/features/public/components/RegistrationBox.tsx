@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, App, Button, Card, Flex, Typography } from 'antd';
 import { CheckCircleOutlined, FormOutlined, LockOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useNow } from '@/shared/hooks/useNow';
@@ -17,7 +17,6 @@ import { lyDoKhoa } from '../utils/registrationLock';
 export function RegistrationBox({ event, mine }: { event: Event; mine: MyRegistration | undefined }) {
   const { message } = App.useApp();
   const navigate = useNavigate();
-  const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const now = useNow();
   const dangKy = useRegisterEvent(event.id);
@@ -90,14 +89,7 @@ export function RegistrationBox({ event, mine }: { event: Event; mine: MyRegistr
           </Button>
         )}
         {khoa ? (
-          <Typography.Text type="secondary">
-            {khoa.text}{' '}
-            {khoa.verify ? (
-              <Link to="/verify-email" state={{ from: location }}>
-                {L.verifyNow}
-              </Link>
-            ) : null}
-          </Typography.Text>
+          <Typography.Text type="secondary">{khoa.text}</Typography.Text>
         ) : null}
       </Flex>
     </Card>

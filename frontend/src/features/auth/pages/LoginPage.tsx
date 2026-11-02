@@ -2,16 +2,17 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * MH-01 — Dang nhap. Dang nhap xong quay lai DUNG trang dang xem truoc do (vd. bam "Dang ky"
- * o chi tiet su kien khi chua dang nhap), khong co thi ve khu vuc cua vai tro.
+ * MH-01 — Dang nhap bang email HOAC MSSV (BR-47). Tai khoan nguoi cua truong do nha truong cap,
+ * khong tu tao (BR-44, docs/06); lan dau mat khau la MSSV va bi bat doi (BR-46).
+ * Dang nhap xong quay lai DUNG trang dang xem truoc do, khong co thi ve khu vuc cua vai tro.
  */
 import { Suspense, lazy } from 'react';
 import { Alert, Button, Form, Input, Typography } from 'antd';
-import { LockOutlined, MailOutlined } from '@ant-design/icons';
+import { LockOutlined, UserOutlined } from '@ant-design/icons';
 import { useScopedMutation } from '@/shared/api/scopedQuery';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { apiErrorMessage, axiosClient } from '@/shared/api/axiosClient';
 import { homePathOf } from '@/shared/utils/roles';
 import { authResponseSchema, loginRequestSchema, type LoginRequest } from '@/shared/schemas';
@@ -19,7 +20,7 @@ import { useAuthStore } from '@/shared/stores/authStore';
 import { APP_NAME } from '@/shared/constants/brand';
 import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { AuthShell } from '../components/AuthShell';
-import { AUTH_LINK_LABEL as LK, LOGIN_LABEL as L } from '../constants/labels';
+import { LOGIN_LABEL as L } from '../constants/labels';
 import { duongQuayLai } from '@/shared/utils/quayLai';
 
 /**
@@ -42,7 +43,7 @@ export function LoginPage() {
 
   const { control, handleSubmit, setValue, formState } = useForm<LoginRequest>({
     resolver: zodResolver(loginRequestSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { identifier: '', password: '' },
     mode: 'onSubmit',
   });
 
@@ -73,10 +74,10 @@ export function LoginPage() {
       <Form layout="vertical" onFinish={onSubmit} disabled={login.isPending}>
         <Controller
           control={control}
-          name="email"
+          name="identifier"
           render={({ field, fieldState }) => (
-            <Form.Item htmlFor="dn-email" label={L.email} validateStatus={fieldState.error ? 'error' : undefined} help={fieldState.error?.message}>
-              <Input {...field} id="dn-email" size="large" autoFocus autoComplete="username" prefix={<MailOutlined />} placeholder={L.emailPlaceholder} />
+            <Form.Item htmlFor="dn-email" label={L.identifier} validateStatus={fieldState.error ? 'error' : undefined} help={fieldState.error?.message}>
+              <Input {...field} id="dn-email" size="large" autoFocus autoComplete="username" prefix={<UserOutlined />} placeholder={L.identifierPlaceholder} />
             </Form.Item>
           )}
         />
@@ -94,20 +95,15 @@ export function LoginPage() {
         </Button>
       </Form>
 
-      <Typography.Paragraph style={{ marginTop: SPACE.base, marginBottom: 0 }}>
-        {LK.noAccount}{' '}
-        {/* Giu `from` qua trang tao tai khoan: tao xong van quay lai dung su kien dang xem. */}
-        <Link to="/register" state={location.state}>
-          {LK.register}
-        </Link>
-      </Typography.Paragraph>
-      <Typography.Paragraph type="secondary" style={{ marginTop: SPACE.xs, marginBottom: 0, fontSize: FONT_SIZE.xs }}>
+      <Typography.Paragraph type="secondary" style={{ marginTop: SPACE.base, marginBottom: 0, fontSize: FONT_SIZE.xs }}>
+        {L.firstLogin}
+        <br />
         {L.forgot}
       </Typography.Paragraph>
 
       {DevAccountHint ? (
         <Suspense fallback={null}>
-          <DevAccountHint onPick={(email) => setValue('email', email, { shouldValidate: false })} />
+          <DevAccountHint onPick={(email) => setValue('identifier', email, { shouldValidate: false })} />
         </Suspense>
       ) : null}
     </AuthShell>

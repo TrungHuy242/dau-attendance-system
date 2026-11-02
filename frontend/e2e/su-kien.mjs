@@ -39,7 +39,27 @@ console.log('MH-21 Tao / sua su kien');
   await tao.click();
   await page.getByText('Nhập tên sự kiện').waitFor({ timeout: 5000 });
   khang(true, 'MH-21: bo trong ten -> loi "Nhap ten su kien" duoi o');
+  // So nguoi KHONG tick san "Khong gioi han": de trong -> loi duoi o, o so nguoi bam duoc.
+  khang(await page.getByText('Nhập số người tối đa hoặc chọn "Không giới hạn"').isVisible(), 'MH-21: de trong so nguoi -> loi duoi o');
+  const soNguoi = page.locator('#sk-capacity');
+  const khongGioiHan = page.getByRole('checkbox', { name: 'Không giới hạn' });
+  khang((await soNguoi.isEnabled()) && !(await khongGioiHan.isChecked()), 'MH-21: o so nguoi bat san, "Khong gioi han" khong tick san');
   await chup(page, 'DOT3A_03_MH-21-loi', true);
+
+  // Tick "Khong gioi han" -> o so nguoi khoa, loi mat; bo tick -> o trong lai, nhap duoc.
+  await khongGioiHan.check();
+  // Kiem form chay bat dong bo (zodResolver): cho loi bien mat chu khong doc ngay.
+  await page.getByText('Nhập số người tối đa hoặc chọn "Không giới hạn"').waitFor({ state: 'detached', timeout: 5000 });
+  khang(await soNguoi.isDisabled(), 'tick Khong gioi han -> o so khoa, het loi');
+  await khongGioiHan.uncheck();
+  khang((await soNguoi.isEnabled()) && (await soNguoi.inputValue()) === '', 'bo tick -> o so nguoi trong, nhap duoc');
+  // Nhap qua tran -> roi o thi tu ve tran 100.000 (khong de may chu bao loi 500).
+  await soNguoi.fill('99999999');
+  await soNguoi.blur();
+  khang((await soNguoi.inputValue()).replace(/\D/g, '') === '100000', `qua tran -> tu ve 100000 (${await soNguoi.inputValue()})`);
+  await soNguoi.fill('150');
+  await chup(page, 'DOT3A_03a_MH-21-so-nguoi');
+
   await page.locator('input[placeholder="Hội thảo Kiến trúc xanh"]').fill('Tọa đàm Kiến trúc đô thị');
   await page.locator('input[placeholder="Hội trường A"]').fill('Hội trường B');
   await tao.click();
@@ -47,7 +67,18 @@ console.log('MH-21 Tao / sua su kien');
   await choXong(page);
   const t = await chu(page);
   khang(t.includes('Tọa đàm Kiến trúc đô thị'), 'MH-21: tao xong -> sang MH-22 cua su kien moi');
+  khang(t.includes('0 / 150 người'), 'MH-22: so cho hien "0 / 150 nguoi"');
   khang(t.includes('Công bố sự kiện trước khi mở phiên check-in.'), 'MH-22 ban nhap: nut mo phien khoa KEM ly do');
+  // docs/04 muc 5.1: xoa ban nhap vua tao -> ve MH-20, ban nhap khong con trong bang.
+  await page.getByRole('button', { name: /Xóa bản nháp$/ }).click();
+  const hopXoa = page.locator('.ant-modal').filter({ hasText: 'Xóa bản nháp này?' });
+  await hopXoa.waitFor();
+  await chup(page, 'DOT3A_03b_MH-22-xoa-ban-nhap', true);
+  await hopXoa.getByRole('button', { name: /Xóa bản nháp$/ }).click();
+  await page.waitForURL((u) => u.pathname === '/organizer', { timeout: 15000 });
+  await choBang(page);
+  khang(!(await chu(page)).includes('Tọa đàm Kiến trúc đô thị'), 'xoa ban nhap -> ve MH-20, ban nhap khong con');
+  await chup(page, 'DOT3A_03c_MH-20-da-xoa');
   sach(loi);
   await ctx.close();
 }
@@ -71,6 +102,51 @@ console.log('MH-21 Tao / sua su kien');
   await ctx.close();
 }
 
+console.log('MH-21 So nguoi — tao khong gioi han, sua thap hon so da dang ky');
+{
+  // Tao su kien KHONG gioi han -> chi tiet ghi so nguoi khong kem tran.
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/new' });
+  await page.getByRole('button', { name: 'Tạo bản nháp' }).waitFor();
+  await page.locator('input[placeholder="Hội thảo Kiến trúc xanh"]').fill('Ngày hội không giới hạn');
+  await page.locator('input[placeholder="Hội trường A"]').fill('Sân trường');
+  await page.getByRole('checkbox', { name: 'Không giới hạn' }).check();
+  await page.getByRole('button', { name: 'Tạo bản nháp' }).click();
+  await page.waitForURL((u) => /\/organizer\/events\/ev-[^/]+$/.test(u.pathname), { timeout: 15000 });
+  await choXong(page);
+  const t = await chu(page);
+  khang(t.includes('Ngày hội không giới hạn') && /Số chỗ\s*:?\s*0 người/.test(t), 'tao Khong gioi han -> chi tiet "0 nguoi", khong co tran');
+  // Mo sua: o "Khong gioi han" dang tick, o so khoa.
+  await page.getByRole('button', { name: /Sửa$/ }).click();
+  await page.locator('#sk-capacity').waitFor({ timeout: 15000 });
+  khang(await page.getByRole('checkbox', { name: 'Không giới hạn' }).isChecked(), 'mo sua su kien khong gioi han -> o "Khong gioi han" dang tick');
+  // Loi da gap (30/10): bo tick o trang sua bi tick lai ngay (React Hook Form tra gia tri ban dau khi gap undefined).
+  await page.getByRole('checkbox', { name: 'Không giới hạn' }).uncheck();
+  khang(
+    !(await page.getByRole('checkbox', { name: 'Không giới hạn' }).isChecked()) && (await page.locator('#sk-capacity').isEnabled()),
+    'trang sua: bo tick "Khong gioi han" -> bo duoc, o so nguoi mo de nhap',
+  );
+  await page.locator('#sk-capacity').fill('300');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await page.waitForURL((u) => /\/organizer\/events\/ev-[^/]+$/.test(u.pathname), { timeout: 15000 });
+  await choXong(page);
+  khang((await chu(page)).includes('0 / 300 người'), 'doi tu Khong gioi han sang 300 -> chi tiet "0 / 300 nguoi"');
+  sach(loi);
+  await ctx.close();
+}
+{
+  // ev-08 da du 12/12: ha so nguoi xuong 5 -> may chu tu choi, loi hien DUNG duoi o so nguoi.
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-08/edit' });
+  const soNguoi = page.locator('#sk-capacity');
+  await soNguoi.waitFor({ timeout: 15000 });
+  await soNguoi.fill('5');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await page.getByText('Tối thiểu 12').waitFor({ timeout: 15000 });
+  khang(true, 'ha so nguoi thap hon so da dang ky -> "Toi thieu 12" duoi o so nguoi');
+  await chup(page, 'DOT3A_03d_MH-21-so-nguoi-thap-hon-dang-ky');
+  khang(loiThat(loi).every((x) => /409|Conflict/i.test(x)), `console chi co loi 409 mong doi (${loiThat(loi).join(' | ')})`);
+  await ctx.close();
+}
+
 console.log('MH-22 Chi tiet su kien');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-11' });
@@ -88,6 +164,7 @@ console.log('MH-22 Chi tiet su kien');
   await choBang(page);
   const nut = page.getByRole('button', { name: /Mở phiên check-in/ });
   khang(await nut.isEnabled(), 'BR-11: trong khung -> nut Mo phien bat');
+  khang((await page.getByRole('button', { name: /Xóa bản nháp$/ }).count()) === 0, 'su kien da cong bo: khong co nut Xoa ban nhap');
   await chup(page, 'DOT3A_06_MH-22-mo-duoc', true);
   await nut.click();
   const hop = page.locator('.ant-modal').filter({ hasText: 'Mở phiên check-in?' });

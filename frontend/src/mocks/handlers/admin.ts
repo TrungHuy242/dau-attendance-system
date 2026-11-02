@@ -10,6 +10,8 @@ import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { ROLE, type Role } from '@/shared/constants/roles';
 import { EVENT_STATUS } from '@/shared/constants/events';
 import type { User } from '@/shared/schemas';
+import { INTERNAL_EMAIL_DOMAIN } from '@/shared/constants/events';
+import { isStudentCode } from '@/shared/utils/studentCode';
 import { eventStatusAt } from '@/shared/utils/events';
 import { appendAuditLog, boChoXacMinh, db, findEvent, findFaceProfile, findUser, sessionOfEvent, setPassword } from '../db';
 import { suKienRa } from '../suKien';
@@ -29,6 +31,10 @@ import {
 } from '../utils';
 
 const MIN_REASON = 5;
+/** BR-48 — khop `IMPORT_MAX_ROWS` cua may chu. */
+const IMPORT_MAX_ROWS = 200;
+
+const bayGioIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
 
 /**
  * Mot dong "Cho xac minh" cho Admin (MH-13, UC-22) — CHI XEM. Thong tin tai khoan + ly do; KHONG
@@ -102,7 +108,7 @@ export const adminHandlers = [
 
     return HttpResponse.json(
       paginate(rows, readListParams(request), {
-        searchable: (u) => [u.fullName, u.email],
+        searchable: (u) => [u.fullName, u.email, u.studentCode ?? ''],
         sortValue: (u, f) => (f === 'fullName' ? u.fullName : f === 'email' ? u.email : u.createdAt),
       }),
     );
@@ -119,6 +125,7 @@ export const adminHandlers = [
       organization?: string;
       roles?: Role[];
       reason?: string;
+      studentCode?: string;
     }>(request);
     // Ma tran phan quyen danh 📝 cho "Tao / khoa / reset mat khau tai khoan".
     if (!body?.reason || body.reason.trim().length < MIN_REASON) {
@@ -135,6 +142,8 @@ export const adminHandlers = [
     else if (body.roles.includes(ROLE.ORGANIZER)) {
       details.roles = 'Tài khoản mới chỉ là Người tham gia hoặc Quản trị viên. Cấp quyền quản lý sau khi tạo.';
     }
+    const nhapMssv = body?.studentCode?.trim() || null;
+    if (nhapMssv && !isStudentCode(nhapMssv)) details.studentCode = 'MSSV gồm 10 chữ số';
     if (Object.keys(details).length) {
       return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
     }
@@ -144,6 +153,15 @@ export const adminHandlers = [
         email: 'Email đã tồn tại',
       });
     }
+    // BR-45 / BR-46 — khop may chu that: MSSV CHI tu o MSSV (khong doan tu email); co MSSV thi mat khau
+    // ban dau la MSSV; moi MSSV mot tai khoan.
+    const mssv = nhapMssv;
+    if (mssv && body!.roles!.includes(ROLE.ADMIN)) {
+      return validationError('Tài khoản quản trị không gắn MSSV.', { studentCode: 'Bỏ trống MSSV cho quản trị viên' });
+    }
+    if (mssv && db.users.some((u) => u.studentCode === mssv)) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, 'MSSV này đã có tài khoản khác.', { studentCode: 'MSSV đã có tài khoản' });
+    }
 
     const user: User = {
       id: `u-new-${db.users.length + 1}`,
@@ -151,7 +169,7 @@ export const adminHandlers = [
       email: body!.email!.trim(),
       roles: [...body!.roles!],
       organization: body!.organization!.trim(),
-      studentCode: null,
+      studentCode: mssv,
       // Admin tao ho (BR-35): email do Admin nhap, coi la da xac nhan.
       emailVerified: true,
       isActive: true,
@@ -163,11 +181,104 @@ export const adminHandlers = [
     };
     db.users.push(user);
     // Khop may chu that: mat khau tam tra DUNG MOT LAN, nam phang cung cac truong User.
-    const matKhauTam = sinhMatKhauTam();
+    const matKhauTam = mssv ?? sinhMatKhauTam();
     setPassword(user.id, matKhauTam);
 
     auditAs(g.user, 'USER_CREATE', 'User', user.id, user.email, body!.reason!.trim());
     return HttpResponse.json({ ...user, temporaryPassword: matKhauTam }, { status: 201 });
+  }),
+
+  /**
+   * POST /users/import — nhap danh sach sinh vien (BR-48). Khop `user_admin_service.import_users`: tat ca
+   * hoac khong, loi theo SO DONG CSV (dong 1 la tieu de); email da co -> bo qua; MSSV cua nguoi khac -> loi.
+   */
+  http.post('*/api/users/import', async ({ request }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+    const body = await readJson<{
+      rows?: { fullName?: string; email?: string; organization?: string; studentCode?: string | null }[];
+      reason?: string;
+    }>(request);
+    const rows = body?.rows ?? [];
+    if (!rows.length) return validationError('Dữ liệu nhập chưa hợp lệ.', { rows: 'File không có dòng dữ liệu nào' });
+    if (rows.length > IMPORT_MAX_ROWS) {
+      return validationError('Dữ liệu nhập chưa hợp lệ.', { rows: `Tối đa ${IMPORT_MAX_ROWS} dòng một lần — chia file nhỏ hơn` });
+    }
+    if (!body?.reason || body.reason.trim().length < MIN_REASON) {
+      return validationError('Dữ liệu nhập chưa hợp lệ.', { reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự` });
+    }
+
+    const loi: Record<string, string> = {};
+    const hopLe: { dong: number; email: string; fullName: string; organization: string; mssv: string }[] = [];
+    const emailDaGap = new Map<string, number>();
+    const mssvDaGap = new Map<string, number>();
+    rows.forEach((r, i) => {
+      const dong = i + 2;
+      const email = (r.email ?? '').trim().toLowerCase();
+      const fullName = (r.fullName ?? '').trim();
+      const organization = (r.organization ?? '').trim();
+      const nhap = (r.studentCode ?? '').trim();
+      const cacLoi: string[] = [];
+      if (!fullName) cacLoi.push('Thiếu họ tên');
+      if (!organization) cacLoi.push('Thiếu đơn vị');
+      if (!email) cacLoi.push('Thiếu email');
+      else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) cacLoi.push('Email không hợp lệ');
+      else if (!email.endsWith(`@${INTERNAL_EMAIL_DOMAIN}`)) cacLoi.push(`Email phải thuộc @${INTERNAL_EMAIL_DOMAIN}`);
+      let mssv: string | null = null;
+      if (!nhap) cacLoi.push('Thiếu MSSV');
+      else if (!isStudentCode(nhap)) cacLoi.push('MSSV gồm 10 chữ số');
+      else mssv = nhap;
+      const trungEmail = emailDaGap.get(email);
+      if (email && trungEmail) cacLoi.push(`Trùng email với dòng ${trungEmail}`);
+      const trungMssv = mssv ? mssvDaGap.get(mssv) : undefined;
+      if (trungMssv) cacLoi.push(`Trùng MSSV với dòng ${trungMssv}`);
+      if (email && !trungEmail) emailDaGap.set(email, dong);
+      if (mssv && !trungMssv) mssvDaGap.set(mssv, dong);
+      if (cacLoi.length) loi[String(dong)] = cacLoi.join('; ');
+      else if (mssv) hopLe.push({ dong, email, fullName, organization, mssv });
+    });
+
+    const skipped: { row: number; email: string }[] = [];
+    const canTao = hopLe.filter((h) => {
+      if (db.users.some((u) => u.email.toLowerCase() === h.email)) {
+        skipped.push({ row: h.dong, email: h.email });
+        return false;
+      }
+      if (db.users.some((u) => u.studentCode === h.mssv)) {
+        loi[String(h.dong)] = `MSSV ${h.mssv} đã thuộc tài khoản khác`;
+        return false;
+      }
+      return true;
+    });
+    if (Object.keys(loi).length) {
+      return validationError(
+        'File có dòng chưa hợp lệ — chưa tạo tài khoản nào. Sửa các dòng dưới đây rồi tải lên lại.',
+        Object.fromEntries(Object.entries(loi).sort(([a], [b]) => Number(a) - Number(b))),
+      );
+    }
+
+    for (const h of canTao) {
+      const user: User = {
+        id: `u-nhap-${db.users.length + 1}`,
+        fullName: h.fullName,
+        email: h.email,
+        roles: [ROLE.PARTICIPANT],
+        organization: h.organization,
+        studentCode: h.mssv,
+        phone: null,
+        emailVerified: true,
+        isActive: true,
+        mustChangePassword: true,
+        hasPassword: true,
+        isGuest: false,
+        createdAt: bayGioIso(),
+      };
+      db.users.push(user);
+      setPassword(user.id, h.mssv);
+      auditAs(g.user, 'USER_CREATE', 'User', user.id, user.email, body.reason.trim());
+    }
+    return HttpResponse.json({ created: canTao.length, skipped }, { status: 201 });
   }),
 
   http.patch('*/api/users/:id', async ({ request, params }) => {

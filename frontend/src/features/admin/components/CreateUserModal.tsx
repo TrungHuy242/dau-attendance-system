@@ -33,12 +33,15 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
   const [organization, setOrganization] = useState('');
   // Vai tro "cao nhat"; tap vai tro gui di lay tu ROLE_SET (BR-01, BR-35).
   const [role, setRole] = useState<Role>(ROLE.PARTICIPANT);
+  const [studentCode, setStudentCode] = useState('');
+  const laSinhVien = role === ROLE.PARTICIPANT;
 
   const dong = () => {
     setFullName('');
     setEmail('');
     setOrganization('');
     setRole(ROLE.PARTICIPANT);
+    setStudentCode('');
     onCancel();
   };
 
@@ -50,7 +53,13 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
       confirmLoading={submitting}
       onSubmit={(values: ReasonFormValues) => {
         onSubmit(
-          { fullName: fullName.trim(), email: email.trim(), organization: organization.trim(), roles: ROLE_SET[role] },
+          {
+            fullName: fullName.trim(),
+            email: email.trim(),
+            organization: organization.trim(),
+            roles: ROLE_SET[role],
+            studentCode: laSinhVien && studentCode.trim() ? studentCode.trim() : undefined,
+          },
           values.reason,
         );
       }}
@@ -68,7 +77,7 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
               id="tk-fullName"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="Nguyễn Văn A"
+              placeholder={L.fullNamePlaceholder}
             />
           </Form.Item>
 
@@ -83,10 +92,29 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
               id="tk-email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="ten@dau.edu.vn"
+              placeholder={L.emailPlaceholder}
               style={{ fontFamily: FONT.mono }}
             />
           </Form.Item>
+
+          {laSinhVien ? (
+            <Form.Item
+              htmlFor="tk-studentCode"
+              label={L.studentCode}
+              extra={L.studentCodeHint}
+              validateStatus={fieldErrors.studentCode ? 'error' : undefined}
+              help={fieldErrors.studentCode}
+            >
+              <Input
+                id="tk-studentCode"
+                value={studentCode}
+                onChange={(e) => setStudentCode(e.target.value)}
+                placeholder={L.studentCodePlaceholder}
+                inputMode="numeric"
+                style={{ fontFamily: FONT.mono }}
+              />
+            </Form.Item>
+          ) : null}
 
           <Form.Item
             htmlFor="tk-organization"

@@ -1,5 +1,5 @@
-// Dot 4 — cong khai va tai khoan: MH-05 danh sach, MH-06 chi tiet + dang ky, MH-02 tao tai
-// khoan, MH-03 xac nhan email. Anh tien to DOT4_. Chay: node e2e/cong-khai.mjs
+// Dot 4 — cong khai va tai khoan: MH-05 danh sach, MH-06 chi tiet + dang ky, MH-01 dang nhap bang email
+// hoac MSSV (tai khoan truong cap, docs/06 — da go MH-02/MH-03). Anh tien to DOT4_. Chay: node e2e/cong-khai.mjs
 import { KHACH_NGOAI, SV, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
@@ -71,37 +71,30 @@ console.log('MH-06 Su kien noi bo — khach ngoai truong bi khoa kem ly do');
   await ctx.close();
 }
 
-console.log('MH-02 Tao tai khoan -> MH-03 Xac nhan email bang ma gia');
+console.log('MH-01 Dang nhap — tai khoan truong cap, khong tu tao (docs/06)');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: '', vao: '/register' });
-  const nut = page.getByRole('button', { name: 'Tạo tài khoản', exact: true });
-  await nut.waitFor({ timeout: 20000 });
-  await nut.click();
-  await page.getByText('Nhập đơn vị (khoa, trường hoặc cơ quan)').waitFor({ timeout: 5000 });
-  khang(true, 'MH-02: bo trong -> loi duoi dung o, don vi bat buoc');
-  khang((await chu(page)).includes('Số điện thoại (không bắt buộc)'), 'BR-04: so dien thoai ghi ro khong bat buoc');
-  await chup(page, 'DOT4_06_MH-02-loi', true);
-  const o = (nhan) => page.getByLabel(nhan, { exact: true });
-  await o('Họ và tên').fill('Phạm Thị Thu Hà');
-  await o('Email').fill('sv.2100009999@dau.edu.vn');
-  await o('Mật khẩu').fill('matkhau2026');
-  await o('Nhập lại mật khẩu').fill('matkhau2026');
-  await o('Đơn vị').fill('Khoa Kiến trúc, ĐH Kiến trúc Đà Nẵng');
-  await nut.click();
-  await page.waitForURL((u) => u.pathname === '/verify-email', { timeout: 15000 });
-  khang(true, 'tao xong -> sang MH-03 Xac nhan email');
-  await page.getByText('Mã xác nhận đã gửi tới').waitFor();
-  await chup(page, 'DOT4_07_MH-03', true);
-  // Ma gia hien trong cong cu dev.
-  await page.locator('button:has(.anticon-experiment)').click();
-  const ma = (await page.locator('[data-testid="ma-xac-nhan-dev"] span').first().innerText()).trim();
-  khang(/^\d{6}$/.test(ma), `cong cu dev hien ma xac nhan (${ma})`);
-  await page.getByRole('button', { name: 'Thu gọn' }).click();
-  await page.getByLabel('Mã xác nhận').fill(ma);
-  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-  await page.getByText('Email đã được xác nhận').waitFor({ timeout: 15000 });
-  khang(true, 'nhap dung ma -> "Email da duoc xac nhan"');
-  await chup(page, 'DOT4_08_MH-03-xong');
+  const { ctx, page, loi } = await moTrang(browser, { email: '', vao: '/events' });
+  await choXong(page);
+  khang((await page.getByRole('button', { name: 'Tạo tài khoản' }).count()) === 0, 'BR-44: trang cong khai khong con nut "Tao tai khoan"');
+  await page.goto(page.url().replace(/\/events.*$/, '/register'));
+  await page.waitForURL((u) => u.pathname === '/login', { timeout: 15000 });
+  khang(true, 'duong cu /register -> chuyen ve /login');
+  await page.getByLabel('Tên đăng nhập').waitFor({ timeout: 15000 });
+  const t = await chu(page);
+  khang(
+    t.includes('Tên đăng nhập') && t.includes('Sinh viên đăng nhập bằng MSSV, lần đầu mật khẩu cũng là MSSV.'),
+    'MH-01: o "Ten dang nhap" + cau sinh vien dung MSSV',
+  );
+  khang(!t.includes('Tạo tài khoản'), 'MH-01: khong con lien ket tao tai khoan');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await page.getByText('Nhập tên đăng nhập').waitFor({ timeout: 5000 });
+  await chup(page, 'DOT4_06_MH-01-dang-nhap');
+  // SV mau: sv.2100000001@dau.edu.vn -> MSSV 2100000001, mat khau mau 123456.
+  await page.getByLabel('Tên đăng nhập').fill('2100000001');
+  await page.locator('input[type="password"]').fill('123456');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await page.waitForURL((u) => u.pathname.startsWith('/participant'), { timeout: 20000 });
+  khang(true, 'BR-47: dang nhap bang MSSV -> vao khu vuc nguoi tham gia');
   sach(loi);
   await ctx.close();
 }

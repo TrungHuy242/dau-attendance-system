@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, App, Button, Flex, Tag, Typography } from 'antd';
-import { CloudUploadOutlined, CopyOutlined, UserAddOutlined } from '@ant-design/icons';
+import { CloudUploadOutlined, CopyOutlined, SwapOutlined, UserAddOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
@@ -17,6 +17,7 @@ const BIEU_TUONG_LY_DO: Record<FaceVerificationReason, React.ReactNode> = {
   UPLOAD: <CloudUploadOutlined />,
   DUPLICATE: <CopyOutlined />,
   GUEST: <UserAddOutlined />,
+  FACE_CHANGED: <SwapOutlined />,
 };
 
 const mono = (v: string) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
@@ -64,7 +65,9 @@ export function FaceVerificationList() {
               ? L.matchedWith(v.matched.fullName, v.matched.email, Math.round(v.similarity * 100))
               : v.reason === FACE_VERIFICATION_REASON.GUEST
                 ? L.guestDetail
-                : L.uploadDetail}
+                : v.reason === FACE_VERIFICATION_REASON.FACE_CHANGED
+                  ? L.faceChangedDetail
+                  : L.uploadDetail}
           </Typography.Text>
         </Flex>
       ),

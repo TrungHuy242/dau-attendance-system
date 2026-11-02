@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Button, Flex, Popconfirm, Select, Tooltip, Typography } from 'antd';
 import { CloseOutlined, ExperimentOutlined, ReloadOutlined } from '@ant-design/icons';
-import { FONT, FONT_SIZE, PALETTE, RADIUS, SHADOW, SPACE } from '@/shared/theme/tokens';
+import { FONT_SIZE, PALETTE, RADIUS, SHADOW, SPACE } from '@/shared/theme/tokens';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { useNow } from '@/shared/hooks/useNow';
-import { db, khoiPhucSeed } from '../db';
+import { khoiPhucSeed } from '../db';
 import { isMockEnabled } from '../env';
 import {
   ENROLL_SCENARIO_OPTIONS,
@@ -164,19 +164,6 @@ export function RecognitionScenarioSwitch() {
         }}
       />
 
-      {/* MH-03 — mock khong gui email that: ma vua phat hien o day de nguoi thu nhap vao. */}
-      <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs, display: 'block', marginTop: SPACE.sm }}>
-        Mã xác nhận email gần nhất
-      </Typography.Text>
-      {db.lastVerifyCode ? (
-        <Typography.Text data-testid="ma-xac-nhan-dev" copyable={{ text: db.lastVerifyCode.code }} style={{ fontSize: FONT_SIZE.sm }}>
-          <span style={{ fontFamily: FONT.mono }}>{db.lastVerifyCode.code}</span> · {db.lastVerifyCode.email}
-        </Typography.Text>
-      ) : (
-        <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs, display: 'block' }}>
-          Chưa phát mã nào
-        </Typography.Text>
-      )}
 
       {/*
         Du lieu mock gio song qua F5 (luu trong sessionStorage cua tab). Tien khi

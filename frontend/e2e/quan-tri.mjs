@@ -1,5 +1,6 @@
 // Dot 6 + v1.1 — quan tri vien: MH-11 cap / thu quyen Nguoi quan ly (bat buoc ly do), MH-13 danh sach
-// "Cho xac minh" (chi xem, KHONG anh, vo hieu hoa co ly do). Anh tien to DOT6_, V11_. Chay: node e2e/quan-tri.mjs
+// "Cho xac minh" (chi xem, KHONG anh, vo hieu hoa co ly do), MH-11 tai khoan truong cap (docs/06): nhap CSV,
+// tao le co MSSV, dang nhap lan dau bang MSSV. Anh tien to DOT6_, V11_, TK_. Chay: node e2e/quan-tri.mjs
 import { ADMIN, QL, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
@@ -11,8 +12,8 @@ const SV_2 = 'sv.2100000002@dau.edu.vn';
 
 async function timTaiKhoan(page, email) {
   const phanHoi = page.waitForResponse((r) => r.url().includes('/api/users?') && r.url().includes(encodeURIComponent(email)));
-  await page.getByPlaceholder('Tìm theo họ tên hoặc email').fill(email);
-  await page.getByPlaceholder('Tìm theo họ tên hoặc email').press('Enter');
+  await page.getByPlaceholder('Tìm theo họ tên, email hoặc MSSV').fill(email);
+  await page.getByPlaceholder('Tìm theo họ tên, email hoặc MSSV').press('Enter');
   await phanHoi;
   await choXong(page);
   return page.locator('tr.ant-table-row').filter({ hasText: email });
@@ -106,6 +107,78 @@ console.log('MH-13 Danh sach "Cho xac minh" — chi xem, khong anh, khong duyet 
   await page.getByRole('tab', { name: 'Hồ sơ khuôn mặt' }).click();
   await page.locator('tr.ant-table-row').first().waitFor({ timeout: 20000 });
   khang(!page.url().includes('tab=review'), 'chuyen the -> duong dan bo ?tab=review');
+  sach(loi);
+  await ctx.close();
+}
+
+console.log('MH-11 Tai khoan truong cap — nhap CSV, tao le co MSSV, dang nhap lan dau bang MSSV (docs/06)');
+{
+  const { ctx, page, loi } = await moTrang(browser, { email: ADMIN, vao: '/admin/accounts' });
+  await page.locator('tr.ant-table-row').first().waitFor({ timeout: 20000 });
+  khang((await chu(page)).includes('MSSV'), 'MH-11: bang tai khoan co cot MSSV');
+
+  // 1. File co mot dong sai -> bao theo so dong, nut Tao bi khoa, chua gui gi.
+  await page.getByRole('button', { name: /Nhập danh sách$/ }).click();
+  const hop = page.locator('.ant-modal').filter({ hasText: 'Nhập danh sách sinh viên' });
+  await hop.waitFor();
+  const file = (ten, noiDung) => ({ name: ten, mimeType: 'text/csv', buffer: Buffer.from('\uFEFF' + noiDung, 'utf-8') });
+  await hop.locator('input[type="file"]').setInputFiles(
+    file(
+      'loi.csv',
+      'Họ tên,Email,Đơn vị,MSSV\nLê Văn Thử,thu.le@dau.edu.vn,Khoa Kiến trúc,2251229001\nNgười Ngoài,ngoai@gmail.com,Khoa Xây dựng,2251229002\nKhông Mã,khongma_2251229009@dau.edu.vn,Khoa Đô thị,\n',
+    ),
+  );
+  await hop.getByText('3 dòng · 2 dòng lỗi').waitFor({ timeout: 10000 });
+  const chuHop = await hop.innerText();
+  khang(chuHop.includes('Email phải thuộc @dau.edu.vn'), 'BR-48: dong ngoai truong bao loi ngay o dong do');
+  khang(chuHop.includes('Thiếu MSSV'), 'BR-48: cot MSSV bat buoc — khong doan MSSV tu email');
+  khang(await hop.getByRole('button', { name: /Tạo 3 tài khoản/ }).isDisabled(), 'con dong loi -> nut Tao bi khoa');
+  await chup(page, 'TK_01_MH-11-nhap-co-loi');
+
+  // 2. File dung (dau ; nhu Excel tieng Viet) -> tao, ket qua bang chu.
+  await hop.locator('input[type="file"]').setInputFiles(
+    file('dung.csv', 'Họ tên;Email;Đơn vị;MSSV\nLê Văn Thử;thu.le@dau.edu.vn;Khoa Kiến trúc;2251229001\nTrần Thị Mẫu;mau.tran@dau.edu.vn;Khoa Xây dựng;2251229002\n'),
+  );
+  await hop.getByText('2 dòng hợp lệ').waitFor({ timeout: 10000 });
+  await hop.locator('textarea').fill('Phòng đào tạo cấp tài khoản khóa 2022');
+  await chup(page, 'TK_02_MH-11-nhap-xem-truoc');
+  await hop.getByRole('button', { name: /Tạo 2 tài khoản/ }).click();
+  await hop.getByText('Đã tạo 2 tài khoản').waitFor({ timeout: 20000 });
+  khang((await hop.innerText()).includes('mật khẩu ban đầu là MSSV'), 'ket qua noi ro dang nhap bang MSSV, mat khau ban dau la MSSV');
+  await chup(page, 'TK_03_MH-11-nhap-xong');
+  await hop.getByRole('button', { name: 'Đóng' }).click();
+  const dongMoi = await timTaiKhoan(page, '2251229002');
+  khang((await dongMoi.innerText()).includes('mau.tran@dau.edu.vn'), 'tim theo MSSV ra dung tai khoan vua nhap');
+
+  // 3. Tao le co MSSV -> mat khau ban dau la MSSV, khong hien hop "mat khau tam".
+  await page.getByRole('button', { name: /Thêm tài khoản$/ }).click();
+  const tao = page.locator('.ant-modal').filter({ hasText: 'Thêm tài khoản' });
+  await tao.getByLabel('Họ tên').fill('Phạm Văn Lẻ');
+  await tao.getByLabel('Email').fill('le.pham@dau.edu.vn');
+  await tao.getByLabel('Đơn vị').fill('Khoa Đô thị');
+  await tao.getByLabel('MSSV').fill('2251229003');
+  await tao.locator('textarea').fill('Sinh viên chuyển khoa');
+  await tao.getByRole('button', { name: /Thêm tài khoản$/ }).click();
+  await page.getByText('mật khẩu ban đầu là MSSV 2251229003').waitFor({ timeout: 15000 });
+  khang((await page.locator('.ant-modal').filter({ hasText: 'Mật khẩu tạm' }).count()) === 0, 'co MSSV -> khong bat hop "mat khau tam chi hien mot lan"');
+  sach(loi);
+
+  // 4. Dang xuat -> email cua sinh vien bi tu choi; MSSV + mat khau = MSSV -> bi bat doi mat khau ngay.
+  await page.locator('header span[role="button"]').click();
+  await page.getByText('Đăng xuất', { exact: true }).click();
+  await page.waitForURL((u) => u.pathname === '/login', { timeout: 20000 });
+  await page.getByLabel('Tên đăng nhập').fill('thu.le@dau.edu.vn');
+  await page.locator('input[type="password"]').fill('2251229001');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await page.getByText('Tài khoản hoặc mật khẩu không đúng.').waitFor({ timeout: 15000 });
+  khang(true, 'BR-47: sinh vien go email -> bi tu choi, cung cau voi sai mat khau');
+  await page.getByLabel('Tên đăng nhập').fill('2251229001');
+  await page.locator('input[type="password"]').fill('2251229001');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await page.waitForURL((u) => u.pathname.endsWith('/change-password'), { timeout: 20000 });
+  await page.getByText('Bạn đang dùng mật khẩu tạm').waitFor({ timeout: 15000 });
+  khang((await chu(page)).includes('mật khẩu ban đầu (MSSV)'), 'BR-46: dang nhap lan dau bang MSSV -> bat doi mat khau');
+  await chup(page, 'TK_04_MH-04-doi-mat-khau-lan-dau');
   sach(loi);
   await ctx.close();
 }

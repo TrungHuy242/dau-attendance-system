@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isStudentCode } from '@/shared/utils/studentCode';
 import { ROLE } from '@/shared/constants/roles';
 import { isValidRoleSet } from '@/shared/utils/roles';
 import { idSchema, isoDateTimeSchema } from './common';
@@ -58,8 +59,13 @@ export type User = z.infer<typeof userSchema>;
  */
 export const MIN_PASSWORD_LENGTH = 8;
 
+/** BR-47 — sinh vien dang nhap bang MSSV (10 chu so); tai khoan khong co MSSV (can bo, khach) dung email. */
 export const loginRequestSchema = z.object({
-  email: z.email('Email không hợp lệ'),
+  identifier: z
+    .string()
+    .trim()
+    .min(1, 'Nhập tên đăng nhập')
+    .refine((v) => isStudentCode(v) || z.email().safeParse(v).success, 'Sinh viên nhập MSSV 10 chữ số; cán bộ nhập email'),
   password: z.string().min(6, 'Mật khẩu tối thiểu 6 ký tự'),
 });
 
@@ -72,39 +78,6 @@ export const authResponseSchema = z.object({
 });
 
 export type AuthResponse = z.infer<typeof authResponseSchema>;
-
-/**
- * POST /auth/register — MH-02. Tu tao tai khoan = PARTICIPANT (BR-01), email chua xac nhan.
- * BR-04: ho ten, email, don vi bat buoc; so dien thoai khong bat buoc.
- */
-export const registerRequestSchema = z
-  .object({
-    fullName: z.string().trim().min(1, 'Nhập họ tên'),
-    email: z.email('Email không hợp lệ'),
-    password: z.string().min(MIN_PASSWORD_LENGTH, `Mật khẩu tối thiểu ${MIN_PASSWORD_LENGTH} ký tự`),
-    confirmPassword: z.string().min(1, 'Nhập lại mật khẩu'),
-    organization: z.string().trim().min(1, 'Nhập đơn vị (khoa, trường hoặc cơ quan)'),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^$|^[0-9+ ]{8,15}$/, 'Số điện thoại chỉ gồm chữ số, 8–15 ký tự'),
-  })
-  .refine((v) => v.password === v.confirmPassword, { message: 'Mật khẩu nhập lại không khớp', path: ['confirmPassword'] });
-
-export type RegisterRequest = z.infer<typeof registerRequestSchema>;
-
-/** Do dai ma xac nhan email (mock: ma gia, hien trong cong cu dev). */
-export const VERIFY_CODE_LENGTH = 6;
-
-/** POST /auth/verify-email — MH-03. */
-export const verifyEmailRequestSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .regex(new RegExp(`^[0-9]{${VERIFY_CODE_LENGTH}}$`), `Mã gồm ${VERIFY_CODE_LENGTH} chữ số`),
-});
-
-export type VerifyEmailRequest = z.infer<typeof verifyEmailRequestSchema>;
 
 export const changePasswordRequestSchema = z
   .object({
@@ -145,11 +118,13 @@ export const createUserRequestSchema = z.object({
   email: z.email('Email không hợp lệ'),
   organization: z.string().trim().min(1, 'Nhập đơn vị'),
   roles: rolesSchema,
+  /** BR-45 — bo trong thi may chu suy tu email `ten_MSSV@dau.edu.vn`; co MSSV thi mat khau ban dau la MSSV. */
+  studentCode: z.string().optional(),
 });
 
 export type CreateUserRequest = z.infer<typeof createUserRequestSchema>;
 
-export const updateUserRequestSchema = createUserRequestSchema.partial();
+export const updateUserRequestSchema = createUserRequestSchema.omit({ studentCode: true }).partial();
 
 export type UpdateUserRequest = z.infer<typeof updateUserRequestSchema>;
 
@@ -160,3 +135,23 @@ export const lockUserRequestSchema = z.object({
 });
 
 export type LockUserRequest = z.infer<typeof lockUserRequestSchema>;
+
+// --- Nhap danh sach sinh vien (BR-48, docs/06) ---
+
+/** Mot dong CSV gui len. Kiem tung o o may chu de bao loi theo SO DONG; FE kiem truoc de xem truoc. */
+export const userImportRowSchema = z.object({
+  fullName: z.string(),
+  email: z.string(),
+  organization: z.string(),
+  studentCode: z.string().nullable(),
+});
+
+export type UserImportRow = z.infer<typeof userImportRowSchema>;
+
+/** POST /users/import -> so tai khoan tao moi + dong bo qua vi email da co tai khoan. */
+export const userImportResultSchema = z.object({
+  created: z.number().int().nonnegative(),
+  skipped: z.array(z.object({ row: z.number().int(), email: z.string() })),
+});
+
+export type UserImportResult = z.infer<typeof userImportResultSchema>;

@@ -4,7 +4,7 @@ import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { EVENT_AUDIENCE, INTERNAL_EMAIL_DOMAIN, REGISTRATION_STATE } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
 import { eventStatusAt, isInternalEmail, registrationState } from '@/shared/utils/events';
-import { db, findEvent, findFaceProfile, findSession, registrationsOf } from '../db';
+import { db, findEvent, findFaceProfile, findSession, registrationsOf, sessionOfEvent } from '../db';
 import { guard } from '../session';
 import { bayGio, suKienRa } from '../suKien';
 import { businessRuleViolation, errorResponse, mockDelay, notFound } from '../utils';
@@ -138,6 +138,16 @@ export const participantHandlers = [
     if (i < 0) return notFound('Bạn chưa đăng ký sự kiện này.');
     if (Date.now() > Date.parse(e.registrationDeadline)) {
       return businessRuleViolation('Đã quá hạn đăng ký, không hủy được nữa.');
+    }
+    // Khop backend (sua 31/10/2026): da check-in hoac dang cho xac minh -> 409; ban ghi chua co nguon thi xoa theo.
+    const phien = sessionOfEvent(e.id);
+    if (phien) {
+      const banGhi = db.attendance.find((a) => a.sessionId === phien.id && a.participantId === g.user.id);
+      const dangCho = db.identityVerifications.some((v) => v.sessionId === phien.id && v.participantId === g.user.id && v.status === 'PENDING');
+      if ((banGhi && banGhi.source !== null) || dangCho) {
+        return errorResponse(API_ERROR_CODE.CONFLICT, 'Bạn đã check-in sự kiện này, không hủy đăng ký được.');
+      }
+      if (banGhi) db.attendance = db.attendance.filter((a) => a !== banGhi);
     }
     db.registrations.splice(i, 1);
     return new HttpResponse(null, { status: 204 });

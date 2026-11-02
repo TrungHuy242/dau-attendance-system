@@ -9,7 +9,7 @@
  */
 import { useState } from 'react';
 import { App, Button, Card, Flex, Skeleton } from 'antd';
-import { EditOutlined, LeftOutlined, SendOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, LeftOutlined, SendOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { apiErrorMessage, apiErrorStatus } from '@/shared/api/axiosClient';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
@@ -24,13 +24,15 @@ import { EventInfoCard } from '../components/eventDetail/EventInfoCard';
 import { RegistrationLinkCard } from '../components/eventDetail/RegistrationLinkCard';
 import { RegistrationTable } from '../components/eventDetail/RegistrationTable';
 import { EVENT_DETAIL_LABEL as L } from '../constants/labels';
-import { useEvent, usePublishEvent } from '../hooks/useEvents';
+import { useDeleteEvent, useEvent, usePublishEvent } from '../hooks/useEvents';
 
 function NutSuKien({ event }: { event: Event }) {
   const navigate = useNavigate();
   const { message } = App.useApp();
   const congBo = usePublishEvent(event.id);
+  const xoa = useDeleteEvent(event.id);
   const [hoi, setHoi] = useState(false);
+  const [hoiXoa, setHoiXoa] = useState(false);
 
   return (
     <Flex gap={SPACE.sm} wrap>
@@ -40,10 +42,37 @@ function NutSuKien({ event }: { event: Event }) {
         </Button>
       ) : null}
       {event.status === EVENT_STATUS.DRAFT ? (
+        <Button danger icon={<DeleteOutlined />} onClick={() => setHoiXoa(true)}>
+          {L.deleteDraft}
+        </Button>
+      ) : null}
+      {event.status === EVENT_STATUS.DRAFT ? (
         <Button type="primary" icon={<SendOutlined />} onClick={() => setHoi(true)}>
           {L.publish}
         </Button>
       ) : null}
+      <ConfirmDialog
+        open={hoiXoa}
+        title={L.deleteTitle}
+        content={L.deleteContent}
+        okText={L.deleteDraft}
+        danger
+        confirmLoading={xoa.isPending}
+        onCancel={() => setHoiXoa(false)}
+        onConfirm={() =>
+          xoa.mutate(undefined, {
+            onSuccess: () => {
+              setHoiXoa(false);
+              message.success(L.deleted);
+              navigate('/organizer', { replace: true });
+            },
+            onError: (e) => {
+              setHoiXoa(false);
+              message.error(apiErrorMessage(e));
+            },
+          })
+        }
+      />
       <ConfirmDialog
         open={hoi}
         title={L.publishTitle}

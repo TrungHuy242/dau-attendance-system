@@ -26,8 +26,8 @@ interface Props {
 }
 
 /**
- * Bieu mau khach (BR-04), KHONG ma email (docs/05 v0.2): gui la ghi dang ky ngay. Email cua tai khoan truong
- * -> may chu tra 409 kem details.email "da co tai khoan — dang nhap", gan ngay duoi o email.
+ * Bieu mau chung (BR-04), KHONG ma email (docs/05 v0.3): gui la ghi dang ky ngay. Email cua tai khoan truong ma
+ * ho ten khong khop -> may chu tra details.fullName; su kien noi bo voi email ngoai -> details.email; gan dung o.
  */
 export function InfoStep({ eventId, onDone }: Props) {
   const gui = useGuestRegistration(eventId);

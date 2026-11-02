@@ -55,6 +55,15 @@ export function invalidateScoped(...keys: readonly ScopedKey[]): Promise<void> {
   );
 }
 
+/**
+ * Lam moi DUNG mot khoa, khong lan xuong cac khoa con. Dung khi vua XOA mot muc: khoa danh sach
+ * la tien to cua khoa chi tiet, `invalidateScoped` se refetch luon trang chi tiet dang mo -> 404
+ * -> trang bi go truoc khi kip dieu huong di.
+ */
+export function invalidateScopedExact(key: ScopedKey): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: key, exact: true });
+}
+
 /** Doc du lieu dang nam trong cache, khong kich hoat request. */
 export function getScopedData<T>(key: ScopedKey): T | undefined {
   return queryClient.getQueryData<T>(key);

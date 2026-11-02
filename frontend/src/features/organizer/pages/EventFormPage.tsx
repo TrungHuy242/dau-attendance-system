@@ -20,13 +20,16 @@ import { ReasonModal } from '@/shared/components/ReasonModal';
 import { EVENT_AUDIENCE, EVENT_STATUS, EVENT_VENUE_TYPE } from '@/shared/constants/events';
 import { eventFormSchema, type Event, type EventForm } from '@/shared/schemas';
 import { SPACE } from '@/shared/theme/tokens';
-import { EventFormFields } from '../components/eventForm/EventFormFields';
+import { EventFormFields, SO_NGUOI_CHUA_CHON } from '../components/eventForm/EventFormFields';
 import { EVENT_FORM_LABEL as L } from '../constants/labels';
 import { useEvent, useSaveEvent } from '../hooks/useEvents';
 
 const CARD_WIDTH = 720;
 
-/** Mac dinh cho su kien moi: 8:00 sang mai, 3 tieng, han dang ky toi luc bat dau. */
+/**
+ * Mac dinh cho su kien moi: 8:00 sang mai, 3 tieng, han dang ky toi luc bat dau. So nguoi de TRONG
+ * (khong tick san "Khong gioi han") — nguoi tao phai chon, khong thi de sot.
+ */
 function macDinh(): EventForm {
   const bd = dayjs().add(1, 'day').hour(8).minute(0).second(0).millisecond(0);
   return {
@@ -36,7 +39,7 @@ function macDinh(): EventForm {
     endsAt: bd.add(3, 'hour').format(),
     venueName: '',
     venueType: EVENT_VENUE_TYPE.INDOOR,
-    capacity: null,
+    capacity: SO_NGUOI_CHUA_CHON,
     registrationDeadline: bd.format(),
     audience: EVENT_AUDIENCE.PUBLIC,
   };
@@ -66,10 +69,12 @@ function FormSuKien({ event }: { event: Event | null }) {
     defaultValues: event ? tuSuKien(event) : macDinh(),
   });
 
-  // Loi theo truong tu may chu (vd. so cho thap hon so da dang ky -> 409) gan dung o.
+  // Loi theo truong tu may chu (vd. so cho thap hon so da dang ky -> 409) gan dung o. PATCH boc du lieu trong
+  // `values` nen loi kiem du lieu cua may chu co khoa "values.capacity" — bo tien to de gan dung o.
   useEffect(() => {
     if (!luu.error) return;
-    for (const [ten, loi] of Object.entries(apiFieldErrors(luu.error))) {
+    for (const [khoa, loi] of Object.entries(apiFieldErrors(luu.error))) {
+      const ten = khoa.replace(/^values\./, '');
       if (ten !== 'reason' && loi) setError(ten as keyof EventForm, { type: 'server', message: loi });
     }
   }, [luu.error, setError]);

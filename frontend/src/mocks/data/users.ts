@@ -97,6 +97,7 @@ export const DEMO_ACCOUNTS = [
   // Seed cua backend (python -m app.commands.seed) KHONG co tai khoan nay: tat mock thi phai an di,
   // khong thi bam vao la dang nhap loi.
   { email: organizerUsers[2]!.email, label: 'Người quản lý chưa có sự kiện', chiCoTrongMock: true },
-  { email: participantUsers[0]!.email, label: 'Người tham gia (sinh viên)', chiCoTrongMock: false },
+  // Sinh vien CHI dang nhap bang MSSV (BR-47): o nay dien MSSV, khong dien email.
+  { email: participantUsers[0]!.studentCode!, label: 'Người tham gia (sinh viên)', chiCoTrongMock: false },
   { email: participantUsers[80]!.email, label: 'Khách ngoài trường', chiCoTrongMock: false },
 ] as const;

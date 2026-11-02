@@ -49,6 +49,9 @@ export const EVENT_AUDIENCE_LABEL: Record<EventAudience, string> = {
 /** BR-11 — mo phien check-in tu truoc gio bat dau bao nhieu phut. */
 export const CHECKIN_OPEN_BEFORE_MINUTES = 30;
 
+/** MH-21 — tran so nguoi toi da cua mot su kien, khop EVENT_CAPACITY_MAX cua backend (qua tran -> CSDL tran so). */
+export const EVENT_CAPACITY_MAX = 100_000;
+
 /** BR-06 — ten mien email cua tai khoan noi bo truong. */
 export const INTERNAL_EMAIL_DOMAIN = 'dau.edu.vn';
 

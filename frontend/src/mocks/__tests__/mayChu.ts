@@ -27,11 +27,17 @@ export const api = (path: string, init?: RequestInit) => fetch(`${BASE}/api${pat
 
 export const MAT_KHAU = '123456';
 
+/**
+ * Sinh vien mau co email `sv.<MSSV>@dau.edu.vn` va CHI dang nhap duoc bang MSSV (BR-47) — helper doi sang
+ * MSSV de cac test cu van goi `login(SV)`. Can bo, khach (khong co MSSV) dang nhap bang email nhu cu.
+ */
+export const tenDangNhap = (email: string) => /^sv\.(\d{10})@dau\.edu\.vn$/i.exec(email)?.[1] ?? email;
+
 export async function login(email: string, password = MAT_KHAU) {
   const res = await api('/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ identifier: tenDangNhap(email), password }),
   });
   return (await res.json()) as { accessToken: string; user: { id: string; roles: string[]; mustChangePassword: boolean } };
 }

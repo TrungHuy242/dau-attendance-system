@@ -13,7 +13,6 @@ import { useState } from 'react';
 import { Alert, App, Button, Card, Flex, Result, Skeleton, Typography } from 'antd';
 import { DeleteOutlined, ScanOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { Link } from 'react-router-dom';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -120,19 +119,12 @@ export function FaceProfilePage() {
           </Flex>
         </Card>
 
-        {/* BR-03 — chua xac nhan email thi chua gui duoc; noi ly do va dan toi cho xac nhan. Khach thi khong can. */}
+        {/*
+          BR-03 — chua xac nhan email thi chua gui duoc. Tai khoan truong cap luon da xac nhan (docs/06), nen
+          nhanh nay chi con cho tai khoan cu tu tao truoc 27/10/2026: khong con trang tu xac nhan, gap quan tri vien.
+        */}
         {!duocGui && !biKhoa ? (
-          <Alert
-            type="warning"
-            showIcon
-            message={L.needVerifyTitle}
-            description={L.needVerifyDesc}
-            action={
-              <Link to="/verify-email" state={{ from: '/participant/face-profile' }}>
-                <Button size="small">{L.verifyNow}</Button>
-              </Link>
-            }
-          />
+          <Alert type="warning" showIcon message={L.needVerifyTitle} description={L.needVerifyDesc} />
         ) : null}
 
         {che === 'dongY' ? <ConsentStep onNext={() => setChe('chonCach')} onCancel={() => setChe('xem')} /> : null}

@@ -31,6 +31,8 @@ export const guestRegistrationResultSchema = z
     registeredAt: isoDateTimeSchema,
     accountCreated: z.boolean(),
     signedIn: z.boolean(),
+    /** Email trung tai khoan truong (ho ten khop) -> dang ky ghi vao tai khoan do, KHONG cap phien (docs/05 v0.3). */
+    schoolAccount: z.boolean(),
     accessToken: z.string().min(1).nullable(),
     user: userSchema.nullable(),
   })

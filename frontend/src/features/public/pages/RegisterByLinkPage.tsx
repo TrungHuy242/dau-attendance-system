@@ -2,17 +2,18 @@
  * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
  * genre: modern-minimal · surface: hairline, khong do bong
  *
- * MH-08 — Bieu mau dang ky qua link / QR (docs/05 v0.2, UC-26). Mo tu link / ma QR nguoi quan ly phat,
- * KHONG ma email:
- *  - Nguoi cua truong: dang nhap (quay lai dung link) roi bam Dang ky — anh da co trong tai khoan.
+ * MH-08 — Bieu mau dang ky qua link / QR (docs/05 v0.3, UC-26). Mo tu link / ma QR nguoi quan ly phat,
+ * KHONG ma email, MOT bieu mau chung cho moi nguoi (nut Dang nhap o goc phai thanh tren):
+ *  - Email trung tai khoan truong + ho ten khop: may chu ghi vao tai khoan do, khong dang nhap ho.
  *  - Khach: dien bieu mau la dang ky xong, sau do gui anh khuon mat (luon "Cho xac minh", doi chieu giay to).
+ *  - Da dang nhap: danh tinh tu token, mot nut Dang ky.
  * Goi GET /public/events/:id, POST /public/events/:id/guest-registrations, POST /events/:id/registrations.
  */
 import { useState } from 'react';
 import { Alert, Button, Card, Divider, Flex, Skeleton, Tag, Typography } from 'antd';
-import { EnvironmentOutlined, LockOutlined, LoginOutlined } from '@ant-design/icons';
+import { EnvironmentOutlined, LockOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { apiErrorMessage, apiErrorStatus } from '@/shared/api/axiosClient';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { EVENT_AUDIENCE, EVENT_AUDIENCE_LABEL, INTERNAL_EMAIL_DOMAIN } from '@/shared/constants/events';
@@ -31,7 +32,7 @@ import { lyDoKhoa } from '../utils/registrationLock';
 const KHUNG_WIDTH = 480;
 const TAG_TRUNG_TINH = { color: PALETTE.slate, background: PALETTE.slateBg, borderColor: PALETTE.slateBorder, marginInlineEnd: 0 };
 
-type Xong = { alreadyRegistered: boolean; registeredAt: string; loai: 'khachMoi' | 'taiKhoan' | 'khachCu' };
+type Xong = { alreadyRegistered: boolean; registeredAt: string; loai: 'khachMoi' | 'taiKhoan' | 'khachCu' | 'taiKhoanTruong' };
 
 function TomTatSuKien({ e }: { e: Event }) {
   const bd = dayjs(e.startsAt);
@@ -58,8 +59,6 @@ function TomTatSuKien({ e }: { e: Event }) {
 
 export function RegisterByLinkPage() {
   const { eventId = '' } = useParams();
-  const location = useLocation();
-  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const setSession = useAuthStore((s) => s.setSession);
   const now = useNow();
@@ -94,7 +93,7 @@ export function RegisterByLinkPage() {
     setXong({
       alreadyRegistered: r.outcome === REGISTRATION_OUTCOME.ALREADY_REGISTERED,
       registeredAt: r.registeredAt,
-      loai: r.signedIn ? 'khachMoi' : 'khachCu',
+      loai: r.schoolAccount ? 'taiKhoanTruong' : r.signedIn ? 'khachMoi' : 'khachCu',
     });
   };
 
@@ -113,16 +112,7 @@ export function RegisterByLinkPage() {
           type="warning"
           showIcon
           message={L.closedTitle}
-          description={
-            <>
-              {khoa.text}{' '}
-              {khoa.verify ? (
-                <Link to="/verify-email" state={{ from: location }}>
-                  {LD.verifyNow}
-                </Link>
-              ) : null}
-            </>
-          }
+          description={khoa.text}
         />
       );
     } else {
@@ -149,28 +139,14 @@ export function RegisterByLinkPage() {
   } else {
     const khoa = lyDoKhoa(e, null, now);
     const noiBo = e.audience === EVENT_AUDIENCE.INTERNAL;
+    // Mot bieu mau chung (v0.3). Nut Dang nhap nam o goc phai thanh tren (PublicLayout), khong lap lai o day.
+    // Su kien noi bo: may chu chi nhan email cua tai khoan truong (BR-43) — nhac truoc bang chu.
     than = khoa ? (
       <Alert type="warning" showIcon message={L.closedTitle} description={khoa.text} />
     ) : (
       <Flex vertical gap={SPACE.sm}>
-        {/* Nguoi cua truong: dang nhap roi quay lai DUNG link nay (RequireAuth / LoginPage doc `from`). */}
-        <Typography.Title level={5} style={{ margin: 0 }}>
-          {L.schoolTitle}
-        </Typography.Title>
-        {noiBo ? <Typography.Text type="secondary">{L.internalOnly(INTERNAL_EMAIL_DOMAIN)}</Typography.Text> : null}
-        <Button size="large" block icon={<LoginOutlined />} onClick={() => navigate('/login', { state: { from: location } })}>
-          {L.schoolLogin}
-        </Button>
-        {/* BR-06: su kien noi bo chi nhan tai khoan truong -> khong co bieu mau khach. */}
-        {noiBo ? null : (
-          <>
-            <Divider style={{ marginBlock: SPACE.base }} />
-            <Typography.Title level={5} style={{ marginTop: 0 }}>
-              {L.guestTitle}
-            </Typography.Title>
-            <InfoStep eventId={e.id} onDone={xongKhach} />
-          </>
-        )}
+        {noiBo ? <Typography.Text type="secondary">{L.internalNote(INTERNAL_EMAIL_DOMAIN)}</Typography.Text> : null}
+        <InfoStep eventId={e.id} onDone={xongKhach} />
       </Flex>
     );
   }

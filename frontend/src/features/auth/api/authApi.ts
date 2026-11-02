@@ -1,10 +1,7 @@
 import { axiosClient } from '@/shared/api/axiosClient';
 import {
-  authResponseSchema,
   userSchema,
-  type AuthResponse,
   type ChangePasswordRequest,
-  type RegisterRequest,
   type SetPasswordRequest,
   type User,
 } from '@/shared/schemas';
@@ -23,29 +20,6 @@ export async function changePassword(values: ChangePasswordRequest): Promise<voi
     currentPassword: values.currentPassword,
     newPassword: values.newPassword,
   });
-}
-
-/** POST /auth/register — MH-02. Tao xong may chu dang nhap luon (tra token nhu /auth/login). */
-export async function register(values: RegisterRequest): Promise<AuthResponse> {
-  const res = await axiosClient.post('/auth/register', {
-    fullName: values.fullName,
-    email: values.email,
-    password: values.password,
-    organization: values.organization,
-    phone: values.phone || undefined,
-  });
-  return authResponseSchema.parse(res.data);
-}
-
-/** POST /auth/verify-email/send — gui lai ma. */
-export async function sendVerifyCode(): Promise<void> {
-  await axiosClient.post('/auth/verify-email/send');
-}
-
-/** POST /auth/verify-email — MH-03. Tra lai tai khoan da xac nhan. */
-export async function verifyEmail(code: string): Promise<User> {
-  const res = await axiosClient.post('/auth/verify-email', { code });
-  return userSchema.parse(res.data);
 }
 
 /** POST /auth/set-password — dat mat khau LAN DAU cho tai khoan tao qua link / QR (BR-40). Phien giu nguyen. */

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { FACE_PROFILE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
-import { EVENT_AUDIENCE, EVENT_STATUS, EVENT_VENUE_TYPE } from '@/shared/constants/events';
+import { EVENT_AUDIENCE, EVENT_CAPACITY_MAX, EVENT_STATUS, EVENT_VENUE_TYPE } from '@/shared/constants/events';
 import { idSchema, isoDateTimeSchema, reasonSchema } from './common';
 
 /**
@@ -49,7 +49,13 @@ export const eventFormSchema = z
     endsAt: isoDateTimeSchema,
     venueName: z.string().trim().min(1, 'Nhập địa điểm'),
     venueType: z.enum(EVENT_VENUE_TYPE),
-    capacity: z.number().int().positive('Số người tối đa phải lớn hơn 0').nullable(),
+    // Bat buoc CHON: nhap so nguoi hoac tick "Khong gioi han" (null). Form moi de trong (undefined) -> bao loi.
+    capacity: z
+      .number({ error: 'Nhập số người tối đa hoặc chọn "Không giới hạn"' })
+      .int('Số người phải là số nguyên')
+      .positive('Số người tối đa phải lớn hơn 0')
+      .max(EVENT_CAPACITY_MAX, `Tối đa ${EVENT_CAPACITY_MAX.toLocaleString('vi-VN')} người`)
+      .nullable(),
     registrationDeadline: isoDateTimeSchema,
     audience: z.enum(EVENT_AUDIENCE),
   })

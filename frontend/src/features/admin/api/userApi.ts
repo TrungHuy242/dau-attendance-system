@@ -3,9 +3,12 @@ import { axiosClient } from '@/shared/api/axiosClient';
 import {
   paginatedSchema,
   userSchema,
+  userImportResultSchema,
   type CreateUserRequest,
   type Paginated,
   type User,
+  type UserImportResult,
+  type UserImportRow,
 } from '@/shared/schemas';
 
 const trangUserSchema = paginatedSchema(userSchema);
@@ -49,6 +52,18 @@ export async function createUser(values: CreateUserRequest, reason: string): Pro
   const res = await axiosClient.post('/users', { ...values, reason });
   const { temporaryPassword, ...user } = createUserResponseSchema.parse(res.data);
   return { user, temporaryPassword };
+}
+
+/**
+ * POST /users/import — nhap danh sach sinh vien (BR-48). Tat ca hoac khong: mot dong sai -> 400, `details`
+ * theo so dong. Thoi gian cho rieng: may chu bam Argon2 tung mat khau (~0,18 s), 200 dong ~36 s — vuot
+ * muc 15 s chung cua axiosClient.
+ */
+const IMPORT_TIMEOUT_MS = 120_000;
+
+export async function importUsers(rows: UserImportRow[], reason: string): Promise<UserImportResult> {
+  const res = await axiosClient.post('/users/import', { rows, reason }, { timeout: IMPORT_TIMEOUT_MS });
+  return userImportResultSchema.parse(res.data);
 }
 
 export async function lockUser(id: string, isActive: boolean, reason: string): Promise<User> {

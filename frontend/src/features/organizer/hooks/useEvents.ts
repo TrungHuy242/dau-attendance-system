@@ -1,8 +1,9 @@
-import { invalidateScoped, setScopedData, useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
+import { invalidateScoped, invalidateScopedExact, setScopedData, useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
 import type { Event, EventForm, RegistrationRow, Session } from '@/shared/schemas';
 import { organizerKeys } from '../api/queryKeys';
 import {
   createEvent,
+  deleteEvent,
   fetchEvent,
   fetchMyEvents,
   fetchRegistrations,
@@ -38,6 +39,15 @@ export function useSaveEvent(eventId: string | null) {
       setScopedData<Event>(organizerKeys.event(e.id), () => e);
       await invalidateScoped(organizerKeys.myEvents());
     },
+  });
+}
+
+/** Xoa ban nhap xong thi lam moi danh sach su kien cua toi (MH-20). */
+export function useDeleteEvent(eventId: string) {
+  return useScopedMutation<void, unknown, void>({
+    mutationFn: () => deleteEvent(eventId),
+    // Exact: khong refetch chi tiet cua chinh su kien vua xoa (404 se go trang truoc khi dieu huong).
+    onSuccess: () => invalidateScopedExact(organizerKeys.myEvents()),
   });
 }
 

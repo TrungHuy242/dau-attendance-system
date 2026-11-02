@@ -57,9 +57,8 @@ export const FACE_LABEL = {
   statusTitle: 'Trạng thái hồ sơ',
   updatedAt: 'Cập nhật',
 
-  needVerifyTitle: 'Cần xác nhận email trước',
-  needVerifyDesc: 'Xác nhận email để bảo đảm hồ sơ khuôn mặt thuộc đúng chủ tài khoản.',
-  verifyNow: 'Xác nhận email',
+  needVerifyTitle: 'Tài khoản chưa được xác nhận',
+  needVerifyDesc: 'Liên hệ quản trị viên để được cấp tài khoản trường trước khi gửi khuôn mặt.',
   disabledDesc: 'Hồ sơ đang bị quản trị viên vô hiệu hóa nên chưa gửi lại được. Liên hệ quản trị viên của trường.',
   pendingDesc:
     'Hồ sơ đang chờ xác minh. Ở sự kiện đầu tiên bạn tham gia, cứ đứng trước camera như mọi người rồi gặp ban tổ chức để xác nhận (có thể cần giấy tờ: thẻ sinh viên, căn cước, thẻ cán bộ).',

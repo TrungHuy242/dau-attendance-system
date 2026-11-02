@@ -6,7 +6,7 @@ import { SV, api, dungMayChu, goi } from './mayChu';
 
 dungMayChu();
 
-/** Dang ky khach qua link / QR (docs/05 v0.2) — mock phai khop hop dong backend (guest_registration_service). */
+/** Dang ky qua link / QR, MOT bieu mau chung (docs/05 v0.3) — mock phai khop backend (guest_registration_service). */
 
 const json = (body: unknown): RequestInit => ({
   method: 'POST',
@@ -59,12 +59,26 @@ describe('MH-08 — dang ky khach qua link / QR (khong ma email)', () => {
     expect(db.faceVerifications.find((v) => v.userId === user.id)?.reason).toBe('GUEST');
   });
 
-  it('email cua tai khoan that -> 409 gan vao o email, khong ghi dang ky (khong dang ky ho tai khoan truong)', async () => {
+  it('email tai khoan truong + ho ten khop (khac hoa thuong) -> ghi vao tai khoan do, KHONG cap phien', async () => {
+    const sv = db.users.find((u) => u.email === SV)!;
+    const rows = z.array(eventSchema).parse(await (await api('/public/events?upcoming=true')).json());
+    // Su kien cong khai con cho ma SV CHUA dang ky (du lieu mau co dang ky san).
+    const e = rows.find((x) => x.audience === 'PUBLIC' && dangNhan(x) && !db.registrations.some((r) => r.eventId === x.id && r.participantId === sv.id))!;
+    expect(e, 'can mot su kien SV chua dang ky').toBeDefined();
+    const res = await dangKy(e.id, SV.toUpperCase(), { fullName: `  ${sv.fullName.toUpperCase()} ` });
+    expect(res.status).toBe(201);
+    const kq = guestRegistrationResultSchema.parse(await res.json());
+    expect(kq).toMatchObject({ outcome: 'REGISTERED', schoolAccount: true, accountCreated: false, signedIn: false, accessToken: null, user: null });
+    expect(db.registrations.some((r) => r.eventId === e.id && r.participantId === sv.id)).toBe(true);
+    expect(db.users.find((u) => u.id === sv.id)!.organization).toBe(sv.organization); // khong sua tai khoan
+  });
+
+  it('email tai khoan truong + ho ten KHONG khop -> 422 gan o Ho ten, khong ghi dang ky', async () => {
     const e = await suKienCongKhaiConCho();
     const truoc = db.registrations.length;
-    const res = await dangKy(e.id, SV);
-    expect(res.status).toBe(409);
-    expect(((await res.json()) as { details: Record<string, string> }).details.email).toMatch(/đăng nhập/);
+    const res = await dangKy(e.id, SV, { fullName: 'Người Gõ Hộ' });
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { details: Record<string, string> }).details.fullName).toMatch(/không khớp/);
     expect(db.registrations.length).toBe(truoc);
   });
 
@@ -80,13 +94,15 @@ describe('MH-08 — dang ky khach qua link / QR (khong ma email)', () => {
     expect(lan3.outcome).toBe('ALREADY_REGISTERED');
   });
 
-  it('su kien noi bo -> 422 moi dang nhap; ban nhap -> 404; du lieu sai -> 400 theo tung o', async () => {
+  it('su kien noi bo: email ngoai -> 422 chi nhan tai khoan truong; ban nhap -> 404; du lieu sai -> 400 theo tung o', async () => {
     const rows = z.array(eventSchema).parse(await (await api('/public/events?upcoming=true')).json());
     const noiBo = rows.find((e) => e.audience === 'INTERNAL' && Date.parse(e.registrationDeadline) > Date.now());
     expect(noiBo, 'du lieu mau phai co su kien noi bo con han dang ky').toBeDefined();
+    const truocTk = db.users.length;
     const res = await dangKy(noiBo!.id, 'khach@truong-ngoai.test');
     expect(res.status).toBe(422);
-    expect(((await res.json()) as { message: string }).message).toMatch(/đăng nhập/);
+    expect(((await res.json()) as { message: string }).message).toMatch(/tài khoản trường/);
+    expect(db.users.length).toBe(truocTk); // khong tao tai khoan khach
     expect((await dangKy('ev-09', 'a@truong-ngoai.test')).status).toBe(404);
     const sai = await api(`/public/events/${(await suKienCongKhaiConCho()).id}/guest-registrations`, json({ fullName: '', email: 'x', organization: '' }));
     expect(sai.status).toBe(400);
