@@ -108,7 +108,7 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
                     "TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, "
                     "face_verifications, face_consents, face_profiles, attendance_changes, "
                     "attendance_records, checkin_sessions, registrations, events, "
-                    "email_verification_codes, users CASCADE"
+                    "users CASCADE"
                 )
             )
             s.commit()
@@ -147,7 +147,7 @@ def tao_user(
     full_name: str = "Nguyễn Văn Sinh Viên",
     organization: str = "Khoa CNTT",
     roles: Optional[list[str]] = None,
-    student_code: Optional[str] = "20T1020001",
+    student_code: Optional[str] = None,
 ) -> User:
     with session_test() as s:
         user = User(

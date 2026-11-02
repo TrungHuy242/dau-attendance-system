@@ -19,6 +19,7 @@ from app.core.time import to_utc, utcnow
 from app.models.audit_log import (
     ACTION_EVENT_CREATE,
     ACTION_EVENT_ORGANIZER_CHANGE,
+    ACTION_EVENT_DELETE,
     ACTION_EVENT_PUBLISH,
     ACTION_EVENT_UPDATE,
     TARGET_TYPE_EVENT,
@@ -471,6 +472,37 @@ def publish_event(
     db.commit()
     db.refresh(event)
     return event
+
+
+def delete_draft_event(
+    db: Session,
+    organizer: User,
+    event_id: str,
+) -> None:
+    """Người quản lý chủ sự kiện xóa BẢN NHÁP (DELETE /events/{id}, docs/04 mục 5.1).
+
+    Chỉ bản nháp: chưa công bố thì chưa ai đăng ký, chưa có phiên check-in -> xóa không mất dữ liệu của ai.
+    Sự kiện đã công bố không xóa được (hủy sự kiện đã công bố là [WON'T] ở bản này) — sửa thông tin thay vì xóa.
+    Phạm vi dùng lại `lay_su_kien_trong_pham_vi(for_update=True)`: không phải chủ -> 404 (bản nháp người khác
+    không lộ ra), Admin không xóa (BR-05: Admin không làm thay việc nghiệp vụ, route cũng chỉ nhận ORGANIZER).
+    """
+    event = lay_su_kien_trong_pham_vi(db, event_id, organizer, for_update=True)
+    if event.published_at is not None:
+        raise BusinessRuleException(
+            message="Chỉ xóa được bản nháp. Sự kiện đã công bố không xóa được — hãy sửa thông tin nếu cần."
+        )
+
+    # Ghi nhật ký TRƯỚC khi xóa: nhật ký không có khóa ngoại sang events nên vẫn còn sau khi sự kiện mất.
+    log_action(
+        db=db,
+        actor=organizer,
+        action=ACTION_EVENT_DELETE,
+        target_type=TARGET_TYPE_EVENT,
+        target_id=event.id,
+        target_label=f"{event.code} · {event.name}",
+    )
+    db.delete(event)
+    db.commit()
 
 
 def change_event_organizer(

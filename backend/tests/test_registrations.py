@@ -50,7 +50,6 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
         with session_test() as s:
             s.execute(text("TRUNCATE TABLE audit_logs CASCADE"))
             s.execute(text("TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, face_verifications, face_consents, face_profiles, attendance_records, checkin_sessions, registrations, events CASCADE"))
-            s.execute(text("DELETE FROM email_verification_codes"))
             s.execute(text("DELETE FROM users"))
             s.commit()
         client.cookies.clear()
@@ -143,7 +142,7 @@ def test_luong_man_hinh_va_du_bo_truong(
 
     token_org = dang_nhap_lay_token(client, org.email)
     h_org = {"Authorization": f"Bearer {token_org}"}
-    token_part = dang_nhap_lay_token(client, part.email)
+    token_part = dang_nhap_lay_token(client, part.student_code)  # sinh viên đăng nhập bằng MSSV (BR-47)
     h_part = {"Authorization": f"Bearer {token_part}"}
 
     # Organizer tạo và công bố sự kiện

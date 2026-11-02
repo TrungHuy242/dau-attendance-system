@@ -18,11 +18,9 @@ from app.models.identity_verification import (
 from app.models.registration import Registration
 from app.models.session import AttendanceChange, AttendanceRecord, CheckinSession
 from app.models.user import User
-from app.models.verification_code import EmailVerificationCode
 
 __all__ = [
     "User",
-    "EmailVerificationCode",
     "AuditLog",
     "Event",
     "Registration",

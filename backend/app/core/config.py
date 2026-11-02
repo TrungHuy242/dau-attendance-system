@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import List
 
-from pydantic import field_validator, model_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Driver PostgreSQL duy nhất của dự án (psycopg 3). Ghi rõ trong chuỗi kết nối để
@@ -11,7 +11,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _DRIVER = "postgresql+psycopg://"
 _JWT_SECRET_MAU = "thay_bang_chuoi_ngau_nhien_dai_it_nhat_32_ky_tu"
 _JWT_ALGORITHMS = {"HS256", "HS384", "HS512"}
-_MAILER_BACKENDS = {"console", "smtp"}
 
 
 class Settings(BaseSettings):
@@ -80,21 +79,7 @@ class Settings(BaseSettings):
 
     # Cấu hình Xác thực Email
     INTERNAL_EMAIL_DOMAIN: str = "dau.edu.vn"
-    VERIFY_CODE_LENGTH: int = 6
-    VERIFY_CODE_EXPIRE_MINUTES: int = 15
-    VERIFY_CODE_RESEND_COOLDOWN_SECONDS: int = 60
-    VERIFY_CODE_MAX_ATTEMPTS: int = 5
     CHECKIN_OPEN_BEFORE_MINUTES: int = 30
-
-    # Cách gửi thư: "console" ghi mã vào log khi phát triển; "smtp" gửi thư thật (Gmail: mật khẩu ứng dụng).
-    MAILER_BACKEND: str = "console"
-    SMTP_HOST: str = "smtp.gmail.com"
-    SMTP_PORT: int = 587
-    SMTP_USER: str = ""
-    SMTP_PASSWORD: str = ""
-    # Địa chỉ người gửi hiện trong thư; để trống thì dùng SMTP_USER.
-    MAIL_FROM: str = ""
-    SMTP_TIMEOUT_SECONDS: int = 15
 
     # Đăng ký khách qua link / QR (docs/05 v0.2): giới hạn số lượt đăng ký khách từ MỘT địa chỉ IP trong một
     # khoảng thời gian — biểu mẫu công khai, không mã email, nên chặn việc dùng nó để tạo tài khoản rác hàng loạt.
@@ -147,20 +132,6 @@ class Settings(BaseSettings):
         if not v:
             return str(Path(__file__).resolve().parents[2] / "ai_models")
         return v
-
-    @model_validator(mode="after")
-    def _khong_ghi_ma_ra_log_khi_chay_that(self) -> "Settings":
-        """Production mà vẫn dùng mailer ghi log -> mã xác nhận của người dùng thật nằm trong log. Chặn ngay."""
-        if self.MAILER_BACKEND not in _MAILER_BACKENDS:
-            raise ValueError(f"MAILER_BACKEND chỉ nhận {', '.join(sorted(_MAILER_BACKENDS))}.")
-        if self.MAILER_BACKEND == "smtp" and not (self.SMTP_USER and self.SMTP_PASSWORD):
-            raise ValueError("MAILER_BACKEND=smtp cần SMTP_USER và SMTP_PASSWORD (Gmail: mật khẩu ứng dụng) trong .env.")
-        if self.ENVIRONMENT == "production" and self.MAILER_BACKEND == "console":
-            raise ValueError(
-                "ENVIRONMENT=production không được dùng MAILER_BACKEND=console (mã xác nhận sẽ nằm trong log). "
-                "Cấu hình mailer gửi thư thật trước khi chạy production."
-            )
-        return self
 
 
 # Khởi tạo một singleton instance để dùng xuyên suốt dự án.

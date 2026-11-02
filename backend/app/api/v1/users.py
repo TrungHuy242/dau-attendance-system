@@ -16,6 +16,8 @@ from app.schemas.admin import (
     UserAdminCreateRequest,
     UserAdminCreateResponse,
     UserAdminUpdateRequest,
+    UserImportRequest,
+    UserImportResponse,
     UserLockRequest,
 )
 from app.schemas.auth import UserResponse
@@ -69,6 +71,16 @@ def create_user(
     user_dict = UserResponse.model_validate(new_user).model_dump()
     user_dict["temporaryPassword"] = temp_password
     return UserAdminCreateResponse.model_validate(user_dict)
+
+
+@router.post("/import", response_model=UserImportResponse, status_code=status.HTTP_201_CREATED)
+def import_users(
+    data: UserImportRequest,
+    admin: User = Depends(require_roles([ROLE_ADMIN])),
+    db: Session = Depends(get_db),
+):
+    """Nhập danh sách sinh viên từ CSV (BR-48, docs/06): mật khẩu ban đầu là MSSV, bắt đổi lần đầu."""
+    return user_admin_service.import_users(db=db, actor=admin, data=data)
 
 
 @router.get("/{id}", response_model=UserResponse)

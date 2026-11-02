@@ -7,6 +7,10 @@
 # tài khoản mẫu đang dùng "123456". Khớp MIN_PASSWORD_LENGTH của frontend.
 MIN_PASSWORD_LENGTH = 8
 
+# Trần số người tối đa của một sự kiện (MH-21). Không có trần thì số rất lớn vượt kiểu INTEGER của
+# PostgreSQL -> lỗi 500 thay vì báo dưới ô. Khớp EVENT_CAPACITY_MAX của frontend.
+EVENT_CAPACITY_MAX = 100_000
+
 # ---------------------------------------------------------------------------
 # Nhãn tiếng Việt cho file xuất danh sách (Chức năng 14) — khớp *_LABEL ở
 # frontend/src/shared/constants/attendance.ts. Mã trạng thái / nguồn / nguyên nhân KHÔNG khai lại ở

@@ -31,7 +31,6 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
         with session_test() as s:
             s.execute(text("TRUNCATE TABLE audit_logs CASCADE"))
             s.execute(text("TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, face_verifications, face_consents, face_profiles, attendance_records, checkin_sessions, registrations, events CASCADE"))
-            s.execute(text("DELETE FROM email_verification_codes"))
             s.execute(text("DELETE FROM users"))
             s.commit()
         client.cookies.clear()
@@ -58,7 +57,7 @@ def tao_user(
             hashed_password=hash_password(password),
             roles=roles or [ROLE_PARTICIPANT],
             organization="Khoa CNTT",
-            student_code="2100000001",
+            student_code=None,
             phone=None,
             email_verified=True,
             is_active=is_active,
@@ -239,7 +238,8 @@ def test_tao_ho_va_mat_khau_tam(
         headers=headers,
         json={
             "fullName": "Nguyễn Văn Tạo Hộ",
-            "email": "sv.2100000888@dau.edu.vn",
+            # Cán bộ không có MSSV -> mật khẩu tạm ngẫu nhiên (BR-46). Có MSSV: xem test_tai_khoan_truong_cap.py.
+            "email": "canbo.taoho@dau.edu.vn",
             "organization": "Khoa CNTT",
             "roles": ["PARTICIPANT"],
             "reason": "Tạo tài khoản cho sinh viên chuyển trường",
@@ -253,12 +253,12 @@ def test_tao_ho_va_mat_khau_tam(
     assert len(temp_pass) == 12
     # Không chứa ký tự dễ đọc nhầm (0/O, 1/l/I)
     assert not any(c in temp_pass for c in "0O1lI")
-    assert data["studentCode"] == "2100000888"
+    assert data["studentCode"] is None
     assert data["emailVerified"] is True
     assert data["mustChangePassword"] is True
 
     # 2. Đăng nhập bằng mật khẩu tạm thành công
-    res_login = client.post("/api/auth/login", json={"email": "sv.2100000888@dau.edu.vn", "password": temp_pass})
+    res_login = client.post("/api/auth/login", json={"email": "canbo.taoho@dau.edu.vn", "password": temp_pass})
     assert res_login.status_code == 200
     user_token = res_login.json()["accessToken"]
 
@@ -294,7 +294,7 @@ def test_tao_ho_va_mat_khau_tam(
         headers=headers,
         json={
             "fullName": "Trùng Email",
-            "email": "sv.2100000888@dau.edu.vn",
+            "email": "canbo.taoho@dau.edu.vn",
             "organization": "Khoa CNTT",
             "roles": ["PARTICIPANT"],
             "reason": "Tạo trùng email sinh viên cũ",

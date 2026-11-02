@@ -1,7 +1,7 @@
 """Service đăng ký sự kiện và hủy đăng ký (Chức năng 6).
 
-Tách khỏi `registration_service` (đăng ký TÀI KHOẢN, chức năng 3): hai việc trùng chữ "đăng ký"
-nhưng khác nghiệp vụ, khác bảng.
+Không nhầm với đăng ký TÀI KHOẢN: từ 27/10/2026 tài khoản người của trường do nhà trường cấp
+(docs/06), không tự tạo.
 """
 
 from typing import List
@@ -15,6 +15,7 @@ from app.core.errors import BusinessRuleException, ConflictException, NotFoundEx
 from app.core.time import utcnow
 from app.models.event import AUDIENCE_INTERNAL, EVENT_STATUS_ONGOING, EVENT_STATUS_PUBLISHED, Event
 from app.models.face_profile import FACE_PROFILE_NOT_ENROLLED, FaceProfile
+from app.models.identity_verification import IDENTITY_VERIFICATION_STATUS_PENDING, IdentityVerification
 from app.models.registration import Registration
 from app.models.session import (
     ATTENDANCE_STATUS_ABSENT,
@@ -30,6 +31,8 @@ from app.services.event_service import (
     lay_su_kien_trong_pham_vi,
     to_event_response,
 )
+
+DA_CHECK_IN_KHONG_HUY = "Bạn đã check-in sự kiện này, không hủy đăng ký được."
 
 
 def trang_thai_ho_so_khuon_mat(db: Session, user_id: str) -> str:
@@ -160,6 +163,8 @@ def cancel_registration(db: Session, participant: User, event_id: str) -> None:
     3. Giờ hiện tại > registration_deadline -> 422
     4. Hợp lệ: xóa dòng đăng ký, chỗ trống được trả lại ngay.
     5. Chức năng 7: Nếu sự kiện có phiên và bản ghi còn source null -> xóa bản ghi điểm danh đó.
+    6. Đã check-in (bản ghi có nguồn) hoặc đang chờ xác minh tại sự kiện -> 409. Hủy lúc đó sẽ để lại bản ghi
+       "Có mặt" không còn đăng ký, chỗ được trả lại dù người đó vẫn tính là có mặt.
     """
     event = db.query(Event).filter(Event.id == event_id).first()
     if not event:
@@ -191,7 +196,20 @@ def cancel_registration(db: Session, participant: User, event_id: str) -> None:
             )
             .first()
         )
-        if att_rec and att_rec.source is None:
+        if att_rec and att_rec.source is not None:
+            raise ConflictException(message=DA_CHECK_IN_KHONG_HUY)
+        dang_cho = (
+            db.query(IdentityVerification.id)
+            .filter(
+                IdentityVerification.session_id == session.id,
+                IdentityVerification.participant_id == participant.id,
+                IdentityVerification.status == IDENTITY_VERIFICATION_STATUS_PENDING,
+            )
+            .first()
+        )
+        if dang_cho is not None:
+            raise ConflictException(message=DA_CHECK_IN_KHONG_HUY)
+        if att_rec:
             db.delete(att_rec)
 
     db.delete(reg)

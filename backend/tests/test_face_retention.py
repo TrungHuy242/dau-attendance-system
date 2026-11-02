@@ -53,7 +53,6 @@ def clean_db(session_test: sessionmaker[Session]) -> Generator[None, None, None]
                     "attendance_records, checkin_sessions, registrations, events CASCADE"
                 )
             )
-            s.execute(text("DELETE FROM email_verification_codes"))
             s.execute(text("DELETE FROM users"))
             s.commit()
 

@@ -1,5 +1,6 @@
 """Service quản trị tài khoản người dùng (Chức năng 4)."""
 
+import re
 import secrets
 from typing import List, Optional, Tuple
 
@@ -8,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.errors import BusinessRuleException, ConflictException, NotFoundException
+from app.core.errors import BusinessRuleException, ConflictException, NotFoundException, ValidationException
 from app.core.pagination import LIKE_ESCAPE, like_pattern, paginate, parse_sort
 from app.core.security import hash_password
 from app.core.time import utcnow
@@ -29,13 +30,19 @@ from app.schemas.admin import (
     ResetPasswordRequest,
     UserAdminCreateRequest,
     UserAdminUpdateRequest,
+    UserImportRequest,
+    UserImportResponse,
+    UserImportSkipped,
     UserLockRequest,
 )
 from app.services.audit_service import log_action
-from app.services.registration_service import extract_student_code
+from app.core.student_code import is_student_code
 
 EMAIL_TRUNG = "Email này đã được dùng cho tài khoản khác."
 DETAILS_EMAIL_TRUNG = {"email": "Email đã tồn tại"}
+MSSV_TRUNG = "MSSV này đã có tài khoản khác."
+DETAILS_MSSV_TRUNG = {"studentCode": "MSSV đã có tài khoản"}
+NHAP_LOI = "File có dòng chưa hợp lệ — chưa tạo tài khoản nào. Sửa các dòng dưới đây rồi tải lên lại."
 
 # Bảng chữ cái sinh mật khẩu tạm: 12 ký tự, bỏ các ký tự dễ nhầm lẫn (0/O, 1/l/I)
 TEMP_PASSWORD_CHARS = "23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -47,13 +54,22 @@ def generate_temporary_password(length: int = 12) -> str:
 
 
 def _flush_bat_trung_email(db: Session) -> None:
-    """Đẩy thay đổi xuống database. Hai yêu cầu cùng email chạy song song đều qua bước kiểm trước,
-    yêu cầu thứ hai đụng ràng buộc duy nhất — đổi thành 409 giống bước kiểm, không để ra 500."""
+    """Đẩy thay đổi xuống database. Hai yêu cầu cùng email (hoặc cùng MSSV) chạy song song đều qua bước
+    kiểm trước, yêu cầu thứ hai đụng ràng buộc duy nhất — đổi thành 409, không để ra 500."""
     try:
         db.flush()
-    except IntegrityError:
+    except IntegrityError as e:
         db.rollback()
+        if "student_code" in str(e.orig):
+            raise ConflictException(message=MSSV_TRUNG, details=DETAILS_MSSV_TRUNG)
         raise ConflictException(message=EMAIL_TRUNG, details=DETAILS_EMAIL_TRUNG)
+
+
+def _mssv_da_co(db: Session, student_code: str, tru_user_id: Optional[str] = None) -> bool:
+    q = select(User.id).where(User.student_code == student_code)
+    if tru_user_id:
+        q = q.where(User.id != tru_user_id)
+    return db.scalar(q) is not None
 
 
 def get_user_by_id(db: Session, user_id: str) -> User:
@@ -89,6 +105,8 @@ def list_users(
             or_(
                 User.full_name.ilike(pattern, escape=LIKE_ESCAPE),
                 User.email.ilike(pattern, escape=LIKE_ESCAPE),
+                # Tài khoản trường cấp theo MSSV (docs/06): tra theo MSSV khi sinh viên báo quên mật khẩu.
+                User.student_code.ilike(pattern, escape=LIKE_ESCAPE),
             )
         )
 
@@ -116,12 +134,20 @@ def create_user_by_admin(
     if existing:
         raise ConflictException(message=EMAIL_TRUNG, details=DETAILS_EMAIL_TRUNG)
 
-    # 2. Sinh mật khẩu tạm và băm
-    temp_password = generate_temporary_password(12)
-    hashed_password = hash_password(temp_password)
+    # 2. MSSV (BR-45): CHỈ lấy từ ô MSSV — là tên đăng nhập của sinh viên; mỗi MSSV một tài khoản.
+    #    Bỏ trống: cán bộ, đăng nhập bằng email.
+    student_code = data.student_code
+    if student_code and ROLE_ADMIN in data.roles:
+        raise ValidationException(
+            message="Tài khoản quản trị không gắn MSSV.", details={"studentCode": "Bỏ trống MSSV cho quản trị viên"}
+        )
+    if student_code and _mssv_da_co(db, student_code):
+        raise ConflictException(message=MSSV_TRUNG, details=DETAILS_MSSV_TRUNG)
 
-    # 3. Tự suy mã sinh viên từ email
-    student_code = extract_student_code(email_clean, settings.INTERNAL_EMAIL_DOMAIN)
+    # 3. Mật khẩu ban đầu (BR-46): có MSSV -> là MSSV; không có -> mật khẩu tạm ngẫu nhiên.
+    #    Cả hai đều bắt đổi ở lần đăng nhập đầu (must_change_password=True bên dưới).
+    temp_password = student_code or generate_temporary_password(12)
+    hashed_password = hash_password(temp_password)
 
     # 4. Khởi tạo người dùng: emailVerified=True, mustChangePassword=True
     new_user = User(
@@ -175,8 +201,8 @@ def update_user(
             existing = db.scalar(select(User).where(User.email == email_clean, User.id != user.id))
             if existing:
                 raise ConflictException(message=EMAIL_TRUNG, details=DETAILS_EMAIL_TRUNG)
+            # MSSV là tên đăng nhập (BR-47): đổi email KHÔNG đụng tới MSSV.
             user.email = email_clean
-            user.student_code = extract_student_code(email_clean, settings.INTERNAL_EMAIL_DOMAIN)
 
     if data.full_name is not None:
         user.full_name = data.full_name
@@ -324,3 +350,110 @@ def manage_organizer_role(
     db.commit()
     db.refresh(user)
     return user
+
+
+def _loi_dong_nhap(
+    email: str, full_name: str, organization: str, nhap_mssv: str
+) -> Tuple[Optional[str], List[str]]:
+    """Kiểm một dòng CSV (BR-48). Trả (mssv, các lỗi)."""
+    loi: List[str] = []
+    if not full_name:
+        loi.append("Thiếu họ tên")
+    if not organization:
+        loi.append("Thiếu đơn vị")
+    domain = settings.INTERNAL_EMAIL_DOMAIN.strip().lower()
+    if not email:
+        loi.append("Thiếu email")
+    elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        loi.append("Email không hợp lệ")
+    elif not email.endswith("@" + domain):
+        loi.append(f"Email phải thuộc @{domain}")
+    # Cột MSSV bắt buộc: là tên đăng nhập và mật khẩu ban đầu của sinh viên (BR-46, BR-47).
+    if not nhap_mssv:
+        loi.append("Thiếu MSSV")
+        return None, loi
+    if not is_student_code(nhap_mssv):
+        loi.append("MSSV gồm 10 chữ số")
+        return None, loi
+    return nhap_mssv, loi
+
+
+def import_users(db: Session, actor: User, data: UserImportRequest) -> UserImportResponse:
+    """Nhập danh sách sinh viên (BR-48): tất cả hoặc không.
+
+    - Một dòng sai -> 400, `details` theo SỐ DÒNG CSV ("2", "3"... — dòng 1 là tiêu đề), không tạo gì.
+    - Email đã có tài khoản -> bỏ qua, báo lại; nhập lại cùng file không tạo trùng.
+    - Mật khẩu ban đầu = MSSV, bắt đổi lần đầu (BR-46); email coi như đã xác nhận (trường cấp).
+    """
+    loi: dict[str, str] = {}
+    hop_le: List[Tuple[int, str, str, str, str]] = []  # (dòng, email, họ tên, đơn vị, mssv)
+    email_trong_file: dict[str, int] = {}
+    mssv_trong_file: dict[str, int] = {}
+
+    for i, r in enumerate(data.rows):
+        dong = i + 2
+        email = r.email.strip().lower()
+        full_name = r.full_name.strip()
+        organization = r.organization.strip()
+        mssv, cac_loi = _loi_dong_nhap(email, full_name, organization, (r.student_code or "").strip())
+        if email and email in email_trong_file:
+            cac_loi.append(f"Trùng email với dòng {email_trong_file[email]}")
+        if mssv and mssv in mssv_trong_file:
+            cac_loi.append(f"Trùng MSSV với dòng {mssv_trong_file[mssv]}")
+        if email:
+            email_trong_file.setdefault(email, dong)
+        if mssv:
+            mssv_trong_file.setdefault(mssv, dong)
+        if cac_loi:
+            loi[str(dong)] = "; ".join(cac_loi)
+        elif mssv:
+            hop_le.append((dong, email, full_name, organization, mssv))
+
+    # Đối chiếu CSDL: email đã có -> bỏ qua; MSSV đã thuộc tài khoản KHÁC -> lỗi.
+    emails = [x[1] for x in hop_le]
+    da_co_email = set(db.scalars(select(User.email).where(User.email.in_(emails))).all()) if emails else set()
+    cac_mssv = [x[4] for x in hop_le]
+    mssv_cua_ai = (
+        dict(db.execute(select(User.student_code, User.email).where(User.student_code.in_(cac_mssv))).tuples().all())
+        if cac_mssv
+        else {}
+    )
+    bo_qua: List[UserImportSkipped] = []
+    can_tao: List[Tuple[int, str, str, str, str]] = []
+    for dong, email, full_name, organization, mssv in hop_le:
+        if email in da_co_email:
+            bo_qua.append(UserImportSkipped(row=dong, email=email))
+        elif mssv in mssv_cua_ai:
+            loi[str(dong)] = f"MSSV {mssv} đã thuộc tài khoản khác"
+        else:
+            can_tao.append((dong, email, full_name, organization, mssv))
+
+    if loi:
+        raise ValidationException(message=NHAP_LOI, details=dict(sorted(loi.items(), key=lambda kv: int(kv[0]))))
+
+    for _, email, full_name, organization, mssv in can_tao:
+        user = User(
+            full_name=full_name,
+            email=email,
+            hashed_password=hash_password(mssv),
+            roles=[ROLE_PARTICIPANT],
+            organization=organization,
+            student_code=mssv,
+            email_verified=True,
+            must_change_password=True,
+            is_active=True,
+            token_version=1,
+        )
+        db.add(user)
+        _flush_bat_trung_email(db)
+        log_action(
+            db=db,
+            actor=actor,
+            action=ACTION_USER_CREATE,
+            target_type=TARGET_TYPE_USER,
+            target_id=user.id,
+            target_label=user.email,
+            reason=data.reason,
+        )
+    db.commit()
+    return UserImportResponse(created=len(can_tao), skipped=bo_qua)

@@ -173,7 +173,7 @@ def test_dang_nhap_sai_email_hoac_mat_khau(client: TestClient, session_test: ses
 
     assert res_sai_email.status_code == res_sai_pass.status_code == 401
     assert res_sai_email.json() == res_sai_pass.json()
-    assert res_sai_email.json()["message"] == "Email hoặc mật khẩu không đúng."
+    assert res_sai_email.json()["message"] == "Tài khoản hoặc mật khẩu không đúng."
     assert REFRESH_COOKIE_NAME not in client.cookies
 
 
@@ -181,7 +181,10 @@ def test_dang_nhap_bo_trong_tra_loi_nhan_tieng_viet(client: TestClient) -> None:
     res = client.post("/api/auth/login", json={"email": "  ", "password": ""})
     assert res.status_code == 400
     assert res.json()["code"] == "VALIDATION_ERROR"
-    assert res.json()["details"] == {"email": "Nhập email", "password": "Nhập mật khẩu"}
+    assert res.json()["details"] == {"email": "Nhập email hoặc MSSV", "password": "Nhập mật khẩu"}
+    # Khóa mới (BR-47): lỗi gắn đúng ô "identifier"
+    res = client.post("/api/auth/login", json={"identifier": "  ", "password": ""})
+    assert res.json()["details"] == {"identifier": "Nhập email hoặc MSSV", "password": "Nhập mật khẩu"}
 
 
 # 5. Tài khoản bị khóa: chỉ đúng mật khẩu mới trả 403 FORBIDDEN

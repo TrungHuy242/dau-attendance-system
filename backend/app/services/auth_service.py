@@ -25,10 +25,11 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.core.student_code import is_student_code
 from app.models.user import User
 
 
-SAI_DANG_NHAP = "Email hoặc mật khẩu không đúng."
+SAI_DANG_NHAP = "Tài khoản hoặc mật khẩu không đúng."
 PHIEN_HET_HAN = "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại."
 TAI_KHOAN_KHOA = "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."
 
@@ -43,14 +44,29 @@ def find_by_email(db: Session, email: str) -> Optional[User]:
     return db.query(User).filter(User.email == email.strip().lower()).first()
 
 
-def authenticate(db: Session, email: str, password: str) -> User:
-    """Kiểm email + mật khẩu.
+def find_by_identifier(db: Session, identifier: str) -> Optional[User]:
+    """BR-47: chuỗi 10 chữ số là MSSV; còn lại coi là email.
 
-    - Sai email và sai mật khẩu trả GIỐNG HỆT nhau (401). Email không tồn tại vẫn chạy một phép so
-      khớp băm giả để thời gian phản hồi không lộ email nào có trong hệ thống.
+    Tài khoản CÓ MSSV (sinh viên) chỉ đăng nhập bằng MSSV — gõ email của họ coi như không có tài khoản,
+    trả cùng câu báo với sai mật khẩu. Email chỉ dành cho tài khoản không có MSSV: quản trị viên,
+    giảng viên / người quản lý, khách ngoài trường.
+    """
+    if is_student_code(identifier):
+        return db.query(User).filter(User.student_code == identifier.strip()).first()
+    user = find_by_email(db, identifier)
+    if user is not None and user.student_code:
+        return None
+    return user
+
+
+def authenticate(db: Session, identifier: str, password: str) -> User:
+    """Kiểm MSSV (sinh viên) hoặc email (tài khoản không có MSSV) + mật khẩu (BR-47).
+
+    - Sai tài khoản và sai mật khẩu trả GIỐNG HỆT nhau (401). Tài khoản không tồn tại vẫn chạy một phép so
+      khớp băm giả để thời gian phản hồi không lộ email / MSSV nào có trong hệ thống.
     - Tài khoản khóa CHỈ báo khi mật khẩu đúng (403) — sai mật khẩu thì không lộ trạng thái khóa.
     """
-    user = find_by_email(db, email)
+    user = find_by_identifier(db, identifier)
     if user is None:
         dummy_verify_password(password)
         raise UnauthorizedException(SAI_DANG_NHAP)

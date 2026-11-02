@@ -1,4 +1,4 @@
-"""Schemas đăng ký khách qua link / QR (docs/05 v0.2) — không mã email."""
+"""Schemas đăng ký qua link / QR bằng một biểu mẫu chung (docs/05 v0.3) — không mã email."""
 
 from typing import Literal, Optional
 
@@ -26,5 +26,7 @@ class GuestRegistrationResult(ApiSchema):
     registered_at: UtcDateTime
     account_created: bool
     signed_in: bool
+    # True: email trùng tài khoản trường (họ tên khớp) -> đăng ký ghi vào tài khoản đó, KHÔNG cấp phiên.
+    school_account: bool
     access_token: Optional[str] = None
     user: Optional[UserResponse] = None

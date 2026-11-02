@@ -55,7 +55,8 @@ class User(Base):
     roles: Mapped[List[str]] = mapped_column(JSONB, nullable=False)
 
     organization: Mapped[str] = mapped_column(String(255), nullable=False)
-    student_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    # BR-45: mỗi MSSV một tài khoản — đăng nhập bằng MSSV (BR-47) dựa vào đây. NULL: giảng viên, khách.
+    student_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, unique=True, index=True)
     phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
 
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

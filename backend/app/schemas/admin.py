@@ -8,6 +8,7 @@ from pydantic import Field, field_validator
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, is_valid_role_set
 from app.schemas.auth import UserResponse
 from app.schemas.base import ApiSchema, UtcDateTime
+from app.core.student_code import is_student_code
 
 
 def validate_reason_field(v: Optional[str]) -> str:
@@ -28,6 +29,8 @@ class UserAdminCreateRequest(ApiSchema):
     organization: str = Field(..., description="Đơn vị")
     roles: List[str] = Field(..., description="Danh sách vai trò ({PARTICIPANT} hoặc {ADMIN})")
     reason: str = Field(..., description="Lý do tạo tài khoản hộ (tối thiểu 5 ký tự)")
+    # BR-45: sinh viên nhập MSSV — là tên đăng nhập (BR-47) và mật khẩu ban đầu (BR-46). Cán bộ bỏ trống, dùng email.
+    student_code: Optional[str] = Field(None, description="Mã số sinh viên, 10 chữ số (tùy chọn)")
 
     @field_validator("full_name")
     @classmethod
@@ -69,6 +72,67 @@ class UserAdminCreateRequest(ApiSchema):
     @classmethod
     def validate_reason(cls, v: str) -> str:
         return validate_reason_field(v)
+
+    @field_validator("student_code")
+    @classmethod
+    def validate_student_code(cls, v: Optional[str]) -> Optional[str]:
+        return chuan_hoa_mssv(v)
+
+
+def chuan_hoa_mssv(v: Optional[str]) -> Optional[str]:
+    """Ô MSSV tùy chọn: rỗng -> None; có giá trị thì đúng 10 chữ số (BR-45)."""
+    if v is None or not v.strip():
+        return None
+    v = v.strip()
+    if not is_student_code(v):
+        raise ValueError("MSSV gồm 10 chữ số")
+    return v
+
+
+# BR-48: Argon2 ~0,18 s / tài khoản -> 200 dòng ~36 s cho một request. Lớn hơn thì chia file.
+IMPORT_MAX_ROWS = 200
+
+
+class UserImportRow(ApiSchema):
+    """Một dòng CSV. Kiểm từng ô ở service để báo lỗi THEO SỐ DÒNG, không phải lỗi 422 chung của Pydantic."""
+
+    full_name: str = ""
+    email: str = ""
+    organization: str = ""
+    student_code: Optional[str] = None
+
+
+class UserImportRequest(ApiSchema):
+    """POST /api/users/import — nhập danh sách sinh viên (BR-48)."""
+
+    rows: List[UserImportRow] = Field(..., description="Các dòng của file CSV, theo đúng thứ tự")
+    reason: str = Field(..., description="Lý do nhập danh sách (tối thiểu 5 ký tự)")
+
+    @field_validator("rows")
+    @classmethod
+    def validate_rows(cls, v: List[UserImportRow]) -> List[UserImportRow]:
+        if not v:
+            raise ValueError("File không có dòng dữ liệu nào")
+        if len(v) > IMPORT_MAX_ROWS:
+            raise ValueError(f"Tối đa {IMPORT_MAX_ROWS} dòng một lần — chia file nhỏ hơn")
+        return v
+
+    @field_validator("reason")
+    @classmethod
+    def validate_reason(cls, v: str) -> str:
+        return validate_reason_field(v)
+
+
+class UserImportSkipped(ApiSchema):
+    row: int
+    email: str
+
+
+class UserImportResponse(ApiSchema):
+    """Kết quả nhập: số tài khoản tạo mới + các dòng bỏ qua vì email đã có tài khoản."""
+
+    created: int
+    skipped: List[UserImportSkipped]
 
 
 class UserAdminCreateResponse(UserResponse):

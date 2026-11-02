@@ -16,6 +16,7 @@ from app.core.errors import (
 )
 from app.core.time import utcnow
 from app.models.audit_log import (
+    ACTION_FACE_DUPLICATE_FLAG,
     ACTION_FACE_VERIFY_MATCH,
     ACTION_FACE_VERIFY_MISMATCH,
     TARGET_TYPE_FACE_PROFILE,
@@ -26,6 +27,7 @@ from app.models.face_profile import (
     FACE_PROFILE_PENDING_VERIFICATION,
     FaceProfile,
     FaceVerification,
+    VERIFICATION_REASON_DUPLICATE,
 )
 from app.models.identity_verification import (
     IDENTITY_VERIFICATION_STATUS_MATCHED,
@@ -142,6 +144,38 @@ def _luot_ra(luot: IdentityVerification, nguoi: User) -> SessionVerificationResp
     )
 
 
+def _danh_dau_ho_so_trung(db: Session, organizer: User, dong_cho: FaceVerification, nguoi_dung_id: str, luc) -> None:
+    """Người vừa được xác nhận đúng người trùng khuôn mặt với tài khoản khác -> hồ sơ tài khoản kia về "Chờ xác minh".
+
+    Một khuôn mặt không được ACTIVE ở hai tài khoản: tài khoản kia có thể do người khác đăng ký hộ (điểm danh hộ),
+    hoặc là anh chị em sinh đôi — lần check-in sau người quản lý của sự kiện đối chiếu (BR-36).
+    """
+    ben_kia = db.query(FaceProfile).filter(FaceProfile.user_id == dong_cho.matched_user_id).first()
+    if ben_kia is None or ben_kia.status != FACE_PROFILE_ACTIVE:
+        return
+    ben_kia.status = FACE_PROFILE_PENDING_VERIFICATION
+    ben_kia.updated_at = luc
+    dong_ben_kia = db.query(FaceVerification).filter(FaceVerification.user_id == ben_kia.user_id).first()
+    if dong_ben_kia is None:
+        dong_ben_kia = FaceVerification(user_id=ben_kia.user_id)
+        db.add(dong_ben_kia)
+    dong_ben_kia.reason = VERIFICATION_REASON_DUPLICATE
+    dong_ben_kia.method = ben_kia.method or dong_cho.method
+    dong_ben_kia.submitted_at = luc
+    dong_ben_kia.matched_user_id = nguoi_dung_id
+    dong_ben_kia.similarity = dong_cho.similarity
+    nguoi = db.query(User).filter(User.id == ben_kia.user_id).first()
+    log_action(
+        db=db,
+        actor=organizer,
+        action=ACTION_FACE_DUPLICATE_FLAG,
+        target_type=TARGET_TYPE_FACE_PROFILE,
+        target_id=ben_kia.user_id,
+        target_label=f"{nguoi.full_name} · {nguoi.email}" if nguoi else ben_kia.user_id,
+        reason="Trùng khuôn mặt với hồ sơ vừa được xác nhận đúng người tại sự kiện",
+    )
+
+
 def match_identity_verification(
     db: Session,
     organizer: User,
@@ -175,9 +209,12 @@ def match_identity_verification(
 
     now = utcnow()
 
-    # Hồ sơ -> ACTIVE, xóa dòng face_verifications
+    # Hồ sơ -> ACTIVE. Ca TRÙNG: đọc lý do TRƯỚC khi xóa dòng face_verifications, để không mất dấu tài khoản bị trùng.
     face_profile.status = FACE_PROFILE_ACTIVE
     face_profile.updated_at = now
+    dong_cho = db.query(FaceVerification).filter(FaceVerification.user_id == verification.participant_id).first()
+    if dong_cho is not None and dong_cho.reason == VERIFICATION_REASON_DUPLICATE and dong_cho.matched_user_id:
+        _danh_dau_ho_so_trung(db, organizer, dong_cho, verification.participant_id, now)
     db.query(FaceVerification).filter(FaceVerification.user_id == verification.participant_id).delete()
 
     # Ghi bản ghi FACE

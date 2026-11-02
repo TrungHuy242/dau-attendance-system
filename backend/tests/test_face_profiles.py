@@ -95,7 +95,6 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
             s.execute(
                 text("TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, face_verifications, face_consents, face_profiles, attendance_changes, attendance_records, checkin_sessions, registrations, events CASCADE")
             )
-            s.execute(text("DELETE FROM email_verification_codes"))
             s.execute(text("DELETE FROM users"))
             s.commit()
         client.cookies.clear()
@@ -478,11 +477,12 @@ def test_duplicate_profile_detection(
         json={"imageBase64": tao_anh_hop_le_base64(), "consentAccepted": True, "consentVersion": settings.FACE_CONSENT_VERSION},
     )
     assert res_a_again.status_code == 200
-    # Lý do của A là UPLOAD, không phải DUPLICATE
+    # Không trùng với CHÍNH MÌNH, nhưng trùng hồ sơ "Chờ xác minh" của B (cùng khuôn mặt): từ 31/10/2026 kiểm trùng
+    # so cả hồ sơ PENDING_VERIFICATION — trước đó hai hồ sơ cùng một mặt đều đang chờ thì không bị phát hiện.
     res_verifs_2 = client.get("/api/admin/face-verifications", headers={"Authorization": f"Bearer {token_admin}"})
     v_item_a = next(v for v in res_verifs_2.json() if v["userId"] == user_a.id)
-    assert v_item_a["reason"] == "UPLOAD"
-    assert v_item_a["matched"] is None
+    assert v_item_a["reason"] == "DUPLICATE"
+    assert v_item_a["matched"]["email"] == user_b.email  # trùng B, không phải chính A
 
 
 def test_upload_never_becomes_active(

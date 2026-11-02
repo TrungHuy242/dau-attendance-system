@@ -122,7 +122,7 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
                     "TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, "
                     "face_verifications, face_consents, face_profiles, attendance_changes, "
                     "attendance_records, checkin_sessions, registrations, events, "
-                    "email_verification_codes, users CASCADE"
+                    "users CASCADE"
                 )
             )
             s.commit()
@@ -156,7 +156,7 @@ def tao_user(
     organization: str = "Khoa CNTT",
     roles: Optional[list[str]] = None,
     email_verified: bool = True,
-    student_code: Optional[str] = "20T1020001",
+    student_code: Optional[str] = None,
 ) -> User:
     with session_test() as s:
         user = User(
@@ -317,7 +317,7 @@ def test_identity_verification_full_screen_flow(
     -> GET /admin/face-verifications không còn người đó.
     """
     organizer = tao_user(session_test, "org@dau.edu.vn", "Nguyễn Văn Quản Lý", roles=[ROLE_PARTICIPANT, ROLE_ORGANIZER])
-    participant = tao_user(session_test, "sv@dau.edu.vn", "Trần Sinh Viên", student_code="20T1020001")
+    participant = tao_user(session_test, "sv@dau.edu.vn", "Trần Sinh Viên", student_code="2010201001")
     admin = tao_user(session_test, "admin@dau.edu.vn", "Trần Admin", roles=[ROLE_ADMIN])
 
     evt, sess = setup_su_kien_va_phien(session_test, organizer)
@@ -401,7 +401,7 @@ def test_identity_verification_full_screen_flow(
     assert matched_row["identityVerified"] is True
 
     # 6. GET /api/me/face-profile (Participant đăng nhập) -> status = ACTIVE
-    token_part = dang_nhap(client, participant.email)
+    token_part = dang_nhap(client, participant.student_code)  # sinh viên đăng nhập bằng MSSV (BR-47)
     res_prof = client.get("/api/me/face-profile", headers={"Authorization": f"Bearer {token_part}"})
     assert res_prof.status_code == 200
     assert res_prof.json()["status"] == "ACTIVE"
@@ -991,3 +991,84 @@ def test_audit_log_fields_and_no_biometrics(
         # Không chứa ảnh base64 hay vector embedding
         assert "base64" not in log.target_label.lower()
         assert len(log.target_label) < 200
+
+
+# ===========================================================================
+# Sửa lỗi 31/10/2026 (rà soát logic B2, B3)
+# ===========================================================================
+
+def test_xac_nhan_dung_nguoi_ca_trung_dua_ho_so_ben_kia_ve_cho_xac_minh(
+    client: TestClient,
+    session_test: sessionmaker[Session],
+) -> None:
+    """B2: Y trùng khuôn mặt với hồ sơ ACTIVE của X. Xác nhận Y đúng người -> hồ sơ X về "Chờ xác minh" (lý do
+    DUPLICATE, trỏ sang Y) và có dòng nhật ký — một khuôn mặt không được ACTIVE ở hai tài khoản, không mất dấu."""
+    organizer = tao_user(session_test, "org.b2@dau.edu.vn", "Quản Lý B2", roles=[ROLE_PARTICIPANT, ROLE_ORGANIZER])
+    x = tao_user(session_test, "x.b2@dau.edu.vn", "Người X")
+    y = tao_user(session_test, "y.b2@dau.edu.vn", "Người Y")
+    evt, sess = setup_su_kien_va_phien(session_test, organizer)
+    gan_ho_so(session_test, x.id, status=FACE_PROFILE_ACTIVE)
+    gan_ho_so(session_test, y.id, status=FACE_PROFILE_PENDING_VERIFICATION)
+    dang_ky_nguoi_dung(session_test, evt.id, sess.id, y)
+    with session_test() as s:
+        fv = s.query(FaceVerification).filter(FaceVerification.user_id == y.id).first()
+        fv.reason = "DUPLICATE"
+        fv.method = "LIVE"
+        fv.matched_user_id = x.id
+        fv.similarity = 0.95
+        iv = IdentityVerification(session_id=sess.id, participant_id=y.id, similarity=0.9,
+                                  status=IDENTITY_VERIFICATION_STATUS_PENDING, created_at=utcnow())
+        s.add(iv)
+        s.commit()
+        vid = iv.id
+
+    h = {"Authorization": f"Bearer {dang_nhap(client, organizer.email)}"}
+    assert client.post(f"/api/sessions/{sess.id}/verifications/{vid}/match", headers=h, json={}).status_code == 200
+
+    with session_test() as s:
+        assert s.query(FaceProfile).filter(FaceProfile.user_id == y.id).one().status == FACE_PROFILE_ACTIVE
+        assert s.query(FaceProfile).filter(FaceProfile.user_id == x.id).one().status == FACE_PROFILE_PENDING_VERIFICATION
+        dong_x = s.query(FaceVerification).filter(FaceVerification.user_id == x.id).one()
+        assert dong_x.reason == "DUPLICATE" and dong_x.matched_user_id == y.id
+        assert s.query(FaceVerification).filter(FaceVerification.user_id == y.id).first() is None
+        assert s.query(AuditLog).filter(AuditLog.action == "FACE_DUPLICATE_FLAG", AuditLog.target_id == x.id).count() == 1
+
+
+def test_khong_huy_dang_ky_sau_khi_da_check_in_hoac_dang_cho_xac_minh(
+    client: TestClient,
+    session_test: sessionmaker[Session],
+) -> None:
+    """B3: đã check-in (có nguồn) hoặc đang chờ xác minh -> 409, đăng ký và bản ghi giữ nguyên.
+    Chưa check-in (bản ghi chưa có nguồn) -> hủy được như cũ."""
+    organizer = tao_user(session_test, "org.b3@dau.edu.vn", "Quản Lý B3", roles=[ROLE_PARTICIPANT, ROLE_ORGANIZER])
+    da_vao = tao_user(session_test, "davao.b3@dau.edu.vn", "Đã Vào")
+    dang_cho = tao_user(session_test, "dangcho.b3@dau.edu.vn", "Đang Chờ")
+    chua_vao = tao_user(session_test, "chuavao.b3@dau.edu.vn", "Chưa Vào")
+    evt, sess = setup_su_kien_va_phien(session_test, organizer)
+    with session_test() as s:  # hạn đăng ký = giờ kết thúc (nhận người đến muộn) -> còn được hủy theo hạn
+        e = s.get(Event, evt.id)
+        e.registration_deadline = e.ends_at
+        s.commit()
+    _, rec = dang_ky_nguoi_dung(session_test, evt.id, sess.id, da_vao)
+    dang_ky_nguoi_dung(session_test, evt.id, sess.id, dang_cho)
+    dang_ky_nguoi_dung(session_test, evt.id, sess.id, chua_vao)
+    with session_test() as s:
+        r = s.get(AttendanceRecord, rec.id)
+        r.status = ATTENDANCE_STATUS_PRESENT
+        r.source = ATTENDANCE_SOURCE_FACE
+        r.recorded_at = utcnow()
+        s.add(IdentityVerification(session_id=sess.id, participant_id=dang_cho.id, similarity=0.9,
+                                   status=IDENTITY_VERIFICATION_STATUS_PENDING, created_at=utcnow()))
+        s.commit()
+
+    for nguoi in (da_vao, dang_cho):
+        res = client.delete(f"/api/events/{evt.id}/registrations/me", headers={"Authorization": f"Bearer {dang_nhap(client, nguoi.email)}"})
+        assert res.status_code == 409 and "đã check-in" in res.json()["message"], nguoi.email
+        client.cookies.clear()
+    res = client.delete(f"/api/events/{evt.id}/registrations/me", headers={"Authorization": f"Bearer {dang_nhap(client, chua_vao.email)}"})
+    assert res.status_code == 204, res.text
+
+    with session_test() as s:
+        con = {r.participant_id for r in s.query(Registration).filter(Registration.event_id == evt.id)}
+        assert con == {da_vao.id, dang_cho.id}
+        assert s.get(AttendanceRecord, rec.id).source == ATTENDANCE_SOURCE_FACE

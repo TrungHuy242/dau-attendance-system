@@ -1,7 +1,7 @@
 """Schemas dữ liệu xác thực (Auth) và Người dùng (User) kế thừa ApiSchema (tự động camelCase)."""
 
 from typing import List, Optional
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, field_validator
 
 from app.schemas.base import ApiSchema, UtcDateTime
 import re
@@ -31,17 +31,24 @@ class UserResponse(ApiSchema):
 
 
 class LoginRequest(ApiSchema):
-    """Dữ liệu gửi lên khi đăng nhập."""
+    """Dữ liệu gửi lên khi đăng nhập (BR-47): email HOẶC MSSV.
 
-    email: str = Field(..., description="Email người dùng")
+    Khóa JSON là `identifier`; khóa `email` cũ vẫn nhận để client / test đã viết không gãy.
+    """
+
+    identifier: str = Field(
+        ...,
+        validation_alias=AliasChoices("identifier", "email"),
+        description="Email hoặc mã số sinh viên",
+    )
     password: str = Field(..., description="Mật khẩu thô")
 
-    @field_validator("email")
+    @field_validator("identifier")
     @classmethod
-    def chuan_hoa_email(cls, v: str) -> str:
+    def chuan_hoa(cls, v: str) -> str:
         v = v.strip().lower()
         if not v:
-            raise ValueError("Nhập email")
+            raise ValueError("Nhập email hoặc MSSV")
         return v
 
     @field_validator("password")
@@ -68,7 +75,7 @@ class ChangePasswordRequest(ApiSchema):
     confirm_password: Optional[str] = Field(None, description="Nhập lại mật khẩu mới (nếu có)")
 
 class ThongTinNguoiDangKy(ApiSchema):
-    """Bốn trường hồ sơ người tham gia (BR-04) — dùng chung cho tạo tài khoản và biểu mẫu đăng ký khách qua link."""
+    """Bốn trường hồ sơ người tham gia (BR-04) — biểu mẫu đăng ký khách qua link (docs/05)."""
 
     full_name: str = Field(..., description="Họ và tên")
     email: str = Field(..., description="Địa chỉ email")
@@ -112,20 +119,6 @@ class ThongTinNguoiDangKy(ApiSchema):
         return v
 
 
-class RegisterRequest(ThongTinNguoiDangKy):
-    """Dữ liệu gửi lên khi khách tự tạo tài khoản (POST /auth/register)."""
-
-    password: str = Field(..., description="Mật khẩu (tối thiểu 8 ký tự)")
-    confirm_password: Optional[str] = Field(None, description="Nhập lại mật khẩu (tùy chọn)")
-
-    @field_validator("password")
-    @classmethod
-    def validate_password(cls, v: str) -> str:
-        if len(v) < MIN_PASSWORD_LENGTH:
-            raise ValueError(f"Mật khẩu tối thiểu {MIN_PASSWORD_LENGTH} ký tự")
-        return v
-
-
 class SetPasswordRequest(ApiSchema):
     """Đặt mật khẩu lần đầu cho tài khoản tạo qua link / QR (POST /auth/set-password, BR-40)."""
 
@@ -137,20 +130,4 @@ class SetPasswordRequest(ApiSchema):
     def validate_new_password(cls, v: str) -> str:
         if len(v) < MIN_PASSWORD_LENGTH:
             raise ValueError(f"Mật khẩu tối thiểu {MIN_PASSWORD_LENGTH} ký tự")
-        return v
-
-
-class VerifyEmailRequest(ApiSchema):
-    """Dữ liệu gửi lên khi xác nhận mã email (POST /auth/verify-email)."""
-
-    code: str = Field(..., description="Mã xác nhận gồm 6 chữ số")
-
-    @field_validator("code")
-    @classmethod
-    def validate_code(cls, v: str) -> str:
-        # Độ dài lấy từ cấu hình — cùng nguồn với nơi sinh mã (registration_service).
-        v = v.strip()
-        n = settings.VERIFY_CODE_LENGTH
-        if not re.fullmatch(rf"[0-9]{{{n}}}", v):
-            raise ValueError(f"Mã gồm {n} chữ số")
         return v

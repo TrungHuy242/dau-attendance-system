@@ -99,6 +99,20 @@ MAU_USERS = [
         "is_active": True,
         "must_change_password": True,  # Bắt buộc đổi mật khẩu
     },
+    {
+        # Đúng dạng trường cấp (docs/06): đăng nhập bằng MSSV, mật khẩu ban đầu = MSSV, bắt đổi lần đầu.
+        # Tên và MSSV GIẢ.
+        "email": "an_2251220001@dau.edu.vn",
+        "full_name": "Lê Văn An",
+        "roles": [ROLE_PARTICIPANT],
+        "organization": "Khoa Kiến trúc",
+        "student_code": "2251220001",
+        "phone": None,
+        "email_verified": True,
+        "is_active": True,
+        "must_change_password": True,
+        "password": "2251220001",
+    },
 ]
 
 
@@ -116,12 +130,13 @@ def seed_data() -> None:
         so_luong_cap_nhat = 0
 
         for item in MAU_USERS:
+            mat_khau = hash_password(item["password"]) if "password" in item else hashed_pwd
             user = db.query(User).filter(User.email == item["email"]).first()
             if not user:
                 user = User(
                     email=item["email"],
                     full_name=item["full_name"],
-                    hashed_password=hashed_pwd,
+                    hashed_password=mat_khau,
                     roles=item["roles"],
                     organization=item["organization"],
                     student_code=item["student_code"],
@@ -142,7 +157,7 @@ def seed_data() -> None:
                 user.email_verified = item["email_verified"]
                 user.is_active = item["is_active"]
                 user.must_change_password = item["must_change_password"]
-                user.hashed_password = hashed_pwd
+                user.hashed_password = mat_khau
                 so_luong_cap_nhat += 1
 
         db.commit()
@@ -302,7 +317,7 @@ def seed_data() -> None:
                     reg_moi += 1
         db.commit()
         print(f"Seed Registration hoàn tất! Thêm mới: {reg_moi} lượt đăng ký mẫu.")
-        print("Mật khẩu chung cho toàn bộ tài khoản mẫu là: 123456")
+        print("Mật khẩu chung cho tài khoản mẫu là: 123456 — sinh viên đăng nhập bằng MSSV (vd. 2100000001); riêng 2251220001: mật khẩu là MSSV, bắt đổi lần đầu")
     finally:
         db.close()
 

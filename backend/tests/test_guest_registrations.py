@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.face_engine import BaseFaceEngine, KetQuaPhanTich, get_face_engine
 from app.core.config import settings
-from app.core.security import hash_password
+from app.core.security import REFRESH_COOKIE_NAME, hash_password
 from app.core.time import utcnow
 from app.main import app as ung_dung
 from app.models.event import AUDIENCE_INTERNAL, AUDIENCE_PUBLIC, VENUE_TYPE_INDOOR, Event
@@ -27,7 +27,7 @@ from app.models.registration import Registration
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 from app.services.guest_registration_service import xoa_gioi_han_ip
 
-TRUONG_KET_QUA = {"outcome", "eventId", "registeredAt", "accountCreated", "signedIn", "accessToken", "user"}
+TRUONG_KET_QUA = {"outcome", "eventId", "registeredAt", "accountCreated", "signedIn", "schoolAccount", "accessToken", "user"}
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +41,6 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
                     "face_consents, face_profiles, attendance_records, checkin_sessions, registrations, events CASCADE"
                 )
             )
-            s.execute(text("DELETE FROM email_verification_codes"))
             s.execute(text("DELETE FROM users"))
             s.commit()
         client.cookies.clear()
@@ -188,15 +187,44 @@ def test_tai_khoan_tu_tao_chua_xac_nhan_email_van_bi_chan_gui_anh(client, sessio
     assert res.status_code == 422
 
 
-def test_email_cua_tai_khoan_that_bi_tu_choi_moi_dang_nhap(client, session_test, ql):
-    """Nguyên tắc 1: biểu mẫu khách không đăng ký hộ tài khoản trường."""
-    tao_user(session_test, "sv.that@dau.edu.vn", ten="Tên Thật")
+def test_email_tai_khoan_truong_ho_ten_khop_ghi_vao_tai_khoan_khong_cap_phien(client, session_test, ql):
+    """Nguyên tắc 1 (v0.3): email trùng tài khoản trường + họ tên khớp -> ghi đăng ký vào tài khoản đó.
+    Không cấp phiên, không sửa thông tin tài khoản. Khớp không phân biệt hoa thường / khoảng trắng thừa."""
+    sv = tao_user(session_test, "huy.that@dau.edu.vn", ten="Trương Minh Huy")
     event_id = tao_su_kien(session_test, ql.id)
-    res = dang_ky(client, event_id, email="sv.that@dau.edu.vn", fullName="Tên Khác")
-    assert res.status_code == 409
-    assert "đăng nhập" in res.json()["message"] and res.json()["details"]["email"]
+    res = dang_ky(client, event_id, email="HUY.that@dau.edu.vn", fullName="  trương   minh HUY ", organization="Đơn vị gõ khác")
+    assert res.status_code == 201, res.text
+    kq = res.json()
+    assert kq["outcome"] == "REGISTERED" and kq["schoolAccount"] is True
+    assert kq["accountCreated"] is False and kq["signedIn"] is False
+    assert kq["accessToken"] is None and kq["user"] is None
+    assert REFRESH_COOKIE_NAME not in client.cookies
+    with session_test() as s:
+        u = s.get(User, sv.id)
+        assert u.full_name == "Trương Minh Huy" and u.organization == "Khoa Kiến trúc"  # không bị sửa
+        assert s.query(Registration).filter(Registration.participant_id == sv.id).count() == 1
+        assert s.query(User).count() == 2  # ql + sv — không tạo tài khoản khách
+
+    lan2 = dang_ky(client, event_id, email="huy.that@dau.edu.vn", fullName="Trương Minh Huy").json()
+    assert lan2["outcome"] == "ALREADY_REGISTERED" and lan2["schoolAccount"] is True
+
+
+def test_email_tai_khoan_truong_ho_ten_khong_khop_bi_chan(client, session_test, ql):
+    """Gõ email của bạn khác mà sai tên -> chặn, lỗi gắn ô Họ tên; dấu khác cũng là khác (Hà ≠ Hạ)."""
+    tao_user(session_test, "ha.that@dau.edu.vn", ten="Nguyễn Thu Hà")
+    event_id = tao_su_kien(session_test, ql.id)
+    for ten in ("Tên Khác", "Nguyễn Thu Hạ"):
+        res = dang_ky(client, event_id, email="ha.that@dau.edu.vn", fullName=ten)
+        assert res.status_code == 422, res.text
+        assert "fullName" in res.json()["details"]
     with session_test() as s:
         assert s.query(Registration).count() == 0
+
+
+def test_tai_khoan_truong_bi_khoa_bi_chan(client, session_test, ql):
+    tao_user(session_test, "sv.khoa@dau.edu.vn", ten="Sinh Viên Khóa", is_active=False)
+    event_id = tao_su_kien(session_test, ql.id)
+    assert dang_ky(client, event_id, email="sv.khoa@dau.edu.vn", fullName="Sinh Viên Khóa").status_code == 422
 
 
 def test_khach_quay_lai_ghi_dang_ky_nhung_khong_cap_phien(client, session_test, ql):
@@ -234,10 +262,22 @@ def test_ban_nhap_ket_thuc_qua_han(client, session_test, ql):
         assert s.query(User).filter(User.is_guest.is_(True)).count() == 0
 
 
-def test_su_kien_noi_bo_chi_nhan_dang_nhap(client, session_test, ql):
+def test_su_kien_noi_bo_chi_nhan_tai_khoan_truong(client, session_test, ql):
+    """BR-43 (v0.3): cùng một biểu mẫu; nội bộ chỉ nhận tài khoản trường, không tạo tài khoản khách."""
+    sv = tao_user(session_test, "sv.noibo@dau.edu.vn", ten="Sinh Viên Nội Bộ")
+    tao_user(session_test, "khach.cu2@truong-ngoai.test", is_guest=True, has_password=False, ten="Khách Cũ")
     event_id = tao_su_kien(session_test, ql.id, audience=AUDIENCE_INTERNAL)
-    res = dang_ky(client, event_id, email="sv.moi@dau.edu.vn")
-    assert res.status_code == 422 and "đăng nhập" in res.json()["message"]
+
+    ok = dang_ky(client, event_id, email="sv.noibo@dau.edu.vn", fullName="Sinh Viên Nội Bộ")
+    assert ok.status_code == 201 and ok.json()["schoolAccount"] is True
+    for email in ("sv.chua.co@dau.edu.vn", "khach.moi2@truong-ngoai.test", "khach.cu2@truong-ngoai.test"):
+        res = dang_ky(client, event_id, email=email)
+        assert res.status_code == 422 and "tài khoản trường" in res.json()["message"], email
+        assert "email" in res.json()["details"]
+    with session_test() as s:
+        assert s.query(Registration).filter(Registration.event_id == event_id).count() == 1
+        assert s.query(Registration).filter(Registration.participant_id == sv.id).count() == 1
+        assert s.query(User).filter(User.email.in_(["sv.chua.co@dau.edu.vn", "khach.moi2@truong-ngoai.test"])).count() == 0
 
 
 def test_het_cho_khong_de_lai_tai_khoan_khach_rong(client, session_test, ql):
@@ -319,3 +359,25 @@ def test_khach_dat_mat_khau_roi_dang_nhap_va_van_la_khach(client, session_test, 
     assert lai["outcome"] == "REGISTERED" and lai["signedIn"] is False
     with session_test() as s:
         assert s.query(FaceProfile).count() == 1
+
+
+def test_gioi_han_ip_tinh_ca_luot_do_ho_ten(client, session_test, ql, monkeypatch):
+    """B5 (31/10/2026): giới hạn IP đếm NGAY ĐẦU — dò thử email + họ tên sai cũng bị chặn sau N lượt."""
+    monkeypatch.setattr(settings, "GUEST_REGISTRATION_IP_LIMIT", 2)
+    tao_user(session_test, "sv.do@dau.edu.vn", ten="Tên Thật")
+    event_id = tao_su_kien(session_test, ql.id)
+    for ten in ("Thử Một", "Thử Hai"):
+        assert dang_ky(client, event_id, email="sv.do@dau.edu.vn", fullName=ten).status_code == 422
+    lan3 = dang_ky(client, event_id, email="sv.do@dau.edu.vn", fullName="Thử Ba")
+    assert lan3.status_code == 422 and "quá nhiều lượt" in lan3.json()["message"]
+
+
+def test_email_quan_tri_va_tai_khoan_khoa_cung_mot_cau_chung(client, session_test, ql):
+    """B5: không xác nhận một email là quản trị viên hay đang bị khóa."""
+    tao_user(session_test, "qt.an@dau.edu.vn", roles=[ROLE_ADMIN], ten="Quản Trị")
+    tao_user(session_test, "sv.khoa2@dau.edu.vn", ten="SV Khóa", is_active=False)
+    event_id = tao_su_kien(session_test, ql.id)
+    a = dang_ky(client, event_id, email="qt.an@dau.edu.vn", fullName="Quản Trị").json()
+    b = dang_ky(client, event_id, email="sv.khoa2@dau.edu.vn", fullName="SV Khóa").json()
+    assert a["message"] == b["message"]
+    assert "quản trị" not in a["message"].lower() and "khóa" not in a["message"].lower()

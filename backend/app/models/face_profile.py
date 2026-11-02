@@ -34,6 +34,9 @@ VERIFICATION_REASON_UPLOAD = "UPLOAD"
 VERIFICATION_REASON_DUPLICATE = "DUPLICATE"
 # Khách tự đăng ký qua biểu mẫu (docs/05 v0.2): chưa ai xác minh danh tính -> đối chiếu giấy tờ tại sự kiện.
 VERIFICATION_REASON_GUEST = "GUEST"
+# Hồ sơ đang ACTIVE mà gửi lại một khuôn mặt KHÁC HẲN mặt cũ (31/10/2026, B1): không thay ngay — chặn kiểu "cho mượn
+# tài khoản rồi đổi sang mặt người khác". Chỉ ca bất thường mới phải đối chiếu tại sự kiện (BR-36).
+VERIFICATION_REASON_FACE_CHANGED = "FACE_CHANGED"
 
 
 class FaceProfile(Base):

@@ -63,6 +63,7 @@ from app.models.face_profile import (
     FaceVerification,
     LivenessToken,
     VERIFICATION_REASON_DUPLICATE,
+    VERIFICATION_REASON_FACE_CHANGED,
     VERIFICATION_REASON_GUEST,
     VERIFICATION_REASON_UPLOAD,
 )
@@ -132,15 +133,18 @@ def _luu_ho_so(
     - LIVE: nếu trùng -> PENDING_VERIFICATION (reason DUPLICATE); nếu KHÔNG trùng -> ACTIVE (và xóa dòng face_verifications cũ nếu có).
     - Tài khoản KHÁCH (docs/05 v0.2): không trùng thì luôn PENDING_VERIFICATION, reason GUEST — kể cả LIVE. Chụp
       trực tiếp chỉ chứng minh đó là người thật, không chứng minh người đó đúng tên đã khai (không có mã email).
+    - KHÓA ĐỔI MẶT (31/10/2026): hồ sơ đang ACTIVE mà LIVE gửi một khuôn mặt KHÁC HẲN mặt cũ (độ giống dưới ngưỡng)
+      -> PENDING_VERIFICATION, reason FACE_CHANGED. Cùng người chụp lại (giống mặt cũ) vẫn ACTIVE như thường.
     """
     now = utcnow()
 
-    # Kiểm tra trùng lặp với mọi hồ sơ ACTIVE của tài khoản khác (BR-26)
+    # Kiểm tra trùng lặp với hồ sơ ACTIVE **và** PENDING_VERIFICATION của tài khoản khác (BR-26). Chỉ so ACTIVE thì
+    # hai hồ sơ cùng một khuôn mặt đều đang "Chờ xác minh" không bị phát hiện.
     active_profiles = (
         db.query(FaceProfile)
         .options(undefer(FaceProfile.embedding))
         .filter(
-            FaceProfile.status == FACE_PROFILE_ACTIVE,
+            FaceProfile.status.in_([FACE_PROFILE_ACTIVE, FACE_PROFILE_PENDING_VERIFICATION]),
             FaceProfile.user_id != participant.id,
             FaceProfile.embedding.isnot(None),
         )
@@ -160,6 +164,21 @@ def _luu_ho_so(
 
     is_duplicate = max_sim >= settings.FACE_MATCH_THRESHOLD and matched_profile is not None
 
+    # Khóa đổi mặt: so với mặt CŨ của chính tài khoản này khi hồ sơ đang ACTIVE.
+    ho_so_cu = (
+        db.query(FaceProfile)
+        .options(undefer(FaceProfile.embedding))
+        .filter(FaceProfile.user_id == participant.id)
+        .first()
+    )
+    doi_mat = (
+        ho_so_cu is not None
+        and ho_so_cu.status == FACE_PROFILE_ACTIVE
+        and ho_so_cu.embedding is not None
+        and face_engine.do_giong(dac_trung, np.frombuffer(ho_so_cu.embedding, dtype=np.float32))
+        < settings.FACE_MATCH_THRESHOLD
+    )
+
     if is_duplicate:
         new_status = FACE_PROFILE_PENDING_VERIFICATION
         verif_reason = VERIFICATION_REASON_DUPLICATE
@@ -171,7 +190,12 @@ def _luu_ho_so(
         matched_user_id = None
         similarity = None
     else:
-        if method == FACE_METHOD_LIVE:
+        if method == FACE_METHOD_LIVE and doi_mat:
+            new_status = FACE_PROFILE_PENDING_VERIFICATION
+            verif_reason = VERIFICATION_REASON_FACE_CHANGED
+            matched_user_id = None
+            similarity = None
+        elif method == FACE_METHOD_LIVE:
             new_status = FACE_PROFILE_ACTIVE
             verif_reason = None
             matched_user_id = None

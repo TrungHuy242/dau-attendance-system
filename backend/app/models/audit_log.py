@@ -25,6 +25,8 @@ ACTION_EVENT_CREATE = "EVENT_CREATE"
 ACTION_EVENT_UPDATE = "EVENT_UPDATE"
 ACTION_EVENT_PUBLISH = "EVENT_PUBLISH"
 ACTION_EVENT_ORGANIZER_CHANGE = "EVENT_ORGANIZER_CHANGE"
+# Xóa sự kiện — CHỈ bản nháp (docs/04 mục 5.1); hủy sự kiện đã công bố là [WON'T].
+ACTION_EVENT_DELETE = "EVENT_DELETE"
 
 # Các hành động phiên check-in và điểm danh (Chức năng 7 & 9)
 ACTION_SESSION_OPEN = "SESSION_OPEN"
@@ -41,6 +43,9 @@ ACTION_FACE_PROFILE_DELETE = "FACE_PROFILE_DELETE"
 # Các hành động xác minh giấy tờ tại sự kiện (Chức năng 13 - BR-36)
 ACTION_FACE_VERIFY_MATCH = "FACE_VERIFY_MATCH"
 ACTION_FACE_VERIFY_MISMATCH = "FACE_VERIFY_MISMATCH"
+# Xác nhận đúng người một ca TRÙNG hồ sơ -> hồ sơ của tài khoản bị trùng về "Chờ xác minh" (cùng một khuôn mặt
+# không được ACTIVE ở hai tài khoản).
+ACTION_FACE_DUPLICATE_FLAG = "FACE_DUPLICATE_FLAG"
 
 # Hành động báo cáo và xuất danh sách (Chức năng 14)
 ACTION_REPORT_EXPORT = "REPORT_EXPORT"

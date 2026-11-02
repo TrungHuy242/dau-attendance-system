@@ -2,7 +2,7 @@
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_roles
@@ -149,6 +149,17 @@ def publish_event(
     """Chủ sự kiện công bố sự kiện (đã công bố -> 409; giờ bắt đầu đã qua -> 422)."""
     event = event_service.publish_event(db=db, organizer=organizer, event_id=id)
     return event_service.to_event_response(event, db)
+
+
+# 8b. DELETE /events/{id} - Người quản lý chủ sự kiện xóa BẢN NHÁP (docs/04 mục 5.1)
+@router.delete("/events/{id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+def delete_draft_event(
+    id: str,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+) -> None:
+    """Chỉ bản nháp (đã công bố -> 422); không phải chủ -> 404; ghi nhật ký EVENT_DELETE."""
+    event_service.delete_draft_event(db=db, organizer=organizer, event_id=id)
 
 
 # 9. PUT /events/{id}/organizer - Quản trị viên đổi người quản lý sự kiện

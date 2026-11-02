@@ -6,6 +6,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import Field, StrictInt, field_validator
 
+from app.core.constants import EVENT_CAPACITY_MAX
 from app.core.time import to_utc
 from app.schemas.base import ApiSchema, UtcDateTime
 from app.schemas.session import CheckinSessionBrief
@@ -80,6 +81,9 @@ class EventFormRequest(ApiSchema):
     def validate_capacity(cls, v: Optional[int]) -> Optional[int]:
         if v is not None and v <= 0:
             raise ValueError("Số lượng chỗ phải lớn hơn 0")
+        # Trần trên: số quá lớn vượt kiểu INTEGER của CSDL -> 500 thay vì báo dưới ô.
+        if v is not None and v > EVENT_CAPACITY_MAX:
+            raise ValueError(f"Tối đa {EVENT_CAPACITY_MAX:,} người".replace(",", "."))
         return v
 
     @field_validator("starts_at", "ends_at", "registration_deadline", mode="before")

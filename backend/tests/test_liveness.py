@@ -100,7 +100,7 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
         with session_test() as s:
             s.execute(text("TRUNCATE TABLE audit_logs CASCADE"))
             s.execute(
-                text("TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, face_verifications, face_consents, face_profiles, attendance_changes, attendance_records, checkin_sessions, registrations, events, email_verification_codes, users CASCADE")
+                text("TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, face_verifications, face_consents, face_profiles, attendance_changes, attendance_records, checkin_sessions, registrations, events, users CASCADE")
             )
             s.commit()
         client.cookies.clear()
@@ -916,3 +916,53 @@ def test_mot_thu_thach_chi_cap_mot_ve_khi_gui_song_song(
     assert sorted(k for k in ket_qua if k != "PASSED") == ["422", "422", "422"]
     with session_test() as s:
         assert s.execute(text("SELECT count(*) FROM liveness_tokens")).scalar() == 1
+
+
+def _chup_truc_tiep(client: TestClient, token: str, liveness: FakeLivenessEngine, anh_b64: str) -> dict:
+    """Đi đủ đường màn hình chụp trực tiếp: pha 1 -> làm đúng động tác ở pha 2 -> gửi kèm vé."""
+    h = {"Authorization": f"Bearer {token}"}
+    liveness.do_nham_mat, liveness.goc_quay = 0.0, 0.0
+    p1 = client.post("/api/me/face-profile/liveness", headers=h, json={"imageBase64": anh_b64}).json()
+    loai = p1["challenge"]["type"]
+    if loai == CHALLENGE_BLINK:
+        liveness.do_nham_mat = 0.8
+    elif loai == CHALLENGE_TURN_LEFT:
+        liveness.goc_quay = 25.0
+    else:
+        liveness.goc_quay = -25.0
+    p2 = client.post(
+        "/api/me/face-profile/liveness", headers=h,
+        json={"imageBase64": anh_b64, "challengeId": p1["challenge"]["challengeId"]},
+    ).json()
+    res = client.post(
+        "/api/me/face-profile", headers=h,
+        json={"imageBase64": anh_b64, "livenessToken": p2["livenessToken"], "consentAccepted": True,
+              "consentVersion": settings.FACE_CONSENT_VERSION},
+    )
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+def test_khoa_doi_mat_ho_so_hop_le_gui_mat_khac_han_thi_cho_xac_minh(
+    session_test: sessionmaker[Session],
+    client: TestClient,
+    fake_face_engine: FakeFaceEngine,
+    fake_liveness_engine: FakeLivenessEngine,
+) -> None:
+    """B1 (31/10/2026): hồ sơ ACTIVE gửi lại CÙNG khuôn mặt -> vẫn ACTIVE; gửi một khuôn mặt KHÁC HẲN -> PENDING,
+    lý do FACE_CHANGED (chặn "cho mượn tài khoản rồi đổi mặt"). Lần đầu đăng ký thì không bị khóa."""
+    sv = tao_user(session_test, email="khoa.doimat@dau.edu.vn")
+    admin = tao_user(session_test, email="adm.doimat@dau.edu.vn", roles=[ROLE_ADMIN])
+    token = dang_nhap_lay_token(client, sv.email)
+    anh = tao_anh_hop_le_base64()
+
+    assert _chup_truc_tiep(client, token, fake_liveness_engine, anh)["status"] == "ACTIVE"  # lần đầu
+    assert _chup_truc_tiep(client, token, fake_liveness_engine, anh)["status"] == "ACTIVE"  # cùng mặt chụp lại
+
+    khac = np.array([1.0 if i % 2 == 0 else -1.0 for i in range(128)], dtype=np.float32)
+    fake_face_engine.custom_embedding = khac / np.linalg.norm(khac)  # vuông góc với mặt cũ: độ giống 0
+    assert _chup_truc_tiep(client, token, fake_liveness_engine, anh)["status"] == "PENDING_VERIFICATION"
+
+    ds = client.get("/api/admin/face-verifications", headers={"Authorization": f"Bearer {dang_nhap_lay_token(client, admin.email)}"}).json()
+    dong = next(v for v in ds if v["userId"] == sv.id)
+    assert dong["reason"] == "FACE_CHANGED" and dong["matched"] is None

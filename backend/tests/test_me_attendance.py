@@ -81,7 +81,6 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
         with session_test() as s:
             s.execute(text("TRUNCATE TABLE audit_logs CASCADE"))
             s.execute(text("TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, face_verifications, face_consents, face_profiles, attendance_records, checkin_sessions, registrations, events CASCADE"))
-            s.execute(text("DELETE FROM email_verification_codes"))
             s.execute(text("DELETE FROM users"))
             s.commit()
         client.cookies.clear()
@@ -177,7 +176,7 @@ def test_full_flow_my_attendance(
     p1 = tao_user(session_test, full_name="Phan Văn Một", email="p1@dau.edu.vn", roles=[ROLE_PARTICIPANT], student_code="2026000001")
 
     token_org = dang_nhap_lay_token(client, org.email)
-    token_p1 = dang_nhap_lay_token(client, p1.email)
+    token_p1 = dang_nhap_lay_token(client, p1.student_code)  # sinh viên đăng nhập bằng MSSV (BR-47)
 
     headers_org = {"Authorization": f"Bearer {token_org}"}
     headers_p1 = {"Authorization": f"Bearer {token_p1}"}

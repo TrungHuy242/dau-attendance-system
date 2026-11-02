@@ -48,7 +48,8 @@ def create_guest_registration(
     response: Response,
     db: Session = Depends(get_db),
 ) -> GuestRegistrationResult:
-    """Khách điền biểu mẫu -> ghi đăng ký ngay. Email mới: tạo tài khoản khách + cấp phiên để gửi ảnh."""
+    """Biểu mẫu chung -> ghi đăng ký ngay. Email trùng tài khoản trường (họ tên khớp): ghi vào tài khoản đó, không
+    cấp phiên. Email mới: tạo tài khoản khách + cấp phiên để gửi ảnh."""
     kq = guest_registration_service.dang_ky_khach(db, id, data, ip_nguoi_gui(request))
     access_token = None
     user = None
@@ -63,6 +64,7 @@ def create_guest_registration(
         registered_at=kq.registered_at,
         account_created=kq.tao_tai_khoan,
         signed_in=kq.dang_nhap,
+        school_account=kq.tai_khoan_truong,
         access_token=access_token,
         user=user,
     )
