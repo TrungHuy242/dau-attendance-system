@@ -1,7 +1,7 @@
 """Cấu hình chạy migration của Alembic.
 
 Chọn database đích (không bao giờ đọc chuỗi kết nối trong alembic.ini):
-- mặc định: DATABASE_URL (database chạy);
+- mặc định: MIGRATION_DATABASE_URL nếu có (tài khoản chủ bảng — B6), không thì DATABASE_URL (database chạy);
 - `alembic -x target=test upgrade head`: DATABASE_URL_TEST (database test);
 - test gọi Alembic bằng code và truyền sẵn chuỗi kết nối qua `config.attributes["sqlalchemy.url"]`.
 """
@@ -36,7 +36,8 @@ def _chuoi_ket_noi() -> str:
         return settings.DATABASE_URL_TEST
     if target != "app":
         raise ValueError(f"-x target chỉ nhận 'app' hoặc 'test', không nhận '{target}'.")
-    return settings.DATABASE_URL
+    # Ứng dụng chạy bằng tài khoản quyền thường (không tạo / sửa bảng được) -> migration dùng tài khoản riêng.
+    return settings.MIGRATION_DATABASE_URL or settings.DATABASE_URL
 
 
 def run_migrations_offline() -> None:

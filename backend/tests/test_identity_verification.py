@@ -1072,3 +1072,63 @@ def test_khong_huy_dang_ky_sau_khi_da_check_in_hoac_dang_cho_xac_minh(
         con = {r.participant_id for r in s.query(Registration).filter(Registration.event_id == evt.id)}
         assert con == {da_vao.id, dang_cho.id}
         assert s.get(AttendanceRecord, rec.id).source == ATTENDANCE_SOURCE_FACE
+
+
+# ===========================================================================
+# Sửa lỗi 01/11/2026 (B10): lượt chờ xác minh bị kẹt, sửa giờ khi đã có phiên
+# ===========================================================================
+
+def test_check_in_thu_cong_nguoi_dang_cho_xac_minh_thi_roi_khung_cho(
+    client: TestClient,
+    session_test: sessionmaker[Session],
+) -> None:
+    """Đường màn hình MH-23: GET khung "Chờ xác minh" -> check-in thủ công người đang chờ -> GET lại: người đó rời
+    khung (không treo tên), người chờ khác vẫn còn."""
+    organizer = tao_user(session_test, "org.b10@dau.edu.vn", "Quản Lý B10", roles=[ROLE_PARTICIPANT, ROLE_ORGANIZER])
+    a = tao_user(session_test, "a.b10@dau.edu.vn", "Người A")
+    b = tao_user(session_test, "b.b10@dau.edu.vn", "Người B")
+    evt, sess = setup_su_kien_va_phien(session_test, organizer)
+    for nguoi in (a, b):
+        gan_ho_so(session_test, nguoi.id, status=FACE_PROFILE_PENDING_VERIFICATION)
+        dang_ky_nguoi_dung(session_test, evt.id, sess.id, nguoi)
+        with session_test() as s:
+            s.add(IdentityVerification(session_id=sess.id, participant_id=nguoi.id, similarity=0.9,
+                                       status=IDENTITY_VERIFICATION_STATUS_PENDING, created_at=utcnow()))
+            s.commit()
+    h = {"Authorization": f"Bearer {dang_nhap(client, organizer.email)}"}
+
+    truoc = client.get(f"/api/sessions/{sess.id}/verifications", headers=h).json()
+    assert {v["fullName"] for v in truoc} == {"Người A", "Người B"}
+    res = client.post(
+        f"/api/sessions/{sess.id}/attendance/manual", headers=h,
+        json={"participantId": a.id, "manualReason": MANUAL_REASON_MANUAL_CHOICE, "reasonNote": "Nhận mặt tại bàn"},
+    )
+    assert res.status_code in (200, 201), res.text
+    sau = client.get(f"/api/sessions/{sess.id}/verifications", headers=h).json()
+    assert [v["fullName"] for v in sau] == ["Người B"]
+
+
+def test_da_co_phien_khoa_gio_bat_dau_gio_ket_thuc_chi_keo_dai(
+    client: TestClient,
+    session_test: sessionmaker[Session],
+) -> None:
+    """B10: sự kiện đã mở phiên — đổi giờ bắt đầu hoặc kéo giờ kết thúc sớm hơn -> 400 gắn đúng ô; kéo dài -> 200."""
+    organizer = tao_user(session_test, "org.b10b@dau.edu.vn", "Quản Lý B10b", roles=[ROLE_PARTICIPANT, ROLE_ORGANIZER])
+    evt, _ = setup_su_kien_va_phien(session_test, organizer)
+    h = {"Authorization": f"Bearer {dang_nhap(client, organizer.email)}"}
+    ct = client.get(f"/api/events/{evt.id}", headers=h).json()
+    goc = {
+        "name": ct["name"], "description": ct["description"], "startsAt": ct["startsAt"], "endsAt": ct["endsAt"],
+        "venueName": ct["venueName"], "venueType": ct["venueType"], "capacity": ct["capacity"],
+        "registrationDeadline": ct["registrationDeadline"], "audience": ct["audience"],
+    }
+    ket_thuc = utcnow() + timedelta(hours=2)
+    sua = lambda **v: client.patch(  # noqa: E731
+        f"/api/events/{evt.id}", headers=h, json={"values": {**goc, **v}, "reason": "Sự kiện trễ giờ"}
+    )
+    doi_bat_dau = sua(startsAt=(utcnow() - timedelta(hours=2)).isoformat())
+    assert doi_bat_dau.status_code == 400 and "startsAt" in doi_bat_dau.json()["details"]
+    som_hon = sua(endsAt=(ket_thuc - timedelta(minutes=30)).isoformat())
+    assert som_hon.status_code == 400 and "endsAt" in som_hon.json()["details"]
+    keo_dai = sua(endsAt=(ket_thuc + timedelta(minutes=30)).isoformat())
+    assert keo_dai.status_code == 200, keo_dai.text

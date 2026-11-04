@@ -379,6 +379,10 @@ def create_event(
     return new_event
 
 
+DA_MO_PHIEN_GIO_BAT_DAU = "Đã mở phiên check-in — không đổi được giờ bắt đầu."
+DA_MO_PHIEN_GIO_KET_THUC = "Đã mở phiên check-in — chỉ được kéo dài giờ kết thúc, không sửa sớm hơn."
+
+
 def update_event(
     db: Session,
     organizer: User,
@@ -394,6 +398,19 @@ def update_event(
     current_status = get_event_status(event, now)
     if current_status == EVENT_STATUS_ENDED:
         raise ConflictException(message="Sự kiện đã kết thúc, không sửa được nữa.")
+
+    # B10 (01/11/2026): đã mở phiên check-in thì giờ bắt đầu khóa, giờ kết thúc CHỈ được kéo dài — sự kiện trễ giờ thì
+    # kéo dài để phiên không tự đóng giữa chừng; không cho kéo về sớm hơn (đóng phiên ngang, lượt chờ xác minh bị kẹt).
+    co_phien = db.query(CheckinSession.id).filter(CheckinSession.event_id == event.id).first() is not None
+    if co_phien:
+        if to_utc(values.starts_at).replace(microsecond=0) != to_utc(event.starts_at).replace(microsecond=0):
+            raise ValidationException(
+                message=DA_MO_PHIEN_GIO_BAT_DAU, details={"startsAt": DA_MO_PHIEN_GIO_BAT_DAU}
+            )
+        if to_utc(values.ends_at).replace(microsecond=0) < to_utc(event.ends_at).replace(microsecond=0):
+            raise ValidationException(
+                message=DA_MO_PHIEN_GIO_KET_THUC, details={"endsAt": DA_MO_PHIEN_GIO_KET_THUC}
+            )
 
     if values.capacity is not None:
         registered_count = dem_dang_ky(db, event.id)

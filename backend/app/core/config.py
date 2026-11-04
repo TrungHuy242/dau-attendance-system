@@ -1,7 +1,7 @@
 """Module quản lý cấu hình tập trung cho toàn ứng dụng."""
 
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     # BẮT BUỘC đọc từ .env — không có giá trị mặc định chứa tài khoản / mật khẩu trong mã.
     DATABASE_URL: str
     DATABASE_URL_TEST: str
+    # B6 (01/11/2026): ứng dụng chạy bằng tài khoản chỉ có quyền thường (nhóm `dau_app_quyen`), migration chạy bằng
+    # tài khoản chủ bảng. Bỏ trống thì migration dùng DATABASE_URL như trước (máy chưa chuyển vẫn chạy được).
+    MIGRATION_DATABASE_URL: Optional[str] = None
+    # Tài khoản đăng nhập của ứng dụng — lệnh `python -m app.commands.tao_tai_khoan_csdl` tạo / đặt lại mật khẩu.
+    DB_APP_USER: str = "dau_app"
+    DB_APP_PASSWORD: Optional[str] = None
 
     # CORS origins (khi phát triển frontend đi qua proxy nên thực tế không cần CORS)
     CORS_ORIGINS: List[str] = [
@@ -33,10 +39,12 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
     ]
 
-    @field_validator("DATABASE_URL", "DATABASE_URL_TEST")
+    @field_validator("DATABASE_URL", "DATABASE_URL_TEST", "MIGRATION_DATABASE_URL")
     @classmethod
-    def _chuan_hoa_driver(cls, url: str) -> str:
+    def _chuan_hoa_driver(cls, url: Optional[str]) -> Optional[str]:
         """Chấp nhận cả `postgresql://` lẫn `postgresql+psycopg://`, luôn trả về dạng ghi rõ driver."""
+        if url is None or url == "":
+            return None
         if url.startswith("postgresql://"):
             return _DRIVER + url[len("postgresql://"):]
         if url.startswith("postgres://"):
@@ -58,6 +66,9 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    # Đăng nhập sai liên tiếp ngần ấy lần thì khóa đăng nhập tạm (BR-49, docs/06).
+    LOGIN_MAX_FAILURES: int = 5
+    LOGIN_LOCK_MINUTES: int = 15
 
     @field_validator("JWT_SECRET")
     @classmethod

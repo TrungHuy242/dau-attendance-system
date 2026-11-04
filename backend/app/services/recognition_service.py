@@ -17,7 +17,6 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Tuple
 
 import numpy as np
-from sqlalchemy import select
 from sqlalchemy.orm import Session, undefer
 
 from app.ai.anh import doc_anh_base64
@@ -79,7 +78,6 @@ RECOGNIZE_ALREADY_RECORDED = "ALREADY_RECORDED"
 RECOGNIZE_NO_FACE = "NO_FACE"
 RECOGNIZE_LIVENESS_FAILED = "LIVENESS_FAILED"
 RECOGNIZE_LOW_CONFIDENCE = "LOW_CONFIDENCE"
-RECOGNIZE_NOT_REGISTERED = "NOT_REGISTERED"
 RECOGNIZE_CHALLENGE_PENDING = "CHALLENGE_PENDING"
 RECOGNIZE_MULTIPLE_FACES = "MULTIPLE_FACES"
 RECOGNIZE_NEEDS_VERIFICATION = "NEEDS_VERIFICATION"
@@ -93,7 +91,9 @@ _HO_SO_DUNG_DUOC = (FACE_PROFILE_ACTIVE, FACE_PROFILE_PENDING_VERIFICATION)
 
 MSG_DOI_NGUOI = "Khuôn mặt không còn là người vừa được nhận ra."
 MSG_DANG_CHO = "Đang chờ thử thách"
-MSG_DO_TUONG_DONG_THAP = "Độ tương đồng thấp — gặp ban tổ chức để check-in thủ công."
+# Người đã đăng ký mà máy chưa nhận ra (ngược sáng…) và người CHƯA đăng ký đều nhận câu này — B4 (01/11/2026):
+# chỉ so trong danh sách đăng ký (đề cương), không so cả CSDL để báo "chưa đăng ký".
+MSG_DO_TUONG_DONG_THAP = "Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức."
 
 
 def _ms(bat_dau: float) -> int:
@@ -243,29 +243,14 @@ def _pha_1_tim_nguoi(
             nhi = float(do_giong[thu_tu[1]])
 
     if nhat < settings.FACE_MATCH_THRESHOLD:
-        # BR-15: có khớp ai NGOÀI danh sách đăng ký không — có thì NOT_REGISTERED, KHÔNG kèm danh tính.
-        da_dang_ky = select(AttendanceRecord.participant_id).where(AttendanceRecord.session_id == session.id)
-        ngoai = (
-            db.query(FaceProfile.embedding)
-            .filter(
-                ~FaceProfile.user_id.in_(da_dang_ky),
-                FaceProfile.status.in_(_HO_SO_DUNG_DUOC),
-                FaceProfile.embedding.isnot(None),
-            )
-            .all()
-        )
-        ma_tran_ngoai = _ma_tran([e for (e,) in ngoai])
-        nhat_ngoai = float(np.max(ma_tran_ngoai @ dac_trung)) if ma_tran_ngoai is not None else -1.0
-        if nhat_ngoai >= settings.FACE_MATCH_THRESHOLD:
-            return _phan_hoi_nhan_dien(
-                RECOGNIZE_NOT_REGISTERED, bat_dau, "Bạn chưa đăng ký sự kiện này, gặp ban tổ chức."
-            )
-        cao_nhat = max(nhat, nhat_ngoai)
+        # BR-12 / BR-15 (sửa 01/11/2026): CHỈ so trong danh sách đã đăng ký của đúng sự kiện này — không so với hồ sơ
+        # ngoài danh sách. So cả CSDL làm người đã đăng ký đứng ngược sáng bị báo nhầm "chưa đăng ký" chỉ vì giống
+        # một người khác; trường càng đông hồ sơ càng dễ "giống ai đó" ở ngưỡng 1:1.
         return _phan_hoi_nhan_dien(
             RECOGNIZE_LOW_CONFIDENCE,
             bat_dau,
             MSG_DO_TUONG_DONG_THAP,
-            similarity_score=cao_nhat if cao_nhat >= 0 else None,
+            similarity_score=nhat if nhat >= 0 else None,
         )
 
     # Hai người quá giống nhau: không đoán bừa — nhận nhầm người nặng hơn nhiều so với check-in thủ công.

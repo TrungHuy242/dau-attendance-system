@@ -597,10 +597,14 @@ def test_pha_1_nguoi_ngoai_su_kien(
     )
     assert res.status_code == 200
     data = res.json()
-    assert data["outcome"] == "NOT_REGISTERED"
-    assert data["message"] == "Bạn chưa đăng ký sự kiện này, gặp ban tổ chức."
-    assert data["participant"] is None
+    # B4 (01/11/2026): chỉ so trong danh sách đăng ký — người ngoài sự kiện, dù có hồ sơ ACTIVE giống hệt, chỉ
+    # nhận câu chung "chưa nhận ra"; không có kết quả "chưa đăng ký", không lộ danh tính.
+    assert data["outcome"] == "LOW_CONFIDENCE"
+    assert data["message"] == "Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức."
+    assert data["participant"] is None and data["record"] is None
     kiem_tra_khong_lo_thong_tin_nhay_cam(data)
+    # Điểm tương đồng chỉ tính trong danh sách: KHÔNG phải độ giống ~1.0 với người ngoài.
+    assert data["similarityScore"] is None or data["similarityScore"] < 0.9
 
 
 def test_pha_1_nguoi_la_hoan_toan(
@@ -625,7 +629,7 @@ def test_pha_1_nguoi_la_hoan_toan(
     assert res.status_code == 200
     data = res.json()
     assert data["outcome"] == "LOW_CONFIDENCE"
-    assert data["message"] == "Độ tương đồng thấp — gặp ban tổ chức để check-in thủ công."
+    assert data["message"] == "Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức."
     assert data["participant"] is None
 
 
@@ -659,7 +663,7 @@ def test_pha_1_hai_nguoi_giong_nhau_duoi_margin(
     assert res.status_code == 200
     data = res.json()
     assert data["outcome"] == "LOW_CONFIDENCE"
-    assert data["message"] == "Độ tương đồng thấp — gặp ban tổ chức để check-in thủ công."
+    assert data["message"] == "Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức."
 
 
 def test_pha_1_nguoi_disabled_khong_bao_gio_nhan_ra(

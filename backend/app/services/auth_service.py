@@ -4,11 +4,14 @@ Service KHÔNG biết gì về HTTP (cookie, header, mã HTTP): chỉ nhận d�
 hoặc ném lỗi trong `app.core.errors`. Đặt / xóa cookie là việc của route.
 """
 
+import threading
+import time
 from dataclasses import dataclass
-from typing import Optional
+from typing import Dict, Optional
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.constants import MIN_PASSWORD_LENGTH
 from app.core.errors import (
     BusinessRuleException,
@@ -33,11 +36,68 @@ SAI_DANG_NHAP = "Tài khoản hoặc mật khẩu không đúng."
 PHIEN_HET_HAN = "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại."
 TAI_KHOAN_KHOA = "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."
 
+# Giới hạn đăng nhập sai (BR-49). Đếm theo TÊN ĐĂNG NHẬP gõ vào, kể cả tên không tồn tại: đếm theo tài khoản thì tên
+# có thật bị khóa còn tên bịa thì không, tức lộ tài khoản nào có trong hệ thống. Không đếm theo IP vì cả lớp dùng
+# chung Wi-Fi trường. Giữ trong bộ nhớ tiến trình như giới hạn IP của biểu mẫu khách: mất khi khởi động lại, đủ cho
+# một máy chủ; chạy nhiều worker thì mỗi worker đếm riêng.
+_DO_DAI_TEN_TOI_DA = 255  # `identifier` không giới hạn độ dài: không để chuỗi rất dài nằm lại trong bộ nhớ
+
+
+@dataclass
+class _DemSai:
+    so_lan: int = 0
+    lan_cuoi: float = 0.0
+    khoa_den: float = 0.0
+
+
+_dem_sai: Dict[str, _DemSai] = {}
+_khoa_dem_sai = threading.Lock()
+_dong_ho = time.monotonic  # tách riêng để test tua giờ mà không đụng `time` của cả tiến trình
+
 
 @dataclass(frozen=True)
 class TokenPair:
     access_token: str
     refresh_token: str
+
+
+def _ten_dem(identifier: str) -> str:
+    return identifier.strip().lower()[:_DO_DAI_TEN_TOI_DA]
+
+
+def _dang_bi_khoa(ten: str) -> bool:
+    with _khoa_dem_sai:
+        dem = _dem_sai.get(ten)
+        return dem is not None and _dong_ho() < dem.khoa_den
+
+
+def _ghi_lan_sai(ten: str) -> None:
+    bay_gio = _dong_ho()
+    cua_so = settings.LOGIN_LOCK_MINUTES * 60
+    with _khoa_dem_sai:
+        # Dọn mục đã hết hạn ngay tại đây: gõ tên bịa liên tục không làm bộ đếm phình mãi.
+        for ten_cu in [t for t, d in _dem_sai.items() if bay_gio - d.lan_cuoi > cua_so and bay_gio >= d.khoa_den]:
+            del _dem_sai[ten_cu]
+        dem = _dem_sai.setdefault(ten, _DemSai())
+        dem.so_lan += 1
+        dem.lan_cuoi = bay_gio
+        if dem.so_lan >= settings.LOGIN_MAX_FAILURES:
+            dem.so_lan = 0
+            dem.khoa_den = bay_gio + cua_so
+
+
+def go_gioi_han_dang_nhap(user: User) -> None:
+    """Quản trị viên cấp lại mật khẩu thì gỡ khóa luôn: đây là đường ra của người bị khóa oan."""
+    with _khoa_dem_sai:
+        for ten in (user.student_code, user.email):
+            if ten:
+                _dem_sai.pop(_ten_dem(ten), None)
+
+
+def xoa_gioi_han_dang_nhap() -> None:
+    """Chỉ dùng trong test: mỗi ca bắt đầu với bộ đếm sạch."""
+    with _khoa_dem_sai:
+        _dem_sai.clear()
 
 
 def find_by_email(db: Session, email: str) -> Optional[User]:
@@ -65,19 +125,29 @@ def authenticate(db: Session, identifier: str, password: str) -> User:
     - Sai tài khoản và sai mật khẩu trả GIỐNG HỆT nhau (401). Tài khoản không tồn tại vẫn chạy một phép so
       khớp băm giả để thời gian phản hồi không lộ email / MSSV nào có trong hệ thống.
     - Tài khoản khóa CHỈ báo khi mật khẩu đúng (403) — sai mật khẩu thì không lộ trạng thái khóa.
+    - Sai liên tiếp LOGIN_MAX_FAILURES lần thì khóa đăng nhập LOGIN_LOCK_MINUTES phút (BR-49): vẫn cùng câu báo, mật
+      khẩu đúng cũng bị từ chối. Lần thử trong lúc đang khóa không tính, nên không kéo dài được thời gian khóa.
     """
+    ten = _ten_dem(identifier)
+    if _dang_bi_khoa(ten):
+        dummy_verify_password(password)
+        raise UnauthorizedException(SAI_DANG_NHAP)
     user = find_by_identifier(db, identifier)
     if user is None:
         dummy_verify_password(password)
+        _ghi_lan_sai(ten)
         raise UnauthorizedException(SAI_DANG_NHAP)
     if not user.has_password:
         # Tài khoản tạo qua link / QR chưa đặt mật khẩu (BR-39): trả y hệt sai mật khẩu, không lộ trạng thái.
         dummy_verify_password(password)
+        _ghi_lan_sai(ten)
         raise UnauthorizedException(SAI_DANG_NHAP)
     if not verify_password(password, user.hashed_password):
+        _ghi_lan_sai(ten)
         raise UnauthorizedException(SAI_DANG_NHAP)
     if not user.is_active:
         raise ForbiddenException(TAI_KHOAN_KHOA)
+    go_gioi_han_dang_nhap(user)
     return user
 
 

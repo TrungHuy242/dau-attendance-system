@@ -704,6 +704,59 @@ def test_registration_after_session_opened_and_cancel_handling(
     assert len(res_att3.json()) == 0
 
 
+def test_khong_huy_dang_ky_khi_phien_da_xac_nhan(session_test: sessionmaker[Session], client: TestClient) -> None:
+    """B11: hạn đăng ký còn mà phiên đã xác nhận -> người vắng không hủy được, số liệu đã chốt không đổi.
+    Người đăng ký SAU khi xác nhận không có bản ghi nên vẫn hủy được.
+    """
+    org = tao_user(session_test, full_name="Quản Lý", email="org@dau.edu.vn", roles=[ROLE_PARTICIPANT, ROLE_ORGANIZER])
+    vang = tao_user(session_test, full_name="Người Vắng", email="vang@dau.edu.vn", roles=[ROLE_PARTICIPANT])
+    den_muon = tao_user(session_test, full_name="Đến Muộn", email="muon@dau.edu.vn", roles=[ROLE_PARTICIPANT])
+    headers_org = {"Authorization": f"Bearer {dang_nhap_lay_token(client, org.email)}"}
+    headers_vang = {"Authorization": f"Bearer {dang_nhap_lay_token(client, vang.email)}"}
+    headers_muon = {"Authorization": f"Bearer {dang_nhap_lay_token(client, den_muon.email)}"}
+
+    event_id = tao_su_kien_nhanh(client, dang_nhap_lay_token(client, org.email), starts_in_minutes=15.0)
+    assert client.post(f"/api/events/{event_id}/registrations", headers=headers_vang).status_code == 201
+    session_id = client.post(f"/api/events/{event_id}/session", headers=headers_org).json()["id"]
+
+    assert client.post(f"/api/sessions/{session_id}/close", headers=headers_org).status_code == 200
+    assert client.post(f"/api/sessions/{session_id}/confirm", headers=headers_org).status_code == 200
+
+    res = client.delete(f"/api/events/{event_id}/registrations/me", headers=headers_vang)
+    assert res.status_code == 409
+    assert res.json()["message"] == "Phiên check-in đã xác nhận, không hủy đăng ký được."
+
+    # Đi đúng đường màn hình: danh sách điểm danh và danh sách đăng ký đều còn nguyên
+    ban_ghi = client.get(f"/api/sessions/{session_id}/attendance", headers=headers_org).json()
+    assert [r["participantId"] for r in ban_ghi] == [vang.id]
+    assert ban_ghi[0]["status"] == "ABSENT"
+    dang_ky = client.get(f"/api/events/{event_id}/registrations", headers=headers_org).json()
+    assert [r["participantId"] for r in dang_ky] == [vang.id]
+
+    # Đăng ký sau khi đã xác nhận: không có bản ghi, hủy không đụng số liệu đã chốt
+    assert client.post(f"/api/events/{event_id}/registrations", headers=headers_muon).status_code == 201
+    assert client.delete(f"/api/events/{event_id}/registrations/me", headers=headers_muon).status_code == 204
+
+
+def test_huy_dang_ky_khi_phien_da_dong_chua_xac_nhan_van_duoc(
+    session_test: sessionmaker[Session], client: TestClient
+) -> None:
+    """Chưa xác nhận thì chưa chốt: người quản lý vẫn đang rà danh sách, hủy vẫn xóa bản ghi vắng như trước."""
+    org = tao_user(session_test, full_name="Quản Lý", email="org@dau.edu.vn", roles=[ROLE_PARTICIPANT, ROLE_ORGANIZER])
+    p1 = tao_user(session_test, full_name="Người Hủy", email="huy@dau.edu.vn", roles=[ROLE_PARTICIPANT])
+    token_org = dang_nhap_lay_token(client, org.email)
+    headers_org = {"Authorization": f"Bearer {token_org}"}
+    headers_p1 = {"Authorization": f"Bearer {dang_nhap_lay_token(client, p1.email)}"}
+
+    event_id = tao_su_kien_nhanh(client, token_org, starts_in_minutes=15.0)
+    assert client.post(f"/api/events/{event_id}/registrations", headers=headers_p1).status_code == 201
+    session_id = client.post(f"/api/events/{event_id}/session", headers=headers_org).json()["id"]
+    assert client.post(f"/api/sessions/{session_id}/close", headers=headers_org).status_code == 200
+
+    assert client.delete(f"/api/events/{event_id}/registrations/me", headers=headers_p1).status_code == 204
+    assert client.get(f"/api/sessions/{session_id}/attendance", headers=headers_org).json() == []
+
+
 def test_overview_statistics_with_sessions(session_test: sessionmaker[Session], client: TestClient) -> None:
     """Kiểm tra số liệu tổng quan với phiên check-in:
     - openSessionCount = số phiên OPEN (tự đóng phiên trước khi đếm)

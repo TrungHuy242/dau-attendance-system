@@ -33,6 +33,7 @@ from app.services.event_service import (
 )
 
 DA_CHECK_IN_KHONG_HUY = "Bạn đã check-in sự kiện này, không hủy đăng ký được."
+PHIEN_DA_XAC_NHAN_KHONG_HUY = "Phiên check-in đã xác nhận, không hủy đăng ký được."
 
 
 def trang_thai_ho_so_khuon_mat(db: Session, user_id: str) -> str:
@@ -210,6 +211,11 @@ def cancel_registration(db: Session, participant: User, event_id: str) -> None:
         if dang_cho is not None:
             raise ConflictException(message=DA_CHECK_IN_KHONG_HUY)
         if att_rec:
+            # B11: kết quả đã xác nhận chỉ đổi qua sửa kết quả có lý do (BR-19). Hạn đăng ký có thể còn sau khi
+            # xác nhận, xóa bản ghi vắng ở đây sẽ làm số liệu đã chốt đổi mà không có nhật ký. Người đăng ký
+            # SAU khi xác nhận không có bản ghi nên vẫn hủy được.
+            if session.status == SESSION_STATUS_CONFIRMED:
+                raise ConflictException(message=PHIEN_DA_XAC_NHAN_KHONG_HUY)
             db.delete(att_rec)
 
     db.delete(reg)

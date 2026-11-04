@@ -320,7 +320,8 @@ def get_session_verifications(
 ) -> List[SessionVerificationResponse]:
     """Danh sách "Chờ xác minh" của phiên (GET /sessions/{id}/verifications, khung bên phải MH-23).
 
-    Trả các lượt PENDING của phiên mà hồ sơ vẫn đang PENDING_VERIFICATION, mới nhất trước.
+    Trả các lượt PENDING của phiên mà hồ sơ vẫn đang PENDING_VERIFICATION, mới nhất trước. Người đã có bản ghi
+    check-in (vd. check-in thủ công trong lúc chờ — B10, 01/11/2026) không còn nằm trong khung: không treo tên.
     Mỗi phần tử có đúng 6 trường { id, sessionId, fullName, organization, createdAt, status }.
     Không email, MSSV hay lý do chờ xác minh: màn này quay về phía đám đông.
     """
@@ -334,10 +335,16 @@ def get_session_verifications(
         db.query(IdentityVerification, User)
         .join(User, IdentityVerification.participant_id == User.id)
         .join(FaceProfile, User.id == FaceProfile.user_id)
+        .join(
+            AttendanceRecord,
+            (AttendanceRecord.session_id == IdentityVerification.session_id)
+            & (AttendanceRecord.participant_id == IdentityVerification.participant_id),
+        )
         .filter(
             IdentityVerification.session_id == session_id,
             IdentityVerification.status == IDENTITY_VERIFICATION_STATUS_PENDING,
             FaceProfile.status == FACE_PROFILE_PENDING_VERIFICATION,
+            AttendanceRecord.source.is_(None),
         )
         .order_by(IdentityVerification.created_at.desc(), IdentityVerification.id.desc())
         .all()

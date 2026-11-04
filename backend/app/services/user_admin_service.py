@@ -36,6 +36,7 @@ from app.schemas.admin import (
     UserLockRequest,
 )
 from app.services.audit_service import log_action
+from app.services.auth_service import go_gioi_han_dang_nhap
 from app.core.student_code import is_student_code
 
 EMAIL_TRUNG = "Email này đã được dùng cho tài khoản khác."
@@ -284,6 +285,7 @@ def reset_user_password(
     # Tài khoản tạo qua link / QR (chưa có mật khẩu) giờ đã có mật khẩu tạm -> đăng nhập bằng mật khẩu được.
     user.has_password = True
     user.token_version += 1  # Mọi phiên cũ chết ngay
+    go_gioi_han_dang_nhap(user)
 
     log_action(
         db=db,

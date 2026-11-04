@@ -35,6 +35,9 @@ Mở `.env`, điền mật khẩu thật vào `DATABASE_URL` và `DATABASE_URL_T
 **bắt buộc** (mã không có giá trị mặc định) và phải trỏ tới hai database khác nhau.
 Không bao giờ commit `.env`.
 
+Cài mới thì `DATABASE_URL` dùng tài khoản `postgres` là chạy được. Muốn nhật ký thao tác "chỉ ghi thêm"
+được chính CSDL bảo đảm (khuyến nghị khi chạy thật) thì làm thêm mục 4.1.
+
 ## 4. Chạy migration
 
 ```powershell
@@ -49,6 +52,45 @@ alembic revision --autogenerate -m "ten_migration"
 ```
 
 Khi thêm model mới, import module model đó vào `app/models/__init__.py` để Alembic nhìn thấy bảng.
+
+### 4.1. Tài khoản CSDL cho ứng dụng (B6 — nhật ký chỉ ghi thêm ở mức CSDL)
+
+Trigger đã chặn sửa / xóa `audit_logs` và chặn sửa `attendance_changes`, nhưng tài khoản `postgres` (chủ
+bảng) vẫn tắt được trigger hoặc `TRUNCATE` bảng. Vì vậy ứng dụng nên chạy bằng tài khoản riêng, quyền hẹp:
+
+| Bảng | Quyền của tài khoản ứng dụng |
+|---|---|
+| `audit_logs`, `attendance_changes` | chỉ `SELECT`, `INSERT` (sửa, xóa, `TRUNCATE` bị CSDL từ chối) |
+| Các bảng khác | `SELECT`, `INSERT`, `UPDATE`, `DELETE` — không `TRUNCATE` |
+| `alembic_version` | chỉ đọc |
+| Cấu trúc bảng | không tạo / sửa / xóa bảng, không tắt trigger |
+
+Nhóm quyền `dau_app_quyen` do migration `e5b9c3d7a128` tạo (bảng thêm sau này tự nhận quyền thường).
+Xóa phiên check-in vẫn kéo theo xóa lịch sử sửa của phiên đó (`ON DELETE CASCADE` chạy bằng quyền chủ
+bảng), nên lệnh seed vẫn chạy được bằng tài khoản ứng dụng.
+
+**Chuyển máy đang chạy sang tài khoản ứng dụng — 3 bước:**
+
+1. Trong `.env`, thêm (giữ `DATABASE_URL` cũ nguyên ở bước này):
+   ```dotenv
+   MIGRATION_DATABASE_URL=postgresql+psycopg://postgres:MAT_KHAU_POSTGRES@localhost:5432/dau_attendance
+   DB_APP_USER=dau_app
+   DB_APP_PASSWORD=mot-mat-khau-dai-ngau-nhien
+   ```
+2. Tạo nhóm quyền và tài khoản:
+   ```powershell
+   alembic upgrade head
+   python -m app.commands.tao_tai_khoan_csdl
+   ```
+   Lệnh không in mật khẩu; chạy lại thì chỉ đặt lại mật khẩu và quyền.
+3. Đổi `DATABASE_URL` sang tài khoản mới rồi khởi động lại backend:
+   ```dotenv
+   DATABASE_URL=postgresql+psycopg://dau_app:mot-mat-khau-dai-ngau-nhien@localhost:5432/dau_attendance
+   ```
+
+Sau khi chuyển, `alembic upgrade head` tự dùng `MIGRATION_DATABASE_URL` (tài khoản ứng dụng không tạo bảng
+được). `DATABASE_URL_TEST` giữ tài khoản `postgres`: bộ test cần `TRUNCATE` để dọn dữ liệu giữa các test;
+riêng `tests/test_quyen_csdl.py` tự tạo một tài khoản tạm cùng nhóm quyền để kiểm các quyền trên.
 
 ## 5. Chạy server khi phát triển
 
@@ -100,7 +142,7 @@ Lệnh từ chối chạy khi `ENVIRONMENT=production`; chạy lại nhiều l�
 
 | Endpoint | Ghi chú |
 |---|---|
-| `POST /api/auth/login` | `{ email, password }` → `{ accessToken, user }` + cookie `refresh_token` (HttpOnly, Path=/api/auth) |
+| `POST /api/auth/login` | `{ identifier, password }` → `{ accessToken, user }` + cookie `refresh_token` (HttpOnly, Path=/api/auth). `identifier`: sinh viên CHỈ dùng MSSV, tài khoản không có MSSV dùng email (BR-47); sai gì cũng cùng một câu báo. Sai liên tiếp 5 lần thì khóa đăng nhập 15 phút (BR-49, `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES`); đếm trong bộ nhớ tiến trình, khởi động lại là mất, chạy nhiều worker thì mỗi worker đếm riêng |
 | `POST /api/auth/refresh` | Đọc cookie, cấp token + cookie mới; cookie hỏng → 401 và xóa cookie |
 | `POST /api/auth/logout` | 204, xóa cookie |
 | `GET /api/auth/me` | Người dùng đang đăng nhập |
@@ -108,29 +150,21 @@ Lệnh từ chối chạy khi `ENVIRONMENT=production`; chạy lại nhiều l�
 
 Quy tắc nằm ở `app/services/auth_service.py`; dependency `get_current_user` / `require_roles` ở `app/api/deps.py`.
 
-## 10. Tạo tài khoản & Xác nhận Email (Chức năng 3)
+## 10. Tài khoản do nhà trường cấp (Chức năng 3 — docs/06, BR-44..BR-47)
+
+Không còn tự tạo tài khoản và mã xác nhận email (đã bỏ `POST /api/auth/register`, `/verify-email*`;
+migration `d4a8f2c6e917` xóa bảng `email_verification_codes`). Tài khoản người của trường do Admin cấp:
 
 | Endpoint | Ghi chú |
 |---|---|
-| `POST /api/auth/register` | 201 `{ accessToken, user }` + cookie; vai trò luôn `PARTICIPANT` (trường `roles` gửi lên bị bỏ qua); MSSV tự suy từ `sv.<10 số>@<INTERNAL_EMAIL_DOMAIN>` |
-| `POST /api/auth/verify-email/send` | 204; đã xác nhận → 409; trong thời gian chờ → 422 |
-| `POST /api/auth/verify-email` | `{ code }` → 200 `user`; sai / hết hạn / quá số lần sai → 422 |
+| `POST /api/users` | Admin tạo lẻ: `{ fullName, email, organization, roles, reason, studentCode? }` → 201, kèm `temporaryPassword` |
+| `POST /api/users/import` | Admin nhập danh sách (file CSV đọc ở FE): `{ rows[], reason }` → `{ created, skipped[] }`; email đã có tài khoản thì bỏ qua dòng đó |
+| `POST /api/auth/change-password` | Đổi mật khẩu; tài khoản mới cấp bị bắt đổi ở lần đăng nhập đầu (`mustChangePassword`) |
+| `POST /api/auth/set-password` | Tài khoản khách tạo qua link / QR đặt mật khẩu lần đầu (BR-40) |
 
-Quy tắc nằm ở `app/services/registration_service.py`. Mã được băm trước khi lưu, mỗi người tối đa
-một mã (database có ràng buộc duy nhất). Thời hạn, độ dài, số lần sai, thời gian chờ nằm trong `.env`.
-
-**Đọc mã xác nhận khi phát triển** (`MAILER_BACKEND=console`): mã được GHI LOG, tìm dòng này trong
-cửa sổ đang chạy `uvicorn`:
-
-```text
-WARNING app.mailer: [DEV MAIL] Verification code for sv.2100000123@dau.edu.vn: 849201
-```
-
-- Dòng log chỉ gồm ký tự ASCII để luôn in được, kể cả khi đầu ra bị chuyển hướng (Windows cp1252).
-- Gửi thư thất bại không làm hỏng việc tạo tài khoản (vẫn 201, lỗi ghi log); khi người dùng bấm
-  "Gửi lại mã" mà thư hỏng thì báo lỗi 500 và không tính thời gian chờ.
-- `MAILER_BACKEND=console` **bị chặn** khi `ENVIRONMENT=production` — server không khởi động, để mã
-  xác nhận của người dùng thật không bao giờ nằm trong log. Gửi thư thật sẽ làm sau.
+- Sinh viên: MSSV 10 chữ số là tên đăng nhập và mật khẩu ban đầu; MSSV không đoán từ email.
+- Cán bộ, giảng viên, khách: đăng nhập bằng email; email luôn bắt buộc khi cấp nhưng với sinh viên chỉ là liên hệ.
+- Mẫu CSV (dữ liệu giả): `docs/du-lieu-test/tai-khoan/`.
 
 ## 11. Quản trị tài khoản & Nhật ký thao tác (Chức năng 4)
 
@@ -148,7 +182,7 @@ Tất cả các endpoint dưới đây đều yêu cầu vai trò **ADMIN** (ti�
 | `GET /api/audit-logs` | Xem nhật ký thao tác: lọc `actorRole`, `action`, `targetType`, `from`, `to` (ISO 8601), tìm kiếm |
 
 - **Phân trang & Sắp xếp an toàn:** Sử dụng `LIMIT`/`OFFSET` trên database, kiểm tra danh sách cột cho phép (whitelist), chặn SQL injection.
-- **Bảng `audit_logs` Append-Only:** Có trigger PostgreSQL chặn hoàn toàn mọi lệnh `UPDATE` và `DELETE`. Dọn dẹp dữ liệu test bắt buộc dùng `TRUNCATE TABLE audit_logs CASCADE`.
+- **Bảng `audit_logs` Append-Only:** Có trigger PostgreSQL chặn hoàn toàn mọi lệnh `UPDATE` và `DELETE`. Trigger không chặn được chủ bảng (`TRUNCATE`, tắt trigger), nên khi chạy thật ứng dụng dùng tài khoản quyền hẹp — mục 4.1. Dọn dẹp dữ liệu test bắt buộc dùng `TRUNCATE TABLE audit_logs CASCADE`, chạy bằng tài khoản chủ bảng.
 - **Giao dịch nguyên tử (Atomic transaction):** Thay đổi dữ liệu và ghi nhật ký thực hiện trong cùng một session/transaction duy nhất. Không bao giờ ghi mật khẩu hoặc mật khẩu tạm vào nhật ký.
 
 ## 12. Số liệu tổng quan (MH-10)
@@ -343,7 +377,7 @@ Cho phép người quản lý sửa kết quả điểm danh (Có mặt $\leftri
 ## 18. Hồ sơ khuôn mặt & Quản lý trạng thái (Chức năng 10)
 
 ### 18.1. Thư viện AI & Mô hình nhận diện
-- **Lựa chọn thư viện:** `opencv-python-headless>=4.10,<5` (YuNet phát hiện khuôn mặt + SFace trích xuất đặc trưng). Nhẹ, chạy CPU nhanh, không phụ thuộc trình biên dịch C++ hay GPU.
+- **Lựa chọn thư viện:** `opencv-contrib-python>=4.10,<5` (YuNet phát hiện khuôn mặt + SFace trích xuất đặc trưng). Nhẹ, chạy CPU nhanh, không phụ thuộc trình biên dịch C++ hay GPU.
 - **Lệnh tải mô hình:**
   ```bash
   python -m app.commands.tai_mo_hinh
@@ -359,7 +393,7 @@ Cho phép người quản lý sửa kết quả điểm danh (Có mặt $\leftri
 - `FACE_DETECT_SCORE = 0.9`: Ngưỡng tin cậy phát hiện khuôn mặt của YuNet. Nếu không có khuôn mặt nào đạt độ tin cậy $\ge 0.9$, trả về lỗi `NO_FACE`. Nếu có từ 2 khuôn mặt trở lên đạt ngưỡng này, trả về `MULTIPLE_FACES`.
 - `FACE_MIN_SIZE_PX = 80`: Kích thước cạnh ngắn tối thiểu của khung khuôn mặt (bounding box). Nếu nhỏ hơn 80 pixel, trả về lỗi `TOO_SMALL` (khuôn mặt quá xa hoặc độ phân giải quá thấp).
 - `FACE_BLUR_MIN_VARIANCE = 60.0`: Ngưỡng độ nét (phương sai Laplacian của vùng khuôn mặt). Nếu phương sai $< 60.0$, ảnh bị coi là mờ nhòe và trả về lỗi `BLURRY`.
-- `FACE_MATCH_THRESHOLD = 0.363`: Ngưỡng khoảng cách Cosine chuẩn trên tập dữ liệu LFW của mô hình SFace (đạt độ chính xác 99.60%). Khi người dùng tải ảnh lên, vector đặc trưng được so sánh Cosine với mọi hồ sơ `ACTIVE` của tài khoản khác. Nếu độ tương đồng $\ge 0.363$, hệ thống xác định có trùng lặp (`DUPLICATE`) và đưa vào hàng chờ xác minh.
+- `FACE_MATCH_THRESHOLD = 0.363`: Ngưỡng độ tương đồng cosine (từ ngưỡng trở lên là cùng người) do OpenCV công bố cho SFace trên tập LFW (tutorial OpenCV ghi 99.60%, OpenCV Zoo đo lại 99.40%). Đây là số của mô hình trên tập công khai, không phải của hệ thống này — xem `docs/THONG_SO_CHO_BAO_CAO.md`. Khi gửi khuôn mặt, vector đặc trưng được so với mọi hồ sơ `ACTIVE` và `PENDING_VERIFICATION` của tài khoản khác. Nếu độ tương đồng $\ge 0.363$, hệ thống xác định có trùng lặp (`DUPLICATE`) và đưa vào hàng chờ xác minh.
 - `FACE_CONSENT_VERSION = "2026-10-v1"`: Phiên bản văn bản đồng ý thu thập dữ liệu khuôn mặt. Bắt buộc phải khớp với frontend (BR-23). Nếu khác phiên bản, trả về lỗi 422 yêu cầu tải lại trang.
 - `UPLOAD_MAX_MB = 5`: Dung lượng ảnh tối đa khi giải mã base64 (5 MB).
 - `IMAGE_MAX_EDGE_PX = 640`: Cạnh dài tối đa của ảnh. Máy chủ tự động co ảnh về kích thước này trước khi đưa vào mô hình AI.
@@ -494,7 +528,7 @@ Mục tiêu cốt lõi: Màn hình check-in tự động (MH-23) gửi liên t�
 2. **Bảo mật nơi đông người (BR-16, SEC-02):** Màn hình check-in quay về phía đám đông người tham gia. Thông tin người dùng trả về chỉ có tối đa 3 trường công khai: `{ id, fullName, organization }`. Tuyệt đối không để lộ `email`, `studentCode` hay lý do chờ xác minh.
 3. **So khớp trong danh sách đăng ký sự kiện (BR-12):** Chỉ so với những người có bản ghi điểm danh trong phiên hiện tại mà hồ sơ khuôn mặt đang ở trạng thái `ACTIVE` hoặc `PENDING_VERIFICATION`. Không quét toàn hệ thống ở bước tìm người ban đầu.
 4. **Biên độ an toàn tránh nhận nhầm (`FACE_MATCH_MARGIN = 0.05`):** Nếu ứng viên giống nhất và giống nhì đều đạt ngưỡng `FACE_MATCH_THRESHOLD` (0.363) nhưng khoảng cách giữa 2 người nhỏ hơn 0.05, hệ thống từ chối đoán bừa và trả về `LOW_CONFIDENCE` (yêu cầu check-in thủ công).
-5. **Cảnh báo người chưa đăng ký (BR-15):** Nếu không ai trong sự kiện đạt ngưỡng, hệ thống mới quét với các hồ sơ `ACTIVE`/`PENDING_VERIFICATION` ngoài sự kiện. Nếu tìm thấy người khớp, trả về `NOT_REGISTERED` ("Bạn chưa đăng ký sự kiện này, gặp ban tổ chức.") và không kèm bất kỳ thông tin danh tính nào.
+5. **Người chưa đăng ký (BR-15, sửa 01/11/2026):** Không ai trong danh sách đăng ký đạt ngưỡng thì trả `LOW_CONFIDENCE` ("Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức."), không kèm danh tính. Không quét hồ sơ ngoài sự kiện, không còn kết quả `NOT_REGISTERED`.
 6. **Chỗ duy nhất ghi bản ghi `FACE`:** Sau khi hoàn thành thử thách ở Pha 2 và có hồ sơ `ACTIVE`, bản ghi điểm danh mới được ghi nhận (`status = PRESENT, source = FACE`). Không ghi nhật ký thao tác `audit_logs` cho từng lần nhận diện tự động (nhật ký dành cho thao tác của con người).
 
 ### 20.2. Các cấu hình mới (config.py)
@@ -520,7 +554,7 @@ Mục tiêu cốt lõi: Màn hình check-in tự động (MH-23) gửi liên t�
 
 | Endpoint | Quyền hạn | Mô tả & Quy tắc nghiệp vụ |
 |---|---|---|
-| `POST /api/sessions/{id}/recognize` | ORGANIZER chủ sự kiện | Nhận diện check-in bằng khuôn mặt tại phiên. Tự động đóng phiên nếu hết hạn. Phiên không `OPEN` $\rightarrow$ 409 `SESSION_CLOSED`. Admin $\rightarrow$ 403. Người quản lý khác $\rightarrow$ 403.<br>Phản hồi luôn đủ 9 trường: `{ outcome, participant, similarityScore, livenessPassed, latencyMs, message, record, challenge, verificationId }`.<br>Tuân thủ 5 quy tắc chuẩn của frontend schema:<br>1. `participant = { id, fullName, organization }` (khác null khi và chỉ khi `ACCEPTED`, `ALREADY_RECORDED`, hoặc `NEEDS_VERIFICATION`).<br>2. `record` khác null khi và chỉ khi `ACCEPTED` hoặc `ALREADY_RECORDED`, và `record.participantId == participant.id`.<br>3. `challenge` khác null khi và chỉ khi `CHALLENGE_PENDING` (chỉ lộ `candidate: { fullName, organization }`).<br>4. `verificationId` khác null khi và chỉ khi `NEEDS_VERIFICATION`.<br>5. Không lộ email, MSSV trong bất kỳ trường hợp nào.<br>• **Pha 1 (không có `challengeId`):** Kiểm tra 1 mặt, tâm mặt trong vùng giữa, tư thế mở mắt nhìn thẳng. Phân tích khuôn mặt hợp lệ. So khớp trong danh sách đăng ký của phiên. Nếu cách biệt $< 0.05 \rightarrow$ `LOW_CONFIDENCE`. Nếu dưới ngưỡng $0.363 \rightarrow$ so ngoài sự kiện để báo `NOT_REGISTERED` hoặc `LOW_CONFIDENCE`. Đã check-in $\rightarrow$ `ALREADY_RECORDED` (không mở thử thách). Đạt yêu cầu $\rightarrow$ tạo `face_challenges` ngẫu nhiên và trả về `CHALLENGE_PENDING`.<br>• **Pha 2 (có `challengeId`):** Khóa dòng thử thách `FOR UPDATE`. Kiểm tra hợp lệ phiên, mục đích `CHECKIN`, chưa dùng, chưa hết hạn (sai/hết hạn $\rightarrow$ 422 hoặc `LIVENESS_FAILED`). Bỏ qua khung mờ/nhỏ. Kiểm tra danh tính ở mọi khung so với hồ sơ. Chấm cử động. Đạt $\rightarrow$ khóa dòng điểm danh `FOR UPDATE`. Nếu hồ sơ `ACTIVE` $\rightarrow$ `ACCEPTED`, ghi bản ghi `source = 'FACE', status = 'PRESENT'`. Nếu hồ sơ `PENDING_VERIFICATION` $\rightarrow$ `NEEDS_VERIFICATION`, tạo hoặc tái sử dụng dòng `identity_verifications` (`PENDING`). |
+| `POST /api/sessions/{id}/recognize` | ORGANIZER chủ sự kiện | Nhận diện check-in bằng khuôn mặt tại phiên. Tự động đóng phiên nếu hết hạn. Phiên không `OPEN` $\rightarrow$ 409 `SESSION_CLOSED`. Admin $\rightarrow$ 403. Người quản lý khác $\rightarrow$ 403.<br>Phản hồi luôn đủ 9 trường: `{ outcome, participant, similarityScore, livenessPassed, latencyMs, message, record, challenge, verificationId }`.<br>Tuân thủ 5 quy tắc chuẩn của frontend schema:<br>1. `participant = { id, fullName, organization }` (khác null khi và chỉ khi `ACCEPTED`, `ALREADY_RECORDED`, hoặc `NEEDS_VERIFICATION`).<br>2. `record` khác null khi và chỉ khi `ACCEPTED` hoặc `ALREADY_RECORDED`, và `record.participantId == participant.id`.<br>3. `challenge` khác null khi và chỉ khi `CHALLENGE_PENDING` (chỉ lộ `candidate: { fullName, organization }`).<br>4. `verificationId` khác null khi và chỉ khi `NEEDS_VERIFICATION`.<br>5. Không lộ email, MSSV trong bất kỳ trường hợp nào.<br>• **Pha 1 (không có `challengeId`):** Kiểm tra 1 mặt, tâm mặt trong vùng giữa, tư thế mở mắt nhìn thẳng. Phân tích khuôn mặt hợp lệ. So khớp trong danh sách đăng ký của phiên. Nếu cách biệt $< 0.05 \rightarrow$ `LOW_CONFIDENCE`. Nếu dưới ngưỡng $0.363 \rightarrow$ `LOW_CONFIDENCE`. Đã check-in $\rightarrow$ `ALREADY_RECORDED` (không mở thử thách). Đạt yêu cầu $\rightarrow$ tạo `face_challenges` ngẫu nhiên và trả về `CHALLENGE_PENDING`.<br>• **Pha 2 (có `challengeId`):** Khóa dòng thử thách `FOR UPDATE`. Kiểm tra hợp lệ phiên, mục đích `CHECKIN`, chưa dùng, chưa hết hạn (sai/hết hạn $\rightarrow$ 422 hoặc `LIVENESS_FAILED`). Bỏ qua khung mờ/nhỏ. Kiểm tra danh tính ở mọi khung so với hồ sơ. Chấm cử động. Đạt $\rightarrow$ khóa dòng điểm danh `FOR UPDATE`. Nếu hồ sơ `ACTIVE` $\rightarrow$ `ACCEPTED`, ghi bản ghi `source = 'FACE', status = 'PRESENT'`. Nếu hồ sơ `PENDING_VERIFICATION` $\rightarrow$ `NEEDS_VERIFICATION`, tạo hoặc tái sử dụng dòng `identity_verifications` (`PENDING`). |
 | `GET /api/sessions/{id}/verifications` | ORGANIZER chủ sự kiện | Lấy danh sách người tham gia đang chờ xác minh giấy tờ (`PENDING`) của phiên, sắp xếp mới nhất trước (`created_at` giảm dần). Trả về mảng các đối tượng có đúng 6 trường strict: `{ id, sessionId, fullName, organization, createdAt, status }`. Tuyệt đối không chứa email, MSSV hay lý do chờ xác minh. |
 
 ---
@@ -697,7 +731,7 @@ Các file bảng ghi tay mẫu đặt tại `docs/do-so-lieu/`:
 
 > **Lưu ý bảng ghi tay:** Chỉ dùng mã tình nguyện viên (ví dụ `TNV01`, `TNV02`...) hoặc `LA` (người lạ chưa đăng ký khuôn mặt), không ghi thông tin cá nhân.
 >
-> **Điền bằng Excel được:** chép file mẫu vào `do_lieu/` rồi mở bằng Excel. Lệnh đọc được cả file Excel lưu lại (có BOM, dấu phân cách `;`, số thập phân `1,25` của Windows tiếng Việt). Cột `ket_qua` phải là một outcome nhận diện (`ACCEPTED`, `LOW_CONFIDENCE`, `NOT_REGISTERED`…) hoặc `HET_GIO`; gõ sai sẽ bị báo kèm số dòng.
+> **Điền bằng Excel được:** chép file mẫu vào `do_lieu/` rồi mở bằng Excel. Lệnh đọc được cả file Excel lưu lại (có BOM, dấu phân cách `;`, số thập phân `1,25` của Windows tiếng Việt). Cột `ket_qua` phải là một outcome nhận diện (`ACCEPTED`, `LOW_CONFIDENCE`, `NO_FACE`…) hoặc `HET_GIO`; gõ sai sẽ bị báo kèm số dòng.
 
 Tổng hợp độ chính xác:
 ```powershell
@@ -721,22 +755,16 @@ Dòng sai định dạng sẽ được cảnh báo số dòng cụ thể và t�
 
 ---
 
-## 25. Đăng ký sự kiện qua link / mã QR (docs/05 v0.2)
+## 25. Đăng ký sự kiện qua link / mã QR (docs/05 v0.3)
 
 Người quản lý phát link `…/dk/<id sự kiện>` (kèm mã QR). **Không có mã email**:
-- **Người của trường** (đã có tài khoản): đăng nhập rồi bấm Đăng ký — không hỏi lại ảnh.
+- **Người của trường**: dùng chung biểu mẫu. Email trùng tài khoản trường và họ tên khớp thì ghi đăng ký vào tài khoản đó, không cấp phiên (không đăng nhập hộ). Đã đăng nhập thì bấm Đăng ký, không qua biểu mẫu.
 - **Khách**: điền biểu mẫu là đăng ký xong; hệ thống tạo tài khoản khách (`is_guest`) và cấp phiên để gửi ảnh
   ngay. Ảnh của khách **luôn "Chờ xác minh"** (lý do `GUEST`), kể cả chụp trực tiếp — người quản lý đối chiếu
   giấy tờ ở lần check-in đầu (BR-36), thay cho mã email trong việc chặn "gửi mặt mình dưới tên người khác".
 
 | Endpoint | Quyền | Mô tả |
 |---|---|---|
-| `POST /api/public/events/{id}/guest-registrations` | Công khai | Biểu mẫu khách (họ tên, email, đơn vị, SĐT không bắt buộc). Email mới → tạo tài khoản khách + đăng ký + phiên. Email khách đã có → ghi đăng ký, **không** cấp phiên. Email của tài khoản thật → 409 mời đăng nhập. Sự kiện nội bộ → 422 (chỉ nhận đăng nhập). Giới hạn `GUEST_REGISTRATION_IP_LIMIT` lượt / IP. |
+| `POST /api/public/events/{id}/guest-registrations` | Công khai | Biểu mẫu khách (họ tên, email, đơn vị, SĐT không bắt buộc). Email mới → tạo tài khoản khách + đăng ký + phiên. Email khách đã có → ghi đăng ký, **không** cấp phiên. Email của tài khoản trường + họ tên khớp → ghi đăng ký vào tài khoản đó, **không** cấp phiên; họ tên không khớp → 422. Sự kiện nội bộ chỉ nhận tài khoản trường. Giới hạn `GUEST_REGISTRATION_IP_LIMIT` lượt / IP. |
 | `POST /api/auth/set-password` | Đã đăng nhập | Đặt mật khẩu lần đầu (không hỏi mật khẩu cũ). Khách đặt mật khẩu rồi vẫn là khách. |
 
-### Gửi thư thật (tuỳ chọn)
-
-Luồng đăng ký khách không cần thư. `MAILER_BACKEND=smtp` chỉ dùng cho mã xác nhận email khi **tự tạo tài khoản**
-(MH-02/MH-03). Cấu hình Gmail:
-1. Tài khoản Gmail riêng, bật **Xác minh 2 bước**, tạo **Mật khẩu ứng dụng** (16 ký tự).
-2. Thêm vào `backend/.env` (KHÔNG lên git): `MAILER_BACKEND=smtp`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`.

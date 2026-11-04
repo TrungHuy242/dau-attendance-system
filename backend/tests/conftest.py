@@ -19,8 +19,15 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import settings
 from app.db.session import get_db, make_engine
 from app.main import app as ung_dung
+from app.services.auth_service import xoa_gioi_han_dang_nhap
 
 GOC_BACKEND = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def bo_dem_dang_nhap_sach() -> None:
+    """Bộ đếm đăng nhập sai nằm trong bộ nhớ tiến trình: không để lần sai của test này khóa test sau."""
+    xoa_gioi_han_dang_nhap()
 
 
 @pytest.fixture(scope="session")
