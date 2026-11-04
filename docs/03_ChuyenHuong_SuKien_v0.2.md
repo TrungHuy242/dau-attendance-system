@@ -8,6 +8,9 @@
 > một phiên check-in, mở tay trong khung giờ; Admin không tạo sự kiện; sự kiện nội bộ chỉ cho
 > email `@dau.edu.vn` đã xác nhận; hồ sơ trùng → `PENDING_REVIEW`; sửa số màn hình mới 7 → 5.
 > Mã màn hình, use case, quy tắc nghiệp vụ đánh số lại ở **`04_DacTa_SuKien_v0.1.md`**.
+>
+> **Ghi chú 04/11/2026 — tài liệu lịch sử, giữ nguyên nội dung.** Tự tạo tài khoản và xác nhận email đã thay bằng
+> `06_TaiKhoanTruongCap.md`. So sánh FaceNet / ArcFace ở mục 8 là dự định lúc đó; code dùng YuNet + SFace (ADR-03).
 
 ---
 

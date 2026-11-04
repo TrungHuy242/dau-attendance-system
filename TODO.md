@@ -274,17 +274,27 @@ chỉ cho `INSERT` ở tầng CSDL. Mock chỉ mô phỏng được phía API.
 **B5** giới hạn IP đếm ngay đầu biểu mẫu, quản trị viên / tài khoản khóa trả một câu chung; **B2** kiểm trùng so cả
 hồ sơ "Chờ xác minh", và xác nhận đúng người một ca trùng thì hồ sơ bên kia về "Chờ xác minh" (`FACE_DUPLICATE_FLAG`).
 
-- [ ] **B4 — đã chốt BỎ nhánh NOT_REGISTERED** (chỉ so trong danh sách đăng ký, khớp đề cương). Làm sau buổi báo
+- [x] **B4 — XONG 01/11: bỏ nhánh NOT_REGISTERED** (chỉ so trong danh sách đăng ký, khớp đề cương). Làm sau buổi báo
       cáo cô 31/10, trước Code Freeze. Sửa BR-15 (docs/04), CLAUDE.md mục 8 (`NOT_REGISTERED`), test nhận diện.
 - [x] **B1 — đã chốt 31/10:** giữ check-in tự động (KHÔNG đối chiếu mọi người tại sự kiện). Đã làm **khóa đổi mặt**
       (hồ sơ ACTIVE gửi mặt khác hẳn -> PENDING, lý do `FACE_CHANGED`) + "một mặt một tài khoản" (B2). Giới hạn còn lại
       (thông đồng ngay từ đầu) ghi ở `docs/GIOI_HAN_DA_BIET.md`; hướng phát triển: ảnh thẻ SV làm tham chiếu (hỏi cô).
-- [ ] **B6** (tuần 8) — role CSDL `dau_app` chỉ INSERT/SELECT trên `audit_logs`, `attendance_changes`; trigger
-      `BEFORE TRUNCATE`; test chạy bằng role đó.
-- [ ] **B10** (tuần 8) — cảnh báo khi đóng phiên còn lượt chờ xác minh; đã có phiên thì chỉ cho kéo dài giờ kết thúc.
+- [x] **B6 — XONG 02/11** — migration `e5b9c3d7a128` tạo nhóm quyền `dau_app_quyen`: `audit_logs`,
+      `attendance_changes` chỉ SELECT + INSERT; bảng khác SELECT/INSERT/UPDATE/DELETE; không bảng nào có TRUNCATE,
+      không sửa cấu trúc / tắt trigger. Lệnh `python -m app.commands.tao_tai_khoan_csdl` tạo tài khoản đăng nhập;
+      `MIGRATION_DATABASE_URL` cho migration. `tests/test_quyen_csdl.py` (11 test) chạy bằng tài khoản tạm cùng nhóm.
+      KHÔNG thêm trigger `BEFORE TRUNCATE`: tài khoản ứng dụng vốn không có quyền TRUNCATE, còn trigger sẽ chặn
+      luôn bước dọn dữ liệu của bộ test (chạy bằng `postgres`). Máy anh chưa chuyển — 3 bước ở README mục 4.1.
+- [x] **B10 — XONG 01/11** (hộp kết thúc phiên báo số người chờ; check-in thủ công rời khung chờ; đã có phiên thì khóa giờ bắt đầu, giờ kết thúc chỉ kéo dài) — cảnh báo khi đóng phiên còn lượt chờ xác minh; đã có phiên thì chỉ cho kéo dài giờ kết thúc.
 - [ ] **B8** (tuần 8) — tách `FACE_DUPLICATE_THRESHOLD`, chốt bằng số liệu đo.
 - [ ] **B7** (sau buổi đo) — nhiều khuôn mặt trong khung: chọn mặt lớn nhất nếu ≥ 2 lần mặt thứ hai và ở giữa khung.
-- [ ] **Tài liệu**: sửa báo cáo cho đúng code (YuNet + SFace, vector 128 chiều, ngưỡng 0.363, token liveness 180 s,
-      khách có phiên 7 ngày, module đo `MEASURE_LOG_DIR`); B9 kênh yêu cầu xóa dữ liệu cho khách; walk-in bằng QR
-      ở cửa; ADR (vai trò cộng dồn, tài khoản trường cấp, SFace, kiểm trùng toàn trường); bảng rủi ro (mật khẩu ban
-      đầu = MSSV, mất mạng ngoài trời, lịch chạy job xóa dữ liệu 12 tháng).
+- [x] **Tài liệu — XONG 04/11**: `docs/THONG_SO_CHO_BAO_CAO.md` (thông số đối chiếu code), `docs/QUYET_DINH_THIET_KE.md`
+      (ADR-01..08), `docs/GIOI_HAN_DA_BIET.md` (GH-01..03, bảng rủi ro R-01..09, cách vận hành walk-in / mất mạng).
+      Sửa chỗ cũ ở docs/03, 04, 05, KICH_BAN, README backend + frontend.
+- [ ] **Báo cáo Word** (không ở trong repo): anh chép theo `docs/THONG_SO_CHO_BAO_CAO.md` mục 1.
+- [ ] **B9 còn lại**: ghi kênh yêu cầu xóa dữ liệu lên màn hình đồng ý — cần địa chỉ liên hệ của ban tổ chức, và phải
+      tăng `FACE_CONSENT_VERSION` vì đổi văn bản đồng ý.
+- [x] **B11 — XONG 04/11**: phiên đã `CONFIRMED` mà có bản ghi điểm danh thì hủy đăng ký trả 409 (BR-34). Người đăng ký
+      sau khi xác nhận chưa có bản ghi nên vẫn hủy được; phiên mới đóng chưa xác nhận vẫn hủy được.
+- [x] **R-01 — XONG 04/11**: sai liên tiếp 5 lần khóa đăng nhập 15 phút (BR-49, `tests/test_gioi_han_dang_nhap.py`).
+      Chưa chặn được thử mỗi MSSV một lần bằng chính MSSV đó: ghi ở `docs/GIOI_HAN_DA_BIET.md` R-01.

@@ -104,7 +104,7 @@ FACE_VERIFICATION_REASON = "UPLOAD" | "DUPLICATE" | "GUEST" | "FACE_CHANGED";  /
 UPLOAD_QUALITY_ISSUE = "NO_FACE" | "MULTIPLE_FACES" | "BLURRY" | "TOO_SMALL";
 RECOGNIZE_OUTCOME =
   "ACCEPTED" | "ALREADY_RECORDED" | "NO_FACE" | "LIVENESS_FAILED" |
-  "LOW_CONFIDENCE" | "NOT_REGISTERED" |
+  "LOW_CONFIDENCE" |                                      // 01/11/2026: bo NOT_REGISTERED (BR-15)
   "CHALLENGE_PENDING" | "MULTIPLE_FACES" | "NEEDS_VERIFICATION";
 CHALLENGE_TYPE = "BLINK" | "TURN_LEFT" | "TURN_RIGHT";
 FACE_CORRECTION_KIND = "MISIDENTIFIED" | "LEFT_AFTER_CHECKIN" | "OTHER";
@@ -126,7 +126,7 @@ API_ERROR_CODE =
 - **Không tự tạo tài khoản** (docs/06, BR-44): tài khoản người của trường do Admin cấp — tạo lẻ hoặc nhập CSV;
   **sinh viên đăng nhập CHỈ bằng MSSV** (gõ email của sinh viên bị từ chối), mật khẩu ban đầu là MSSV, **bắt đổi ở lần
   đăng nhập đầu**. Tài khoản không có MSSV (quản trị viên, giảng viên, khách) đăng nhập bằng email (BR-47). Email vẫn bắt
-  buộc khi cấp tài khoản nhưng chỉ là liên hệ; MSSV không đoán từ email. Sai gì cũng cùng một câu báo.
+  buộc khi cấp tài khoản nhưng chỉ là liên hệ; MSSV không đoán từ email. Sai gì cũng cùng một câu báo. Sai liên tiếp 5 lần khóa đăng nhập 15 phút (BR-49), vẫn câu báo đó.
 - Có nhánh route **công khai** không cần đăng nhập: danh sách / chi tiết sự kiện, **biểu mẫu đăng ký qua link `/dk/:eventId`** (docs/05). Bấm "Đăng ký" khi chưa đăng nhập → mở trang đó: **một biểu mẫu chung** (nút Đăng nhập ở góc phải thanh trên). Email trùng tài khoản trường + **họ tên khớp** → ghi vào tài khoản đó, không đăng nhập hộ; email mới → tài khoản khách tạo ngầm (không mã email). Sự kiện nội bộ chỉ nhận tài khoản trường (docs/05 v0.3). Vào trang cần đăng nhập khi chưa đăng nhập → `/login`, đăng nhập xong quay lại đúng trang.
 - **Ẩn nút trên UI không phải là phân quyền.** Backend mới là nơi chặn. Không bao giờ dựa vào FE để bảo vệ dữ liệu.
 - FE không bao giờ gửi id người tham gia để quyết định ai được check-in bằng khuôn mặt. Danh tính chỉ đến từ kết quả nhận diện của backend. Đăng ký sự kiện lấy danh tính từ token, không từ body.
@@ -204,7 +204,9 @@ Mã quy tắc theo file 04 mục 6.
 - `ALREADY_RECORDED` hiển thị **tông trung tính (info)**, chữ *"Đã check-in lúc
   HH:mm"*. **Không tô xanh như thành công, không thêm dòng mới vào bảng.** Nó không
   phải lỗi, nhưng cũng không phải một người vừa được ghi nhận.
-- `NOT_REGISTERED`: *"Bạn chưa đăng ký sự kiện này, gặp ban tổ chức"*, không kèm danh tính.
+- **Chỉ so trong danh sách đã đăng ký** của sự kiện (đề cương, BR-15 sửa 01/11/2026) — không so cả CSDL. Người chưa
+  đăng ký nhận `LOW_CONFIDENCE`: *"Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức"*, không kèm danh tính.
+  Không còn kết quả `NOT_REGISTERED`.
 - Sự kiện nội bộ vẫn hiện ở danh sách công khai với nhãn **"Nội bộ trường"**; nút Đăng ký giải thích
   vì sao bị khóa nếu email không thuộc tên miền hoặc chưa xác nhận (BR-06).
 - Dữ liệu và trạng thái máy không bao giờ nằm ở hai nơi:

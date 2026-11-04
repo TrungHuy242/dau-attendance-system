@@ -14,7 +14,7 @@
 |---|---|---|
 | **Quản trị viên** (Admin) | Phòng CNTT của trường | Quản lý tài khoản, cấp quyền người quản lý, xem mọi sự kiện, xem hồ sơ khuôn mặt, xem nhật ký. **Không** tham gia sự kiện. |
 | **Người quản lý sự kiện** | Cán bộ, giảng viên tổ chức sự kiện | Tạo / công bố sự kiện, mở phiên check-in, check-in thủ công, xác nhận danh sách, xuất báo cáo. Vẫn là người tham gia ở sự kiện người khác. |
-| **Người tham gia** | Sinh viên, giảng viên, khách ngoài trường | Tự tạo tài khoản, gửi khuôn mặt một lần, đăng ký sự kiện, check-in trước camera, xem lịch sử. |
+| **Người tham gia** | Sinh viên, giảng viên, khách ngoài trường | Dùng tài khoản trường cấp (khách: đăng ký qua link), gửi khuôn mặt một lần, đăng ký sự kiện, check-in trước camera, xem lịch sử. |
 
 ### Vòng đời một sự kiện (đọc kỹ — cả kịch bản đi theo đúng trục này)
 
@@ -150,6 +150,10 @@ Nên dùng:
 - [ ] KHOA → bị chặn với *"Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."*
 - [ ] TAM → vào được nhưng **bị giữ ở màn Đổi mật khẩu** với khung *"Bạn đang dùng mật khẩu tạm"*;
   bấm menu khác cũng không đi được.
+4. Đăng nhập **SV** sai mật khẩu **5 lần liên tiếp**, rồi gõ đúng mật khẩu `123456`.
+- [ ] Lần gõ đúng vẫn báo *"Tài khoản hoặc mật khẩu không đúng."* (đang khóa 15 phút, BR-49).
+5. Đăng nhập **AD** → **Tài khoản** → SV → **Cấp lại mật khẩu**, rồi đăng nhập SV bằng mật khẩu tạm.
+- [ ] Vào được ngay, không phải chờ hết 15 phút. Đổi mật khẩu về `123456` hoặc chạy lại seed để các bước sau dùng được.
 
 ### TC-06 · Đổi mật khẩu (MH-04)
 1. Vẫn là **TAM**: nhập mật khẩu hiện tại `123456`, mật khẩu mới `Test@2026`, nhập lại → **Đổi mật khẩu**.
@@ -258,6 +262,7 @@ Tạo lần lượt theo bảng ở mục 1.4. Hạn đăng ký của E1, E2 **�
 - [ ] Nút khóa kèm *"Sự kiện nội bộ trường: chỉ tài khoản email @dau.edu.vn đăng ký được."*
 3. Đăng nhập **SV** → **E1** → **Hủy đăng ký** → xác nhận → rồi **Đăng ký** lại.
 - [ ] Hủy xong số chỗ về 1 / 2; đăng ký lại được.
+- [ ] (B11) Sự kiện có phiên **đã xác nhận** mà hạn đăng ký còn: người vắng bấm Hủy đăng ký thì báo *"Phiên check-in đã xác nhận, không hủy đăng ký được."*, tên vẫn còn trong danh sách.
 4. Đăng nhập **AD** → mở một sự kiện công khai.
 - [ ] Hiện *"Tài khoản quản trị viên không tham gia sự kiện."*, không có nút Đăng ký.
 
@@ -324,7 +329,11 @@ QL → **E1**.
 ### TC-45 · Tạm dừng / kết thúc phiên (MH-23)
 1. Bấm **Tạm dừng** (hoặc phím **Space**) → **Tiếp tục**.
 - [ ] Tạm dừng thì banner *"Đang tạm dừng"*, không nhận diện; tiếp tục chạy lại.
-2. **Kết thúc phiên** → xác nhận.
+2. (Nếu khung *"Chờ xác minh"* còn người) bấm **Kết thúc phiên**.
+- [ ] Hộp xác nhận báo *"Còn N người chờ xác minh — kết thúc phiên thì họ phải check-in thủ công."* → bấm **Hủy**.
+3. QL mở **Sửa** sự kiện đang có phiên (vd. E1).
+- [ ] Ô **Bắt đầu** bị khóa kèm chữ *"Đã mở phiên check-in — không đổi được giờ bắt đầu…"*; sửa **Kết thúc** sớm hơn → báo lỗi dưới ô; kéo dài → lưu được.
+4. **Kết thúc phiên** → xác nhận.
 - [ ] Camera tắt (đèn webcam tắt), chuyển sang màn kết quả.
 
 ### TC-46 · Gửi khuôn mặt bằng **Chụp trực tiếp** + check-in thành công (MH-31 → MH-23, sự kiện E2)
@@ -339,7 +348,8 @@ QL → **E1**.
 ### TC-47 · Người chưa đăng ký đứng trước camera (MH-23)
 1. QL tạo nhanh một sự kiện **E5** (giờ như E1, công khai), công bố, mở phiên — **ANH không đăng ký E5**.
 2. Anh đứng trước camera ở E5.
-- [ ] Banner *"Bạn chưa đăng ký sự kiện này, gặp ban tổ chức"* — **không** hiện tên anh.
+- [ ] Banner *"Chưa nhận ra — nhìn thẳng vào camera; chưa đăng ký thì mời gặp ban tổ chức"* — **không** hiện tên anh
+  (01/11/2026: máy chỉ so trong danh sách đăng ký, không còn câu "Bạn chưa đăng ký sự kiện này").
 3. Kết thúc phiên **E2**. **Giữ phiên E5 đang mở** — TC-71 cần một sự kiện có phiên đang mở (phiên đã đóng
    thì không mở lại được, mỗi sự kiện chỉ một phiên).
 

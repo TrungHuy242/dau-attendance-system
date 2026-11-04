@@ -83,7 +83,7 @@ KHÁCH KHÔNG GỬI ẢNH (thường là đại biểu): người quản lý che
 | Chống lạm dụng | `GUEST_REGISTRATION_IP_LIMIT` lượt / IP / `GUEST_REGISTRATION_IP_WINDOW_MINUTES` phút (đếm trong bộ nhớ); chỉ tin `X-Forwarded-For` khi kết nối đến từ chính máy chủ (proxy Vite) |
 | Frontend | MH-08 `/dk/:eventId`; MH-22 khối "Link đăng ký" (`QRCode` có sẵn của antd); MH-06 khách bấm Đăng ký → MH-08; MH-31 cho khách gửi ảnh không cần xác nhận email; MH-13 lý do "Khách tự đăng ký" |
 | Địa chỉ trong QR | `VITE_PUBLIC_BASE_URL` (demo bằng điện thoại: địa chỉ LAN của laptop, không phải `localhost`) |
-| Gửi thư | Không cần cho luồng này. `MAILER_BACKEND=smtp` vẫn có cho xác nhận email khi tự tạo tài khoản (MH-02/03). |
+| Gửi thư | Không cần. Module gửi thư đã gỡ cùng lúc bỏ tự tạo tài khoản (docs/06). |
 
 ---
 

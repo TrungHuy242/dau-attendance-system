@@ -9,6 +9,7 @@
 > sang người quản lý **tại sự kiện** (BR-24, BR-26, BR-36). Các chỗ sửa: mục 2, 3, 4, 5.4, 6, 7, 8.
 > **Sửa 27/10/2026 — tài khoản do nhà trường cấp** (docs/06): bỏ MH-02, MH-03, UC-02, UC-03; tài khoản người
 > của trường do Admin cấp (tạo lẻ hoặc nhập CSV), mật khẩu ban đầu là MSSV, sinh viên đăng nhập **bằng MSSV** (cán bộ, khách: email) (BR-44..BR-48).
+> **Sửa 04/11/2026 — rà tài liệu theo code:** BR-03, BR-08, BR-31, mục 7, mục 8, mục 10. Quyết định thiết kế: `QUYET_DINH_THIET_KE.md`; giới hạn và rủi ro: `GIOI_HAN_DA_BIET.md`.
 > Nhãn: `[CHỐT]` đã quyết định · `[ĐX]` đề xuất, chờ duyệt · `[HỎI]` cần hỏi lại cô · `[WON'T]` không làm ở bản này
 
 Mã trong tài liệu này **đánh số lại từ đầu**. Mã cũ (S-xx, UC-xx, BR-xx của file 01, 02) chỉ còn
@@ -247,7 +248,7 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 |---|---|---|
 | BR-01 | [CHỐT] | *(27/10/2026: không còn tự đăng ký — BR-44, docs/06.)* Mọi tài khoản tự đăng ký là `PARTICIPANT`. `ORGANIZER` chỉ do Admin cấp thêm, kèm lý do, ghi nhật ký. Vai trò cộng dồn (mục 1). Tài khoản Admin tạo hộ: xem BR-35 |
 | BR-02 | [CHỐT] | `ADMIN` không tham gia sự kiện, không có hồ sơ khuôn mặt, không kiêm vai trò khác |
-| BR-03 | [CHỐT] | Phải xác nhận email trước khi **gửi khuôn mặt**. Đăng ký sự kiện `PUBLIC` không cần email đã xác nhận (sự kiện `INTERNAL`: BR-06) |
+| BR-03 | [CHỐT] | *(Sửa 04/11/2026: không còn mã xác nhận email — docs/06.)* Gửi khuôn mặt cần `emailVerified`: tài khoản trường cấp có sẵn giá trị này, khách được miễn và ảnh luôn "Chờ xác minh" (BR-42). Đăng ký sự kiện `PUBLIC` không cần email đã xác nhận (sự kiện `INTERNAL`: BR-06) |
 | BR-04 | [ĐX] | Chỉ thu họ tên, email, đơn vị (khoa / trường / cơ quan); số điện thoại không bắt buộc |
 
 ### Sự kiện và đăng ký
@@ -256,7 +257,7 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 | BR-05 | [CHỐT] | Chỉ ORGANIZER tạo và sửa sự kiện, chỉ sự kiện mình quản lý. Admin **không** tạo hay sửa nội dung; chỉ "Đổi người quản lý", bắt buộc lý do — Admin không làm thay việc nghiệp vụ |
 | BR-06 | [CHỐT] | Sự kiện `INTERNAL` vẫn hiện ở danh sách công khai, có nhãn "Nội bộ trường". Chỉ tài khoản có email thuộc tên miền `INTERNAL_EMAIL_DOMAIN` (mặc định `dau.edu.vn`) **đã xác nhận** mới đăng ký được. Sự kiện `PUBLIC` không bắt điều kiện email |
 | BR-07 | [ĐX] | Đăng ký được khi sự kiện `PUBLISHED` hoặc `ONGOING`, chưa quá `registrationDeadline`, còn chỗ. Mỗi người một đăng ký mỗi sự kiện |
-| BR-08 | [ĐX] | Không có đăng ký tại chỗ. Người đến mà chưa đăng ký tự mở trang công khai trên điện thoại, đăng ký, rồi check-in. Chờ cô xác nhận |
+| BR-08 | [ĐX] | Không có quầy đăng ký tại chỗ. Người đến mà chưa đăng ký quét QR ở cửa, đăng ký trên điện thoại, rồi check-in. Muốn nhận người đến muộn thì đặt hạn đăng ký bằng giờ kết thúc; đăng ký lúc phiên đang mở tự tạo bản ghi điểm danh, không cần code thêm. Chờ cô xác nhận |
 | BR-09 | [CHỐT] | Không đổi người quản lý khi phiên đang `OPEN` → 409. Phiên lưu tên người quản lý tại lúc mở, nên kết quả đã xác nhận giữ tên người cũ |
 
 ### Check-in
@@ -267,7 +268,7 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 | BR-12 | [ĐX] | Chỉ so khớp với người **đã đăng ký đúng sự kiện đó** và có hồ sơ `ACTIVE` hoặc `PENDING_VERIFICATION` (hồ sơ chờ xác minh đi theo BR-36) |
 | BR-13 | [ĐX] | Ghi nhận nguồn `FACE` chỉ khi qua thử thách **và** độ tương đồng vượt ngưỡng (hai pha như cũ) |
 | BR-14 | [ĐX] | Mỗi người tối đa một lượt check-in mỗi sự kiện; lần sau trả `ALREADY_RECORDED` |
-| BR-15 | [ĐX] | Người chưa đăng ký đứng trước camera → `NOT_REGISTERED`, chữ "Bạn chưa đăng ký sự kiện này, gặp ban tổ chức". Không nói người đó là ai |
+| BR-15 | [CHỐT] | *(Sửa 01/11/2026, khớp đề cương: chỉ so trong danh sách đã đăng ký, không so cả CSDL.)* Người chưa đăng ký đứng trước camera không được nhận ra → `LOW_CONFIDENCE`, chữ "Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức". Không nói người đó là ai. Bỏ kết quả `NOT_REGISTERED`: so cả CSDL làm người đã đăng ký đứng ngược sáng bị báo nhầm "chưa đăng ký" |
 | BR-16 | [CHỐT] | Màn hình check-in là không gian công khai: lượt thành công hiện **họ tên + đơn vị**. Không email, không số điện thoại, không MSSV (khách không có MSSV) |
 | BR-17 | [CHỐT] | Check-in thủ công: ORGANIZER của sự kiện, bắt buộc chọn nguyên nhân + ghi lý do, nguồn `MANUAL` |
 | BR-18 | [CHỐT] | ORGANIZER **không** check-in thủ công và **không** sửa kết quả của **chính mình** ở sự kiện mình quản lý (xung đột lợi ích). Chặn ở máy chủ: 403 |
@@ -291,14 +292,14 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 ### Nhật ký
 | Mã | Nhãn | Quy tắc |
 |---|---|---|
-| BR-31 | [CHỐT] | Nhật ký ghi người, đối tượng, hành động, thời gian, lý do; không ảnh, không đặc trưng; chỉ ghi thêm ở tầng CSDL (file 01 mục 5) |
+| BR-31 | [CHỐT] | Nhật ký ghi người, đối tượng, hành động, thời gian, lý do; không ảnh, không đặc trưng; chỉ ghi thêm ở tầng CSDL (file 01 mục 5): trigger chặn sửa, xóa và tài khoản ứng dụng chỉ có `SELECT`, `INSERT` trên hai bảng nhật ký (ADR-07) |
 | BR-32 | [CHỐT] | Thay đổi nghiệp vụ và dòng nhật ký nằm trong cùng một transaction |
 
 ### Bổ sung khi duyệt 01/10/2026
 | Mã | Nhãn | Quy tắc |
 |---|---|---|
-| BR-33 | [CHỐT] | Sửa sự kiện sau khi công bố: được sửa. Đổi **thời gian** hoặc **địa điểm** bắt buộc lý do, ghi nhật ký. Không hạ số người tối đa thấp hơn số đã đăng ký → 409 `CONFLICT` |
-| BR-34 | [CHỐT] | Người tham gia hủy đăng ký được **trước `registrationDeadline`**; chỗ được trả lại ngay. Lý do: sự kiện giới hạn chỗ mà không cho hủy thì báo đầy trong khi thực tế còn trống. Quá hạn → 422 `BUSINESS_RULE_VIOLATION` |
+| BR-33 | [CHỐT] | Sửa sự kiện sau khi công bố: được sửa. Đổi **thời gian** hoặc **địa điểm** bắt buộc lý do, ghi nhật ký. Không hạ số người tối đa thấp hơn số đã đăng ký → 409 `CONFLICT` *01/11/2026 (B10): đã mở phiên check-in thì **khóa giờ bắt đầu**, giờ kết thúc **chỉ được kéo dài** — sự kiện trễ giờ thì kéo dài để phiên không tự đóng giữa chừng (khuyến nghị đặt giờ kết thúc dư ~30 phút). Bấm Kết thúc phiên khi còn người chờ xác minh: hộp xác nhận báo số người; check-in thủ công một người đang chờ thì người đó rời khung "Chờ xác minh".* |
+| BR-34 | [CHỐT] | Người tham gia hủy đăng ký được **trước `registrationDeadline`**; chỗ được trả lại ngay. Lý do: sự kiện giới hạn chỗ mà không cho hủy thì báo đầy trong khi thực tế còn trống. Quá hạn → 422 `BUSINESS_RULE_VIOLATION`. *04/11/2026 (B11): phiên đã `CONFIRMED` mà đã có bản ghi điểm danh → 409, kết quả đã xác nhận chỉ đổi qua sửa kết quả có lý do (BR-19).* |
 | BR-36 | [CHỐT] | Xác minh tại sự kiện (08/10/2026): hồ sơ `PENDING_VERIFICATION` vẫn qua thử thách như mọi người; đạt → `NEEDS_VERIFICATION`, **chưa tạo bản ghi**, vào khung "Chờ xác minh", vòng nhận diện chạy tiếp. Người quản lý **của đúng sự kiện** bấm "Xác nhận đúng người" → `ACTIVE` + bản ghi `FACE` đánh dấu đã xác minh giấy tờ + nhật ký; "Không khớp" (bắt buộc lý do) → **không** bản ghi, hồ sơ `NOT_ENROLLED` (xóa đặc trưng) + nhật ký. Không xác minh cho chính mình |
 | BR-35 | [CHỐT] | Admin tạo tài khoản hộ (cán bộ không tự đăng ký): tập vai trò `{PARTICIPANT}` hoặc `{ADMIN}`, mật khẩu tạm, bắt đổi mật khẩu lần đầu (cơ chế `mustChangePassword` giữ từ hệ cũ). *27/10/2026: có MSSV thì mật khẩu ban đầu là MSSV (BR-46); thêm nhập CSV (BR-48) — docs/06* |
 
@@ -332,7 +333,7 @@ FACE_VERIFICATION_REASON = "UPLOAD" | "DUPLICATE";        // vì sao "Chờ xác
 UPLOAD_QUALITY_ISSUE = "NO_FACE" | "MULTIPLE_FACES" | "BLURRY" | "TOO_SMALL";  // ảnh tải lên không đạt
 RECOGNIZE_OUTCOME =
   "ACCEPTED" | "ALREADY_RECORDED" | "NO_FACE" | "LIVENESS_FAILED" |
-  "LOW_CONFIDENCE" | "NOT_REGISTERED" |                      // NOT_IN_CLASS -> NOT_REGISTERED
+  "LOW_CONFIDENCE" |                                         // 01/11: bỏ NOT_REGISTERED (BR-15)
   "CHALLENGE_PENDING" | "MULTIPLE_FACES" |
   "NEEDS_VERIFICATION";                                      // 08/10: qua thử thách, chờ đối chiếu giấy tờ
 CHALLENGE_TYPE = "BLINK" | "TURN_LEFT" | "TURN_RIGHT";    // giữ
@@ -350,11 +351,13 @@ API_ERROR_CODE = (giữ nguyên 8 giá trị)
 | `UPLOAD_MAX_MB` | 5 | BR-24 |
 | `IMAGE_MAX_EDGE_PX` | 640 | BR-24, CLAUDE.md mục 7 |
 
+Bảng đầy đủ, gồm các ngưỡng nhận diện và chống giả mạo: `THONG_SO_CHO_BAO_CAO.md`.
+
 ---
 
 ## 8. Hệ quả lên dữ liệu và hợp đồng API `[ĐX]`
 
-Phác thảo để duyệt hướng; chi tiết trường và mã lỗi viết vào phụ lục hợp đồng ở đợt 3.
+Phác thảo để duyệt hướng; chi tiết trường và mã lỗi viết vào phụ lục hợp đồng ở đợt 3. Danh sách endpoint đang chạy: `backend/README.md`.
 
 | Thực thể | Trường chính | Thay cho |
 |---|---|---|
@@ -369,10 +372,10 @@ Phác thảo để duyệt hướng; chi tiết trường và mã lỗi viết v
 | Nhóm | Endpoint |
 |---|---|
 | Công khai | `GET /public/events`, `GET /public/events/:id` |
-| Tài khoản | `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/verify-email/resend` (+ các endpoint đăng nhập cũ) |
-| Người tham gia | `POST /events/:id/registrations`, `DELETE /events/:id/registrations/me`, `GET /me/registrations`, `GET /me/checkins`, `GET /me/face-profile`, `POST /me/face-profile/liveness`, `POST /me/face-profile` (chụp trực tiếp), `POST /me/face-profile/upload` (tải ảnh lên), `DELETE /me/face-profile` |
-| Người quản lý | `GET /organizer/events`, `POST /events`, `PATCH /events/:id`, `POST /events/:id/publish`, `GET /events/:id/registrations`, `POST /events/:id/session`, `POST /sessions/:id/recognize`, `POST /sessions/:id/manual`, `POST /sessions/:id/close`, `POST /sessions/:id/confirm`, `PATCH /attendance-records/:id`, `GET /sessions/:id/verifications`, `POST /sessions/:id/verifications/:vid/match`, `POST /sessions/:id/verifications/:vid/mismatch`, `GET /reports/events/:id` (+ CSV) |
-| Admin | `GET /admin/overview`, `PUT /users/:id/roles`, `GET /admin/events`, `PUT /events/:id/organizer`, `GET /admin/face-verifications` (chỉ xem), các endpoint hồ sơ khuôn mặt (vô hiệu hóa) và nhật ký cũ |
+| Tài khoản | `POST /auth/login`, `POST /auth/change-password`, `POST /auth/set-password`, `POST /users`, `POST /users/import`, `POST /public/events/:id/guest-registrations` |
+| Người tham gia | `POST /events/:id/registrations`, `DELETE /events/:id/registrations/me`, `GET /me/registrations`, `GET /me/attendance`, `GET /me/face-profile`, `POST /me/face-profile/liveness`, `POST /me/face-profile` (chụp trực tiếp), `POST /me/face-profile/upload` (tải ảnh lên), `DELETE /me/face-profile` |
+| Người quản lý | `GET /organizer/events`, `POST /events`, `PATCH /events/:id`, `POST /events/:id/publish`, `GET /events/:id/registrations`, `POST /events/:id/session`, `POST /sessions/:id/recognize`, `POST /sessions/:id/attendance/manual`, `POST /sessions/:id/close`, `POST /sessions/:id/confirm`, `PATCH /attendance-records/:id`, `GET /sessions/:id/verifications`, `POST /sessions/:id/verifications/:vid/match`, `POST /sessions/:id/verifications/:vid/mismatch`, `GET /reports/events/:id` (+ CSV) |
+| Admin | `GET /admin/overview`, `POST /users/:id/organizer`, `GET /admin/events`, `PUT /events/:id/organizer`, `GET /admin/face-verifications` (chỉ xem), các endpoint hồ sơ khuôn mặt (vô hiệu hóa) và nhật ký cũ |
 
 FE route theo `eventId` (mỗi sự kiện một phiên); API nhận diện vẫn theo `sessionId`.
 
@@ -459,18 +462,18 @@ File 01, 02 đã xóa khỏi nhánh chính, xem tại tag `truoc-chuyen-huong` t
 
 **Hỏi cô** `[HỎI]` (từ file 03 v0.2):
 1. Tên đề tài A hay B; thủ tục đổi tên với khoa.
-2. Không đăng ký tại chỗ (BR-08) — cô có đồng ý không.
-3. Báo lại cô: bắt xác nhận email trước khi gửi khuôn mặt (BR-03), sự kiện công khai đăng ký không cần.
+2. Không có quầy đăng ký tại chỗ, người đến muộn quét QR ở cửa (BR-08) — cô có đồng ý không.
+3. ~~Báo lại cô: bắt xác nhận email trước khi gửi khuôn mặt~~ — hết hiệu lực: đã bỏ mã xác nhận email (docs/06, BR-03).
 
 **Đã duyệt 01/10/2026** (trước là câu hỏi 4–9):
 - Hủy đăng ký: **làm** — BR-34.
 - Người quản lý không sửa kết quả của chính mình — BR-18.
 - Admin tạo tài khoản hộ — BR-35.
-- Sự kiện `PUBLIC` đăng ký không cần email đã xác nhận; gửi khuôn mặt vẫn cần — BR-03.
+- Sự kiện `PUBLIC` đăng ký không cần email đã xác nhận — BR-03 (phần gửi khuôn mặt đã đổi theo docs/06).
 - `LEFT_AFTER_CHECKIN` giữ, nhãn "Rời sự kiện sau khi check-in".
 - Sửa sự kiện sau công bố — BR-33.
 
 ### `[WON'T]` ở bản này
 Sự kiện nhiều ngày / nhiều phiên · đăng ký tại chỗ · hủy sự kiện đã công bố · truyền hình ảnh từ
-điện thoại về laptop · import danh sách · phân công · ra/vào, vạch ảo, thời lượng có mặt · số tiết,
+điện thoại về laptop · import danh sách người tham gia (nhập CSV **tài khoản** ở docs/06 là việc khác) · phân công · ra/vào, vạch ảo, thời lượng có mặt · số tiết,
 ngưỡng vắng, nghỉ có phép · đa ngôn ngữ.
