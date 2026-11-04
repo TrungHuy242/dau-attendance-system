@@ -105,7 +105,7 @@ function FormSuKien({ event }: { event: Event | null }) {
         <Alert type="error" showIcon message={L.saveFailTitle} description={apiErrorMessage(luu.error)} style={{ marginBottom: SPACE.base }} />
       ) : null}
       <Form layout="vertical" onFinish={handleSubmit((v) => gui(v))}>
-        <EventFormFields control={control} disabled={daKetThuc} />
+        <EventFormFields control={control} disabled={daKetThuc} khoaBatDau={event?.checkinSession != null} />
         <Flex gap={SPACE.sm} justify="flex-end">
           <Button onClick={() => navigate(quayVe)}>{L.cancel}</Button>
           <Button type="primary" htmlType="submit" loading={luu.isPending && !choLyDo} disabled={daKetThuc}>

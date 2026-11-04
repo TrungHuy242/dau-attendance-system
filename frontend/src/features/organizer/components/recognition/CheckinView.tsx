@@ -16,6 +16,7 @@ import { playTone, readSoundEnabled, writeSoundEnabled } from '@/shared/utils/so
 import { organizerKeys } from '../../api/queryKeys';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 import { usePhimTamDung } from '../../hooks/usePhimTamDung';
+import { useVerifications } from '../../hooks/useVerifications';
 import { useCloseSession, useManualAttendance, useSession, useSessionAttendance } from '../../hooks/useRecognitionSession';
 import { AttendanceSidebar } from './AttendanceSidebar';
 import { ControlBar } from './ControlBar';
@@ -55,6 +56,8 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
   const [xacNhanDong, setXacNhanDong] = useState(false);
   const ghiThuCong = useManualAttendance(sessionId);
   const dongBuoi = useCloseSession(sessionId);
+  // Cung khoa cache voi khung "Cho xac minh" — khong goi them may chu.
+  const soChoXacMinh = useVerifications(sessionId).data?.length ?? 0;
   const denKetQua = () => navigate(`/organizer/events/${eventId}/results`);
 
   useEffect(() => {
@@ -81,7 +84,7 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
       if (r.outcome === 'NEEDS_VERIFICATION') void invalidateScoped(organizerKeys.sessionVerifications(sessionId));
       if (!amThanh) return;
       if (r.outcome === 'ACCEPTED') playTone('success');
-      if (r.outcome === 'NOT_REGISTERED' || r.outcome === 'LIVENESS_FAILED') playTone('failure');
+      if (r.outcome === 'LIVENESS_FAILED') playTone('failure');
     },
     [amThanh, chenBanGhi, sessionId],
   );
@@ -225,7 +228,7 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
       <ConfirmDialog
         open={xacNhanDong}
         title={L.endTitle}
-        content={L.endContent}
+        content={soChoXacMinh > 0 ? `${L.endPending(soChoXacMinh)} ${L.endContent}` : L.endContent}
         okText={L.endOk}
         confirmLoading={dongBuoi.isPending}
         onConfirm={ketThuc}

@@ -36,6 +36,8 @@ const luaChon = <K extends string>(nhan: Record<K, string>) =>
 interface Props {
   control: Control<EventForm>;
   disabled: boolean;
+  /** B10 — su kien da mo phien check-in: khoa gio bat dau (may chu cung chan, day chi la noi truoc). */
+  khoaBatDau?: boolean;
 }
 
 /** Ô ngày giờ: lưu chuỗi ISO có múi giờ (hợp đồng), hiện Day.js. Giây về 0. */
@@ -82,7 +84,7 @@ function ONgayGio({
  * schema máy chủ dùng, nên lỗi hiện dưới đúng ô trước khi gửi.
  * Gắn nhãn htmlFor với id tương ứng (Đợt A - A4).
  */
-export function EventFormFields({ control, disabled }: Props) {
+export function EventFormFields({ control, disabled, khoaBatDau = false }: Props) {
   return (
     <>
       <Controller
@@ -126,7 +128,8 @@ export function EventFormFields({ control, disabled }: Props) {
             control={control}
             name="startsAt"
             label={L.startsAt}
-            disabled={disabled}
+            extra={khoaBatDau ? L.startsLockedHint : undefined}
+            disabled={disabled || khoaBatDau}
           />
         </div>
         <div style={{ flex: O_NGAY }}>

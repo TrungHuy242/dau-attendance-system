@@ -77,12 +77,12 @@ describe('BR-16 — chi ACCEPTED va ALREADY_RECORDED moi kem danh tinh, va chi t
     expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'ACCEPTED', participant, record })).not.toThrow();
   });
 
-  it('BR-15: chan NOT_REGISTERED ma lai kem danh tinh', () => {
-    expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'NOT_REGISTERED', participant })).toThrow();
+  it('BR-15: chan LOW_CONFIDENCE ma lai kem danh tinh (nguoi chua dang ky khong duoc lo la ai)', () => {
+    expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'LOW_CONFIDENCE', participant })).toThrow();
   });
 
-  it('BR-15: cho qua NOT_REGISTERED khong kem danh tinh', () => {
-    expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'NOT_REGISTERED', participant: null })).not.toThrow();
+  it('B4 (01/11/2026): NOT_REGISTERED khong con trong hop dong -> bi tu choi', () => {
+    expect(() => recognizeResponseSchema.parse({ ...base, outcome: 'NOT_REGISTERED', participant: null })).toThrow();
   });
 
   /**

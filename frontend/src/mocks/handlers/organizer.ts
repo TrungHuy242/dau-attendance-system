@@ -147,6 +147,18 @@ export const organizerHandlers = [
       });
     }
 
+    // Khop backend (B10): da mo phien thi gio bat dau khoa, gio ket thuc chi duoc keo dai.
+    if (sessionOfEvent(e.id)) {
+      if (Date.parse(v.startsAt) !== Date.parse(e.startsAt)) {
+        return validationError('Đã mở phiên check-in — không đổi được giờ bắt đầu.', { startsAt: 'Đã mở phiên check-in — không đổi được giờ bắt đầu.' });
+      }
+      if (Date.parse(v.endsAt) < Date.parse(e.endsAt)) {
+        return validationError('Đã mở phiên check-in — chỉ được kéo dài giờ kết thúc, không sửa sớm hơn.', {
+          endsAt: 'Đã mở phiên check-in — chỉ được kéo dài giờ kết thúc, không sửa sớm hơn.',
+        });
+      }
+    }
+
     const doiGioHoacNoi =
       Date.parse(v.startsAt) !== Date.parse(e.startsAt) ||
       Date.parse(v.endsAt) !== Date.parse(e.endsAt) ||

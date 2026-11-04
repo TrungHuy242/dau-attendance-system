@@ -14,7 +14,6 @@ export type BannerIcon =
   | 'idle'
   | 'multiple'
   | 'low'
-  | 'notRegistered'
   | 'blink'
   | 'turnLeft'
   | 'turnRight'
@@ -79,11 +78,9 @@ export function bannerView(m: MachineState): BannerView {
           return view('neutral', 'idle', L.bannerIdle);
         case 'MULTIPLE_FACES':
           return view('warning', 'multiple', L.bannerMultiple);
+        // B4 (01/11/2026): chi so trong danh sach dang ky — nguoi chua dang ky cung roi vao day, khong kem danh tinh.
         case 'LOW_CONFIDENCE':
           return view('warning', 'low', L.bannerLow);
-        // BR-15 — KHONG noi nguoi duoc nhan ra la ai: ho khong co trong danh sach su kien.
-        case 'NOT_REGISTERED':
-          return view('error', 'notRegistered', L.bannerNotRegistered);
         case 'LIVENESS_FAILED':
           return view('warning', 'liveness', L.bannerLiveness);
         // BR-36 — chao dung nguoi, nho xuat trinh giay to. Tone am: "Cho xac minh" la trang thai can chu y.

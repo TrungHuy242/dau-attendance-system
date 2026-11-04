@@ -51,7 +51,6 @@ export type FeedbackOutcome =
   | typeof RECOGNIZE_OUTCOME.NO_FACE
   | typeof RECOGNIZE_OUTCOME.MULTIPLE_FACES
   | typeof RECOGNIZE_OUTCOME.LOW_CONFIDENCE
-  | typeof RECOGNIZE_OUTCOME.NOT_REGISTERED
   | typeof RECOGNIZE_OUTCOME.ALREADY_RECORDED
   | typeof RECOGNIZE_OUTCOME.LIVENESS_FAILED
   | typeof RECOGNIZE_OUTCOME.NEEDS_VERIFICATION;
@@ -63,9 +62,12 @@ export type FeedbackOutcome =
 export const FEEDBACK_HOLD_MS: Record<FeedbackOutcome, number> = {
   NO_FACE: 0,
   MULTIPLE_FACES: 1500,
-  LOW_CONFIDENCE: 1500,
+  /**
+   * Tu 01/11/2026 (B4) nguoi CHUA dang ky cung nhan LOW_CONFIDENCE ("chua nhan ra — chua dang ky thi gap ban to
+   * chuc"): giu du lau de doc het cau, nhu NOT_REGISTERED truoc day.
+   */
+  LOW_CONFIDENCE: 2500,
   LIVENESS_FAILED: 2000,
-  NOT_REGISTERED: 2500,
   ALREADY_RECORDED: 2500,
   /**
    * BR-36 — "Chao {ho ten} — vui long xuat trinh giay to": mot nguoi cu the, giu toi thieu 3 giay
@@ -188,7 +190,6 @@ const LA_PHAN_HOI = new Set<RecognizeOutcome>([
   RECOGNIZE_OUTCOME.NO_FACE,
   RECOGNIZE_OUTCOME.MULTIPLE_FACES,
   RECOGNIZE_OUTCOME.LOW_CONFIDENCE,
-  RECOGNIZE_OUTCOME.NOT_REGISTERED,
   RECOGNIZE_OUTCOME.ALREADY_RECORDED,
   RECOGNIZE_OUTCOME.LIVENESS_FAILED,
   RECOGNIZE_OUTCOME.NEEDS_VERIFICATION,
@@ -249,7 +250,7 @@ function nhanPhanHoi(s: MachineState, r: RecognizeResponse, at: number): Machine
 
   if (LA_PHAN_HOI.has(r.outcome)) {
     /**
-     * Dang giu mot phan hoi can doc (vd. NOT_REGISTERED) thi mot NO_FACE ngay sau
+     * Dang giu mot phan hoi can doc (vd. LOW_CONFIDENCE) thi mot NO_FACE ngay sau
      * do KHONG duoc xoa no — nguoi vua bi tu choi buoc ra khoi khung la chuyen
      * binh thuong, va ho van can doc duoc cau "gap ban to chuc".
      */

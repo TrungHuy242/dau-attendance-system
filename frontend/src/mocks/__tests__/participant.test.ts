@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { eventSchema, faceProfileSchema, myAttendanceRowSchema, mySessionDetailSchema } from '@/shared/schemas';
 import { z } from 'zod';
 import { db } from '../db';
@@ -117,6 +118,31 @@ describe('BR-34 — huy dang ky tra lai cho', () => {
     const truoc = soDangKy('ev-08');
     expect((await huy(accessToken, 'ev-08')).status).toBe(404);
     expect(soDangKy('ev-08')).toBe(truoc);
+  });
+});
+
+describe('B11 — phien da xac nhan khong huy dang ky', () => {
+  it('co ban ghi trong phien CONFIRMED, con han -> 409, dang ky va ban ghi con nguyen', async () => {
+    const { accessToken, user } = await login(SV);
+    expect((await dangKy(accessToken, 'ev-10')).status).toBe(201);
+    db.sessions.push({ ...db.sessions[0], id: 'ss-b11', eventId: 'ev-10', status: SESSION_STATUS.CONFIRMED });
+    db.attendance.push({ ...db.attendance[0], id: 'att-b11', sessionId: 'ss-b11', participantId: user.id, source: null });
+
+    const res = await huy(accessToken, 'ev-10');
+
+    expect(res.status).toBe(409);
+    expect(daDangKy('ev-10', user.id)).toBe(true);
+    expect(db.attendance.some((a) => a.id === 'att-b11')).toBe(true);
+  });
+
+  it('phien CLOSED chua xac nhan -> van huy duoc, ban ghi vang bi xoa', async () => {
+    const { accessToken, user } = await login(SV);
+    expect((await dangKy(accessToken, 'ev-10')).status).toBe(201);
+    db.sessions.push({ ...db.sessions[0], id: 'ss-b11', eventId: 'ev-10', status: SESSION_STATUS.CLOSED });
+    db.attendance.push({ ...db.attendance[0], id: 'att-b11', sessionId: 'ss-b11', participantId: user.id, source: null });
+
+    expect((await huy(accessToken, 'ev-10')).status).toBe(204);
+    expect(db.attendance.some((a) => a.id === 'att-b11')).toBe(false);
   });
 });
 

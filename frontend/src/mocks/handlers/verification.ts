@@ -36,7 +36,11 @@ export const verificationHandlers = [
     const sessionId = String(params.id);
     const scope = guardSessionScope(g.user, sessionId);
     if (scope) return scope;
-    const rows = db.identityVerifications.filter((v) => v.sessionId === sessionId && v.status === 'PENDING').map(luotRa);
+    // Khop backend (B10): nguoi da co ban ghi check-in (vd. thu cong trong luc cho) khong con nam trong khung.
+    const daVao = (pid: string) => db.attendance.some((a) => a.sessionId === sessionId && a.participantId === pid && a.source !== null);
+    const rows = db.identityVerifications
+      .filter((v) => v.sessionId === sessionId && v.status === 'PENDING' && !daVao(v.participantId))
+      .map(luotRa);
     return HttpResponse.json(rows);
   }),
 

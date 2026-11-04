@@ -25,7 +25,8 @@ export const RECOGNITION_SCENARIO = {
   NO_FACE: 'NO_FACE',
   MULTIPLE_FACES: 'MULTIPLE_FACES',
   LOW_CONFIDENCE: 'LOW_CONFIDENCE',
-  NOT_REGISTERED: 'NOT_REGISTERED',
+  /** Nguoi CHUA dang ky dung truoc camera — B4: chi so trong danh sach, nen ra LOW_CONFIDENCE. */
+  UNREGISTERED: 'UNREGISTERED',
   /** Mot khuon mat khop nguoi da dang ky nhung LECH TAM — luat 2 loai truoc khi so khop. */
   OFF_CENTER: 'OFF_CENTER',
   /**
@@ -102,7 +103,7 @@ export const SCENARIO_OPTIONS: ReadonlyArray<{ value: RecognitionScenario; label
   { value: 'NO_FACE', label: 'Ép: Không thấy khuôn mặt' },
   { value: 'MULTIPLE_FACES', label: 'Ép: Nhiều khuôn mặt' },
   { value: 'LOW_CONFIDENCE', label: 'Ép: Độ tương đồng thấp' },
-  { value: 'NOT_REGISTERED', label: 'Ép: Chưa đăng ký sự kiện' },
+  { value: 'UNREGISTERED', label: 'Ép: Người chưa đăng ký (→ chưa nhận ra)' },
   { value: 'OFF_CENTER', label: 'Ép: Mặt đứng lệch khỏi khung' },
   { value: 'CHAIN_VERIFY', label: 'Chuỗi: hồ sơ chờ xác minh → thử thách → Chờ xác minh giấy tờ' },
 ];
@@ -216,7 +217,7 @@ export function perceptionForScan(scenario: RecognitionScenario): Perception {
       return PERCEPTION.MULTIPLE;
     case 'LOW_CONFIDENCE':
       return PERCEPTION.LOW;
-    case 'NOT_REGISTERED':
+    case 'UNREGISTERED':
       return PERCEPTION.UNREGISTERED;
     case 'RANDOM':
       return drawRandomPerception();

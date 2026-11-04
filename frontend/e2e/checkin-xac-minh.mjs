@@ -46,6 +46,15 @@ console.log('MH-23 man rong — ho so cho xac minh: banner, khung cho, vong chay
   khang((await soDaCheckIn(page)) === soCheckInTruoc, `NEEDS_VERIFICATION KHONG them ai vao danh sach Da check-in (van ${soCheckInTruoc})`);
   await chup(page, 'V11_22_MH-23-khung-cho-xac-minh', true);
 
+  // B10 (01/11/2026): bam "Ket thuc phien" khi con nguoi cho -> hop bao truoc so nguoi phai check-in thu cong.
+  await page.getByRole('button', { name: /Kết thúc phiên$/ }).click();
+  const hopDong = page.locator('.ant-modal').filter({ hasText: 'Kết thúc phiên check-in?' });
+  await hopDong.waitFor();
+  khang((await hopDong.innerText()).includes('Còn 2 người chờ xác minh'), 'B10: hop ket thuc phien bao "Con 2 nguoi cho xac minh"');
+  await chup(page, 'V11_22b_MH-23-ket-thuc-con-nguoi-cho');
+  await hopDong.getByRole('button', { name: /Hủy/ }).click();
+  await hopDong.waitFor({ state: 'hidden' });
+
   // Giay to khop.
   const dauTien = khung(page).locator('.ant-list-item').first();
   const ten1 = (await dauTien.locator('.ten-cho-xac-minh').innerText()).trim();

@@ -12,7 +12,6 @@ import {
   PauseCircleOutlined,
   QuestionCircleOutlined,
   ScanOutlined,
-  StopOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
 import type { ComponentType } from 'react';
@@ -53,7 +52,6 @@ const BIEU_TUONG: Record<BannerIcon, ComponentType<{ style?: React.CSSProperties
   idle: ScanOutlined,
   multiple: TeamOutlined,
   low: QuestionCircleOutlined,
-  notRegistered: StopOutlined,
   blink: EyeOutlined,
   turnLeft: ArrowLeftOutlined,
   turnRight: ArrowRightOutlined,

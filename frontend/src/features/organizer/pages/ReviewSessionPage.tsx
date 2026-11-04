@@ -33,6 +33,7 @@ import { summarize } from '../components/review/reviewLogic';
 import { RECOGNITION_LABEL, REVIEW_LABEL as L } from '../constants/labels';
 import { useEvent } from '../hooks/useEvents';
 import { useCloseSession, useSession, useSessionAttendance } from '../hooks/useRecognitionSession';
+import { useVerifications } from '../hooks/useVerifications';
 
 /** Mot cap nhan/gia tri o dong phu — nhan lui mot bac, gia tri giu mau chu chinh (nhu MH-22). */
 const NhanGiaTri = ({ nhan, children }: { nhan: string; children: ReactNode }) => (
@@ -65,6 +66,7 @@ function OpenReview({ session, records }: { session: Session; records: Attendanc
   const { message } = App.useApp();
   const [hoi, setHoi] = useState(false);
   const dong = useCloseSession(session.id);
+  const soChoXacMinh = useVerifications(session.id).data?.length ?? 0;
 
   return (
     <Flex vertical gap={SPACE.base}>
@@ -88,7 +90,11 @@ function OpenReview({ session, records }: { session: Session; records: Attendanc
       <ConfirmDialog
         open={hoi}
         title={RECOGNITION_LABEL.endTitle}
-        content={RECOGNITION_LABEL.endContent}
+        content={
+          soChoXacMinh > 0
+            ? `${RECOGNITION_LABEL.endPending(soChoXacMinh)} ${RECOGNITION_LABEL.endContent}`
+            : RECOGNITION_LABEL.endContent
+        }
         okText={RECOGNITION_LABEL.endOk}
         confirmLoading={dong.isPending}
         onCancel={() => setHoi(false)}

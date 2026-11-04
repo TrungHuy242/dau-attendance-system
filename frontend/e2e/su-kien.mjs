@@ -147,6 +147,20 @@ console.log('MH-21 So nguoi — tao khong gioi han, sua thap hon so da dang ky')
   await ctx.close();
 }
 
+console.log('MH-21 Su kien da mo phien — khoa gio bat dau (B10)');
+{
+  // ev-01 dang dien ra, phien dang mo: o gio bat dau khoa kem ly do bang chu.
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-01/edit' });
+  const oBatDau = page.locator('#sk-startsAt');
+  await oBatDau.waitFor({ timeout: 15000 });
+  khang(await oBatDau.isDisabled(), 'B10: da mo phien -> o "Bat dau" khoa');
+  khang((await chu(page)).includes('Đã mở phiên check-in — không đổi được giờ bắt đầu.'), 'B10: ly do khoa ghi bang chu');
+  khang(await page.locator('#sk-endsAt').isEnabled(), 'B10: o "Ket thuc" van sua duoc (de keo dai)');
+  await chup(page, 'DOT3A_03e_MH-21-khoa-gio-bat-dau');
+  sach(loi);
+  await ctx.close();
+}
+
 console.log('MH-22 Chi tiet su kien');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-11' });

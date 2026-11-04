@@ -133,7 +133,7 @@ describe('May trang thai MH-23 — cac canh chuyen', () => {
     expect(het.feedback?.outcome).toBe('LIVENESS_FAILED');
   });
 
-  it.each(['NO_FACE', 'MULTIPLE_FACES', 'LOW_CONFIDENCE', 'NOT_REGISTERED', 'ALREADY_RECORDED'] as const)(
+  it.each(['NO_FACE', 'MULTIPLE_FACES', 'LOW_CONFIDENCE', 'ALREADY_RECORDED'] as const)(
     'SCANNING --%s--> FEEDBACK',
     (outcome) => {
       const res =
@@ -147,8 +147,8 @@ describe('May trang thai MH-23 — cac canh chuyen', () => {
   );
 
   it('FEEDBACK --het thoi gian giu--> SCANNING', () => {
-    const s = guiVaNhan(dangQuet(), phanHoi('NOT_REGISTERED'), T0);
-    const giu = FEEDBACK_HOLD_MS.NOT_REGISTERED;
+    const s = guiVaNhan(dangQuet(), phanHoi('LOW_CONFIDENCE'), T0);
+    const giu = FEEDBACK_HOLD_MS.LOW_CONFIDENCE;
     expect(r(s, { type: 'TICK', at: T0 + 150 + giu - 1 }).phase).toBe(PHASE.FEEDBACK);
     expect(r(s, { type: 'TICK', at: T0 + 150 + giu }).phase).toBe(PHASE.SCANNING);
   });
@@ -159,10 +159,10 @@ describe('May trang thai MH-23 — cac canh chuyen', () => {
     expect(r(s, { type: 'TICK', at: T0 + 150 }).phase).toBe(PHASE.SCANNING);
   });
 
-  it('NO_FACE ngay sau NOT_REGISTERED KHONG xoa loi nhan dang can doc', () => {
-    let s = guiVaNhan(dangQuet(), phanHoi('NOT_REGISTERED'), T0);
+  it('NO_FACE ngay sau LOW_CONFIDENCE KHONG xoa cau "chua dang ky thi gap ban to chuc" can doc', () => {
+    let s = guiVaNhan(dangQuet(), phanHoi('LOW_CONFIDENCE'), T0);
     s = guiVaNhan(s, phanHoi('NO_FACE'), T0 + 500);
-    expect(s.feedback?.outcome).toBe('NOT_REGISTERED');
+    expect(s.feedback?.outcome).toBe('LOW_CONFIDENCE');
   });
 
   it('SUCCESS --sau dung 3 giay--> SCANNING', () => {

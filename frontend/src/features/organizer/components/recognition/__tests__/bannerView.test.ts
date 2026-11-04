@@ -41,14 +41,15 @@ describe('Banner MH-23 — bang trang thai', () => {
   it('LOW_CONFIDENCE: canh bao', () => {
     expect(bannerView(phanHoi('LOW_CONFIDENCE'))).toMatchObject({
       tone: 'warning',
-      text: 'Chưa nhận ra bạn — nhìn thẳng vào camera',
+      text: 'Chưa nhận ra — nhìn thẳng vào camera; chưa đăng ký thì mời gặp ban tổ chức',
     });
   });
 
-  it('NOT_REGISTERED: loi, va KHONG co ten ai', () => {
-    const v = bannerView(phanHoi('NOT_REGISTERED'));
-    expect(v).toMatchObject({ tone: 'error', text: 'Bạn chưa đăng ký sự kiện này, gặp ban tổ chức' });
+  it('B4: nguoi chua dang ky nhan LOW_CONFIDENCE — canh bao, KHONG co ten ai, khong co ket qua "chua dang ky"', () => {
+    const v = bannerView(phanHoi('LOW_CONFIDENCE'));
+    expect(v.tone).toBe('warning');
     expect(v.name).toBeNull();
+    expect(v.text).not.toMatch(/Bạn chưa đăng ký sự kiện này/);
   });
 
   it.each([

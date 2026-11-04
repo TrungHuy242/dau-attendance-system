@@ -246,9 +246,12 @@ export const recognizeHandlers = [
       );
     }
     if (thay === PERCEPTION.UNREGISTERED) {
-      // BR-15 — KHONG noi nguoi duoc nhan ra la ai: ho khong co trong danh sach su kien nay.
+      // B4 (01/11/2026) — khop backend: chi so trong danh sach dang ky; nguoi ngoai danh sach nhan cau chung, khong
+      // co ket qua "chua dang ky", khong kem danh tinh, khong kem do giong voi ai ngoai danh sach.
       return HttpResponse.json(
-        phanHoi(RECOGNIZE_OUTCOME.NOT_REGISTERED, batDau, { message: 'Chưa đăng ký sự kiện.' }),
+        phanHoi(RECOGNIZE_OUTCOME.LOW_CONFIDENCE, batDau, {
+          message: 'Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức.',
+        }),
       );
     }
 

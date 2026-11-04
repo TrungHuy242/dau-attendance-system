@@ -66,12 +66,12 @@ console.log('MH-23 dien thoai — thu thach chong gia mao');
   await ctx.close();
 }
 
-console.log('MH-23 dien thoai — NOT_REGISTERED, thanh dieu khien');
+console.log('MH-23 dien thoai — nguoi chua dang ky (B4: chua nhan ra), thanh dieu khien');
 {
-  const { ctx, page, loi } = await vaoCheckin(browser, { kichBan: 'NOT_REGISTERED', viewport: DOC });
-  await choBanner(page, /chưa đăng ký sự kiện này/);
+  const { ctx, page, loi } = await vaoCheckin(browser, { kichBan: 'UNREGISTERED', viewport: DOC });
+  await choBanner(page, /Chưa nhận ra/);
   const t = await page.locator('[role="status"]').first().innerText();
-  khang(t.includes('gặp ban tổ chức') && !/\d{10}|@/.test(t), 'BR-15: "chua dang ky... gap ban to chuc", khong danh tinh');
+  khang(t.includes('gặp ban tổ chức') && !t.includes('Bạn chưa đăng ký sự kiện này') && !/\d{10}|@/.test(t), 'B4: "chua nhan ra... gap ban to chuc", khong ket qua "chua dang ky", khong danh tinh');
   for (const ten of ['Tạm dừng', 'Check-in thủ công', 'Kết thúc phiên']) {
     const nut = page.getByRole('button', { name: ten });
     const b = await nut.boundingBox();

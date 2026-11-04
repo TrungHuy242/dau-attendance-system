@@ -46,7 +46,7 @@ console.log('MH-20 Nguoi quan ly');
 
 for (const [kichBan, re, ten] of [
   ['CHAIN_ACCEPT', /Đã check-in$/, 'DAU_04_MH-23-accepted'],
-  ['NOT_REGISTERED', /chưa đăng ký sự kiện này/, 'DAU_05_MH-23-not-registered'],
+  ['UNREGISTERED', /Chưa nhận ra/, 'DAU_05_MH-23-chua-nhan-ra'],
 ]) {
   console.log('MH-23 ' + kichBan);
   const { ctx, page, loi } = await vaoCheckin(browser, { kichBan });

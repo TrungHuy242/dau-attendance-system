@@ -7,7 +7,6 @@ export const RECOGNIZE_OUTCOME = {
   LIVENESS_FAILED: 'LIVENESS_FAILED',
   LOW_CONFIDENCE: 'LOW_CONFIDENCE',
   /** Nguoi duoc nhan ra khong co trong danh sach dang ky cua su kien (BR-15). */
-  NOT_REGISTERED: 'NOT_REGISTERED',
   /**
    * So khop xong, dang cho thu thach liveness. KHONG tao ban ghi.
    * Chi ACCEPTED moi ghi nhan (BR-13).
@@ -30,7 +29,6 @@ export const RECOGNIZE_OUTCOME_LABEL: Record<RecognizeOutcome, string> = {
   NO_FACE: 'Không thấy khuôn mặt',
   LIVENESS_FAILED: 'Không qua kiểm tra người thật',
   LOW_CONFIDENCE: 'Độ tương đồng thấp',
-  NOT_REGISTERED: 'Chưa đăng ký sự kiện',
   CHALLENGE_PENDING: 'Đang chờ thử thách',
   MULTIPLE_FACES: 'Nhiều khuôn mặt trong khung',
   NEEDS_VERIFICATION: 'Chờ xác minh giấy tờ',

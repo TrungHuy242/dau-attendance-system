@@ -39,6 +39,8 @@ export const EVENT_FORM_LABEL = {
   capacity: 'Số người tối đa',
   capacityPlaceholder: 'Ví dụ: 100',
   capacityUnit: 'người',
+  /** B10 — da mo phien check-in: gio bat dau khoa, gio ket thuc chi duoc keo dai. */
+  startsLockedHint: 'Đã mở phiên check-in — không đổi được giờ bắt đầu. Giờ kết thúc chỉ được kéo dài.',
   unlimited: 'Không giới hạn',
   registrationDeadline: 'Hạn đăng ký',
   audience: 'Đối tượng',
@@ -119,9 +121,8 @@ export const EVENT_DETAIL_LABEL = {
 export const RECOGNITION_LABEL = {
   bannerIdle: 'Mời bạn tiếp theo đứng vào khung',
   bannerMultiple: 'Mỗi lượt một bạn thôi nhé',
-  bannerLow: 'Chưa nhận ra bạn — nhìn thẳng vào camera',
-  /** BR-15 — khong kem danh tinh. */
-  bannerNotRegistered: 'Bạn chưa đăng ký sự kiện này, gặp ban tổ chức',
+  /** B4 (01/11/2026): nguoi chua dang ky cung nhan cau nay — chi so trong danh sach dang ky, khong kem danh tinh. */
+  bannerLow: 'Chưa nhận ra — nhìn thẳng vào camera; chưa đăng ký thì mời gặp ban tổ chức',
   bannerGreeting: 'Chào',
   challengeBlink: 'hãy chớp mắt',
   challengeLeft: 'quay đầu sang trái',
@@ -163,6 +164,8 @@ export const RECOGNITION_LABEL = {
   endContent:
     'Sau khi kết thúc, camera dừng nhận diện. Người đến muộn sẽ được check-in thủ công ở màn hình kết quả.',
   endOk: 'Kết thúc phiên',
+  /** B10 (01/11/2026): bao truoc nguoi dang cho xac minh — ket thuc thi ho phai check-in thu cong. */
+  endPending: (n: number) => `Còn ${n} người chờ xác minh — kết thúc phiên thì họ phải check-in thủ công.`,
 
   lockedHint: 'Phiên này không còn mở, camera không bật. Rà soát và xác nhận ở màn hình kết quả.',
   goReview: 'Sang màn hình kết quả',

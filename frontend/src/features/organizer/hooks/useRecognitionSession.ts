@@ -35,6 +35,8 @@ export function useSessionAttendance(sessionId: string) {
 export function useManualAttendance(sessionId: string) {
   return useScopedMutation<AttendanceRecord, unknown, ManualAttendanceRequest>({
     mutationFn: (body) => recordManualAttendance(sessionId, body),
+    // B10: nguoi vua check-in thu cong co the dang cho xac minh — may chu da bo ho khoi khung, tai lai khung do.
+    onSuccess: () => invalidateScoped(organizerKeys.sessionVerifications(sessionId)),
   });
 }
 

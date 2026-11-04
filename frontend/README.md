@@ -9,8 +9,8 @@
 
 ## Mục tiêu
 
-Điểm danh người tham gia sự kiện của trường bằng nhận diện khuôn mặt: người tham gia tự tạo
-tài khoản, gửi khuôn mặt một lần, đăng ký sự kiện, rồi check-in trước camera (laptop hoặc điện
+Điểm danh người tham gia sự kiện của trường bằng nhận diện khuôn mặt: người của trường dùng
+tài khoản nhà trường cấp (khách ngoài trường đăng ký qua link), gửi khuôn mặt một lần, đăng ký sự kiện, rồi check-in trước camera (laptop hoặc điện
 thoại). Người quản lý sự kiện xác nhận danh sách và xuất kết quả.
 
 Hệ thống phục vụ 3 vai trò, **cộng dồn** — một tài khoản có thể vừa quản lý sự kiện vừa tham gia sự kiện khác:
@@ -120,7 +120,7 @@ chống giả mạo chạy bằng model thật (YuNet + SFace, MediaPipe) — đ
 
 | Khối | Màn hình |
 |---|---|
-| Công khai | Danh sách sự kiện (lọc sắp diễn ra / trong nhà / ngoài trời, nhãn "Nội bộ trường"), chi tiết + đăng ký / hủy đăng ký, tạo tài khoản, xác nhận email (mã giả, hiện trong công cụ dev) |
+| Công khai | Danh sách sự kiện (lọc sắp diễn ra / trong nhà / ngoài trời, nhãn "Nội bộ trường"), chi tiết + đăng ký / hủy đăng ký, biểu mẫu đăng ký qua link `/dk/:eventId` |
 | Chung | Đăng nhập (quay lại đúng trang sau khi đăng nhập), đổi mật khẩu, trang lỗi 403 / 404 |
 | Quản trị viên | Tổng quan, tài khoản (tạo hộ, khóa, cấp lại mật khẩu, cấp / thu quyền người quản lý), tất cả sự kiện (đổi người quản lý), hồ sơ khuôn mặt + danh sách "Chờ xác minh" (chỉ xem, vô hiệu hóa có lý do; không ảnh), nhật ký |
 | Người quản lý | Sự kiện tôi quản lý, tạo / sửa sự kiện, chi tiết sự kiện (thấy trước ai "Chờ xác minh"), check-in (máy tính và điện thoại, khung "Chờ xác minh" đối chiếu giấy tờ), kết quả và xác nhận, thống kê và xuất danh sách |

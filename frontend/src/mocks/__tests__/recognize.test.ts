@@ -42,7 +42,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
     ['NO_FACE', 'NO_FACE'],
     ['MULTIPLE_FACES', 'MULTIPLE_FACES'],
     ['LOW_CONFIDENCE', 'LOW_CONFIDENCE'],
-    ['NOT_REGISTERED', 'NOT_REGISTERED'],
+    ['UNREGISTERED', 'LOW_CONFIDENCE'],
     ['ALREADY_RECORDED', 'ALREADY_RECORDED'],
     ['CHAIN_ACCEPT', 'CHALLENGE_PENDING'],
     ['CHAIN_IMPOSTOR', 'CHALLENGE_PENDING'],
@@ -177,13 +177,15 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
     expect(parsed.similarityScore).toBeNull();
   });
 
-  it('BR-15: NOT_REGISTERED KHONG noi nguoi duoc nhan ra la ai', async () => {
-    setScenario('NOT_REGISTERED');
+  it('B4: nguoi chua dang ky -> LOW_CONFIDENCE, KHONG noi nguoi duoc nhan ra la ai, khong kem do giong', async () => {
+    setScenario('UNREGISTERED');
     const { accessToken } = await login(QL_CHINH);
     const { tho } = await nhanDien(accessToken, {});
     const parsed = recognizeResponseSchema.parse(JSON.parse(tho));
+    expect(parsed.outcome).toBe('LOW_CONFIDENCE');
     expect(parsed.participant).toBeNull();
     expect(parsed.challenge).toBeNull();
+    expect(parsed.similarityScore).toBeNull();
     expect(tho).not.toMatch(/\d{10}/);
   });
 
@@ -199,7 +201,7 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
 
   it('cac ket qua that bai o pha 1 KHONG kem ban ghi', async () => {
     const { accessToken } = await login(QL_CHINH);
-    for (const k of ['NO_FACE', 'MULTIPLE_FACES', 'LOW_CONFIDENCE', 'NOT_REGISTERED'] as const) {
+    for (const k of ['NO_FACE', 'MULTIPLE_FACES', 'LOW_CONFIDENCE', 'UNREGISTERED'] as const) {
       setScenario(k);
       expect(recognizeResponseSchema.parse((await nhanDien(accessToken, {})).body).record, k).toBeNull();
     }
@@ -219,11 +221,11 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
   }, 30_000);
 
   it('CLAUDE.md muc 6: gui kem participantId cung KHONG anh huong danh tinh tra ve', async () => {
-    setScenario('NOT_REGISTERED');
+    setScenario('UNREGISTERED');
     const { accessToken } = await login(QL_CHINH);
     // FE that khong bao gio gui truong nay; mock co tinh bo qua no.
     const { body } = await nhanDien(accessToken, { participantId: 'u-sv-001' });
-    expect(body!.outcome).toBe('NOT_REGISTERED');
+    expect(body!.outcome).toBe('LOW_CONFIDENCE');
     expect(body!.participant).toBeNull();
   });
 

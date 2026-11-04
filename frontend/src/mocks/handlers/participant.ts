@@ -147,6 +147,10 @@ export const participantHandlers = [
       if ((banGhi && banGhi.source !== null) || dangCho) {
         return errorResponse(API_ERROR_CODE.CONFLICT, 'Bạn đã check-in sự kiện này, không hủy đăng ký được.');
       }
+      // Khop backend (B11): ket qua da xac nhan chi doi qua sua ket qua co ly do
+      if (banGhi && phien.status === SESSION_STATUS.CONFIRMED) {
+        return errorResponse(API_ERROR_CODE.CONFLICT, 'Phiên check-in đã xác nhận, không hủy đăng ký được.');
+      }
       if (banGhi) db.attendance = db.attendance.filter((a) => a !== banGhi);
     }
     db.registrations.splice(i, 1);
