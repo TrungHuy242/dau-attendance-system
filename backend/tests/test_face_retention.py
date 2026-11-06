@@ -14,6 +14,7 @@ from app.core.security import hash_password
 from app.core.time import lui_thang
 from app.models.event import Event
 from app.models.face_profile import (
+    CHALLENGE_PURPOSE_CHECKIN,
     CHALLENGE_PURPOSE_ENROLL,
     CHALLENGE_TYPE_BLINK,
     FACE_PROFILE_ACTIVE,
@@ -28,13 +29,14 @@ from app.models.face_profile import (
     LivenessToken,
 )
 from app.models.registration import Registration
+from app.services.face_profile_service import delete_face_profile_admin, self_delete_face_profile
 from app.models.session import (
     ATTENDANCE_STATUS_ABSENT,
     ATTENDANCE_STATUS_PRESENT,
     AttendanceRecord,
     CheckinSession,
 )
-from app.models.user import ROLE_ORGANIZER, ROLE_PARTICIPANT, User
+from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 from app.services.face_retention_service import don_ho_so_het_han
 
 # Mốc thời gian cố định phục vụ kiểm thử
@@ -563,3 +565,91 @@ def test_17_validator_face_retention_months_lon_hon_bang_1() -> None:
 
     assert Settings(FACE_RETENTION_MONTHS=1).FACE_RETENTION_MONTHS == 1
     assert Settings(FACE_RETENTION_MONTHS=12).FACE_RETENTION_MONTHS == 12
+
+
+# -------------------------------------------------------------------------
+# Xóa hồ sơ phải xóa luôn mẫu tạm (BR-27, BR-28, BR-29)
+# -------------------------------------------------------------------------
+
+MAU_TAM = b"\x01" * 512
+
+
+def tao_mau_tam(db: Session, user_id: str) -> None:
+    """Một thử thách gửi khuôn mặt, một thử thách check-in và một vé, đều bỏ dở, chưa hết hạn."""
+    het_han = NOW + timedelta(hours=1)
+    for muc_dich in (CHALLENGE_PURPOSE_ENROLL, CHALLENGE_PURPOSE_CHECKIN):
+        db.add(
+            FaceChallenge(
+                purpose=muc_dich,
+                user_id=user_id,
+                type=CHALLENGE_TYPE_BLINK,
+                sample_embedding=MAU_TAM,
+                expires_at=het_han,
+            )
+        )
+    db.add(
+        LivenessToken(
+            token_hash=uuid.uuid4().hex,
+            user_id=user_id,
+            sample_embedding=MAU_TAM,
+            expires_at=het_han,
+        )
+    )
+    db.flush()
+
+
+def doc_mau_tam(db: Session, user_id: str) -> list[bytes | None]:
+    thu_thach = db.query(FaceChallenge.sample_embedding).filter(FaceChallenge.user_id == user_id).all()
+    ve = db.query(LivenessToken.sample_embedding).filter(LivenessToken.user_id == user_id).all()
+    return [r[0] for r in thu_thach + ve]
+
+
+@pytest.mark.parametrize("cach_xoa", ["tu_xoa", "quan_tri_xoa"])
+def test_18_xoa_ho_so_xoa_luon_mau_tam_cua_dung_nguoi(session_test: sessionmaker[Session], cach_xoa: str) -> None:
+    """Xóa hồ sơ xóa mẫu tạm của chính người đó, không đụng mẫu của người khác, không đánh dấu đã dùng."""
+    with session_test() as db:
+        admin = tao_user(db, roles=[ROLE_ADMIN])
+        chu = tao_user(db)
+        nguoi_khac = tao_user(db)
+        tao_ho_so(db, chu.id)
+        tao_mau_tam(db, chu.id)
+        tao_mau_tam(db, nguoi_khac.id)
+        db.commit()
+
+        if cach_xoa == "tu_xoa":
+            self_delete_face_profile(db, chu)
+        else:
+            delete_face_profile_admin(db, admin, chu.id, "Xóa theo yêu cầu")
+
+        assert doc_mau_tam(db, chu.id) == [None, None, None]
+        assert doc_mau_tam(db, nguoi_khac.id) == [MAU_TAM, MAU_TAM, MAU_TAM]
+        assert db.query(FaceChallenge).filter(FaceChallenge.used_at.isnot(None)).count() == 0
+
+
+def test_19_lenh_don_dinh_ky_xoa_luon_mau_tam(session_test: sessionmaker[Session]) -> None:
+    """Hồ sơ quá hạn bị lệnh dọn xóa thì mẫu tạm chưa hết hạn của người đó cũng mất theo."""
+    with session_test() as db:
+        u = tao_user(db)
+        tao_ho_so(db, u.id, updated_at=lui_thang(NOW, 14))
+        tao_consent(db, u.id, accepted_at=lui_thang(NOW, 14))
+        tao_mau_tam(db, u.id)
+        db.commit()
+
+        kq = don_ho_so_het_han(db, now=NOW, dry_run=False)
+
+        assert kq.so_ho_so == 1
+        assert doc_mau_tam(db, u.id) == [None, None, None]
+
+
+def test_20_dry_run_khong_xoa_mau_tam(session_test: sessionmaker[Session]) -> None:
+    """Chạy thử không được xóa mẫu tạm."""
+    with session_test() as db:
+        u = tao_user(db)
+        tao_ho_so(db, u.id, updated_at=lui_thang(NOW, 14))
+        tao_consent(db, u.id, accepted_at=lui_thang(NOW, 14))
+        tao_mau_tam(db, u.id)
+        db.commit()
+
+        don_ho_so_het_han(db, now=NOW, dry_run=True)
+
+        assert doc_mau_tam(db, u.id) == [MAU_TAM, MAU_TAM, MAU_TAM]

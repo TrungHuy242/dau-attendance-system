@@ -601,7 +601,10 @@ def xoa_dac_trung(
     - Đặt embedding = None, version = 0, has_consent = False, updated_at = now;
     - Nếu hồ sơ đang DISABLED và giu_disabled = True thì giữ nguyên DISABLED (chống lách luật BR-28);
       trường hợp còn lại về NOT_ENROLLED và method = None;
-    - Xóa dòng face_verifications của người đó.
+    - Xóa dòng face_verifications của người đó;
+    - Xóa mẫu tạm ở thử thách và vé chưa dùng của người đó: mẫu cũng là đặc trưng khuôn mặt, để lại thì xóa hồ sơ
+      chưa xóa hết. Chỉ gán None, không đánh dấu đã dùng: mọi chỗ đọc mẫu đã từ chối khi mẫu rỗng, còn vòng check-in
+      đang dở vẫn nhận câu "Hồ sơ không còn hiệu lực" thay vì lỗi mã thử thách.
     Không commit và không ghi nhật ký — người gọi tự làm hai việc này.
     Dùng chung cho: người dùng tự xóa (BR-28), quản trị viên xóa (BR-27), lệnh dọn định kỳ (BR-29).
     """
@@ -615,6 +618,10 @@ def xoa_dac_trung(
         profile.method = None
 
     db.query(FaceVerification).filter(FaceVerification.user_id == profile.user_id).delete()
+    for bang in (FaceChallenge, LivenessToken):
+        db.query(bang).filter(bang.user_id == profile.user_id, bang.sample_embedding.isnot(None)).update(
+            {bang.sample_embedding: None}, synchronize_session=False
+        )
 
 
 def self_delete_face_profile(db: Session, participant: User) -> FaceProfileResponse:

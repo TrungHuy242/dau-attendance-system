@@ -62,7 +62,7 @@ Mỗi TNV đọc và ký phiếu trước khi gửi khuôn mặt. Phiếu ký t�
 > - **Dữ liệu thu:** đặc trưng khuôn mặt (dãy 128 số) lưu trong CSDL. Máy chủ không lưu ảnh hay video.
 > - **Ẩn danh:** bảng số liệu chỉ dùng mã TNV. Tài khoản dùng tên giả "Tình nguyện viên 01" đến "10".
 > - **Ảnh và video thử giả mạo:** dùng ảnh in, ảnh trên màn hình và video của bạn để thử tấn công, bị hủy ngay sau buổi đo.
-> - **Xóa dữ liệu:** hồ sơ khuôn mặt bị xóa ngay sau buổi đo. Mẫu tạm của các lượt thử thách bỏ dở được người tổ chức dọn sau một ngày.
+> - **Xóa dữ liệu:** hồ sơ khuôn mặt và mẫu tạm đi kèm bị xóa ngay sau buổi đo. Người bỏ dở khi chưa có hồ sơ thì mẫu tạm được người tổ chức dọn sau một ngày.
 > - **Rút lui:** bạn được dừng bất cứ lúc nào, không cần nêu lý do. Hồ sơ của bạn bị xóa ngay khi đó.
 >
 > Ký tên: ........................ Ngày: ............
@@ -114,7 +114,7 @@ Từ T − 30 phút, Người quản lý mở MH-22 (`/organizer/events/:eventId
 |---|---|---|
 | 1 | TNV01 làm thử thách | Banner "Đã check-in", kèm họ tên, đơn vị (`ACCEPTED`) |
 | 2 | TNV01 đứng lại lần nữa | Banner kèm họ tên "đã check-in lúc HH:mm", không có thử thách (`ALREADY_RECORDED`) |
-| 3 | TNV09 | Banner "Chưa nhận ra — nhìn thẳng vào camera; chưa đăng ký thì mời gặp ban tổ chức", không có họ tên (`LOW_CONFIDENCE`) |
+| 3 | TNV09 | Banner "Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức", không có họ tên (`LOW_CONFIDENCE`) |
 | 4 | TNV10 làm thử thách | Banner "Chào Tình nguyện viên 10 — mời gặp ban tổ chức để xác nhận", vào khung "Chờ xác minh" (`NEEDS_VERIFICATION`). Người quản lý bấm vào dòng đó, bấm **Xác nhận đúng người** |
 | 5 | TNV02 đến TNV08 lần lượt | Loại thử thách là ngẫu nhiên. Cho từng người check-in tới khi đã thấy đủ chớp mắt, quay trái, quay phải và cả ba đều qua |
 
@@ -145,7 +145,7 @@ Một lượt kết thúc khi banner ra kết quả cuối hoặc quá 15 giây.
 |---|---|
 | Đã check-in | `ACCEPTED` |
 | ... đã check-in lúc HH:mm | `ALREADY_RECORDED` |
-| Chưa nhận ra — nhìn thẳng vào camera; ... | `LOW_CONFIDENCE` |
+| Chưa nhận ra — nếu chưa đăng ký sự kiện, ... | `LOW_CONFIDENCE` |
 | Chưa xác minh được. Thử lại nhé | `LIVENESS_FAILED` |
 | Mỗi lượt một bạn thôi nhé | `MULTIPLE_FACES` |
 | ... mời gặp ban tổ chức để xác nhận | `NEEDS_VERIFICATION` |
@@ -240,7 +240,7 @@ Làm đúng thứ tự:
 3. Chạy `.venv\Scripts\python -m app.commands.do_nguong_trung` trong `backend/`. Phải in `Số hồ sơ: 0` và câu chưa đủ dữ liệu như ở mục 1.
 4. Hủy ảnh in. Xóa ảnh, video thử giả mạo và ảnh TNV10 đã tải lên khỏi mọi thiết bị.
 5. Xóa dòng `MEASURE_LOG_DIR` trong `backend/.env`, khởi động lại backend.
-6. **Sau ít nhất một ngày**, chạy lệnh dưới để dọn mẫu tạm của các thử thách bỏ dở. Lệnh không tự chạy theo lịch, phải chạy tay.
+6. **Sau ít nhất một ngày**, chạy lệnh dưới để dọn mẫu tạm của người bỏ dở khi chưa có hồ sơ. Xóa hồ sơ ở bước 2 đã xóa mẫu tạm của 10 TNV. Lệnh không tự chạy theo lịch, phải chạy tay.
 
    ```powershell
    .venv\Scripts\python -m app.commands.don_du_lieu_khuon_mat

@@ -966,3 +966,74 @@ def test_khoa_doi_mat_ho_so_hop_le_gui_mat_khac_han_thi_cho_xac_minh(
     ds = client.get("/api/admin/face-verifications", headers={"Authorization": f"Bearer {dang_nhap_lay_token(client, admin.email)}"}).json()
     dong = next(v for v in ds if v["userId"] == sv.id)
     assert dong["reason"] == "FACE_CHANGED" and dong["matched"] is None
+
+
+def test_xoa_ho_so_thi_ve_va_thu_thach_dang_do_khong_dung_tiep_duoc(
+    session_test: sessionmaker[Session],
+    client: TestClient,
+    fake_face_engine: FakeFaceEngine,
+    fake_liveness_engine: FakeLivenessEngine,
+) -> None:
+    """Xóa hồ sơ xóa mẫu tạm (xoa_dac_trung): vé và thử thách đang dở phải bị từ chối, không ghi lại được hồ sơ."""
+    user = tao_user(session_test, email="xoa_do@dau.edu.vn")
+    with session_test() as s:
+        s.add(
+            FaceProfile(
+                user_id=user.id,
+                status=FACE_PROFILE_ACTIVE,
+                method="LIVE",
+                embedding=fake_face_engine.fixed_embedding.astype(np.float32).tobytes(),
+                version=1,
+                has_consent=True,
+            )
+        )
+        s.commit()
+    token = dang_nhap_lay_token(client, user.email)
+    headers = {"Authorization": f"Bearer {token}"}
+    anh_b64 = tao_anh_hop_le_base64()
+
+    # Lấy một vé hợp lệ
+    p1 = client.post("/api/me/face-profile/liveness", headers=headers, json={"imageBase64": anh_b64}).json()
+    loai = p1["challenge"]["type"]
+    if loai == CHALLENGE_BLINK:
+        fake_liveness_engine.do_nham_mat = 0.8
+    else:
+        fake_liveness_engine.goc_quay = 25.0 if loai == CHALLENGE_TURN_LEFT else -25.0
+    ve = client.post(
+        "/api/me/face-profile/liveness",
+        headers=headers,
+        json={"imageBase64": anh_b64, "challengeId": p1["challenge"]["challengeId"]},
+    ).json()["livenessToken"]
+
+    # Mở thêm một thử thách rồi bỏ dở
+    fake_liveness_engine.do_nham_mat = 0.0
+    fake_liveness_engine.goc_quay = 0.0
+    dang_do = client.post("/api/me/face-profile/liveness", headers=headers, json={"imageBase64": anh_b64}).json()
+
+    assert client.delete("/api/me/face-profile", headers=headers).status_code == 200
+
+    res_ve = client.post(
+        "/api/me/face-profile",
+        headers=headers,
+        json={
+            "imageBase64": anh_b64,
+            "livenessToken": ve,
+            "consentAccepted": True,
+            "consentVersion": settings.FACE_CONSENT_VERSION,
+        },
+    )
+    assert res_ve.status_code == 422
+    assert res_ve.json()["details"].get("livenessToken") == "Làm lại thử thách"
+
+    res_thu_thach = client.post(
+        "/api/me/face-profile/liveness",
+        headers=headers,
+        json={"imageBase64": anh_b64, "challengeId": dang_do["challenge"]["challengeId"]},
+    )
+    assert res_thu_thach.status_code == 200
+    assert res_thu_thach.json()["outcome"] == "LIVENESS_FAILED"
+
+    with session_test() as s:
+        ho_so = s.query(FaceProfile).filter(FaceProfile.user_id == user.id).first()
+        assert ho_so is not None
+        assert ho_so.status == FACE_PROFILE_NOT_ENROLLED
