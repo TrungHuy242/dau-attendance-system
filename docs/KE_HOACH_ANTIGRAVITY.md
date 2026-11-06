@@ -150,30 +150,53 @@ Claude sẽ phá thử: đổi `k=1` thành `k=0`, đổi `>=` thành `>`, bỏ 
 
 ### A3 · Hướng dẫn buổi đo và mẫu dữ liệu
 
-**Mục tiêu.** Anh cầm một tài liệu là tổ chức được buổi đo, không phải hỏi thêm. Việc này chỉ sửa tài liệu và file mẫu.
+**Mục tiêu.** Anh cầm một tài liệu là tổ chức được buổi đo, không phải hỏi thêm, và số đo ra dùng được cho báo cáo.
 
-**Làm.** Tạo `docs/do-so-lieu/HUONG_DAN_BUOI_DO.md` và `docs/do-so-lieu/mau_tai_khoan_tnv.csv`.
+**File.** Tạo `docs/do-so-lieu/HUONG_DAN_BUOI_DO.md`, `docs/do-so-lieu/mau_tai_khoan_tnv.csv`, `backend/tests/test_mau_buoi_do.py`.
+Không sửa code ứng dụng. Không sửa file nào khác.
 
-File CSV dùng đúng cột của nhập tài khoản: `Họ tên,Email,Đơn vị,MSSV`. Mười dòng tên giả `Tình nguyện viên 01` đến `10`, email
-`tnv01@dau.edu.vn` đến `tnv10@dau.edu.vn`, đơn vị `Thử nghiệm`, MSSV `2251229801` đến `2251229810`.
+**File CSV.** Dòng đầu đúng `Họ tên,Email,Đơn vị,MSSV`. Mười dòng tên giả `Tình nguyện viên 01` đến `10`, email `tnv01@dau.edu.vn`
+đến `tnv10@dau.edu.vn`, đơn vị `Thử nghiệm`, MSSV `2251229801` đến `2251229810`.
 
-Tài liệu gồm đúng các phần sau:
+**Ba sự thật của hệ thống quyết định cách đo. Tài liệu phải viết đúng theo đây:**
+
+1. `ALREADY_RECORDED` trả về **trước khi mở thử thách** (`_pha_1_tim_nguoi` trong `recognition_service.py`). Người đã có bản ghi trong
+   phiên thì không phải qua thử thách nữa. Một sự kiện có đúng một phiên, nên mỗi người chỉ có **một** lượt `ACCEPTED` mỗi sự kiện.
+2. Vì vậy buổi đo dùng **bốn sự kiện riêng**, không dùng chung: `Đo 0 - Thử camera`, `Đo 1 - Trong nhà`, `Đo 2 - Ngược sáng`,
+   `Đo 3 - Chống giả mạo`. Thứ tự: tạo, công bố, tình nguyện viên đăng ký xong rồi mới mở phiên.
+3. `do_nguong_trung` đọc hồ sơ đang có trong CSDL. Chạy sau khi xóa hồ sơ thì không còn gì để đo, và hồ sơ thử cũ còn sót thì làm sai `max`.
+
+**Tài liệu gồm đúng các phần sau, theo thứ tự:**
 
 | Phần | Nội dung bắt buộc |
 |---|---|
-| Trước buổi đo | Đặt `MEASURE_LOG_DIR=../do_lieu`, khởi động lại backend, gọi thử một lượt để thấy file `do_<ngày>.csv`. Không dùng `npm run dev:mock`. Chạy `npm run dev` |
-| Đồng ý của tình nguyện viên | Phiếu ngắn: mục đích, dữ liệu thu, chỉ dùng mã TNV trong bảng, **xóa hồ sơ khuôn mặt ngay sau buổi đo**, được rút lui bất cứ lúc nào |
-| Phần 0: thử camera thật sau B4 | Năm ca: người đã đăng ký được `ACCEPTED`; lặp lại được `ALREADY_RECORDED`; người chưa đăng ký nhận `LOW_CONFIDENCE` với câu *"Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức"*; hồ sơ tải ảnh lên nhận `NEEDS_VERIFICATION`; ba thử thách chớp mắt, quay trái, quay phải đều qua. Ca nào sai thì dừng buổi đo |
-| Phần 1: độ chính xác | 10 người × 10 lượt, chia hai file: `do_lieu/chinh_xac_trong_nha.csv` và `do_lieu/chinh_xac_nguoc_sang.csv`, mỗi người 5 lượt mỗi file. Thêm 20 lượt `LA` (người không đăng ký). Ghi N = số người trong danh sách đăng ký |
-| Phần 2: chống giả mạo | `ANH_IN`, `ANH_MAN_HINH`, `VIDEO`, mỗi loại 10 lượt, vào `do_lieu/chong_gia_mao.csv` |
-| Phần 3: xếp hàng (số liệu cho B7) | 20 lượt có người đứng sau, 10 lượt cách 1 m và 10 lượt cách 2 m, vào `do_lieu/xep_hang.csv`, ghi khoảng cách ở `ghi_chu` |
-| Phần 4: tổng hợp | Đúng các lệnh `tong_hop_do_tre`, `tong_hop_bang_tay chinh-xac`, `tong_hop_bang_tay gia-mao`, `do_nguong_trung`, và số liệu nào vào bảng nào của báo cáo |
-| Sau buổi đo | Xóa hồ sơ khuôn mặt tình nguyện viên, giữ file CSV không có danh tính, không commit `do_lieu/` |
-| Cách viết kết quả | Mẫu nhỏ: chỉ báo số đo được kèm N và số lượt, không suy rộng ra toàn trường |
+| Trước buổi đo | Thêm dòng `MEASURE_LOG_DIR=../do_lieu` vào `backend/.env` (anh tự sửa, `.env.example` chưa có dòng này), khởi động lại backend. File `do_lieu/do_<ngày>.csv` chỉ xuất hiện sau lượt chụp trực tiếp hoặc nhận diện đầu tiên. Chạy `npm run dev`, không dùng `npm run dev:mock`. Admin xóa mọi hồ sơ khuôn mặt thử cũ ở MH-13, rồi chạy `do_nguong_trung`: phải in `Chưa đủ dữ liệu: cần ít nhất 2 hồ sơ.` Chưa ra câu này thì chưa được bắt đầu |
+| Đồng ý của tình nguyện viên | Phiếu ngắn: mục đích, dữ liệu thu (đặc trưng khuôn mặt, không lưu ảnh), chỉ dùng mã TNV trong bảng, ảnh in và video tấn công thử bị hủy sau buổi đo, **hồ sơ khuôn mặt xóa ngay sau buổi đo, mẫu tạm dọn sau một ngày**, được rút lui bất cứ lúc nào |
+| Chuẩn bị tài khoản và hồ sơ | Admin nhập `mau_tai_khoan_tnv.csv`. Mỗi người đăng nhập bằng MSSV (mật khẩu ban đầu là MSSV), đổi mật khẩu, gửi khuôn mặt bằng **Chụp trực tiếp** ở MH-31. Riêng TNV10 gửi bằng Tải ảnh lên để dùng ở Phần 0. Tài khoản người quản lý chạy MH-23 không phải tình nguyện viên. Ai bị về "Chờ xác minh" do trùng thì ghi lại mã TNV: đây là số liệu trùng oan, không đổi ngưỡng giữa buổi |
+| Phần 0: thử camera thật sau B4 | Dùng `Đo 0`, mọi người đăng ký trừ TNV09 (loại thử thách là ngẫu nhiên, ít người thì không thấy đủ ba loại). Năm ca: TNV01 được `ACCEPTED`; TNV01 lặp lại được `ALREADY_RECORDED`; TNV09 nhận `LOW_CONFIDENCE` với câu *"Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức"*; TNV10 nhận `NEEDS_VERIFICATION`, người quản lý bấm "Xác nhận đúng người"; ba thử thách chớp mắt, quay trái, quay phải đều qua. Ca nào sai thì dừng buổi đo. Xong Phần 0, TNV10 gửi lại bằng Chụp trực tiếp |
+| Phần 1: độ chính xác | Cả 10 người đăng ký `Đo 1` và `Đo 2`. Mỗi người 5 lượt ở `Đo 1` vào `do_lieu/chinh_xac_trong_nha.csv`, 5 lượt ở `Đo 2` vào `do_lieu/chinh_xac_nguoc_sang.csv`. Thêm 20 lượt `LA` (người không đăng ký), 10 lượt mỗi file. Giải thích rõ: lượt đầu của mỗi người là `ACCEPTED`, các lượt sau là `ALREADY_RECORDED`; cả hai đều tính nhận đúng nếu banner đúng tên. Cách điền: `nhan_la` lấy từ họ tên trên banner đổi về mã TNV, không ra tên thì ghi `-`; quá 15 giây ghi `HET_GIO`. Ghi N = 10 |
+| Phần 2: chống giả mạo | Chỉ dùng `Đo 3`, cả 10 người đăng ký nhưng **không ai tự check-in** ở sự kiện này. `ANH_IN`, `ANH_MAN_HINH`, `VIDEO`, mỗi loại 10 lượt, vào `do_lieu/chong_gia_mao.csv`. Lượt nào banner ra `ALREADY_RECORDED` thì **vô hiệu, không ghi vào bảng**, vì lượt đó không qua thử thách. Lọt một lượt thì người bị giả đó đã có bản ghi: đổi sang người khác. Ghi đúng `outcome_cuoi`, để báo cáo phân biệt chặn do thử thách (`LIVENESS_FAILED`) với không nhận ra (`LOW_CONFIDENCE`) |
+| Phần 3: xếp hàng (số liệu cho B7) | Dùng phiên `Đo 1`. 20 lượt có người đứng sau, 10 lượt cách 1 m và 10 lượt cách 2 m, vào `do_lieu/xep_hang.csv`, cùng cột với bảng chính xác, ghi `1m` hoặc `2m` ở `ghi_chu`. Số cần lấy là số lượt `MULTIPLE_FACES` theo từng khoảng cách, đếm bằng Excel |
+| Phần 4: tổng hợp | **Làm ngay khi hồ sơ còn.** Chạy trong `backend/`: `do_nguong_trung` đầu tiên, chép kết quả vào `do_lieu/nguong_trung.txt`. Rồi `tong_hop_do_tre ..\do_lieu\do_<ngày>.csv --loai RECOGNIZE`, `--loai LIVENESS`, `tong_hop_bang_tay chinh-xac` cho từng file, `tong_hop_bang_tay gia-mao`. Bảng: chỉ số → lệnh → file nguồn → đưa vào đâu trong báo cáo. Thời gian check-in trọn vẹn chỉ lấy từ các dòng `ACCEPTED`: chép riêng ra `do_lieu/luot_dau.csv` rồi chạy `chinh-xac`, vì `so_giay` của file đầy đủ trộn cả lượt không qua thử thách |
+| Sau buổi đo | Theo đúng thứ tự: kiểm đã có `nguong_trung.txt`; Admin xóa hồ sơ của 10 tình nguyện viên ở MH-13; chạy `do_nguong_trung` phải ra câu chưa đủ dữ liệu; hủy ảnh in, xóa ảnh và video tấn công thử; bỏ dòng `MEASURE_LOG_DIR`; **sau một ngày** chạy `python -m app.commands.don_du_lieu_khuon_mat` để dọn mẫu tạm của các thử thách bỏ dở. Giữ file CSV không có danh tính, không commit `do_lieu/` |
+| Cách viết kết quả | Mẫu nhỏ: chỉ báo số đo được kèm N và số lượt, không suy rộng ra toàn trường. Nói rõ Phần 1 đo **độ nhận đúng người**, chỉ 20 lượt `ACCEPTED` là đi trọn thử thách. Ngưỡng trùng chỉ chốt phía tránh báo oan: `do_nguong_trung` không đo mức bỏ sót |
 
-**Nghiệm thu.** Chép tạm vài dòng mẫu đúng tên cột vào một thư mục tạm và chạy thật hai lệnh `tong_hop_bang_tay`, dán kết quả
-vào báo cáo. Cột phải khớp `HEADER_CHINH_XAC`, `HEADER_GIA_MAO` trong `tong_hop_bang_tay.py`. Nhập thử file TNV bằng test hoặc
-gọi hàm nhập trên CSDL test để chắc không dòng nào bị từ chối, sau đó dọn sạch.
+**Test `backend/tests/test_mau_buoi_do.py`.** Đọc file trong `docs/do-so-lieu/` theo đường dẫn tính từ `__file__`, không chép dữ liệu vào test.
+
+| # | Tình huống | Kỳ vọng |
+|---|---|---|
+| 1 | Dòng đầu `mau_tai_khoan_tnv.csv` | Đúng `Họ tên,Email,Đơn vị,MSSV` |
+| 2 | Đưa 10 dòng qua `import_users` trên `session_test`, actor là admin tạo trong test | Tạo đủ 10 tài khoản, không dòng nào bị từ chối |
+| 3 | Đăng nhập bằng MSSV `2251229801` và mật khẩu ban đầu | Thành công, bị bắt đổi mật khẩu |
+| 4 | Header `mau_do_chinh_xac.csv`, `mau_chong_gia_mao.csv` | Khớp `HEADER_CHINH_XAC`, `HEADER_GIA_MAO` |
+| 5 | Mọi `python -m app.commands.<tên>` trong `HUONG_DAN_BUOI_DO.md` | `app/commands/<tên>.py` tồn tại |
+
+Dọn dữ liệu theo mẫu `clean_db`. Test không được gọi `SessionLocal`.
+
+**Nghiệm thu.** Chạy thật hai lệnh `tong_hop_bang_tay` trên file tạm có vài dòng theo đúng hướng dẫn, gồm một dòng `ALREADY_RECORDED`, một
+`HET_GIO`, một `LA`, dán kết quả vào báo cáo. Toàn bộ bộ test backend xanh. Mọi tên nút, câu chữ, mã màn hình phải đối chiếu với code,
+không chép từ trí nhớ. Chỗ nào hướng dẫn không làm được thì ghi ở "Chỗ làm khác mô tả", không tự sửa code. Claude sẽ đi lại từng bước
+của tài liệu theo code và kiểm thêm những điểm không báo trước.
 
 ### A4 · Cập nhật hướng dẫn thử điện thoại
 
