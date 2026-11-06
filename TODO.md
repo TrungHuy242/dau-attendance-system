@@ -286,7 +286,7 @@ hồ sơ "Chờ xác minh", và xác nhận đúng người một ca trùng thì
       KHÔNG thêm trigger `BEFORE TRUNCATE`: tài khoản ứng dụng vốn không có quyền TRUNCATE, còn trigger sẽ chặn
       luôn bước dọn dữ liệu của bộ test (chạy bằng `postgres`). Máy anh chưa chuyển — 3 bước ở README mục 4.1.
 - [x] **B10 — XONG 01/11** (hộp kết thúc phiên báo số người chờ; check-in thủ công rời khung chờ; đã có phiên thì khóa giờ bắt đầu, giờ kết thúc chỉ kéo dài) — cảnh báo khi đóng phiên còn lượt chờ xác minh; đã có phiên thì chỉ cho kéo dài giờ kết thúc.
-- [ ] **B8** (tuần 8) — tách `FACE_DUPLICATE_THRESHOLD`, chốt bằng số liệu đo.
+- [ ] **B8** — đã tách `FACE_DUPLICATE_THRESHOLD` (A1, 06/11, mặc định vẫn 0.363); còn chốt giá trị bằng số liệu đo.
 - [ ] **B7** (sau buổi đo) — nhiều khuôn mặt trong khung: chọn mặt lớn nhất nếu ≥ 2 lần mặt thứ hai và ở giữa khung.
 - [x] **Tài liệu — XONG 04/11**: `docs/THONG_SO_CHO_BAO_CAO.md` (thông số đối chiếu code), `docs/QUYET_DINH_THIET_KE.md`
       (ADR-01..08), `docs/GIOI_HAN_DA_BIET.md` (GH-01..03, bảng rủi ro R-01..09, cách vận hành walk-in / mất mạng).
@@ -298,3 +298,12 @@ hồ sơ "Chờ xác minh", và xác nhận đúng người một ca trùng thì
       sau khi xác nhận chưa có bản ghi nên vẫn hủy được; phiên mới đóng chưa xác nhận vẫn hủy được.
 - [x] **R-01 — XONG 04/11**: sai liên tiếp 5 lần khóa đăng nhập 15 phút (BR-49, `tests/test_gioi_han_dang_nhap.py`).
       Chưa chặn được thử mỗi MSSV một lần bằng chính MSSV đó: ghi ở `docs/GIOI_HAN_DA_BIET.md` R-01.
+
+## Sau Code Freeze — lịch đến 09/12/2026 (lập 05/11)
+
+Nộp báo cáo 09/12, bảo vệ 31/12. Chi tiết: `docs/08_DacTa_BanToChuc.md` mục 1.
+
+- [ ] **Đợt A** (đến 08/11): `docs/KE_HOACH_ANTIGRAVITY.md` A1 đến A4.
+- [ ] **Buổi đo** (đến 15/11): camera thật, điện thoại, đo số liệu, tag `v1.0-do-so-lieu`.
+- [ ] **Đợt T** (16–28/11): ban tổ chức, khách mời, quà, email liên hệ, `docs/08_DacTa_BanToChuc.md` T0 đến T7. Mốc cắt 25/11.
+- [ ] **Chốt** (29/11–02/12): test toàn bộ, đo lại nhanh độ trễ, tag `v1.1`.
