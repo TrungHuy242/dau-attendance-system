@@ -752,6 +752,16 @@ python -m app.commands.tong_hop_bang_tay gia-mao <file_ghi_tay.csv>
 Lệnh sẽ thống kê tỷ lệ bị chặn (`BI_CHAN`) theo từng hình thức tấn công (`ANH_IN`, `ANH_MAN_HINH`, `VIDEO`) và tổng chung toàn bộ các đợt thử nghiệm.
 Dòng sai định dạng sẽ được cảnh báo số dòng cụ thể và tự động bỏ qua để lệnh chạy trọn vẹn.
 
+#### 3. Lệnh đo độ giống giữa các hồ sơ:
+```powershell
+python -m app.commands.do_nguong_trung
+```
+Lệnh đo phân bố độ tương đồng cosine giữa mọi cặp hồ sơ khuôn mặt (`ACTIVE` và `PENDING_VERIFICATION`) của các tài khoản khác nhau trong cơ sở dữ liệu. Số liệu này dùng để chốt cấu hình ngưỡng kiểm trùng hồ sơ `FACE_DUPLICATE_THRESHOLD` sau buổi đo.
+- **Ý nghĩa & Thống kê:** Số hồ sơ hợp lệ (bỏ qua hồ sơ lỗi), tổng số cặp so sánh, phân bố độ giống (`thấp nhất`, `p50`, `p95`, `p99`, `cao nhất`) và số cặp đạt các mốc ngưỡng thử nghiệm (0.363, 0.40, 0.45, 0.50, 0.55, 0.60).
+- **Cách đọc số để chốt ngưỡng:** Chọn giá trị cao hơn `max` của các cặp khác người một khoảng an toàn, và không nhỏ hơn `FACE_MATCH_THRESHOLD` (nhỏ hơn thì ứng dụng không khởi động). Ngưỡng cao thì ít hồ sơ bị đưa oan về "Chờ xác minh", nhưng dễ bỏ sót một người gửi cùng khuôn mặt vào tài khoản thứ hai. Lệnh này chỉ đo cặp khác người, nên không cho biết mức bỏ sót đó.
+- **Câu lưu ý:** *"Lưu ý: số này chỉ có nghĩa khi mỗi người chỉ có một hồ sơ. Một người có hai tài khoản sẽ làm lệch kết quả."*
+- **Cam kết quyền riêng tư & An toàn:** Lệnh chỉ đọc dữ liệu (`SELECT`), tuyệt đối không sửa đổi CSDL, không ghi file, và không in bất kỳ thông tin định danh nào (ID, họ tên, email, MSSV hay vector đặc trưng).
+
 
 
 ---

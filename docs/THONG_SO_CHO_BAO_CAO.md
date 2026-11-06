@@ -75,6 +75,7 @@ Bật bằng `MEASURE_LOG_DIR=../do_lieu` trong `.env` rồi khởi động lạ
 - Không ghi ảnh, đặc trưng, họ tên, email hay id người tham gia. Lỗi ghi file không làm hỏng request.
 - Tổng hợp độ trễ: `python -m app.commands.tong_hop_do_tre <file.csv> [--loai RECOGNIZE|LIVENESS]`.
 - Tổng hợp bảng ghi tay: `python -m app.commands.tong_hop_bang_tay chinh-xac|gia-mao <file.csv>`, mẫu ở `docs/do-so-lieu/`.
+- Đo độ giống giữa các hồ sơ: `python -m app.commands.do_nguong_trung` (đo phân bố cosine giữa mọi cặp hồ sơ khác nhau để chốt `FACE_DUPLICATE_THRESHOLD`).
 
 **File CSV tự động không có nhãn đúng / sai.** Nó chỉ cho độ trễ, thông lượng và tỷ lệ từng kết quả. Độ chính xác, tỷ lệ
 nhận nhầm và tỷ lệ chặn giả mạo phải lấy từ bảng ghi tay có nhãn.
