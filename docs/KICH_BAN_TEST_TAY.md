@@ -348,7 +348,7 @@ QL → **E1**.
 ### TC-47 · Người chưa đăng ký đứng trước camera (MH-23)
 1. QL tạo nhanh một sự kiện **E5** (giờ như E1, công khai), công bố, mở phiên — **ANH không đăng ký E5**.
 2. Anh đứng trước camera ở E5.
-- [ ] Banner *"Chưa nhận ra — nhìn thẳng vào camera; chưa đăng ký thì mời gặp ban tổ chức"* — **không** hiện tên anh
+- [ ] Banner *"Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức"* — **không** hiện tên anh
   (01/11/2026: máy chỉ so trong danh sách đăng ký, không còn câu "Bạn chưa đăng ký sự kiện này").
 3. Kết thúc phiên **E2**. **Giữ phiên E5 đang mở** — TC-71 cần một sự kiện có phiên đang mở (phiên đã đóng
    thì không mở lại được, mỗi sự kiện chỉ một phiên).

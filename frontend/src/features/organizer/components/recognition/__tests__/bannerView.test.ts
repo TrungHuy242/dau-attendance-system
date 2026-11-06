@@ -41,7 +41,7 @@ describe('Banner MH-23 — bang trang thai', () => {
   it('LOW_CONFIDENCE: canh bao', () => {
     expect(bannerView(phanHoi('LOW_CONFIDENCE'))).toMatchObject({
       tone: 'warning',
-      text: 'Chưa nhận ra — nhìn thẳng vào camera; chưa đăng ký thì mời gặp ban tổ chức',
+      text: 'Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức',
     });
   });
 

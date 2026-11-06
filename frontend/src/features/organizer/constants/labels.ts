@@ -122,7 +122,7 @@ export const RECOGNITION_LABEL = {
   bannerIdle: 'Mời bạn tiếp theo đứng vào khung',
   bannerMultiple: 'Mỗi lượt một bạn thôi nhé',
   /** B4 (01/11/2026): nguoi chua dang ky cung nhan cau nay — chi so trong danh sach dang ky, khong kem danh tinh. */
-  bannerLow: 'Chưa nhận ra — nhìn thẳng vào camera; chưa đăng ký thì mời gặp ban tổ chức',
+  bannerLow: 'Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức',
   bannerGreeting: 'Chào',
   challengeBlink: 'hãy chớp mắt',
   challengeLeft: 'quay đầu sang trái',
