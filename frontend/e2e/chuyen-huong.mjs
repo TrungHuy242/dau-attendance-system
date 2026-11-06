@@ -58,5 +58,40 @@ console.log('Dot 2 — Admin: cot vai tro theo vai tro dai dien');
   await ctx.close();
 }
 
+console.log('Dang nhap xong di dau (loi anh bat 06/11/2026)');
+{
+  const dangNhap = async (page, ten) => {
+    await page.getByLabel('Tên đăng nhập').fill(ten);
+    await page.locator('input[type="password"]').fill('123456');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  };
+
+  // Admin bam Dang nhap tu danh sach cong khai phai vao khu quan tri, khong quay lai /events.
+  const { ctx, page, loi } = await moTrang(browser, { email: '', vao: '/events' });
+  await page.locator('header').getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.waitForURL((u) => u.pathname === '/login');
+  await dangNhap(page, ADMIN);
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  khang(new URL(page.url()).pathname === '/admin', `admin tu /events vao /admin (${new URL(page.url()).pathname})`);
+
+  // Dang xuat o khu admin roi sinh vien dang nhap: khong duoc bi dua ve trang cua admin.
+  await page.locator('header span[role="button"]').click();
+  await page.getByText('Đăng xuất', { exact: true }).click();
+  await page.waitForURL((u) => u.pathname === '/login');
+  await dangNhap(page, '2100000001');
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  khang(new URL(page.url()).pathname === '/participant', `dang xuat khong nho trang cu (${new URL(page.url()).pathname})`);
+  khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
+  await ctx.close();
+
+  // Trang can dang nhap: dang nhap xong van quay lai dung trang.
+  const b = await moTrang(browser, { email: '', vao: '/admin/accounts' });
+  await b.page.waitForURL((u) => u.pathname === '/login');
+  await dangNhap(b.page, ADMIN);
+  await b.page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  khang(new URL(b.page.url()).pathname === '/admin/accounts', `vao /admin/accounts khi chua dang nhap, xong quay lai dung trang`);
+  await b.ctx.close();
+}
+
 await browser.close();
 ketThuc('Chuyen huong');

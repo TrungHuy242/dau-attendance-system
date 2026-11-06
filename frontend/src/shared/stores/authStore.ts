@@ -17,9 +17,16 @@ interface AuthState {
    * phu thuoc vao chuyen ai dieu huong truoc.
    */
   notice: string | null;
+  /**
+   * true khi nguoi dung CHU DONG roi phien (bam Dang xuat, doi mat khau xong). Luc do `RequireAuth` khong ghi nho
+   * trang dang dung: nguoi dang nhap tiep theo co the la nguoi khac, va doi mat khau xong khong co ly do gi quay lai
+   * trang doi mat khau. Phien het han thi van ghi nho, vi cung nguoi do dang nhap lai de lam tiep.
+   */
+  loggedOutOnPurpose: boolean;
   setSession: (user: User, accessToken: string) => void;
   setNotice: (notice: string) => void;
   clearSession: () => void;
+  logout: () => void;
   setBootstrapped: () => void;
 }
 
@@ -61,11 +68,12 @@ export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
   isBootstrapping: true,
   notice: null,
+  loggedOutOnPurpose: false,
 
   setSession: (user, accessToken) => {
     writeSessionFlag(true);
     // Dang nhap duoc roi thi loi nhan het viec.
-    set({ user, accessToken, isBootstrapping: false, notice: null });
+    set({ user, accessToken, isBootstrapping: false, notice: null, loggedOutOnPurpose: false });
   },
 
   /**
@@ -75,6 +83,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   clearSession: () => {
     writeSessionFlag(false);
     set({ user: null, accessToken: null, isBootstrapping: false });
+  },
+
+  logout: () => {
+    writeSessionFlag(false);
+    set({ user: null, accessToken: null, isBootstrapping: false, loggedOutOnPurpose: true });
   },
 
   setNotice: (notice) => set({ notice }),

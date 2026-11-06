@@ -179,6 +179,20 @@ console.log('MH-11 Tai khoan truong cap — nhap CSV, tao le co MSSV, dang nhap 
   await page.getByText('Bạn đang dùng mật khẩu tạm').waitFor({ timeout: 15000 });
   khang((await chu(page)).includes('mật khẩu ban đầu (MSSV)'), 'BR-46: dang nhap lan dau bang MSSV -> bat doi mat khau');
   await chup(page, 'TK_04_MH-04-doi-mat-khau-lan-dau');
+
+  // 5. Doi xong dang nhap lai phai vao trang chu, KHONG quay lai trang doi mat khau (loi anh bat 06/11/2026).
+  const oMatKhau = page.locator('input[type="password"]');
+  await oMatKhau.nth(0).fill('2251229001');
+  await oMatKhau.nth(1).fill('matkhaumoi2026');
+  await oMatKhau.nth(2).fill('matkhaumoi2026');
+  await page.getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click();
+  await page.waitForURL((u) => u.pathname === '/login', { timeout: 20000 });
+  await page.getByText('Mật khẩu đã được đổi, vui lòng đăng nhập lại').waitFor({ timeout: 15000 });
+  await page.getByLabel('Tên đăng nhập').fill('2251229001');
+  await page.locator('input[type="password"]').fill('matkhaumoi2026');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
+  khang(new URL(page.url()).pathname === '/participant', `doi mat khau xong vao trang chu (${new URL(page.url()).pathname})`);
   sach(loi);
   await ctx.close();
 }

@@ -58,7 +58,7 @@ function cacKhoa(items: MenuProps['items']): string[] {
 export function AppShell({ items }: { items: MenuProps['items'] }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, clearSession } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Mọi màn, kể cả màn check-in, dùng chung header xanh DAU (30/09/2026) -> chữ trên header onDauBlue.
@@ -119,7 +119,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
                   label: 'Đăng xuất',
                   danger: true,
                   onClick: () => {
-                    clearSession();
+                    logout();
                     navigate('/login');
                   },
                 },

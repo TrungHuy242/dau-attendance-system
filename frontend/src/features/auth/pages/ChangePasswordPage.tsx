@@ -34,7 +34,7 @@ const CAC_O = [
 export function ChangePasswordPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
-  const clearSession = useAuthStore((s) => s.clearSession);
+  const logout = useAuthStore((s) => s.logout);
   const setNotice = useAuthStore((s) => s.setNotice);
 
   const { control, handleSubmit, setError } = useForm<ChangePasswordRequest>({
@@ -66,14 +66,14 @@ export function ChangePasswordPage() {
        * Giu nguoi dung o lai bang mot phien da chet chi de ho gap 401 o thao tac
        * tiep theo, nen dua thang ve trang dang nhap.
        *
-       * Loi nhan di qua store chu khong qua `location.state`: `clearSession()`
+       * Loi nhan di qua store chu khong qua `location.state`: `logout()`
        * lam guard `RequireAuth` tu dieu huong ve /login kem `state` cua rieng no,
        * de mat loi nhan minh gui. Da gap dung loi do khi chup man hinh.
        *
        * Moc don cache theo `user.id` (SEC-01) tu chay khi `user` ve null.
        */
       setNotice(LOGIN_LABEL.passwordChanged);
-      clearSession();
+      logout();
       navigate('/login', { replace: true });
     },
   });

@@ -4,7 +4,7 @@
  *
  * MH-01 — Dang nhap bang email HOAC MSSV (BR-47). Tai khoan nguoi cua truong do nha truong cap,
  * khong tu tao (BR-44, docs/06); lan dau mat khau la MSSV va bi bat doi (BR-46).
- * Dang nhap xong quay lai DUNG trang dang xem truoc do, khong co thi ve khu vuc cua vai tro.
+ * Dang nhap xong di theo `dichSauDangNhap`: trang truoc do neu con viec de lam, khong thi ve khu vuc cua vai tro.
  */
 import { Suspense, lazy } from 'react';
 import { Alert, Button, Form, Input, Typography } from 'antd';
@@ -14,14 +14,13 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { apiErrorMessage, axiosClient } from '@/shared/api/axiosClient';
-import { homePathOf } from '@/shared/utils/roles';
 import { authResponseSchema, loginRequestSchema, type LoginRequest } from '@/shared/schemas';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { APP_NAME } from '@/shared/constants/brand';
 import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { AuthShell } from '../components/AuthShell';
 import { LOGIN_LABEL as L } from '../constants/labels';
-import { duongQuayLai } from '@/shared/utils/quayLai';
+import { dichSauDangNhap, duongQuayLai } from '@/shared/utils/quayLai';
 
 /**
  * Khoi tai khoan mau CHI ton tai o moi truong dev. `import.meta.env.DEV` la hang so
@@ -55,12 +54,12 @@ export function LoginPage() {
     },
     onSuccess: (data) => {
       setSession(data.user, data.accessToken);
-      navigate(quayLai ?? homePathOf(data.user), { replace: true });
+      navigate(dichSauDangNhap(data.user, quayLai), { replace: true });
     },
   });
 
   // Da dang nhap ma quay lai /login thi di thang toi dich.
-  if (user) return <Navigate to={quayLai ?? homePathOf(user)} replace />;
+  if (user) return <Navigate to={dichSauDangNhap(user, quayLai)} replace />;
 
   const onSubmit = handleSubmit((values) => login.mutate(values));
 

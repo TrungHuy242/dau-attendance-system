@@ -5,11 +5,11 @@ import type { Role } from '@/shared/constants/roles';
 import { hasAnyRole, homePathOf } from '@/shared/utils/roles';
 
 export function RequireAuth() {
-  const { user, isBootstrapping } = useAuthStore();
+  const { user, isBootstrapping, loggedOutOnPurpose } = useAuthStore();
   const location = useLocation();
 
   if (isBootstrapping) return <Spin fullscreen tip="Đang tải..." />;
-  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!user) return <Navigate to="/login" state={loggedOutOnPurpose ? undefined : { from: location }} replace />;
   return <Outlet />;
 }
 
