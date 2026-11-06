@@ -59,8 +59,8 @@ cùng khuôn mặt vào nhiều tài khoản để điểm danh hộ.
 mặt, so với mọi hồ sơ `ACTIVE` và `PENDING_VERIFICATION` của tài khoản khác. Trùng thì về "Chờ xác minh", người gửi không
 biết trùng với ai. Xác nhận đúng người một ca trùng thì hồ sơ bên kia về "Chờ xác minh" và ghi nhật ký (BR-26).
 
-**Hệ quả.** Một khuôn mặt chỉ `ACTIVE` ở một tài khoản. Việc kiểm trùng đang dùng chung ngưỡng 0.363 của so 1:1, nên số
-hồ sơ càng nhiều càng dễ báo trùng oan: xem R-09.
+**Hệ quả.** Một khuôn mặt chỉ `ACTIVE` ở một tài khoản. Kiểm trùng có ngưỡng riêng `FACE_DUPLICATE_THRESHOLD`, hiện vẫn
+bằng 0.363. Số hồ sơ càng nhiều càng dễ báo trùng oan, nên giá trị sẽ chốt theo số liệu đo: xem R-09.
 
 ## ADR-05 · Giữ check-in tự động, thêm khóa đổi mặt
 

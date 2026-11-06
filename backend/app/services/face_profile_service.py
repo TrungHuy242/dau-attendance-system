@@ -162,7 +162,7 @@ def _luu_ho_so(
                 max_sim = sim
                 matched_profile = other_p
 
-    is_duplicate = max_sim >= settings.FACE_MATCH_THRESHOLD and matched_profile is not None
+    is_duplicate = max_sim >= settings.FACE_DUPLICATE_THRESHOLD and matched_profile is not None
 
     # Khóa đổi mặt: so với mặt CŨ của chính tài khoản này khi hồ sơ đang ACTIVE.
     ho_so_cu = (

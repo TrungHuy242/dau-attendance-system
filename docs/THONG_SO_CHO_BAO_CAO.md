@@ -25,7 +25,8 @@ Tất cả nằm trong `backend/app/core/config.py`, đổi được qua `.env`.
 | Phát hiện | `FACE_DETECT_SCORE` | 0.9 | Độ tin cậy tối thiểu của YuNet |
 | | `FACE_MIN_SIZE_PX` | 80 | Cạnh ngắn tối thiểu của khung mặt |
 | | `FACE_BLUR_MIN_VARIANCE` | 60.0 | Độ nét tối thiểu (phương sai Laplacian) |
-| Nhận diện | `FACE_MATCH_THRESHOLD` | 0.363 | Ngưỡng cosine, dùng cho cả check-in, kiểm trùng và khóa đổi mặt |
+| Nhận diện | `FACE_MATCH_THRESHOLD` | 0.363 | Ngưỡng cosine, dùng cho check-in, xác thực vé thử thách và khóa đổi mặt |
+| | `FACE_DUPLICATE_THRESHOLD` | 0.363 | Ngưỡng kiểm trùng hồ sơ khi gửi khuôn mặt (B8), so 1:N với toàn bộ hồ sơ; không được nhỏ hơn `FACE_MATCH_THRESHOLD` |
 | | `FACE_MATCH_MARGIN` | 0.05 | Người giống nhất và giống nhì đều đạt ngưỡng mà cách nhau dưới mức này thì không đoán, trả `LOW_CONFIDENCE` |
 | | `CENTER_ZONE_WIDTH_RATIO`, `CENTER_ZONE_HEIGHT_RATIO` | 0.5, 0.7 | Vùng giữa khung hình khi check-in |
 | Chống giả mạo | `LIVENESS_BLINK_SCORE` | 0.5 | Ngưỡng tính là chớp mắt |

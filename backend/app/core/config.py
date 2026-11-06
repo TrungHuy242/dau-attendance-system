@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import List, Optional
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Driver PostgreSQL duy nhất của dự án (psycopg 3). Ghi rõ trong chuỗi kết nối để
@@ -104,10 +104,23 @@ class Settings(BaseSettings):
     FACE_MIN_SIZE_PX: int = 80
     FACE_BLUR_MIN_VARIANCE: float = 60.0
     FACE_MATCH_THRESHOLD: float = 0.363
+    # Ngưỡng kiểm trùng hồ sơ (B8): so một người với toàn bộ hồ sơ trong trường, số phép so lớn hơn hẳn check-in
+    # (chỉ so trong danh sách đăng ký của một sự kiện), nên tách khỏi FACE_MATCH_THRESHOLD. Mặc định giữ 0.363.
+    FACE_DUPLICATE_THRESHOLD: float = 0.363
     FACE_CONSENT_VERSION: str = "2026-10-v1"
     FACE_RETENTION_MONTHS: int = 12
     UPLOAD_MAX_MB: int = 5
     IMAGE_MAX_EDGE_PX: int = 640
+
+    @model_validator(mode="after")
+    def _kiem_nguong_trung(self) -> "Settings":
+        """Kiểm tra cấu hình: FACE_DUPLICATE_THRESHOLD nhỏ hơn FACE_MATCH_THRESHOLD thì không khởi động được."""
+        if self.FACE_DUPLICATE_THRESHOLD < self.FACE_MATCH_THRESHOLD:
+            raise ValueError(
+                f"FACE_DUPLICATE_THRESHOLD ({self.FACE_DUPLICATE_THRESHOLD}) không được nhỏ hơn "
+                f"FACE_MATCH_THRESHOLD ({self.FACE_MATCH_THRESHOLD})."
+            )
+        return self
 
     @field_validator("FACE_RETENTION_MONTHS")
     @classmethod

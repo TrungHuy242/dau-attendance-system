@@ -1,6 +1,8 @@
 """Kiểm thử Chức năng 10 — Hồ sơ khuôn mặt (tải ảnh lên, tự xóa, admin quản lý trạng thái)."""
 
 import base64
+import hashlib
+import secrets
 from datetime import timedelta
 from pathlib import Path
 from typing import Generator, Optional
@@ -9,6 +11,7 @@ import cv2
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker, undefer
 
@@ -22,7 +25,7 @@ from app.ai.face_engine import (
     KetQuaPhanTich,
     get_face_engine,
 )
-from app.core.config import settings
+from app.core.config import Settings, settings
 from app.core.security import hash_password
 from app.core.time import utcnow
 from app.main import app as ung_dung
@@ -35,6 +38,7 @@ from app.models.face_profile import (
     FaceConsent,
     FaceProfile,
     FaceVerification,
+    LivenessToken,
 )
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 
@@ -856,3 +860,278 @@ def test_admin_xoa_ho_so_bi_vo_hieu_hoa_ve_chua_dang_ky(
         assert ho_so.embedding is None
         assert ho_so.method is None
         assert ho_so.has_consent is False
+
+
+def _gui_live_kem_ve(
+    client: TestClient,
+    session_test: sessionmaker[Session],
+    user: User,
+    token: str,
+    vector_anh: np.ndarray,
+) -> dict:
+    """Tạo vé LivenessToken và gửi ảnh trực tiếp qua POST /api/me/face-profile."""
+    ve = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(ve.encode()).hexdigest()
+    with session_test() as s:
+        s.add(
+            LivenessToken(
+                token_hash=token_hash,
+                user_id=user.id,
+                sample_embedding=vector_anh.tobytes(),
+                expires_at=utcnow() + timedelta(seconds=180),
+            )
+        )
+        s.commit()
+    res = client.post(
+        "/api/me/face-profile",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "imageBase64": tao_anh_hop_le_base64(),
+            "livenessToken": ve,
+            "consentAccepted": True,
+            "consentVersion": settings.FACE_CONSENT_VERSION,
+        },
+    )
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+# =========================================================================
+# Kiểm thử B8 / A1: Tách ngưỡng kiểm trùng FACE_DUPLICATE_THRESHOLD
+# =========================================================================
+
+
+def test_duplicate_threshold_default_at_exact_threshold(
+    session_test: sessionmaker[Session], client: TestClient, fake_engine: FakeFaceEngine
+) -> None:
+    """Tình huống 1: Giữ mặc định (0.363), độ giống sát ngưỡng với tài khoản khác -> PENDING_VERIFICATION, lý do DUPLICATE.
+
+    Sai số float32 làm độ giống thành 0.36300000548, nhỉnh hơn ngưỡng một chút, nên ca này KHÔNG kiểm được phép so `>=`:
+    biên đúng bằng ngưỡng nằm ở test_duplicate_threshold_bien_dung_bang_nguong.
+    """
+    admin = tao_user(session_test, email="admin.dup1@dau.edu.vn", roles=[ROLE_ADMIN])
+    user_a = tao_user(session_test, full_name="Người A", email="a.dup1@dau.edu.vn")
+    user_b = tao_user(session_test, full_name="Người B", email="b.dup1@dau.edu.vn")
+    token_b = dang_nhap_lay_token(client, user_b.email)
+    token_admin = dang_nhap_lay_token(client, admin.email)
+
+    e0 = np.zeros(128, dtype=np.float32)
+    e0[0] = 1.0
+    with session_test() as s:
+        s.add(
+            FaceProfile(
+                user_id=user_a.id,
+                status=FACE_PROFILE_ACTIVE,
+                method="LIVE",
+                embedding=e0.tobytes(),
+                version=1,
+                has_consent=True,
+                updated_at=utcnow(),
+            )
+        )
+        s.commit()
+
+    # User B gửi ảnh có độ giống đúng bằng 0.363 với e0
+    v_0363 = np.zeros(128, dtype=np.float32)
+    v_0363[0] = np.float32(0.363)
+    v_0363[1] = np.sqrt(np.float32(1.0) - np.float32(0.363) ** 2)
+    fake_engine.custom_embedding = v_0363.copy()
+
+    res_b = client.post(
+        "/api/me/face-profile/upload",
+        headers={"Authorization": f"Bearer {token_b}"},
+        json={"imageBase64": tao_anh_hop_le_base64(), "consentAccepted": True, "consentVersion": settings.FACE_CONSENT_VERSION},
+    )
+    assert res_b.status_code == 200
+    assert res_b.json()["status"] == "PENDING_VERIFICATION"
+
+    res_verifs = client.get("/api/admin/face-verifications", headers={"Authorization": f"Bearer {token_admin}"})
+    assert res_verifs.status_code == 200
+    v_item = next(v for v in res_verifs.json() if v["userId"] == user_b.id)
+    assert v_item["reason"] == "DUPLICATE"
+    assert v_item["matched"] is not None
+    assert v_item["matched"]["email"] == user_a.email
+
+
+def test_duplicate_threshold_bien_dung_bang_nguong(
+    session_test: sessionmaker[Session], client: TestClient, fake_engine: FakeFaceEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Độ giống ĐÚNG BẰNG ngưỡng vẫn tính là trùng (phép so `>=`).
+
+    Dùng 0.5 vì số này biểu diễn chính xác trong float32: vector (0.5, 0.5, 0.5, 0.5) có độ dài đúng 1.
+    """
+    monkeypatch.setattr(settings, "FACE_DUPLICATE_THRESHOLD", 0.5)
+    user_a = tao_user(session_test, email="a.bien@dau.edu.vn")
+    user_b = tao_user(session_test, email="b.bien@dau.edu.vn")
+    token_b = dang_nhap_lay_token(client, user_b.email)
+
+    e0 = np.zeros(128, dtype=np.float32)
+    e0[0] = 1.0
+    with session_test() as s:
+        s.add(
+            FaceProfile(
+                user_id=user_a.id,
+                status=FACE_PROFILE_ACTIVE,
+                method="LIVE",
+                embedding=e0.tobytes(),
+                version=1,
+                has_consent=True,
+                updated_at=utcnow(),
+            )
+        )
+        s.commit()
+
+    v_bien = np.zeros(128, dtype=np.float32)
+    v_bien[:4] = 0.5
+    assert fake_engine.do_giong(e0, v_bien) == 0.5
+    fake_engine.custom_embedding = v_bien.copy()
+
+    b_data = _gui_live_kem_ve(client, session_test, user_b, token_b, v_bien)
+
+    assert b_data["status"] == "PENDING_VERIFICATION"
+    with session_test() as s:
+        assert s.query(FaceVerification).filter(FaceVerification.user_id == user_b.id).one().reason == "DUPLICATE"
+
+
+def test_duplicate_threshold_higher_similarity_below_threshold_live(
+    session_test: sessionmaker[Session], client: TestClient, fake_engine: FakeFaceEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tình huống 2: Ngưỡng trùng đặt 0.6, độ giống 0.5 (< 0.6), chụp trực tiếp -> ACTIVE, không báo trùng."""
+    monkeypatch.setattr(settings, "FACE_DUPLICATE_THRESHOLD", 0.6)
+
+    user_a = tao_user(session_test, email="a.dup2@dau.edu.vn")
+    user_b = tao_user(session_test, email="b.dup2@dau.edu.vn")
+    token_b = dang_nhap_lay_token(client, user_b.email)
+
+    e0 = np.zeros(128, dtype=np.float32)
+    e0[0] = 1.0
+    with session_test() as s:
+        s.add(
+            FaceProfile(
+                user_id=user_a.id,
+                status=FACE_PROFILE_ACTIVE,
+                method="LIVE",
+                embedding=e0.tobytes(),
+                version=1,
+                has_consent=True,
+                updated_at=utcnow(),
+            )
+        )
+        s.commit()
+
+    # User B có vector độ giống 0.5 so với e0 (0.5 < 0.6)
+    v_05 = np.zeros(128, dtype=np.float32)
+    v_05[0] = np.float32(0.5)
+    v_05[1] = np.sqrt(np.float32(1.0) - np.float32(0.5) ** 2)
+    fake_engine.custom_embedding = v_05.copy()
+
+    b_data = _gui_live_kem_ve(client, session_test, user_b, token_b, v_05)
+    assert b_data["status"] == "ACTIVE"
+
+    with session_test() as s:
+        verif = s.query(FaceVerification).filter(FaceVerification.user_id == user_b.id).first()
+        assert verif is None
+
+
+def test_duplicate_threshold_higher_similarity_above_threshold(
+    session_test: sessionmaker[Session], client: TestClient, fake_engine: FakeFaceEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tình huống 3: Ngưỡng trùng đặt 0.6, độ giống 0.7 (>= 0.6) -> PENDING_VERIFICATION, lý do DUPLICATE."""
+    monkeypatch.setattr(settings, "FACE_DUPLICATE_THRESHOLD", 0.6)
+
+    admin = tao_user(session_test, email="admin.dup3@dau.edu.vn", roles=[ROLE_ADMIN])
+    user_a = tao_user(session_test, email="a.dup3@dau.edu.vn")
+    user_b = tao_user(session_test, email="b.dup3@dau.edu.vn")
+    token_b = dang_nhap_lay_token(client, user_b.email)
+    token_admin = dang_nhap_lay_token(client, admin.email)
+
+    e0 = np.zeros(128, dtype=np.float32)
+    e0[0] = 1.0
+    with session_test() as s:
+        s.add(
+            FaceProfile(
+                user_id=user_a.id,
+                status=FACE_PROFILE_ACTIVE,
+                method="LIVE",
+                embedding=e0.tobytes(),
+                version=1,
+                has_consent=True,
+                updated_at=utcnow(),
+            )
+        )
+        s.commit()
+
+    # User B có vector độ giống 0.7 so với e0 (0.7 >= 0.6)
+    v_07 = np.zeros(128, dtype=np.float32)
+    v_07[0] = np.float32(0.7)
+    v_07[1] = np.sqrt(np.float32(1.0) - np.float32(0.7) ** 2)
+    fake_engine.custom_embedding = v_07.copy()
+
+    b_data = _gui_live_kem_ve(client, session_test, user_b, token_b, v_07)
+    assert b_data["status"] == "PENDING_VERIFICATION"
+
+    res_verifs = client.get("/api/admin/face-verifications", headers={"Authorization": f"Bearer {token_admin}"})
+    assert res_verifs.status_code == 200
+    v_item = next(v for v in res_verifs.json() if v["userId"] == user_b.id)
+    assert v_item["reason"] == "DUPLICATE"
+    assert v_item["matched"] is not None
+    assert v_item["matched"]["email"] == user_a.email
+
+
+def test_duplicate_threshold_does_not_affect_face_change_lock(
+    session_test: sessionmaker[Session], client: TestClient, fake_engine: FakeFaceEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tình huống 4: Ngưỡng trùng đặt 0.6, hồ sơ ACTIVE gửi mặt độ giống 0.5 so với mặt cũ.
+    Khóa đổi mặt không đổi: vẫn tính theo FACE_MATCH_THRESHOLD (0.363), vì 0.5 >= 0.363 nên giữ ACTIVE."""
+    monkeypatch.setattr(settings, "FACE_DUPLICATE_THRESHOLD", 0.6)
+
+    user_a = tao_user(session_test, email="a.doimat@dau.edu.vn")
+    token_a = dang_nhap_lay_token(client, user_a.email)
+
+    e0 = np.zeros(128, dtype=np.float32)
+    e0[0] = 1.0
+    with session_test() as s:
+        s.add(
+            FaceProfile(
+                user_id=user_a.id,
+                status=FACE_PROFILE_ACTIVE,
+                method="LIVE",
+                embedding=e0.tobytes(),
+                version=1,
+                has_consent=True,
+                updated_at=utcnow(),
+            )
+        )
+        s.commit()
+
+    # A chụp trực tiếp gửi mặt mới có độ giống 0.5 so với mặt cũ e0
+    # 0.5 >= FACE_MATCH_THRESHOLD (0.363) -> không kích hoạt khóa đổi mặt
+    # Không có hồ sơ người khác trùng -> hồ sơ phải giữ ACTIVE
+    v_05 = np.zeros(128, dtype=np.float32)
+    v_05[0] = np.float32(0.5)
+    v_05[1] = np.sqrt(np.float32(1.0) - np.float32(0.5) ** 2)
+    fake_engine.custom_embedding = v_05.copy()
+
+    a_data = _gui_live_kem_ve(client, session_test, user_a, token_a, v_05)
+    assert a_data["status"] == "ACTIVE"
+
+    with session_test() as s:
+        ho_so = s.query(FaceProfile).filter(FaceProfile.user_id == user_a.id).one()
+        assert ho_so.status == FACE_PROFILE_ACTIVE
+        verif = s.query(FaceVerification).filter(FaceVerification.user_id == user_a.id).first()
+        assert verif is None
+
+
+def test_duplicate_threshold_validation_smaller_than_match_threshold() -> None:
+    """Tình huống 5: FACE_DUPLICATE_THRESHOLD nhỏ hơn FACE_MATCH_THRESHOLD thì Settings báo lỗi."""
+    with pytest.raises(ValidationError) as exc_info:
+        Settings(
+            DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/db",
+            DATABASE_URL_TEST="postgresql+psycopg://u:p@localhost:5432/db_test",
+            JWT_SECRET="12345678901234567890123456789012",
+            FACE_MATCH_THRESHOLD=0.363,
+            FACE_DUPLICATE_THRESHOLD=0.300,
+        )
+    err_str = str(exc_info.value)
+    assert "FACE_DUPLICATE_THRESHOLD" in err_str
+    assert "FACE_MATCH_THRESHOLD" in err_str

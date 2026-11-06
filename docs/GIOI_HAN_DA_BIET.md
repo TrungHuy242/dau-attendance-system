@@ -15,7 +15,7 @@ là **người thật**; nó **không** chứng minh người đó là **chủ t
    Lớp này chỉ thu hẹp thời gian: người biết MSSV mà đăng nhập trước chủ tài khoản vẫn vào được (R-01). Khi đó chủ
    tài khoản sẽ phát hiện vì không đăng nhập được nữa.
 2. **Một khuôn mặt chỉ thuộc một tài khoản**: khuôn mặt gửi vào trùng hồ sơ của tài khoản khác (kể cả hồ sơ đang chờ
-   xác minh) thì cả hai về "Chờ xác minh"; khi một bên được xác nhận đúng người, bên kia bị chuyển về "Chờ xác minh" và
+   xác minh) thì cả hai về "Chờ xác minh" (dùng ngưỡng kiểm trùng riêng `FACE_DUPLICATE_THRESHOLD`, B8); khi một bên được xác nhận đúng người, bên kia bị chuyển về "Chờ xác minh" và
    ghi nhật ký. Người đi hộ mà cũng đăng ký khuôn mặt cho tài khoản của mình sẽ bị phát hiện.
 3. **Khóa đổi mặt**: hồ sơ đang hợp lệ mà gửi lại một khuôn mặt khác hẳn khuôn mặt cũ thì không được thay ngay —
    chặn kiểu "cho mượn tài khoản rồi đổi mặt".
@@ -65,7 +65,7 @@ Mức đánh giá theo tác động nếu xảy ra trong phạm vi một trườ
 | R-06 | Khách mất đường quay lại (GH-03) | Trung bình | Quản trị viên cấp lại mật khẩu, xóa hồ sơ theo yêu cầu | Ghi kênh liên hệ lên màn hình đồng ý |
 | R-07 | HTTPS trên điện thoại chưa thử trên máy thật qua Wi-Fi trường và hotspot | Trung bình | `docs/HUONG_DAN_THU_DIEN_THOAI.md` | Cài chứng chỉ gốc mkcert, thử camera **trước** buổi đo |
 | R-08 | Xếp hàng sát nhau: hơn một khuôn mặt trong khung bị từ chối, pha thử thách trượt, người dùng bị đẩy sang thủ công | Trung bình | Chưa có trong code: mặt ở bất kỳ đâu trong khung, đạt ngưỡng phát hiện, đều bị tính | Kẻ vạch chờ cách camera 1,5–2 m và đo tình huống này. Số liệu xấu thì làm B7 |
-| R-09 | Kiểm trùng dùng chung ngưỡng 1:1, trường càng nhiều hồ sơ càng dễ báo trùng oan, dồn việc cho người quản lý | Thấp ở quy mô thử nghiệm | Người bị báo trùng vẫn được xác nhận tại sự kiện | Tách `FACE_DUPLICATE_THRESHOLD` sau khi có số liệu (B8) |
+| R-09 | Kiểm trùng so 1:N với toàn trường, nếu đặt ngưỡng quá thấp sẽ dễ báo trùng oan, dồn việc cho người quản lý | Thấp ở quy mô thử nghiệm | Đã tách riêng `FACE_DUPLICATE_THRESHOLD` (B8); người bị báo trùng vẫn được xác nhận tại sự kiện (BR-36) | Chốt giá trị sau khi có số liệu đo phân bố độ giống (`do_nguong_trung`) |
 
 ## Cách vận hành để tránh rủi ro
 
