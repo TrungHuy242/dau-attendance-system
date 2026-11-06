@@ -23,16 +23,27 @@ Làm một lần cho mỗi điện thoại. Lần sau chỉ cần làm Bước 1
 
 ## Bước 1. Chạy dev server cho máy khác trong mạng truy cập được
 
-Mở terminal trong thư mục `frontend`, chạy:
+Trước khi bật dev server, phải chạy backend cổng 8000 trên laptop bằng:
 
+```powershell
+.venv\Scripts\python -m uvicorn app.main:app --port 8000
 ```
+
+trong thư mục `backend/`.
+
+*Giải thích:* Điện thoại chỉ gọi Vite, Vite chuyển `/api` qua proxy về backend, nên backend giữ
+`HOST=127.0.0.1`. Không chạy backend với `--host 0.0.0.0`.
+
+Tiếp theo, mở terminal trong thư mục `frontend`, chạy:
+
+```powershell
 npm run dev -- --host
 ```
 
 Phần `-- --host` báo cho Vite mở cổng cho cả mạng nội bộ, không chỉ riêng laptop. Màn hình sẽ
 in ra mấy dòng như sau:
 
-```
+```text
   ➜  Local:   https://localhost:5173/
   ➜  Network: https://192.168.1.23:5173/
 ```
@@ -56,6 +67,21 @@ Nếu dòng **Network** ở Bước 1 chỉ có một địa chỉ thì dùng lu
 
 Bỏ qua các địa chỉ của `vEthernet (WSL)`, `VirtualBox`, `VMware`, thường bắt đầu bằng
 `172.` hoặc `192.168.56.`.
+
+### Đặt địa chỉ cho mã QR
+
+Mục này chỉ cần khi mở MH-22 trên laptop bằng `localhost` và muốn quét mã QR ở màn hình đó
+bằng điện thoại để mở `/dk`.
+
+1. Mở `frontend/.env`, chưa có file thì tạo từ `frontend/.env.example`.
+2. Đặt `VITE_PUBLIC_BASE_URL=https://<IP>:5173` đúng IP ở Bước 2 (ví dụ:
+   `VITE_PUBLIC_BASE_URL=https://192.168.1.23:5173`).
+3. Khởi động lại dev server vì Vite chỉ đọc file này lúc khởi động.
+4. *Lưu ý:*
+   - Để trống thì QR lấy địa chỉ trang đang mở (mở bằng `localhost` thì điện thoại quét QR
+     sẽ không mở được).
+   - Đổi mạng là đổi IP, phải đặt lại.
+   - `frontend/.env` đã nằm trong `.gitignore`.
 
 ## Bước 3. Lấy chứng chỉ gốc mkcert trên laptop
 
@@ -110,15 +136,18 @@ Kiểm lại: trong **Mã hóa & thông tin xác thực** → **Thông tin xác 
    dùng chứng chỉ vừa cài).
 2. Gõ địa chỉ ở dòng Network, ví dụ `https://192.168.1.23:5173`. Nhớ gõ đủ **`https://`** và
    **`:5173`**.
-3. Đăng nhập tài khoản người quản lý thử nghiệm: `quanly.nguyen@dau.edu.vn`, mật khẩu `123456`.
+3. **Đăng nhập:** sinh viên dùng MSSV, người quản lý dùng email. Dùng tài khoản người quản lý của mình.
+   Màn hình check-in chỉ người quản lý của đúng sự kiện vào được.
 4. Vào **Sự kiện tôi quản lý** → chọn sự kiện đang diễn ra → bấm **Vào màn hình check-in**
    (nếu phiên chưa mở thì nút ghi **Mở phiên check-in**). Hoặc gõ thẳng
-   `https://<IP>:5173/organizer/events/ev-01/checkin`.
+   `https://<IP>:5173/organizer/events/<mã sự kiện>/checkin`, mã lấy trên thanh địa chỉ ở
+   trang chi tiết sự kiện. Muốn mở được phiên thì đặt giờ sự kiện theo
+   `docs/do-so-lieu/HUONG_DAN_BUOI_DO.md` mục 3.
 5. Chrome hỏi quyền camera, bấm **Cho phép**.
 
 Kết quả đúng: **camera trước** bật, **bố cục dọc** (camera ở trên, thông báo kết quả ở dưới,
-không có danh sách bên cạnh). Kết quả nhận diện vẫn do lớp API giả lập quyết định. Đổi kịch
-bản bằng nút công cụ phát triển (hình bình thí nghiệm) ở góc dưới bên trái.
+không có danh sách bên cạnh). Kết quả là của backend thật, người thử phải có hồ sơ khuôn mặt
+và đã đăng ký sự kiện đó.
 
 Khi thử xong, bấm **Tạm dừng** hoặc rời trang để camera tắt.
 
@@ -142,9 +171,11 @@ lại chứng chỉ gốc trên điện thoại.
   **Cho phép ứng dụng qua tường lửa** → bấm **Thay đổi cài đặt** → tìm **Node.js** → tick ô
   **Riêng tư (Private)**. Nếu mạng Wi-Fi đang để chế độ **Công cộng (Public)**, đổi sang
   **Riêng tư** trong phần cài đặt Wi-Fi của Windows.
-- Wi-Fi trường, Wi-Fi quán cà phê hoặc Wi-Fi khách thường **chặn các máy nhìn thấy nhau**.
-  Cách chắc nhất: bật **điểm phát sóng (hotspot)** trên điện thoại, cho laptop bắt vào, chạy lại
-  Bước 1 và 2, rồi dùng IP mới.
+
+**3b. Wi-Fi trường chặn các máy nhìn thấy nhau**
+Wi-Fi trường, Wi-Fi quán cà phê hoặc Wi-Fi khách thường **chặn các máy nhìn thấy nhau**.
+Cách xử lý là dùng hotspot: bật **điểm phát sóng (hotspot)** trên điện thoại, cho laptop bắt vào.
+Dùng hotspot thì IP đổi, phải chạy lại Bước 1, 2 và đặt lại mục QR.
 
 **4. Quên gõ `--host`: dòng Network ghi "use --host to expose"**
 Tắt dev server, chạy lại đúng `npm run dev -- --host`.
@@ -161,10 +192,10 @@ trang. Nếu không thấy, vào **Cài đặt** điện thoại → **Ứng d�
 Đóng các ứng dụng đang mở camera (Zalo gọi video, ứng dụng máy ảnh, Google Meet…) rồi bấm
 **Thử lại**.
 
-**8. Trang hiện dải cảnh báo "API giả (MSW) đang bị trình duyệt bỏ qua", hoặc không đăng nhập được**
-Lớp API giả lập chạy bằng service worker, chỉ hoạt động trên `https://`. Tải lại trang một
-lần. Nếu vẫn lỗi: Chrome → **Cài đặt** → **Cài đặt trang web** → **Tất cả trang web** → chọn
-địa chỉ IP của laptop → **Xóa và đặt lại**, rồi mở lại.
+**8. Trang mở được nhưng không đăng nhập được**
+Nguyên nhân thường gặp: backend chưa chạy cổng 8000, hoặc lỡ chạy `npm run dev:mock`. Hãy kiểm
+tra terminal backend đã chạy đúng lệnh ở Bước 1 và chạy frontend bằng `npm run dev -- --host`.
+Sinh viên gõ email sẽ bị từ chối, phải gõ MSSV. Sai liên tiếp 5 lần thì tài khoản bị khóa đăng nhập 15 phút.
 
 **9. Không tìm thấy mục "Cài đặt chứng chỉ" hoặc điện thoại báo không cài được**
 - Điện thoại chưa đặt khóa màn hình: đặt mã PIN trước.
@@ -179,3 +210,15 @@ Khi bảo vệ xong đồ án, nên gỡ chứng chỉ gốc khỏi điện tho�
 
 > **Mã hóa & thông tin xác thực** → **Thông tin xác thực đáng tin cậy** → thẻ **Người dùng** →
 > chọn mục **mkcert** → **Xóa**.
+
+---
+
+## Bảng kết quả thử nghiệm trên điện thoại
+
+| Nội dung kiểm tra | Wi-Fi trường | Hotspot |
+|---|---|---|
+| Mở được trang | | |
+| Bật camera trước | | |
+| Check-in thành công | | |
+| Bố cục dọc đúng | | |
+| Quét QR ở MH-22 mở được /dk | | |

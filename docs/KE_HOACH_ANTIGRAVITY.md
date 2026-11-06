@@ -200,20 +200,43 @@ của tài liệu theo code và kiểm thêm những điểm không báo trướ
 
 ### A4 · Cập nhật hướng dẫn thử điện thoại
 
-**Mục tiêu.** `docs/HUONG_DAN_THU_DIEN_THOAI.md` viết từ 08/10, trước khi frontend gọi backend thật. Việc này chỉ sửa tài liệu.
+**Mục tiêu.** `docs/HUONG_DAN_THU_DIEN_THOAI.md` viết từ 08/10, lúc frontend còn chạy mock. Từ 23/10 `npm run dev` gọi backend thật, nên làm theo
+bản cũ sẽ vấp. Việc này chỉ sửa đúng một file đó. Không sửa code, không sửa `frontend/.env`, không sửa `frontend/.env.example`.
 
-**Làm.**
-1. Bước 1 thêm: phải chạy backend cổng 8000 trên laptop. Frontend chuyển `/api` qua proxy của Vite nên backend giữ
-   `HOST=127.0.0.1`, không mở backend ra mạng.
-2. Thêm cách đặt `VITE_PUBLIC_BASE_URL` trong `frontend/.env` thành địa chỉ LAN, để mã QR ở MH-22 mở được từ điện thoại.
-3. Bước 6 sửa cách đăng nhập: sinh viên dùng MSSV, tài khoản người quản lý dùng email.
-4. Thêm mục lỗi: Wi-Fi trường có thể chặn các máy nhìn thấy nhau, khi đó điện thoại không mở được dù đúng địa chỉ. Cách xử lý
-   là dùng hotspot.
-5. Thêm bảng kết quả để anh điền, hai cột **Wi-Fi trường** và **Hotspot**, các dòng: mở được trang, bật camera trước, check-in
-   thành công, bố cục dọc đúng, quét QR ở MH-22 mở được `/dk`.
+**Giữ nguyên:** Bước 2, 3, 4, 5, các lỗi 1, 2, 4, 5, 6, 7, 9, phần gỡ chứng chỉ, và cảnh báo không chép `rootCA-key.pem`.
 
-**Nghiệm thu.** Mọi lệnh, cổng, tên biến trong tài liệu khớp `frontend/vite.config.ts`, `frontend/.env.example`,
-`frontend/package.json`. Giữ nguyên các bước cài chứng chỉ đang đúng.
+**Thêm:**
+
+1. **Bước 1:** trước dev server, phải chạy backend cổng 8000 trên laptop bằng `.venv\Scripts\python -m uvicorn app.main:app --port 8000` trong `backend/`.
+   Giải thích: điện thoại chỉ gọi Vite, Vite chuyển `/api` qua proxy về backend, nên backend giữ `HOST=127.0.0.1`. Không chạy backend với `--host 0.0.0.0`.
+2. **Mục mới sau Bước 2, "Đặt địa chỉ cho mã QR":** chỉ cần khi mở MH-22 trên laptop bằng `localhost`. Mở `frontend/.env`, chưa có file thì tạo từ
+   `frontend/.env.example`, đặt `VITE_PUBLIC_BASE_URL=https://<IP>:5173` bằng đúng IP ở Bước 2, rồi khởi động lại dev server vì Vite chỉ đọc file này lúc
+   khởi động. Để trống thì QR lấy địa chỉ trang đang mở. Đổi mạng là đổi IP, phải đặt lại. `frontend/.env` đã nằm trong `.gitignore`.
+3. **Mục kết quả mới cuối tài liệu:** bảng để anh điền, hai cột **Wi-Fi trường** và **Hotspot**, năm dòng: mở được trang, bật camera trước, check-in thành
+   công, bố cục dọc đúng, quét QR ở MH-22 mở được `/dk`.
+
+**Sửa:**
+
+4. **Bước 6, đăng nhập:** sinh viên đăng nhập bằng MSSV, tài khoản người quản lý bằng email. **Bỏ dòng ghi mật khẩu `123456`**, viết là dùng tài khoản người
+   quản lý của mình. Màn hình check-in chỉ người quản lý của đúng sự kiện vào được.
+5. **Bước 6, đường dẫn:** bỏ `ev-01`, đó là mã của dữ liệu mock. Ghi `https://<IP>:5173/organizer/events/<mã sự kiện>/checkin`, mã sự kiện lấy trên thanh địa chỉ
+   ở trang chi tiết sự kiện. Muốn mở được phiên thì đặt giờ sự kiện theo `docs/do-so-lieu/HUONG_DAN_BUOI_DO.md` mục 3.
+6. **Bước 6, kết quả:** bỏ hai câu "Kết quả nhận diện vẫn do lớp API giả lập quyết định" và "Đổi kịch bản bằng nút công cụ phát triển". Thay bằng: kết quả là của
+   backend thật, người thử phải có hồ sơ khuôn mặt và đã đăng ký sự kiện đó.
+7. **Lỗi 3:** tách phần Wi-Fi trường chặn các máy nhìn thấy nhau thành một lỗi riêng, không viết lặp. Cách xử lý là dùng hotspot. Dùng hotspot thì IP đổi, phải
+   chạy lại Bước 1, 2 và đặt lại mục QR.
+8. **Lỗi 8:** viết lại vì MSW không còn dùng khi chạy `npm run dev`. Lỗi mới: trang mở được nhưng không đăng nhập được. Nguyên nhân thường gặp là backend chưa chạy
+   cổng 8000 hoặc lỡ chạy `npm run dev:mock`.
+
+**Nghiệm thu.** Dán kết quả lệnh sau vào báo cáo, phải không in dòng nào:
+
+```text
+grep -nE "123456|ev-01|MSW|giả lập|bình thí nghiệm|service worker" docs/HUONG_DAN_THU_DIEN_THOAI.md
+```
+
+Mọi lệnh, cổng, tên biến, tên nút, đường dẫn phải đối chiếu với `frontend/vite.config.ts`, `frontend/.env.example`, `frontend/package.json`,
+`frontend/src/app/router.tsx`, không chép từ trí nhớ. Dán `git diff --stat` để chứng minh chỉ sửa một file. Chưa thử trên điện thoại thật thì ghi ở "Chưa phủ".
+Claude sẽ đối chiếu từng dòng với code và kiểm thêm những điểm không báo trước.
 
 ## 5. Các việc có điều kiện
 
