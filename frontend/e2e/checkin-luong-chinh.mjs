@@ -52,12 +52,17 @@ console.log('Thu thach -> Da diem danh, roi KHOA 3 giay');
   // Khoa 3 giay: request ke tiep sau phan hoi ACCEPTED phai cach it nhat ~3s.
   await page.waitForTimeout(4000);
   const iA = req.findIndex((q) => q.outcome === 'ACCEPTED');
-  const sau = req[iA + 1];
-  const gian = sau && req[iA].ph ? sau.bd - req[iA].ph : null;
-  // Do tu luc nhan phan hoi (`response`), khong tu `requestfinished`: su kien sau co the den muon
-  // vai tram ms khi may ban (da gap 2690ms trong luot chay day du). Nguong 2800 chu khong phai
-  // 3000 de chua cho do tre ghi su kien cua Playwright. Van cach xa nhip thuong (~350ms).
-  khang(iA >= 0 && gian !== null && gian >= 2800, `khoa 3 giay sau ACCEPTED (request ke tiep sau ${gian}ms)`);
+  // Do bang Resource Timing TRONG trinh duyet, khong dung su kien cua Playwright: su kien `response` den muon toi
+  // ~330ms (06/11/2026 do cung luot: Playwright 2712ms, trong trinh duyet 3043ms), nen ngay truoc phai ha nguong
+  // xuong 2800 ma van truot oan. Do trong trinh duyet thi kiem dung nguong 3000 cua quy tac.
+  const moc = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .filter((e) => /\/recognize$/.test(e.name))
+      .map((e) => [e.startTime, e.responseEnd]),
+  );
+  const gian = iA >= 0 && moc[iA + 1] ? Math.round(moc[iA + 1][0] - moc[iA][1]) : null;
+  khang(gian !== null && gian >= 3000, `khoa 3 giay sau ACCEPTED (request ke tiep sau ${gian}ms)`);
   const ganNhat = await page.getByText('5 lượt gần nhất').locator('..').innerText();
   khang(/\p{L}/u.test(ganNhat.replace('5 lượt gần nhất', '')), 'danh sach "5 luot gan nhat" co nguoi vua diem danh');
   khang(sauSo === truoc + 1, `ban ghi chen thang vao danh sach Da diem danh (${truoc} -> ${sauSo})`);
