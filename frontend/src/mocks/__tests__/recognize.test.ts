@@ -85,7 +85,8 @@ describe('POST /sessions/:id/recognize — hai pha', () => {
     const challenge = body!.challenge as Record<string, unknown>;
     expect(Object.keys(challenge.candidate as object).sort()).toEqual(['fullName', 'organization']);
     expect(Object.keys(challenge).sort()).toEqual(['candidate', 'challengeId', 'expiresAt', 'type']);
-    expect(tho).not.toMatch(/\d{10}/);
+    // Bo `challengeId` truoc khi soi MSSV: UUID ngau nhien co 10 chu so lien trong ~1,6% so lan, test truot oan.
+    expect(tho.replace(String(challenge.challengeId), '')).not.toMatch(/\d{10}/);
     expect(tho).not.toContain('@');
   });
 

@@ -152,7 +152,7 @@ Nên dùng:
   bấm menu khác cũng không đi được.
 4. Đăng nhập **SV** sai mật khẩu **5 lần liên tiếp**, rồi gõ đúng mật khẩu `123456`.
 - [ ] Lần gõ đúng vẫn báo *"Tài khoản hoặc mật khẩu không đúng."* (đang khóa 15 phút, BR-49).
-5. Đăng nhập **AD** → **Tài khoản** → SV → **Cấp lại mật khẩu**, rồi đăng nhập SV bằng mật khẩu tạm.
+5. Đăng nhập **AD** → **Tài khoản** → SV → **Cấp lại mật khẩu**, rồi đăng nhập SV bằng MSSV làm mật khẩu.
 - [ ] Vào được ngay, không phải chờ hết 15 phút. Đổi mật khẩu về `123456` hoặc chạy lại seed để các bước sau dùng được.
 
 ### TC-06 · Đổi mật khẩu (MH-04)
@@ -194,8 +194,8 @@ Cửa sổ thường, đăng nhập **AD**.
 - [ ] Không có cách tự khóa chính tài khoản admin đang đăng nhập.
 
 ### TC-14 · Cấp lại mật khẩu (MH-11)
-1. Dòng **SV** → **Cấp lại mật khẩu** (có lý do) → ghi lại mật khẩu tạm.
-2. Ẩn danh đăng nhập SV bằng mật khẩu tạm → bị bắt đổi → đổi về một mật khẩu anh nhớ (ví dụ `Test@2026`).
+1. Dòng **SV** → **Cấp lại mật khẩu** (có lý do) → báo mật khẩu về MSSV, **không** hiện hộp mật khẩu tạm.
+2. Ẩn danh đăng nhập SV bằng MSSV làm mật khẩu → bị bắt đổi → đổi về một mật khẩu anh nhớ (ví dụ `Test@2026`).
 - [ ] SV có nhãn **Mật khẩu tạm** trong danh sách cho tới khi đổi xong.
 - [ ] Từ đây trong kịch bản, **SV dùng mật khẩu mới** này.
 

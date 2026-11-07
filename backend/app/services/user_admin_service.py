@@ -270,7 +270,7 @@ def reset_user_password(
     user_id: str,
     data: ResetPasswordRequest,
 ) -> str:
-    """Cấp lại mật khẩu tạm cho tài khoản."""
+    """Cấp lại mật khẩu tạm (BR-46): có MSSV thì về MSSV, không có thì sinh ngẫu nhiên. Luôn bắt đổi ở lần đăng nhập kế tiếp."""
     user = get_user_by_id(db, user_id)
 
     # Không cấp lại cho chính mình
@@ -279,7 +279,8 @@ def reset_user_password(
             message="Không dùng chức năng cấp lại mật khẩu cho chính mình. Hãy đổi mật khẩu ở màn hình Đổi mật khẩu."
         )
 
-    temp_password = generate_temporary_password(12)
+    # Quy trình của trường: sinh viên quên mật khẩu thì về MSSV rồi tự đổi lại, quản trị viên không phải chuyển mật khẩu.
+    temp_password = user.student_code or generate_temporary_password(12)
     user.hashed_password = hash_password(temp_password)
     user.must_change_password = True
     # Tài khoản tạo qua link / QR (chưa có mật khẩu) giờ đã có mật khẩu tạm -> đăng nhập bằng mật khẩu được.

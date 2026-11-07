@@ -412,7 +412,7 @@ export const adminHandlers = [
       });
     }
 
-    const matKhauTam = sinhMatKhauTam();
+    const matKhauTam = user.studentCode ?? sinhMatKhauTam();
     setPassword(user.id, matKhauTam);
     user.mustChangePassword = true;
 

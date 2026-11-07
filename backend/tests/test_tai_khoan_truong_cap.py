@@ -144,6 +144,34 @@ def test_tao_le_khong_doan_mssv_tu_email(client, admin_h):
     assert dang_nhap(client, "giang_2251220003@dau.edu.vn", data["temporaryPassword"]).status_code == 200
 
 
+def test_cap_lai_mat_khau_sinh_vien_ve_mssv_va_bat_doi(client, session_test, admin_h):
+    """BR-46: có MSSV thì về MSSV, mật khẩu cũ hết tác dụng, phải đổi ở lần đăng nhập kế tiếp."""
+    sv = tao_user(session_test, "cap.lai@dau.edu.vn", [ROLE_PARTICIPANT], "2251229961")
+
+    res = client.post(f"/api/users/{sv.id}/reset-password", headers=admin_h, json={"reason": "Sinh viên quên mật khẩu"})
+
+    assert res.status_code == 200, res.text
+    assert res.json()["temporaryPassword"] == "2251229961"
+    assert dang_nhap(client, "2251229961", "password123").status_code == 401
+    vao = dang_nhap(client, "2251229961", "2251229961")
+    assert vao.status_code == 200
+    assert vao.json()["user"]["mustChangePassword"] is True
+
+
+def test_cap_lai_mat_khau_tai_khoan_khong_mssv_van_ngau_nhien(client, session_test, admin_h):
+    """Giảng viên, khách không có MSSV: mật khẩu tạm ngẫu nhiên, không lấy email hay chuỗi rỗng."""
+    gv = tao_user(session_test, "giang.vien@dau.edu.vn", [ROLE_PARTICIPANT])
+
+    res = client.post(f"/api/users/{gv.id}/reset-password", headers=admin_h, json={"reason": "Giảng viên quên mật khẩu"})
+
+    assert res.status_code == 200, res.text
+    tam = res.json()["temporaryPassword"]
+    assert len(tam) == 12
+    vao = dang_nhap(client, "giang.vien@dau.edu.vn", tam)
+    assert vao.status_code == 200
+    assert vao.json()["user"]["mustChangePassword"] is True
+
+
 def test_tao_le_mssv_sai_trung_va_admin(client, session_test, admin_h):
     tao = lambda body: client.post("/api/users", headers=admin_h, json={**body, "reason": LY_DO})  # noqa: E731
     sai = tao({**dong(student_code="22512200"), "roles": ["PARTICIPANT"]})

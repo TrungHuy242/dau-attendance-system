@@ -163,6 +163,15 @@ console.log('MH-11 Tai khoan truong cap — nhap CSV, tao le co MSSV, dang nhap 
   khang((await page.locator('.ant-modal').filter({ hasText: 'Mật khẩu tạm' }).count()) === 0, 'co MSSV -> khong bat hop "mat khau tam chi hien mot lan"');
   sach(loi);
 
+  // Cap lai mat khau sinh vien: ve MSSV, khong hien hop "mat khau tam" (BR-46, sua 06/11/2026).
+  const dongCapLai = await timTaiKhoan(page, '2251229001');
+  await dongCapLai.getByRole('button', { name: 'Cấp lại mật khẩu' }).click();
+  const hopCapLai = page.locator('.ant-modal').filter({ hasText: 'Cấp lại mật khẩu' });
+  await hopCapLai.locator('textarea').fill('Sinh viên quên mật khẩu');
+  await hopCapLai.locator('.ant-modal-footer .ant-btn-primary, .ant-modal-footer .ant-btn-dangerous').last().click();
+  await page.getByText('mật khẩu về MSSV 2251229001').waitFor({ timeout: 15000 });
+  khang((await page.locator('.ant-modal').filter({ hasText: 'Mật khẩu tạm' }).count()) === 0, 'BR-46: cap lai sinh vien ve MSSV, khong bat hop');
+
   // 4. Dang xuat -> email cua sinh vien bi tu choi; MSSV + mat khau = MSSV -> bi bat doi mat khau ngay.
   await page.locator('header span[role="button"]').click();
   await page.getByText('Đăng xuất', { exact: true }).click();

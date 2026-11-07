@@ -78,7 +78,8 @@ export const USER_ADMIN_LABEL = {
   modalResetTitle: 'Cấp lại mật khẩu',
 
   resetHint:
-    'Cấp lại mật khẩu sẽ đăng xuất người dùng khỏi mọi thiết bị đang đăng nhập, và bắt họ đổi mật khẩu ở lần đăng nhập kế tiếp. Thao tác được ghi vào Audit Log.',
+    'Sinh viên: mật khẩu về MSSV. Tài khoản không có MSSV: mật khẩu tạm ngẫu nhiên. Người dùng bị đăng xuất khỏi mọi thiết bị và phải đổi mật khẩu ở lần đăng nhập kế tiếp. Thao tác được ghi vào Audit Log.',
+  resetToStudentCode: (mssv: string) => `Đã cấp lại — mật khẩu về MSSV ${mssv}, đổi ở lần đăng nhập kế tiếp.`,
 
   tempPasswordTitle: 'Mật khẩu tạm',
   tempPasswordWarn:

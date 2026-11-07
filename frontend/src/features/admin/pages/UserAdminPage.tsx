@@ -66,8 +66,10 @@ export function UserAdminPage() {
     },
     onSuccess: async (ketQua) => {
       if (thaoTac?.kieu === 'reset' && typeof ketQua === 'string') {
+        // BR-46: ve MSSV thi khong phai bi mat, khong can hop "chi hien mot lan".
+        if (ketQua === thaoTac.nguoi.studentCode) message.success(L.resetToStudentCode(ketQua));
         // Mat khau tam chi ton tai trong phan hoi nay — dua thang vao modal.
-        setMatKhauTam({ password: ketQua, email: thaoTac.nguoi.email });
+        else setMatKhauTam({ password: ketQua, email: thaoTac.nguoi.email });
       } else {
         message.success(thaoTac?.kieu === 'quyen' ? L.organizerChanged : L.lockSuccess);
       }
