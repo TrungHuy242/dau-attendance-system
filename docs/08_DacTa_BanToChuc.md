@@ -3,6 +3,21 @@
 > v0.1, 05/11/2026. **Chờ duyệt, chưa code.** Cô đã đồng ý hướng ở `07_DeXuat_NhomToChuc_QuaTang.md`. Đây là phần mở rộng được
 > duyệt sau Code Freeze, nên khi làm phải giữ nguyên hành vi của mọi sự kiện không có thành viên nhóm.
 
+## 0. Giả định thay cô (08/11/2026)
+
+Cô chưa trả lời các câu hỏi làm rõ, anh quyết định làm theo các giả định dưới đây. Cô trả lời khác ở câu nào thì sửa đúng mục ghi
+bên cạnh.
+
+| # | Câu hỏi | Giả định đang làm | Sửa ở đâu nếu khác |
+|---|---|---|---|
+| 1 | "Team" là gì | Ban tổ chức riêng cho từng sự kiện, không phải đội cố định dùng chung | Mục 2, 5 |
+| 2 | Ai được vào team | Chỉ tài khoản có quyền Người quản lý sự kiện (cán bộ, giảng viên). Sinh viên vào team là hướng phát triển | BR-51 |
+| 3 | Mỗi nhóm làm gì | Theo bảng quyền mục 4. Chỉ Trưởng ban chốt kết quả | Mục 4 |
+| 4 | Khách mời | Đại biểu, người ngoài trường. Ban tổ chức tự gửi link, hệ thống không gửi thư. Trạng thái tự tính: đã mời, đã đăng ký, đã đến, đã nhận quà | BR-54 |
+| 5 | Quà tặng | Mọi người có mặt đều nhận được, có bộ lọc khách ngoài trường. Mỗi người một phần, số lượng nhập hay không tùy sự kiện. Ghi nhận trên hệ thống, không dùng khuôn mặt | BR-55 |
+| 6 | Email | Ô đồng ý riêng, không tick sẵn. Chỉ xuất Danh sách liên hệ, hệ thống không gửi thư | BR-56 |
+| 7 | Mức làm | Làm chạy được để demo (Mức B), 16–28/11, mốc cắt 25/11 | Mục 1 |
+
 ## 1. Lịch
 
 Nộp báo cáo **09/12/2026**, bảo vệ **31/12/2026**. Mốc đo số liệu đi trước vì kết quả phải gắn một phiên bản code ổn định.
