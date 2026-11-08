@@ -77,6 +77,8 @@ export const EVENT_DETAIL_LABEL = {
   publishTitle: 'Công bố sự kiện này?',
   publishContent: 'Sau khi công bố, sự kiện hiện ở danh sách công khai và mọi người đăng ký được.',
   published: 'Đã công bố sự kiện',
+  /** Khop cau may chu tra khi cong bo ban nhap da qua gio bat dau. */
+  publishPastStart: 'Giờ bắt đầu đã qua. Sửa thời gian trước khi công bố.',
 
   /** docs/04 muc 5.1 — CHI ban nhap xoa duoc; huy su kien da cong bo la [WON'T]. */
   deleteDraft: 'Xóa bản nháp',

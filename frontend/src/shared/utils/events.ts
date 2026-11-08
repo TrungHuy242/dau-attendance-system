@@ -45,6 +45,15 @@ export function checkinWindow(e: MocThoiGian, nowMs: number): { state: CheckinWi
 }
 
 /**
+ * Cong bo ban nhap — may chu tu choi khi `startsAt <= bay gio` (event_service.publish_event).
+ * FE dung de khoa nut "Cong bo" KEM ly do, thay vi de nguoi dung bam roi lo mat thong bao
+ * 3 giay (phan hoi test tay 09/11/2026). May chu van la noi chan.
+ */
+export function coTheCongBo(e: { startsAt: string }, nowMs: number): boolean {
+  return Date.parse(e.startsAt) > nowMs;
+}
+
+/**
  * BR-07 — tinh trang dang ky TINH RA. May chu dung de CHAN dang ky; FE dung de hien nhan va
  * khoa nut. Het han uu tien hon het cho: qua han thi co nguoi huy cung khong mo lai.
  */

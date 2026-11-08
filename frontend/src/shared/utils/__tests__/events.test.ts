@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_STATUS, REGISTRATION_STATE } from '@/shared/constants/events';
-import { CHECKIN_WINDOW, checkinWindow, eventStatusAt, registrationState } from '../events';
+import { CHECKIN_WINDOW, checkinWindow, coTheCongBo, eventStatusAt, registrationState } from '../events';
 
 /**
  * Phu: trang thai su kien theo dong ho (docs/04 muc 5.1), khung gio check-in BR-11,
@@ -20,6 +20,14 @@ describe('Trang thai su kien theo dong ho', () => {
     expect(eventStatusAt(e, BAT_DAU - 1)).toBe(EVENT_STATUS.PUBLISHED);
     expect(eventStatusAt(e, BAT_DAU)).toBe(EVENT_STATUS.ONGOING);
     expect(eventStatusAt(e, Date.parse(su.endsAt))).toBe(EVENT_STATUS.ENDED);
+  });
+});
+
+describe('Cong bo ban nhap — may chu tu choi khi gio bat dau <= bay gio', () => {
+  it('truoc gio 1 ms -> cong bo duoc; dung gio hoac sau gio -> khoa', () => {
+    expect(coTheCongBo(su, BAT_DAU - 1)).toBe(true);
+    expect(coTheCongBo(su, BAT_DAU)).toBe(false);
+    expect(coTheCongBo(su, BAT_DAU + phut(60))).toBe(false);
   });
 });
 

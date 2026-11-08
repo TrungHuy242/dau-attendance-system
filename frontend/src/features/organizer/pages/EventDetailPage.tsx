@@ -8,8 +8,8 @@
  * POST /events/:id/session.
  */
 import { useState } from 'react';
-import { App, Button, Card, Flex, Skeleton } from 'antd';
-import { DeleteOutlined, EditOutlined, LeftOutlined, SendOutlined } from '@ant-design/icons';
+import { App, Button, Card, Flex, Skeleton, Typography } from 'antd';
+import { DeleteOutlined, EditOutlined, LeftOutlined, LockOutlined, SendOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { apiErrorMessage, apiErrorStatus } from '@/shared/api/axiosClient';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
@@ -17,8 +17,10 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { EventStatusTag } from '@/shared/components/EventStatusTag';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { EVENT_STATUS } from '@/shared/constants/events';
+import { useNow } from '@/shared/hooks/useNow';
 import type { Event } from '@/shared/schemas';
 import { SPACE } from '@/shared/theme/tokens';
+import { coTheCongBo } from '@/shared/utils/events';
 import { CheckinActions } from '../components/eventDetail/CheckinActions';
 import { EventInfoCard } from '../components/eventDetail/EventInfoCard';
 import { RegistrationLinkCard } from '../components/eventDetail/RegistrationLinkCard';
@@ -33,23 +35,39 @@ function NutSuKien({ event }: { event: Event }) {
   const xoa = useDeleteEvent(event.id);
   const [hoi, setHoi] = useState(false);
   const [hoiXoa, setHoiXoa] = useState(false);
+  // Ban nhap qua gio bat dau thi may chu tu choi cong bo — khoa nut KEM ly do, nhu nut Mo phien.
+  const now = useNow();
+  const laNhap = event.status === EVENT_STATUS.DRAFT;
+  const quaGio = laNhap && !coTheCongBo(event, now);
 
   return (
-    <Flex gap={SPACE.sm} wrap>
-      {event.status !== EVENT_STATUS.ENDED ? (
-        <Button icon={<EditOutlined />} onClick={() => navigate(`/organizer/events/${event.id}/edit`)}>
-          {L.edit}
-        </Button>
-      ) : null}
-      {event.status === EVENT_STATUS.DRAFT ? (
-        <Button danger icon={<DeleteOutlined />} onClick={() => setHoiXoa(true)}>
-          {L.deleteDraft}
-        </Button>
-      ) : null}
-      {event.status === EVENT_STATUS.DRAFT ? (
-        <Button type="primary" icon={<SendOutlined />} onClick={() => setHoi(true)}>
-          {L.publish}
-        </Button>
+    <Flex vertical gap={SPACE.xs} align="flex-end">
+      <Flex gap={SPACE.sm} wrap justify="flex-end">
+        {event.status !== EVENT_STATUS.ENDED ? (
+          <Button icon={<EditOutlined />} onClick={() => navigate(`/organizer/events/${event.id}/edit`)}>
+            {L.edit}
+          </Button>
+        ) : null}
+        {laNhap ? (
+          <Button danger icon={<DeleteOutlined />} onClick={() => setHoiXoa(true)}>
+            {L.deleteDraft}
+          </Button>
+        ) : null}
+        {laNhap ? (
+          <Button
+            type="primary"
+            icon={quaGio ? <LockOutlined /> : <SendOutlined />}
+            disabled={quaGio}
+            onClick={() => setHoi(true)}
+          >
+            {L.publish}
+          </Button>
+        ) : null}
+      </Flex>
+      {quaGio ? (
+        <Typography.Text type="secondary" id="cong-bo-khoa">
+          {L.publishPastStart}
+        </Typography.Text>
       ) : null}
       <ConfirmDialog
         open={hoiXoa}

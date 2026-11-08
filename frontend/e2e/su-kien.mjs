@@ -69,6 +69,10 @@ console.log('MH-21 Tao / sua su kien');
   khang(t.includes('Tọa đàm Kiến trúc đô thị'), 'MH-21: tao xong -> sang MH-22 cua su kien moi');
   khang(t.includes('0 / 150 người'), 'MH-22: so cho hien "0 / 150 nguoi"');
   khang(t.includes('Công bố sự kiện trước khi mở phiên check-in.'), 'MH-22 ban nhap: nut mo phien khoa KEM ly do');
+  khang(
+    (await page.getByRole('button', { name: /Công bố$/ }).isEnabled()) && (await page.locator('#cong-bo-khoa').count()) === 0,
+    'MH-22 ban nhap chua toi gio: nut Cong bo bam duoc, khong co dong ly do khoa',
+  );
   // docs/04 muc 5.1: xoa ban nhap vua tao -> ve MH-20, ban nhap khong con trong bang.
   await page.getByRole('button', { name: /Xóa bản nháp$/ }).click();
   const hopXoa = page.locator('.ant-modal').filter({ hasText: 'Xóa bản nháp này?' });
@@ -79,6 +83,26 @@ console.log('MH-21 Tao / sua su kien');
   await choBang(page);
   khang(!(await chu(page)).includes('Tọa đàm Kiến trúc đô thị'), 'xoa ban nhap -> ve MH-20, ban nhap khong con');
   await chup(page, 'DOT3A_03c_MH-20-da-xoa');
+  sach(loi);
+  await ctx.close();
+}
+{
+  // Ban nhap qua gio bat dau: may chu tu choi cong bo -> nut khoa KEM ly do (phan hoi test tay 09/11/2026).
+  // Du lieu mock giu trong sessionStorage, nen tua dong ho trinh duyet 15 ngay roi tai lai:
+  // ban nhap ev-09 (bat dau sau 14 ngay) thanh qua gio.
+  const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-09' });
+  await page.getByRole('button', { name: /Công bố$/ }).waitFor({ timeout: 15000 });
+  khang(await page.getByRole('button', { name: /Công bố$/ }).isEnabled(), 'ev-09 truoc gio: nut Cong bo bam duoc');
+  await page.clock.setFixedTime(Date.now() + 15 * 24 * 60 * 60 * 1000);
+  await page.goto(page.url());
+  const khoa = page.locator('#cong-bo-khoa');
+  await khoa.waitFor({ timeout: 15000 });
+  khang(
+    (await page.getByRole('button', { name: /Công bố$/ }).isDisabled()) &&
+      (await khoa.innerText()) === 'Giờ bắt đầu đã qua. Sửa thời gian trước khi công bố.',
+    'ban nhap qua gio bat dau: nut Cong bo khoa KEM ly do',
+  );
+  await chup(page, 'DOT3A_03d_MH-22-cong-bo-qua-gio');
   sach(loi);
   await ctx.close();
 }
