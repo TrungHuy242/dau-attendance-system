@@ -213,13 +213,16 @@ export function UserAdminPage() {
         onCancel={() => setThaoTac(null)}
       />
 
-      <CreateUserModal
-        open={moTao}
-        submitting={tao.isPending}
-        fieldErrors={apiFieldErrors(tao.error)}
-        onSubmit={(values, reason) => tao.mutate({ values, reason })}
-        onCancel={() => setMoTao(false)}
-      />
+      {/* Chi gan khi mo: tao xong dong lai thi form mat trang thai, lan sau khong con du lieu nguoi truoc. */}
+      {moTao ? (
+        <CreateUserModal
+          open
+          submitting={tao.isPending}
+          fieldErrors={apiFieldErrors(tao.error)}
+          onSubmit={(values, reason) => tao.mutate({ values, reason })}
+          onCancel={() => setMoTao(false)}
+        />
+      ) : null}
 
       <ImportUsersModal
         open={moNhap}

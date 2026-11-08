@@ -74,7 +74,7 @@ Ai rút lui giữa chừng: Quản trị viên xóa hồ sơ ở MH-13, bỏ cá
 ## 3. Chuẩn bị tài khoản và hồ sơ
 
 **Tài khoản.** Quản trị viên vào MH-11 (`/admin/accounts`), bấm **Nhập danh sách**, **Chọn file CSV**, chọn `docs/do-so-lieu/mau_tai_khoan_tnv.csv`, nhập lý do.
-Tài khoản Người quản lý đăng nhập bằng email và không được là TNV. Chỉ Người quản lý của đúng sự kiện mới mở được MH-23, Quản trị
+Cần sửa file thì mở bằng Excel và lưu đúng dạng **CSV UTF-8**, lưu dạng khác sẽ hỏng tiếng Việt. Tài khoản Người quản lý đăng nhập bằng email và không được là TNV. Chỉ Người quản lý của đúng sự kiện mới mở được MH-23, Quản trị
 viên không vào được màn hình này.
 
 **Bốn sự kiện.** Người quản lý tạo ở MH-21 (`/organizer/events/new`) rồi bấm **Công bố**, cả bốn với cùng giờ:

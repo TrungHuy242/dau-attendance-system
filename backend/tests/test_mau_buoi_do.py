@@ -50,18 +50,20 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
 
 
 def test_01_dong_dau_mau_tai_khoan_tnv() -> None:
-    """Tình huống 1: Dòng đầu mau_tai_khoan_tnv.csv đúng 'Họ tên,Email,Đơn vị,MSSV'."""
+    """Tình huống 1: Dòng đầu mau_tai_khoan_tnv.csv đúng 'Họ tên,Đơn vị,MSSV'."""
     assert FILE_TNV.is_file(), f"Không tìm thấy file: {FILE_TNV}"
-    with open(FILE_TNV, "r", encoding="utf-8") as f:
+    # Có BOM: thiếu nó thì Excel đọc sai tiếng Việt, lưu lại là hỏng tiêu đề (anh gặp ngày 07/11/2026).
+    assert FILE_TNV.read_bytes().startswith(b"\xef\xbb\xbf")
+    with open(FILE_TNV, "r", encoding="utf-8-sig") as f:
         first_line = f.readline().strip()
-    assert first_line == "Họ tên,Email,Đơn vị,MSSV"
+    assert first_line == "Họ tên,Đơn vị,MSSV"
 
 
 def _nhap_tnv(db: Session) -> UserImportResponse:
     """Đưa file mẫu qua import_users như màn hình nhập CSV gửi lên, actor là admin tạo trong test."""
     bang = doc_bang_csv(str(FILE_TNV))
     rows = [
-        UserImportRow(full_name=r[0], email=r[1], organization=r[2], student_code=r[3])
+        UserImportRow(full_name=r[0], organization=r[1], student_code=r[2])
         for r in bang[1:]
         if r
     ]

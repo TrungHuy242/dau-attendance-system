@@ -25,7 +25,8 @@ class UserAdminCreateRequest(ApiSchema):
     """
 
     full_name: str = Field(..., description="Họ và tên")
-    email: str = Field(..., description="Email")
+    # Sinh viên (có MSSV): bỏ trống, máy chủ tự sinh. Giảng viên, cán bộ, quản trị viên: bắt buộc (kiểm ở service).
+    email: Optional[str] = Field(None, description="Email")
     organization: str = Field(..., description="Đơn vị")
     roles: List[str] = Field(..., description="Danh sách vai trò ({PARTICIPANT} hoặc {ADMIN})")
     reason: str = Field(..., description="Lý do tạo tài khoản hộ (tối thiểu 5 ký tự)")
@@ -42,9 +43,11 @@ class UserAdminCreateRequest(ApiSchema):
 
     @field_validator("email")
     @classmethod
-    def validate_email(cls, v: str) -> str:
-        v = v.strip().lower()
-        if not v or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", v):
+    def validate_email(cls, v: Optional[str]) -> Optional[str]:
+        v = (v or "").strip().lower()
+        if not v:
+            return None
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", v):
             raise ValueError("Email không hợp lệ")
         return v
 
@@ -97,7 +100,6 @@ class UserImportRow(ApiSchema):
     """Một dòng CSV. Kiểm từng ô ở service để báo lỗi THEO SỐ DÒNG, không phải lỗi 422 chung của Pydantic."""
 
     full_name: str = ""
-    email: str = ""
     organization: str = ""
     student_code: Optional[str] = None
 
@@ -125,11 +127,11 @@ class UserImportRequest(ApiSchema):
 
 class UserImportSkipped(ApiSchema):
     row: int
-    email: str
+    student_code: str
 
 
 class UserImportResponse(ApiSchema):
-    """Kết quả nhập: số tài khoản tạo mới + các dòng bỏ qua vì email đã có tài khoản."""
+    """Kết quả nhập: số tài khoản tạo mới + các dòng bỏ qua vì MSSV đã có tài khoản."""
 
     created: int
     skipped: List[UserImportSkipped]

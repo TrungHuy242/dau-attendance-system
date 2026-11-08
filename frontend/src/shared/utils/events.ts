@@ -44,10 +44,6 @@ export function checkinWindow(e: MocThoiGian, nowMs: number): { state: CheckinWi
   return { state: CHECKIN_WINDOW.OPEN, opensAt };
 }
 
-/** BR-06 — email thuoc ten mien noi bo (khong phan biet hoa thuong, dung duoi `@domain`). */
-export const isInternalEmail = (email: string, domain: string) =>
-  email.trim().toLowerCase().endsWith(`@${domain.toLowerCase()}`);
-
 /**
  * BR-07 — tinh trang dang ky TINH RA. May chu dung de CHAN dang ky; FE dung de hien nhan va
  * khoa nut. Het han uu tien hon het cho: qua han thi co nguoi huy cung khong mo lai.

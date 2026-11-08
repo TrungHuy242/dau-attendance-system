@@ -118,7 +118,7 @@ console.log('MH-08 Nguoi cua truong: Dang nhap (goc phai) tu link -> quay lai du
   const { ctx, page } = await moTrang(browser, { email: '', vao: '/dk/ev-10' });
   await page.locator('header').getByRole('button', { name: 'Đăng nhập' }).click();
   await page.waitForURL((u) => u.pathname === '/login', { timeout: 20000 });
-  await page.fill('input[placeholder*="dau.edu.vn"]', tenDangNhap(SV));
+  await page.fill('#dn-email', tenDangNhap(SV));
   await page.fill('input[type="password"]', '123456');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.waitForURL((u) => u.pathname === '/dk/ev-10', { timeout: 20000 });

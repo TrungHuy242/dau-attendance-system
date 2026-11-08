@@ -65,7 +65,7 @@ console.log('MH-06 Su kien noi bo — khach ngoai truong bi khoa kem ly do');
   await choXong(page);
   const t = await chu(page);
   khang(await page.getByRole('button', { name: /Đăng ký/ }).isDisabled(), 'nut Dang ky bi khoa');
-  khang(t.includes('chỉ tài khoản email @dau.edu.vn đăng ký được'), 'BR-06: ly do khoa bang chu (ten mien)');
+  khang(t.includes('chỉ tài khoản trường cấp đăng ký được'), 'BR-06: ly do khoa bang chu');
   await chup(page, 'DOT4_05_MH-06-noi-bo-khoa', true);
   sach(loi);
   await ctx.close();

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.security import hash_password
 from app.models.audit_log import AuditLog
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
+from app.services.user_admin_service import sinh_email_sinh_vien
 
 LY_DO = "Phòng đào tạo cấp tài khoản khóa 2022"
 
@@ -76,17 +77,17 @@ def dong(full_name="Lê Văn An", email="an.le@dau.edu.vn", organization="Khoa K
 
 # --------------------------------------------------------------------------- đăng nhập (BR-47)
 def test_sinh_vien_chi_dang_nhap_bang_mssv_email_bi_tu_choi_cung_mot_cau(client, session_test):
-    tao_user(session_test, "huy_2251220156@dau.edu.vn", [ROLE_PARTICIPANT], "2251220156")
-    assert dang_nhap(client, "2251220156").status_code == 200
+    tao_user(session_test, "hung_2251229905@dau.edu.vn", [ROLE_PARTICIPANT], "2251229905")
+    assert dang_nhap(client, "2251229905").status_code == 200
     client.cookies.clear()
-    assert dang_nhap(client, " 2251220156 ").status_code == 200
+    assert dang_nhap(client, " 2251229905 ").status_code == 200
     client.cookies.clear()
     # Khóa "email" cũ vẫn nhận — nhưng giá trị phải là MSSV
-    assert client.post("/api/auth/login", json={"email": "2251220156", "password": "password123"}).status_code == 200
+    assert client.post("/api/auth/login", json={"email": "2251229905", "password": "password123"}).status_code == 200
     client.cookies.clear()
 
-    bang_email = dang_nhap(client, "huy_2251220156@dau.edu.vn")  # đúng mật khẩu nhưng dùng email
-    sai_mk = dang_nhap(client, "2251220156", "sai-mat-khau")
+    bang_email = dang_nhap(client, "hung_2251229905@dau.edu.vn")  # đúng mật khẩu nhưng dùng email
+    sai_mk = dang_nhap(client, "2251229905", "sai-mat-khau")
     khong_co = dang_nhap(client, "2251229999")
     assert bang_email.status_code == sai_mk.status_code == khong_co.status_code == 401
     # Không lộ tài khoản nào tồn tại, cũng không lộ "email này là của sinh viên"
@@ -184,12 +185,82 @@ def test_tao_le_mssv_sai_trung_va_admin(client, session_test, admin_h):
     assert trung.status_code == 409 and "studentCode" in trung.json()["details"]
 
 
+# --------------------------------------------------------------------------- email tự sinh (BR-45)
+@pytest.mark.parametrize(
+    "ten, mssv, email",
+    [
+        ("Nguyễn Văn Hùng", "2251229905", "hung_2251229905@dau.edu.vn"),
+        ("Lê Văn Đức", "2251229901", "duc_2251229901@dau.edu.vn"),
+        ("Trần Thị Ánh", "2251229902", "anh_2251229902@dau.edu.vn"),
+        ("  Phạm   Quỳnh  ", "2251229903", "quynh_2251229903@dau.edu.vn"),
+        ("Tình nguyện viên 01", "2251229801", "01_2251229801@dau.edu.vn"),
+        ("???", "2251229904", "sv_2251229904@dau.edu.vn"),
+    ],
+)
+def test_sinh_email_sinh_vien(ten, mssv, email):
+    """Cùng bộ mẫu với `studentCode.test.ts` ở frontend: hai bên phải ra cùng một email."""
+    assert sinh_email_sinh_vien(ten, mssv) == email
+
+
+def test_tao_le_sinh_vien_tu_sinh_email_bo_qua_email_gui_len(client, admin_h):
+    res = client.post(
+        "/api/users",
+        headers=admin_h,
+        json={
+            "fullName": "Trần Thị Bình",
+            "email": "tu.nhap@gmail.com",
+            "organization": "Khoa Xây dựng",
+            "studentCode": "2251229911",
+            "roles": ["PARTICIPANT"],
+            "reason": LY_DO,
+        },
+    )
+    assert res.status_code == 201, res.text
+    assert res.json()["email"] == "binh_2251229911@dau.edu.vn"
+
+
+def test_tao_le_giang_vien_dung_email_ngoai_khong_mssv(client, admin_h):
+    """Giảng viên có thể dùng email ngoài trường, đăng nhập bằng chính email đó."""
+    res = client.post(
+        "/api/users",
+        headers=admin_h,
+        json={"fullName": "Võ Giảng Viên", "email": "gv.thu@example.test", "organization": "Khoa Kiến trúc", "roles": ["PARTICIPANT"], "reason": LY_DO},
+    )
+    assert res.status_code == 201, res.text
+    data = res.json()
+    assert data["email"] == "gv.thu@example.test" and data["studentCode"] is None
+    assert dang_nhap(client, "gv.thu@example.test", data["temporaryPassword"]).status_code == 200
+
+
+def test_tao_le_khong_mssv_thi_bat_buoc_email(client, admin_h):
+    res = client.post(
+        "/api/users",
+        headers=admin_h,
+        json={"fullName": "Thiếu Email", "organization": "Khoa Kiến trúc", "roles": ["PARTICIPANT"], "reason": LY_DO},
+    )
+    assert res.status_code == 400 or res.status_code == 422, res.text
+    assert "email" in res.json()["details"]
+
+
+def test_tao_le_trung_mssv_bao_mssv_du_trung_ca_email_tu_sinh(client, admin_h):
+    """Cùng tên, cùng MSSV thì email tự sinh cũng trùng: phải báo MSSV, không báo email."""
+    than = {"fullName": "Lê Văn An", "organization": "K", "studentCode": "2251229912", "roles": ["PARTICIPANT"], "reason": LY_DO}
+    assert client.post("/api/users", headers=admin_h, json=than).status_code == 201
+    res = client.post("/api/users", headers=admin_h, json=than)
+    assert res.status_code == 409
+    assert "studentCode" in res.json()["details"]
+
+
 # --------------------------------------------------------------------------- nhập CSV (BR-48)
+def dong_csv(full_name="Lê Văn An", organization="Khoa Kiến trúc", student_code="2251220001") -> dict:
+    return {"fullName": full_name, "organization": organization, "studentCode": student_code}
+
+
 def test_nhap_danh_sach_di_dung_duong_man_hinh(client, session_test, admin_h):
     rows = [
-        dong(),
-        dong("Trần Thị Bình", "binh.tran@dau.edu.vn", "Khoa Xây dựng", "2251220002"),
-        dong("Phạm Cường", "cuong.pham@dau.edu.vn", "Khoa Đô thị", "2251220003"),
+        dong_csv(),
+        dong_csv("Trần Thị Bình", "Khoa Xây dựng", "2251220002"),
+        dong_csv("Phạm Cường", "Khoa Đô thị", "2251220003"),
     ]
     res = client.post("/api/users/import", headers=admin_h, json={"rows": rows, "reason": LY_DO})
     assert res.status_code == 201, res.text
@@ -197,7 +268,7 @@ def test_nhap_danh_sach_di_dung_duong_man_hinh(client, session_test, admin_h):
 
     # Màn hình: danh sách -> lấy id từ phản hồi -> chi tiết
     ds = client.get("/api/users", headers=admin_h, params={"search": "2251220003"}).json()
-    user_id = next(u["id"] for u in ds["items"] if u["email"] == "cuong.pham@dau.edu.vn")
+    user_id = next(u["id"] for u in ds["items"] if u["email"] == "cuong_2251220003@dau.edu.vn")
     ct = client.get(f"/api/users/{user_id}", headers=admin_h).json()
     assert ct["studentCode"] == "2251220003"
     assert ct["roles"] == ["PARTICIPANT"]
@@ -209,37 +280,40 @@ def test_nhap_danh_sach_di_dung_duong_man_hinh(client, session_test, admin_h):
 
 
 def test_nhap_mot_dong_sai_thi_khong_tao_dong_nao_bao_theo_so_dong(client, session_test, admin_h):
-    tao_user(session_test, "nguoi.khac@dau.edu.vn", [ROLE_PARTICIPANT], "2251220099")
     rows = [
-        dong(),  # dòng 2 — hợp lệ
-        dong(full_name="", email="b@dau.edu.vn", student_code="2251220002"),  # dòng 3 — thiếu họ tên
-        dong(email="c@gmail.com", student_code="2251220003"),  # dòng 4 — ngoài trường
-        dong(email="d@dau.edu.vn", student_code=None),  # dòng 5 — thiếu MSSV
-        dong(email="an.le@dau.edu.vn", student_code="2251220006"),  # dòng 6 — trùng email dòng 2
-        dong(email="e@dau.edu.vn", student_code="2251220099"),  # dòng 7 — MSSV của tài khoản khác
-        dong(email="f@dau.edu.vn", student_code="2251220001"),  # dòng 8 — trùng MSSV dòng 2
-        dong(email="g@dau.edu.vn", student_code="225122"),  # dòng 9 — MSSV sai dạng
+        dong_csv(),  # dòng 2 — hợp lệ
+        dong_csv(full_name="", student_code="2251220002"),  # dòng 3 — thiếu họ tên
+        dong_csv(organization="", student_code="2251220003"),  # dòng 4 — thiếu đơn vị
+        dong_csv(student_code=None),  # dòng 5 — thiếu MSSV
+        dong_csv(student_code="2251220001"),  # dòng 6 — trùng MSSV dòng 2
+        dong_csv(student_code="225122"),  # dòng 7 — MSSV sai dạng
     ]
     res = client.post("/api/users/import", headers=admin_h, json={"rows": rows, "reason": LY_DO})
     assert res.status_code == 400, res.text
     loi = res.json()["details"]
-    assert set(loi) == {"3", "4", "5", "6", "7", "8", "9"}
-    assert "họ tên" in loi["3"] and "@dau.edu.vn" in loi["4"] and loi["5"] == "Thiếu MSSV"
-    assert "Trùng email với dòng 2" in loi["6"] and "tài khoản khác" in loi["7"]
-    assert "Trùng MSSV với dòng 2" in loi["8"] and "10 chữ số" in loi["9"]
+    assert set(loi) == {"3", "4", "5", "6", "7"}
+    assert "họ tên" in loi["3"] and "đơn vị" in loi["4"] and loi["5"] == "Thiếu MSSV"
+    assert "Trùng MSSV với dòng 2" in loi["6"] and "10 chữ số" in loi["7"]
     with session_test() as s:
-        assert s.query(User).count() == 2  # admin + người có sẵn — không tạo thêm ai
+        assert s.query(User).count() == 1  # chỉ có admin — không tạo thêm ai
 
 
-def test_nhap_lai_cung_file_bo_qua_email_da_co(client, admin_h):
-    rows = [dong(), dong("Trần Thị Bình", "binh.tran@dau.edu.vn", student_code="2251220002")]
+def test_nhap_lai_cung_file_bo_qua_mssv_da_co(client, session_test, admin_h):
+    """Xét theo MSSV: tài khoản cũ có email khác quy ước, hay tên ghi khác đi, vẫn bỏ qua chứ không báo lỗi."""
+    tao_user(session_test, "email.cu@dau.edu.vn", [ROLE_PARTICIPANT], "2251220009")
+    rows = [dong_csv(), dong_csv("Trần Thị Bình", student_code="2251220002")]
     assert client.post("/api/users/import", headers=admin_h, json={"rows": rows, "reason": LY_DO}).status_code == 201
-    rows.append(dong("Mới Thêm", "moi.them@dau.edu.vn", student_code="2251220010"))
+    rows.append(dong_csv("Mới Thêm", student_code="2251220010"))
+    rows.append(dong_csv("Tên Khác", student_code="2251220009"))
     res = client.post("/api/users/import", headers=admin_h, json={"rows": rows, "reason": LY_DO})
     assert res.status_code == 201
     assert res.json() == {
         "created": 1,
-        "skipped": [{"row": 2, "email": "an.le@dau.edu.vn"}, {"row": 3, "email": "binh.tran@dau.edu.vn"}],
+        "skipped": [
+            {"row": 2, "studentCode": "2251220001"},
+            {"row": 3, "studentCode": "2251220002"},
+            {"row": 5, "studentCode": "2251220009"},
+        ],
     }
 
 
@@ -247,10 +321,10 @@ def test_nhap_gioi_han_dong_ly_do_va_quyen(client, session_test, admin_h):
     qua = [dong(email=f"sv{i}@dau.edu.vn", student_code=str(2251220000 + i)) for i in range(201)]
     assert client.post("/api/users/import", headers=admin_h, json={"rows": qua, "reason": LY_DO}).status_code == 400
     assert client.post("/api/users/import", headers=admin_h, json={"rows": [], "reason": LY_DO}).status_code == 400
-    assert client.post("/api/users/import", headers=admin_h, json={"rows": [dong()], "reason": "ngắn"}).status_code == 400
+    assert client.post("/api/users/import", headers=admin_h, json={"rows": [dong_csv()], "reason": "ngắn"}).status_code == 400
 
     tao_user(session_test, "gv.thuong@dau.edu.vn", [ROLE_PARTICIPANT])
     h = {"Authorization": f"Bearer {dang_nhap(client, 'gv.thuong@dau.edu.vn').json()['accessToken']}"}
-    assert client.post("/api/users/import", headers=h, json={"rows": [dong()], "reason": LY_DO}).status_code == 403
+    assert client.post("/api/users/import", headers=h, json={"rows": [dong_csv()], "reason": LY_DO}).status_code == 403
     client.cookies.clear()
-    assert client.post("/api/users/import", json={"rows": [dong()], "reason": LY_DO}).status_code == 401
+    assert client.post("/api/users/import", json={"rows": [dong_csv()], "reason": LY_DO}).status_code == 401

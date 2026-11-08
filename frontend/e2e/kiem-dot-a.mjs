@@ -17,7 +17,7 @@ console.log('1. Kiểm font ngoại tuyến khi chặn hoàn toàn Google Fonts'
 
   // Vào trang đăng nhập
   await page.goto(`${BASE}/login`, { timeout: 30000 });
-  await page.waitForSelector('input[placeholder*="dau.edu.vn"]');
+  await page.waitForSelector('#dn-email');
 
   // Đợi fonts tải từ public/fonts
   await page.evaluate(() => document.fonts.ready);
@@ -26,7 +26,7 @@ console.log('1. Kiểm font ngoại tuyến khi chặn hoàn toàn Google Fonts'
   await chup(page, 'offline-login-font-inter');
 
   // Đăng nhập Admin
-  await page.fill('input[placeholder*="dau.edu.vn"]', ADMIN);
+  await page.fill('#dn-email', ADMIN);
   await page.fill('input[type="password"]', '123456');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.waitForURL((u) => u.pathname.startsWith('/admin'));

@@ -318,9 +318,17 @@ def test_cac_nhanh_loi_dang_ky(
     ev_internal_id = client.post("/api/events", headers=h_org, json=payload_internal).json()["id"]
     client.post(f"/api/events/{ev_internal_id}/publish", headers=h_org)
 
+    with session_test() as s:
+        s.get(User, part_ngoai.id).is_guest = True
+        s.commit()
     res_internal_ngoai = client.post(f"/api/events/{ev_internal_id}/registrations", headers=h_ngoai)
     assert res_internal_ngoai.status_code == 422
-    assert "chỉ tài khoản email @dau.edu.vn đăng ký được" in res_internal_ngoai.json()["message"]
+    assert "chỉ tài khoản trường cấp đăng ký được" in res_internal_ngoai.json()["message"]
+
+    # 4b. Giảng viên do trường cấp dùng email ngoài: đăng ký được sự kiện nội bộ (BR-06 xét tài khoản, không xét đuôi email)
+    giang_vien = tao_user(session_test, email="gv.ngoai@example.test", roles=[ROLE_PARTICIPANT])
+    h_gv = {"Authorization": f"Bearer {dang_nhap_lay_token(client, giang_vien.email)}"}
+    assert client.post(f"/api/events/{ev_internal_id}/registrations", headers=h_gv).status_code == 201
 
     # 5. Sự kiện INTERNAL: email chưa xác nhận -> 422
     res_internal_unv = client.post(f"/api/events/{ev_internal_id}/registrations", headers=h_unverified)

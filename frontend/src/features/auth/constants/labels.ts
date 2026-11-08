@@ -5,7 +5,7 @@ export const LOGIN_LABEL = {
   appTagline: 'Điểm danh sự kiện bằng nhận diện khuôn mặt',
   /** BR-47 — sinh vien CHI dang nhap bang MSSV; can bo, khach (khong co MSSV) dung email. */
   identifier: 'Tên đăng nhập',
-  identifierPlaceholder: 'MSSV (cán bộ: email @dau.edu.vn)',
+  identifierPlaceholder: 'MSSV (giảng viên, cán bộ: email)',
   password: 'Mật khẩu',
   passwordPlaceholder: 'Nhập mật khẩu',
   submit: 'Đăng nhập',

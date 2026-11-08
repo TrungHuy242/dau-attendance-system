@@ -17,7 +17,7 @@ import {
   sessionSchema,
   userSchema,
 } from '@/shared/schemas';
-import { eventStatusAt, isInternalEmail } from '@/shared/utils/events';
+import { eventStatusAt } from '@/shared/utils/events';
 import { hasRole } from '@/shared/utils/roles';
 import {
   ADMIN_ID,
@@ -134,7 +134,7 @@ describe('Nguoi tham gia, vai tro, khach ngoai truong', () => {
     const sv = participantSeeds.filter((p) => p.index < GUEST_FROM);
     const khach = participantSeeds.filter((p) => p.index >= GUEST_FROM);
     expect(sv).toHaveLength(80);
-    expect(sv.every((p) => p.studentCode !== null && isInternalEmail(p.email, INTERNAL_EMAIL_DOMAIN))).toBe(true);
+    expect(sv.every((p) => p.studentCode !== null && p.email.endsWith(`@${INTERNAL_EMAIL_DOMAIN}`))).toBe(true);
     expect(khach.every((p) => p.studentCode === null && p.email.endsWith('.test'))).toBe(true);
   });
 

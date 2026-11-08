@@ -11,7 +11,7 @@ page.on('console', (m) => { if (m.type() === 'error') loi.push(m.text()); });
 page.on('pageerror', (e) => loi.push('[pageerror] ' + e.message));
 
 await page.goto(`${BASE}/login`, { timeout: 60000 });
-await page.waitForSelector('input[placeholder*="dau.edu.vn"]');
+await page.waitForSelector('#dn-email');
 
 khang(await page.evaluate(() => window.__mock === undefined), 'Không có lớp mock trong trang (window.__mock không tồn tại)');
 khang(
@@ -25,7 +25,7 @@ await chup(page, 'THAT_dang-nhap');
 const [res] = await Promise.all([
   page.waitForResponse((r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST'),
   (async () => {
-    await page.fill('input[placeholder*="dau.edu.vn"]', ADMIN);
+    await page.fill('#dn-email', ADMIN);
     await page.fill('input[type="password"]', '123456');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   })(),

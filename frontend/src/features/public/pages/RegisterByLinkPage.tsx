@@ -16,7 +16,7 @@ import dayjs from 'dayjs';
 import { useParams } from 'react-router-dom';
 import { apiErrorMessage, apiErrorStatus } from '@/shared/api/axiosClient';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { EVENT_AUDIENCE, EVENT_AUDIENCE_LABEL, INTERNAL_EMAIL_DOMAIN } from '@/shared/constants/events';
+import { EVENT_AUDIENCE, EVENT_AUDIENCE_LABEL } from '@/shared/constants/events';
 import { REGISTRATION_OUTCOME } from '@/shared/constants/registration';
 import { useNow } from '@/shared/hooks/useNow';
 import type { Event, GuestRegistrationResult } from '@/shared/schemas';
@@ -145,7 +145,7 @@ export function RegisterByLinkPage() {
       <Alert type="warning" showIcon message={L.closedTitle} description={khoa.text} />
     ) : (
       <Flex vertical gap={SPACE.sm}>
-        {noiBo ? <Typography.Text type="secondary">{L.internalNote(INTERNAL_EMAIL_DOMAIN)}</Typography.Text> : null}
+        {noiBo ? <Typography.Text type="secondary">{L.internalNote}</Typography.Text> : null}
         <InfoStep eventId={e.id} onDone={xongKhach} />
       </Flex>
     );

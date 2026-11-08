@@ -80,7 +80,7 @@ export const participantUsers: User[] = participantSeeds.map((p) => ({
   isActive: !LOCKED_INDEXES.has(p.index),
   mustChangePassword: false,
   hasPassword: true,
-  isGuest: false,
+  isGuest: p.studentCode === null,
   createdAt: '2026-08-15T09:00:00+07:00',
 }));
 

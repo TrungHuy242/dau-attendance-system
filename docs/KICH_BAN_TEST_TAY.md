@@ -118,21 +118,21 @@ Nên dùng:
 > Dùng MSSV **giả** cho bài test, ví dụ `2251229999` — không dùng MSSV thật.
 1. Mở Notepad, gõ rồi lưu thành `ds.csv` (chọn Encoding **UTF-8**):
    ```
-   Họ tên,Email,Đơn vị,MSSV
-   <Họ tên anh>,<tên-anh>.test@dau.edu.vn,Khoa Công nghệ thông tin,2251229999
-   Người Sai,sai@gmail.com,Khoa Kiến trúc,2251229998
+   Họ tên,Đơn vị,MSSV
+   <Họ tên anh>,Khoa Công nghệ thông tin,2251229999
+   Người Sai,Khoa Kiến trúc,225122
    ```
 2. Đăng nhập **AD** → **Tài khoản** → **Nhập danh sách** → **Chọn file CSV** → chọn `ds.csv`.
-- [ ] Bảng xem trước hiện *"2 dòng · 1 dòng lỗi"*; dòng 3 báo *"Email phải thuộc @dau.edu.vn"*; nút **Tạo 2 tài khoản** bị khóa.
+- [ ] Bảng xem trước hiện *"2 dòng · 1 dòng lỗi"*, cột Email hiện email tự sinh; dòng 3 báo *"MSSV gồm 10 chữ số"*; nút **Tạo 2 tài khoản** bị khóa.
 3. Xóa dòng `Người Sai` trong file, lưu, bấm **Chọn file khác** → chọn lại. Nhập lý do `Cấp tài khoản thử nghiệm` → **Tạo 1 tài khoản**.
 - [ ] Hiện *"Đã tạo 1 tài khoản"* kèm *"Sinh viên đăng nhập bằng MSSV, mật khẩu ban đầu là MSSV…"*.
 - [ ] Ô tìm kiếm gõ `2251229999` → ra đúng tài khoản ANH, cột **MSSV** = `2251229999`.
 4. Bấm **Nhập danh sách** lần nữa với cùng file → **Tạo 1 tài khoản**.
-- [ ] *"Đã tạo 0 tài khoản"*, *"Bỏ qua 1 dòng vì email đã có tài khoản"* — không tạo trùng.
+- [ ] *"Đã tạo 0 tài khoản"*, *"Bỏ qua 1 dòng vì MSSV đã có tài khoản"* — không tạo trùng.
 5. (Tuỳ chọn) bấm **Tải file mẫu**, mở bằng Excel → tiếng Việt hiển thị đúng dấu.
 
 ### TC-04 · ANH đăng nhập lần đầu bằng MSSV (MH-01 → MH-04)
-1. Đăng xuất. Ở `/login`: ô **Tên đăng nhập** gõ **email** `<tên-anh>.test@dau.edu.vn`, mật khẩu `2251229999`.
+1. Đăng xuất. Ở `/login`: ô **Tên đăng nhập** gõ **email tự sinh** `<tên cuối>_2251229999@dau.edu.vn`, mật khẩu `2251229999`.
 - [ ] Báo *"Tài khoản hoặc mật khẩu không đúng."* — sinh viên **không** đăng nhập bằng email được.
 - [ ] Trang đăng nhập **không** có nút / liên kết *"Tạo tài khoản"*; có dòng *"Sinh viên đăng nhập bằng MSSV, lần đầu mật khẩu cũng là MSSV."*
 2. Gõ `2251229999` / `2251229999`.
@@ -174,12 +174,12 @@ Cửa sổ thường, đăng nhập **AD**.
 
 ### TC-11 · Tạo tài khoản hộ (MH-11) — tạo **QL2**
 1. **Tài khoản** → **Thêm tài khoản**.
-2. Họ tên `QL2 Thử nghiệm`, email `ql2.test@dau.edu.vn`, đơn vị `Phòng Đào tạo`, vai trò **Người tham gia**.
+2. **Loại tài khoản** chọn **Giảng viên, cán bộ**. Họ tên `QL2 Thử nghiệm`, email `ql2.test@dau.edu.vn`, đơn vị `Phòng Đào tạo`.
 3. **Cuộn xuống trong hộp thoại**: ô **Lý do** (bắt buộc, ≥ 5 ký tự) → `Tạo tài khoản thử nghiệm quản lý`.
-- [ ] Ô Vai trò chỉ có **Người tham gia** và **Quản trị viên** (người quản lý phải cấp quyền sau).
+- [ ] Ô Loại tài khoản có **Sinh viên**, **Giảng viên, cán bộ**, **Quản trị viên** (người quản lý phải cấp quyền sau).
 - [ ] Nút **Thêm tài khoản** khóa cho tới khi có lý do.
 - [ ] Email `ql2.test@…` không có MSSV → tạo xong hiện hộp **Mật khẩu tạm** (chỉ hiện một lần) → bấm **Sao chép**, dán ra Notepad giữ lại → **Tôi đã sao chép**.
-4. (Tuỳ chọn) **Thêm tài khoản** với email `thu.test@dau.edu.vn`, ô **MSSV** `2251229997`.
+4. (Tuỳ chọn) **Thêm tài khoản** loại **Sinh viên**, họ tên `Thu Test`, ô **MSSV** `2251229997`: email tự hiện `test_2251229997@dau.edu.vn`.
 - [ ] Tạo xong **không** hiện hộp mật khẩu tạm mà báo *"mật khẩu ban đầu là MSSV 2251229997"*.
 
 ### TC-12 · Cấp quyền người quản lý (MH-11)
@@ -259,7 +259,7 @@ Tạo lần lượt theo bảng ở mục 1.4. Hạn đăng ký của E1, E2 **�
 1. Đăng nhập **KH** → **E1**.
 - [ ] Nút Đăng ký khóa kèm *"Sự kiện đã đủ chỗ…"*.
 2. KH → **E3** (nội bộ).
-- [ ] Nút khóa kèm *"Sự kiện nội bộ trường: chỉ tài khoản email @dau.edu.vn đăng ký được."*
+- [ ] Nút khóa kèm *"Sự kiện nội bộ trường: chỉ tài khoản trường cấp đăng ký được."*
 3. Đăng nhập **SV** → **E1** → **Hủy đăng ký** → xác nhận → rồi **Đăng ký** lại.
 - [ ] Hủy xong số chỗ về 1 / 2; đăng ký lại được.
 - [ ] (B11) Sự kiện có phiên **đã xác nhận** mà hạn đăng ký còn: người vắng bấm Hủy đăng ký thì báo *"Phiên check-in đã xác nhận, không hủy đăng ký được."*, tên vẫn còn trong danh sách.

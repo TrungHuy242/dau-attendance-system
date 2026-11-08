@@ -172,7 +172,7 @@ lại chứng chỉ gốc trên điện thoại.
   **Riêng tư (Private)**. Nếu mạng Wi-Fi đang để chế độ **Công cộng (Public)**, đổi sang
   **Riêng tư** trong phần cài đặt Wi-Fi của Windows.
 
-**3b. Wi-Fi trường chặn các máy nhìn thấy nhau**
+**Wi-Fi trường chặn các máy nhìn thấy nhau**
 Wi-Fi trường, Wi-Fi quán cà phê hoặc Wi-Fi khách thường **chặn các máy nhìn thấy nhau**.
 Cách xử lý là dùng hotspot: bật **điểm phát sóng (hotspot)** trên điện thoại, cho laptop bắt vào.
 Dùng hotspot thì IP đổi, phải chạy lại Bước 1, 2 và đặt lại mục QR.
@@ -195,7 +195,8 @@ trang. Nếu không thấy, vào **Cài đặt** điện thoại → **Ứng d�
 **8. Trang mở được nhưng không đăng nhập được**
 Nguyên nhân thường gặp: backend chưa chạy cổng 8000, hoặc lỡ chạy `npm run dev:mock`. Hãy kiểm
 tra terminal backend đã chạy đúng lệnh ở Bước 1 và chạy frontend bằng `npm run dev -- --host`.
-Sinh viên gõ email sẽ bị từ chối, phải gõ MSSV. Sai liên tiếp 5 lần thì tài khoản bị khóa đăng nhập 15 phút.
+Nếu vừa đổi IP, vào Chrome → **Cài đặt** → **Cài đặt trang web** → **Tất cả trang web** → chọn
+địa chỉ IP của laptop → **Xóa và đặt lại**, rồi mở lại.
 
 **9. Không tìm thấy mục "Cài đặt chứng chỉ" hoặc điện thoại báo không cài được**
 - Điện thoại chưa đặt khóa màn hình: đặt mã PIN trước.

@@ -155,8 +155,8 @@ Claude sẽ phá thử: đổi `k=1` thành `k=0`, đổi `>=` thành `>`, bỏ 
 **File.** Tạo `docs/do-so-lieu/HUONG_DAN_BUOI_DO.md`, `docs/do-so-lieu/mau_tai_khoan_tnv.csv`, `backend/tests/test_mau_buoi_do.py`.
 Không sửa code ứng dụng. Không sửa file nào khác.
 
-**File CSV.** Dòng đầu đúng `Họ tên,Email,Đơn vị,MSSV`. Mười dòng tên giả `Tình nguyện viên 01` đến `10`, email `tnv01@dau.edu.vn`
-đến `tnv10@dau.edu.vn`, đơn vị `Thử nghiệm`, MSSV `2251229801` đến `2251229810`.
+**File CSV.** Dòng đầu đúng `Họ tên,Đơn vị,MSSV` (sửa 07/11/2026, email tự sinh). Mười dòng tên giả `Tình nguyện viên 01` đến `10`,
+đơn vị `Thử nghiệm`, MSSV `2251229801` đến `2251229810`.
 
 **Ba sự thật của hệ thống quyết định cách đo. Tài liệu phải viết đúng theo đây:**
 
@@ -185,7 +185,7 @@ Không sửa code ứng dụng. Không sửa file nào khác.
 
 | # | Tình huống | Kỳ vọng |
 |---|---|---|
-| 1 | Dòng đầu `mau_tai_khoan_tnv.csv` | Đúng `Họ tên,Email,Đơn vị,MSSV` |
+| 1 | Dòng đầu `mau_tai_khoan_tnv.csv` | Đúng `Họ tên,Đơn vị,MSSV` |
 | 2 | Đưa 10 dòng qua `import_users` trên `session_test`, actor là admin tạo trong test | Tạo đủ 10 tài khoản, không dòng nào bị từ chối |
 | 3 | Đăng nhập bằng MSSV `2251229801` và mật khẩu ban đầu | Thành công, bị bắt đổi mật khẩu |
 | 4 | Header `mau_do_chinh_xac.csv`, `mau_chong_gia_mao.csv` | Khớp `HEADER_CHINH_XAC`, `HEADER_GIA_MAO` |

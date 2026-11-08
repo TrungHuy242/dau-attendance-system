@@ -115,10 +115,11 @@ export type SetPasswordRequest = z.infer<typeof setPasswordRequestSchema>;
 
 export const createUserRequestSchema = z.object({
   fullName: z.string().trim().min(1, 'Nhập họ tên'),
-  email: z.email('Email không hợp lệ'),
+  /** Sinh vien: bo trong, may chu tu sinh tu ten va MSSV (BR-45). Con lai bat buoc. */
+  email: z.email('Email không hợp lệ').optional(),
   organization: z.string().trim().min(1, 'Nhập đơn vị'),
   roles: rolesSchema,
-  /** BR-45 — bo trong thi may chu suy tu email `ten_MSSV@dau.edu.vn`; co MSSV thi mat khau ban dau la MSSV. */
+  /** BR-45 — co MSSV thi la sinh vien: ten dang nhap va mat khau ban dau (BR-46). */
   studentCode: z.string().optional(),
 });
 
@@ -141,17 +142,16 @@ export type LockUserRequest = z.infer<typeof lockUserRequestSchema>;
 /** Mot dong CSV gui len. Kiem tung o o may chu de bao loi theo SO DONG; FE kiem truoc de xem truoc. */
 export const userImportRowSchema = z.object({
   fullName: z.string(),
-  email: z.string(),
   organization: z.string(),
   studentCode: z.string().nullable(),
 });
 
 export type UserImportRow = z.infer<typeof userImportRowSchema>;
 
-/** POST /users/import -> so tai khoan tao moi + dong bo qua vi email da co tai khoan. */
+/** POST /users/import -> so tai khoan tao moi + dong bo qua vi MSSV da co tai khoan. */
 export const userImportResultSchema = z.object({
   created: z.number().int().nonnegative(),
-  skipped: z.array(z.object({ row: z.number().int(), email: z.string() })),
+  skipped: z.array(z.object({ row: z.number().int(), studentCode: z.string() })),
 });
 
 export type UserImportResult = z.infer<typeof userImportResultSchema>;

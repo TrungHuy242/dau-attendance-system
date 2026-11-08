@@ -32,9 +32,9 @@ describe('parseCsv — file Excel tieng Viet', () => {
 
 describe('MSSV (BR-45) — ten dang nhap cua sinh vien, khop backend app/core/student_code.py', () => {
   it('isStudentCode: dung 10 chu so', () => {
-    expect(isStudentCode(' 2251220156 ')).toBe(true);
+    expect(isStudentCode(' 2251229905 ')).toBe(true);
     expect(isStudentCode('225122015')).toBe(false);
-    expect(isStudentCode('22512201560')).toBe(false);
+    expect(isStudentCode('22512299050')).toBe(false);
     expect(isStudentCode('20T1020001')).toBe(false);
   });
 });

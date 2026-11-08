@@ -5,6 +5,7 @@ import { apiErrorMessage, apiFieldErrors } from '@/shared/api/axiosClient';
 import { useScopedMutation } from '@/shared/api/scopedQuery';
 import type { UserImportResult } from '@/shared/schemas';
 import { FONT, SPACE } from '@/shared/theme/tokens';
+import { emailSinhVien } from '@/shared/utils/studentCode';
 import { importUsers } from '../api/userApi';
 import { IMPORT_LABEL as L, USER_ADMIN_LABEL as LU } from '../constants/labels';
 import { docFileNhap, fileMau, type DongNhap } from '../utils/importRows';
@@ -121,7 +122,7 @@ export function ImportUsersModal({ open, onClose, onDone }: Props) {
                 <Typography.Text>{L.skipped(xong.skipped.length)}</Typography.Text>
                 {xong.skipped.map((s) => (
                   <Typography.Text key={s.row} type="secondary" style={{ fontFamily: FONT.mono }}>
-                    {L.colRow} {s.row} · {s.email}
+                    {L.colRow} {s.row} · {s.studentCode}
                   </Typography.Text>
                 ))}
               </Flex>
@@ -161,7 +162,7 @@ export function ImportUsersModal({ open, onClose, onDone }: Props) {
                 columns={[
                   { title: L.colRow, dataIndex: 'dong', width: COT_DONG_WIDTH, render: (v: number) => <span style={{ fontFamily: FONT.mono }}>{v}</span> },
                   { title: LU.fullName, render: (_, d) => d.row.fullName },
-                  { title: LU.email, render: (_, d) => <span style={{ fontFamily: FONT.mono }}>{d.row.email}</span> },
+                  { title: LU.email, render: (_, d) => <span style={{ fontFamily: FONT.mono }}>{d.loi.length === 0 ? emailSinhVien(d.row.fullName, d.row.studentCode ?? '') : '—'}</span> },
                   { title: LU.organization, render: (_, d) => d.row.organization },
                   { title: LU.studentCode, render: (_, d) => <span style={{ fontFamily: FONT.mono }}>{d.row.studentCode ?? ''}</span> },
                   {

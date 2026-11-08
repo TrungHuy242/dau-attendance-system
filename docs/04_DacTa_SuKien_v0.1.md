@@ -255,7 +255,7 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 | Mã | Nhãn | Quy tắc |
 |---|---|---|
 | BR-05 | [CHỐT] | Chỉ ORGANIZER tạo và sửa sự kiện, chỉ sự kiện mình quản lý. Admin **không** tạo hay sửa nội dung; chỉ "Đổi người quản lý", bắt buộc lý do — Admin không làm thay việc nghiệp vụ |
-| BR-06 | [CHỐT] | Sự kiện `INTERNAL` vẫn hiện ở danh sách công khai, có nhãn "Nội bộ trường". Chỉ tài khoản có email thuộc tên miền `INTERNAL_EMAIL_DOMAIN` (mặc định `dau.edu.vn`) **đã xác nhận** mới đăng ký được. Sự kiện `PUBLIC` không bắt điều kiện email |
+| BR-06 | [CHỐT] | Sự kiện `INTERNAL` vẫn hiện ở danh sách công khai, có nhãn "Nội bộ trường". *(Sửa 07/11/2026: xét theo tài khoản, không theo đuôi email, vì giảng viên có thể dùng email ngoài.)* Chỉ tài khoản **do trường cấp** (không phải khách) **đã xác nhận** mới đăng ký được. Sự kiện `PUBLIC` không bắt điều kiện email |
 | BR-07 | [ĐX] | Đăng ký được khi sự kiện `PUBLISHED` hoặc `ONGOING`, chưa quá `registrationDeadline`, còn chỗ. Mỗi người một đăng ký mỗi sự kiện |
 | BR-08 | [ĐX] | Không có quầy đăng ký tại chỗ. Người đến mà chưa đăng ký quét QR ở cửa, đăng ký trên điện thoại, rồi check-in. Muốn nhận người đến muộn thì đặt hạn đăng ký bằng giờ kết thúc; đăng ký lúc phiên đang mở tự tạo bản ghi điểm danh, không cần code thêm. Chờ cô xác nhận |
 | BR-09 | [CHỐT] | Không đổi người quản lý khi phiên đang `OPEN` → 409. Phiên lưu tên người quản lý tại lúc mở, nên kết quả đã xác nhận giữ tên người cũ |
@@ -346,7 +346,7 @@ API_ERROR_CODE = (giữ nguyên 8 giá trị)
 | Tham số | Mặc định | Dùng ở |
 |---|---|---|
 | `CHECKIN_OPEN_BEFORE_MINUTES` | 30 | BR-11 |
-| `INTERNAL_EMAIL_DOMAIN` | `dau.edu.vn` | BR-06 |
+| `INTERNAL_EMAIL_DOMAIN` | `dau.edu.vn` | BR-45 |
 | `FACE_RETENTION_MONTHS` | 12 | BR-29 |
 | `UPLOAD_MAX_MB` | 5 | BR-24 |
 | `IMAGE_MAX_EDGE_PX` | 640 | BR-24, CLAUDE.md mục 7 |

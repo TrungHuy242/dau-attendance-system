@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { Form, Input, Select } from 'antd';
 import { ReasonModal, type ReasonFormValues } from '@/shared/components/ReasonModal';
-import { ROLE, ROLE_LABEL, ROLE_SET, type Role } from '@/shared/constants/roles';
+import { ROLE, ROLE_SET } from '@/shared/constants/roles';
 import type { CreateUserRequest } from '@/shared/schemas';
+import { emailSinhVien, isStudentCode } from '@/shared/utils/studentCode';
 import { FONT } from '@/shared/theme/tokens';
-import { USER_ADMIN_LABEL as L } from '../constants/labels';
+import { ACCOUNT_KIND, ACCOUNT_KIND_LABEL, USER_ADMIN_LABEL as L, type AccountKind } from '../constants/labels';
 
 /**
  * BR-35 — tai khoan TAO HO chi la {PARTICIPANT} hoac {ADMIN}; may chu tu choi {PARTICIPANT, ORGANIZER}.
  * Nguoi quan ly su kien: tao xong roi bam "Cap quyen quan ly" (co ly do + nhat ky rieng). Khong cho chon
  * o day de Admin khong bi tu choi bang mot loi kho hieu.
+ *
+ * Chon loai truoc de biet can o nao: sinh vien nhap MSSV, email tu sinh; giang vien, can bo nhap email ngoai.
  */
-const VAI_TRO_KHI_TAO: Role[] = [ROLE.PARTICIPANT, ROLE.ADMIN];
+const CAC_LOAI = Object.values(ACCOUNT_KIND);
 
 interface Props {
   open: boolean;
@@ -31,16 +34,17 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [organization, setOrganization] = useState('');
-  // Vai tro "cao nhat"; tap vai tro gui di lay tu ROLE_SET (BR-01, BR-35).
-  const [role, setRole] = useState<Role>(ROLE.PARTICIPANT);
+  const [kind, setKind] = useState<AccountKind>(ACCOUNT_KIND.STUDENT);
   const [studentCode, setStudentCode] = useState('');
-  const laSinhVien = role === ROLE.PARTICIPANT;
+  const laSinhVien = kind === ACCOUNT_KIND.STUDENT;
+  const mssvDung = isStudentCode(studentCode);
+  const xemTruocEmail = fullName.trim() && mssvDung ? emailSinhVien(fullName, studentCode.trim()) : '';
 
   const dong = () => {
     setFullName('');
     setEmail('');
     setOrganization('');
-    setRole(ROLE.PARTICIPANT);
+    setKind(ACCOUNT_KIND.STUDENT);
     setStudentCode('');
     onCancel();
   };
@@ -50,15 +54,16 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
       open={open}
       title={L.modalCreateTitle}
       okText={L.create}
+      okDisabled={laSinhVien ? !mssvDung : !email.trim()}
       confirmLoading={submitting}
       onSubmit={(values: ReasonFormValues) => {
         onSubmit(
           {
             fullName: fullName.trim(),
-            email: email.trim(),
+            email: laSinhVien ? undefined : email.trim(),
             organization: organization.trim(),
-            roles: ROLE_SET[role],
-            studentCode: laSinhVien && studentCode.trim() ? studentCode.trim() : undefined,
+            roles: ROLE_SET[kind === ACCOUNT_KIND.ADMIN ? ROLE.ADMIN : ROLE.PARTICIPANT],
+            studentCode: laSinhVien ? studentCode.trim() : undefined,
           },
           values.reason,
         );
@@ -66,6 +71,22 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
       onCancel={dong}
       extra={
         <>
+          <Form.Item
+            htmlFor="tk-kind"
+            label={L.accountKind}
+            required
+            extra={L.roleCreateHint}
+            validateStatus={fieldErrors.roles ? 'error' : undefined}
+            help={fieldErrors.roles}
+          >
+            <Select
+              id="tk-kind"
+              value={kind}
+              onChange={setKind}
+              options={CAC_LOAI.map((k) => ({ value: k, label: ACCOUNT_KIND_LABEL[k] }))}
+            />
+          </Form.Item>
+
           <Form.Item
             htmlFor="tk-fullName"
             label={L.fullName}
@@ -81,40 +102,59 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
             />
           </Form.Item>
 
-          <Form.Item
-            htmlFor="tk-email"
-            label={L.email}
-            required
-            validateStatus={fieldErrors.email ? 'error' : undefined}
-            help={fieldErrors.email}
-          >
-            <Input
-              id="tk-email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={L.emailPlaceholder}
-              style={{ fontFamily: FONT.mono }}
-            />
-          </Form.Item>
-
           {laSinhVien ? (
+            <>
+              <Form.Item
+                htmlFor="tk-studentCode"
+                label={L.studentCode}
+                required
+                extra={L.studentCodeHint}
+                validateStatus={fieldErrors.studentCode ? 'error' : undefined}
+                help={fieldErrors.studentCode}
+              >
+                <Input
+                  id="tk-studentCode"
+                  value={studentCode}
+                  onChange={(e) => setStudentCode(e.target.value)}
+                  placeholder={L.studentCodePlaceholder}
+                  inputMode="numeric"
+                  style={{ fontFamily: FONT.mono }}
+                />
+              </Form.Item>
+
+              <Form.Item
+                htmlFor="tk-email-auto"
+                label={L.email}
+                extra={L.emailAuto}
+                validateStatus={fieldErrors.email ? 'error' : undefined}
+                help={fieldErrors.email}
+              >
+                <Input
+                  id="tk-email-auto"
+                  readOnly
+                  value={xemTruocEmail}
+                  placeholder={L.emailPending}
+                  style={{ fontFamily: FONT.mono }}
+                />
+              </Form.Item>
+            </>
+          ) : (
             <Form.Item
-              htmlFor="tk-studentCode"
-              label={L.studentCode}
-              extra={L.studentCodeHint}
-              validateStatus={fieldErrors.studentCode ? 'error' : undefined}
-              help={fieldErrors.studentCode}
+              htmlFor="tk-email"
+              label={L.email}
+              required
+              validateStatus={fieldErrors.email ? 'error' : undefined}
+              help={fieldErrors.email}
             >
               <Input
-                id="tk-studentCode"
-                value={studentCode}
-                onChange={(e) => setStudentCode(e.target.value)}
-                placeholder={L.studentCodePlaceholder}
-                inputMode="numeric"
+                id="tk-email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={L.emailPlaceholder}
                 style={{ fontFamily: FONT.mono }}
               />
             </Form.Item>
-          ) : null}
+          )}
 
           <Form.Item
             htmlFor="tk-organization"
@@ -128,22 +168,6 @@ export function CreateUserModal({ open, submitting, fieldErrors, onSubmit, onCan
               value={organization}
               onChange={(e) => setOrganization(e.target.value)}
               placeholder={L.organizationPlaceholder}
-            />
-          </Form.Item>
-
-          <Form.Item
-            htmlFor="tk-role"
-            label={L.role}
-            required
-            extra={L.roleCreateHint}
-            validateStatus={fieldErrors.roles ? 'error' : undefined}
-            help={fieldErrors.roles}
-          >
-            <Select
-              id="tk-role"
-              value={role}
-              onChange={setRole}
-              options={VAI_TRO_KHI_TAO.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
             />
           </Form.Item>
         </>

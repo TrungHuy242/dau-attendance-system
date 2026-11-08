@@ -1,11 +1,11 @@
 import { HttpResponse, http } from 'msw';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { FACE_PROFILE_STATUS } from '@/shared/constants/attendance';
-import { EVENT_AUDIENCE, INTERNAL_EMAIL_DOMAIN, REGISTRATION_STATE } from '@/shared/constants/events';
+import { EVENT_AUDIENCE, REGISTRATION_STATE } from '@/shared/constants/events';
 import { REGISTRATION_OUTCOME } from '@/shared/constants/registration';
 import { ROLE } from '@/shared/constants/roles';
 import type { GuestRegistrationResult, User } from '@/shared/schemas';
-import { eventStatusAt, isInternalEmail, registrationState } from '@/shared/utils/events';
+import { eventStatusAt, registrationState } from '@/shared/utils/events';
 import { db, findEvent, findUser, registrationsOf } from '../db';
 import { issueAccessToken, refreshCookieHeader, rememberRefresh } from '../session';
 import { bayGio } from '../suKien';
@@ -56,8 +56,8 @@ export const guestRegistrationHandlers = [
       const cu = registrationsOf(e.id).find((r) => r.participantId === tk.id);
       if (!cu) {
         // BR-06 nhu dang ky khi da dang nhap; BR-07 het cho.
-        if (e.audience === EVENT_AUDIENCE.INTERNAL && (!isInternalEmail(tk.email, INTERNAL_EMAIL_DOMAIN) || !tk.emailVerified)) {
-          return businessRuleViolation(`Sự kiện nội bộ trường: chỉ tài khoản email @${INTERNAL_EMAIL_DOMAIN} đăng ký được.`);
+        if (e.audience === EVENT_AUDIENCE.INTERNAL && (tk.isGuest || !tk.emailVerified)) {
+          return businessRuleViolation('Sự kiện nội bộ trường: chỉ tài khoản trường cấp đăng ký được.');
         }
         if (tt === REGISTRATION_STATE.FULL) return errorResponse(API_ERROR_CODE.CONFLICT, 'Sự kiện đã đủ chỗ.');
       }

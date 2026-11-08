@@ -50,7 +50,8 @@ def register_event(db: Session, participant: User, event_id: str) -> MyRegistrat
     2. Khóa dòng sự kiện (FOR UPDATE) trước khi đếm chỗ
     3. Trạng thái không phải PUBLISHED hay ONGOING (tức là ENDED) -> 422
     4. Giờ hiện tại > registration_deadline -> 422
-    5. Sự kiện INTERNAL (BR-06): email không thuộc tên miền nội bộ hoặc chưa xác nhận -> 422
+    5. Sự kiện INTERNAL (BR-06): tài khoản khách hoặc chưa xác nhận -> 422. Xét theo tài khoản, không theo đuôi email:
+       giảng viên dùng email ngoài vẫn là người của trường.
     6. Đã đăng ký rồi -> 409
     7. capacity không null và số đăng ký >= capacity -> 409
     8. Lưu bản ghi (bắt IntegrityError nếu chạy song song -> 409)
@@ -78,11 +79,8 @@ def register_event(db: Session, participant: User, event_id: str) -> MyRegistrat
 
     # 5. Sự kiện INTERNAL (BR-06)
     if event.audience == AUDIENCE_INTERNAL:
-        internal_suffix = f"@{settings.INTERNAL_EMAIL_DOMAIN.lower()}"
-        if not participant.email.lower().endswith(internal_suffix):
-            raise BusinessRuleException(
-                message=f"Sự kiện nội bộ trường: chỉ tài khoản email @{settings.INTERNAL_EMAIL_DOMAIN} đăng ký được."
-            )
+        if participant.is_guest:
+            raise BusinessRuleException(message="Sự kiện nội bộ trường: chỉ tài khoản trường cấp đăng ký được.")
         if not participant.email_verified:
             raise BusinessRuleException(
                 message="Sự kiện nội bộ trường: xác nhận email trước khi đăng ký."

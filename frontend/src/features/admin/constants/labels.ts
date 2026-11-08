@@ -40,9 +40,12 @@ export const USER_ADMIN_LABEL = {
   organization: 'Đơn vị',
   /** BR-45, BR-47 — MSSV la ten dang nhap cua sinh vien; can bo bo trong, dang nhap bang email. */
   fullNamePlaceholder: 'Nguyễn Văn A',
-  emailPlaceholder: 'ten@dau.edu.vn',
+  emailPlaceholder: 'email của giảng viên, cán bộ',
+  emailAuto: 'Tự sinh từ tên cuối và MSSV.',
+  emailPending: 'Nhập họ tên và MSSV để xem email',
+  accountKind: 'Loại tài khoản',
   studentCode: 'MSSV',
-  studentCodeHint: 'Sinh viên: MSSV là tên đăng nhập và mật khẩu ban đầu. Cán bộ: bỏ trống, đăng nhập bằng email.',
+  studentCodeHint: 'MSSV là tên đăng nhập và mật khẩu ban đầu.',
   studentCodePlaceholder: '10 chữ số',
   createdWithStudentCode: (mssv: string) => `Đã tạo tài khoản — mật khẩu ban đầu là MSSV ${mssv}, đổi ở lần đăng nhập đầu`,
   importButton: 'Nhập danh sách',
@@ -71,7 +74,7 @@ export const USER_ADMIN_LABEL = {
   allRoles: 'Tất cả vai trò',
   onlyMustChange: 'Chưa đổi mật khẩu lần đầu',
 
-  roleCreateHint: 'Cần người quản lý sự kiện: tạo tài khoản Người tham gia, rồi bấm "Cấp quyền quản lý".',
+  roleCreateHint: 'Cần người quản lý sự kiện: tạo tài khoản Sinh viên hoặc Giảng viên, cán bộ, rồi bấm "Cấp quyền quản lý".',
   modalCreateTitle: 'Thêm tài khoản',
   modalLockTitle: 'Khóa tài khoản',
   modalUnlockTitle: 'Mở khóa tài khoản',
@@ -102,11 +105,20 @@ export const USER_ADMIN_LABEL = {
   emptySearch: 'Không tìm thấy tài khoản nào khớp với bộ lọc.',
 } as const;
 
+/** MH-11 — loai tai khoan khi them moi. Khong luu xuong CSDL: chi quyet dinh o nhap nao hien va vai tro gui di. */
+export const ACCOUNT_KIND = { STUDENT: 'STUDENT', STAFF: 'STAFF', ADMIN: 'ADMIN' } as const;
+export type AccountKind = (typeof ACCOUNT_KIND)[keyof typeof ACCOUNT_KIND];
+export const ACCOUNT_KIND_LABEL: Record<AccountKind, string> = {
+  STUDENT: 'Sinh viên',
+  STAFF: 'Giảng viên, cán bộ',
+  ADMIN: 'Quản trị viên',
+};
+
 /** MH-11 — Nhap danh sach sinh vien tu CSV (BR-48, docs/06). */
 export const IMPORT_LABEL = {
   title: 'Nhập danh sách sinh viên',
   pick: 'Chọn file CSV',
-  pickHint: 'Cột: Họ tên, Email, Đơn vị, MSSV — đủ cả 4 cột. Tối đa 200 dòng.',
+  pickHint: 'Cột: Họ tên, Đơn vị, MSSV — đủ cả 3 cột. Email tự sinh. Tối đa 200 dòng.',
   template: 'Tải file mẫu',
   templateName: 'mau-nhap-tai-khoan.csv',
   another: 'Chọn file khác',
@@ -119,23 +131,19 @@ export const IMPORT_LABEL = {
   submit: (n: number) => `Tạo ${n} tài khoản`,
   working: 'Đang tạo tài khoản — có thể mất vài chục giây với danh sách dài.',
   doneTitle: (n: number) => `Đã tạo ${n} tài khoản`,
-  skipped: (n: number) => `Bỏ qua ${n} dòng vì email đã có tài khoản:`,
+  skipped: (n: number) => `Bỏ qua ${n} dòng vì MSSV đã có tài khoản:`,
   close: 'Đóng',
   colRow: 'Dòng',
   colError: 'Lỗi',
   rowOk: 'Hợp lệ',
   readFailed: 'Không đọc được file. Lưu file dạng CSV UTF-8 rồi thử lại.',
   errEmptyFile: 'File không có dòng dữ liệu nào.',
-  errHeader: 'Dòng đầu phải là tiêu đề: Họ tên, Email, Đơn vị, MSSV.',
+  errHeader: 'Dòng đầu phải là tiêu đề: Họ tên, Đơn vị, MSSV.',
   errTooMany: (n: number, max: number) => `File có ${n} dòng — tối đa ${max} dòng một lần, hãy chia nhỏ.`,
   errName: 'Thiếu họ tên',
   errOrg: 'Thiếu đơn vị',
-  errEmailMissing: 'Thiếu email',
-  errEmailInvalid: 'Email không hợp lệ',
-  errDomain: (d: string) => `Email phải thuộc @${d}`,
   errMssvFormat: 'MSSV gồm 10 chữ số',
   errMssvMissing: 'Thiếu MSSV',
-  errDupEmail: (d: number) => `Trùng email với dòng ${d}`,
   errDupMssv: (d: number) => `Trùng MSSV với dòng ${d}`,
 } as const;
 

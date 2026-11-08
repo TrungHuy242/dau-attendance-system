@@ -69,11 +69,11 @@ describe('BR-06, BR-03 — dieu kien email', () => {
     db.registrations.splice(i, 1);
   };
 
-  it('BR-06: khach ngoai truong dang ky su kien noi bo -> 422, noi ro ten mien', async () => {
+  it('BR-06: tai khoan khach dang ky su kien noi bo -> 422, noi ro chi tai khoan truong cap', async () => {
     traCho();
     const res = await dangKy((await login(KHACH)).accessToken, 'ev-08');
     expect(res.status).toBe(422);
-    expect(((await res.json()) as { message: string }).message).toContain('@dau.edu.vn');
+    expect(((await res.json()) as { message: string }).message).toContain('tài khoản trường cấp');
   });
 
   it('BR-06: email @dau.edu.vn CHUA xac nhan -> 422; DA xac nhan -> 201', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_STATUS, REGISTRATION_STATE } from '@/shared/constants/events';
-import { CHECKIN_WINDOW, checkinWindow, eventStatusAt, isInternalEmail, registrationState } from '../events';
+import { CHECKIN_WINDOW, checkinWindow, eventStatusAt, registrationState } from '../events';
 
 /**
  * Phu: trang thai su kien theo dong ho (docs/04 muc 5.1), khung gio check-in BR-11,
@@ -36,17 +36,6 @@ describe('BR-11 — khung gio check-in [bat dau - 30 phut, ket thuc]', () => {
 
   it('tra ve gio mo de FE noi ly do khi khoa nut', () => {
     expect(checkinWindow(su, BAT_DAU - phut(60)).opensAt).toBe(BAT_DAU - phut(30));
-  });
-});
-
-describe('BR-06 — email noi bo', () => {
-  it('dung ten mien, khong phan biet hoa thuong', () => {
-    expect(isInternalEmail('SV.21@DAU.edu.vn', 'dau.edu.vn')).toBe(true);
-  });
-
-  it('ten mien gia mao bang duoi giong khong qua duoc', () => {
-    expect(isInternalEmail('a@notdau.edu.vn', 'dau.edu.vn')).toBe(false);
-    expect(isInternalEmail('a@dau.edu.vn.test', 'dau.edu.vn')).toBe(false);
   });
 });
 

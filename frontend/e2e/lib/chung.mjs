@@ -121,7 +121,7 @@ export async function moTrang(browser, { email = QL, vao, kichBan, tocDo = 'FAST
     process.exit(2);
   }
   if (email) {
-    await page.fill('input[placeholder*="dau.edu.vn"]', tenDangNhap(email));
+    await page.fill('#dn-email', tenDangNhap(email));
     await page.fill('input[type="password"]', '123456');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await page.waitForURL((u) => !u.pathname.startsWith('/login'));

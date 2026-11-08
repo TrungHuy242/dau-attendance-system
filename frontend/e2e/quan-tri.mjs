@@ -125,21 +125,22 @@ console.log('MH-11 Tai khoan truong cap — nhap CSV, tao le co MSSV, dang nhap 
   await hop.locator('input[type="file"]').setInputFiles(
     file(
       'loi.csv',
-      'Họ tên,Email,Đơn vị,MSSV\nLê Văn Thử,thu.le@dau.edu.vn,Khoa Kiến trúc,2251229001\nNgười Ngoài,ngoai@gmail.com,Khoa Xây dựng,2251229002\nKhông Mã,khongma_2251229009@dau.edu.vn,Khoa Đô thị,\n',
+      'Họ tên,Đơn vị,MSSV\nLê Văn Thử,Khoa Kiến trúc,2251229001\nSai Mã,Khoa Xây dựng,225122\nKhông Mã,Khoa Đô thị,\n',
     ),
   );
   await hop.getByText('3 dòng · 2 dòng lỗi').waitFor({ timeout: 10000 });
   const chuHop = await hop.innerText();
-  khang(chuHop.includes('Email phải thuộc @dau.edu.vn'), 'BR-48: dong ngoai truong bao loi ngay o dong do');
-  khang(chuHop.includes('Thiếu MSSV'), 'BR-48: cot MSSV bat buoc — khong doan MSSV tu email');
+  khang(chuHop.includes('MSSV gồm 10 chữ số'), 'BR-48: MSSV sai dang bao loi ngay o dong do');
+  khang(chuHop.includes('Thiếu MSSV'), 'BR-48: cot MSSV bat buoc');
   khang(await hop.getByRole('button', { name: /Tạo 3 tài khoản/ }).isDisabled(), 'con dong loi -> nut Tao bi khoa');
   await chup(page, 'TK_01_MH-11-nhap-co-loi');
 
   // 2. File dung (dau ; nhu Excel tieng Viet) -> tao, ket qua bang chu.
   await hop.locator('input[type="file"]').setInputFiles(
-    file('dung.csv', 'Họ tên;Email;Đơn vị;MSSV\nLê Văn Thử;thu.le@dau.edu.vn;Khoa Kiến trúc;2251229001\nTrần Thị Mẫu;mau.tran@dau.edu.vn;Khoa Xây dựng;2251229002\n'),
+    file('dung.csv', 'Họ tên;Đơn vị;MSSV\nLê Văn Thử;Khoa Kiến trúc;2251229001\nTrần Thị Mẫu;Khoa Xây dựng;2251229002\n'),
   );
   await hop.getByText('2 dòng hợp lệ').waitFor({ timeout: 10000 });
+  khang((await hop.innerText()).includes('thu_2251229001@dau.edu.vn'), 'BR-45: xem truoc email tu sinh tu ten cuoi va MSSV');
   await hop.locator('textarea').fill('Phòng đào tạo cấp tài khoản khóa 2022');
   await chup(page, 'TK_02_MH-11-nhap-xem-truoc');
   await hop.getByRole('button', { name: /Tạo 2 tài khoản/ }).click();
@@ -148,20 +149,36 @@ console.log('MH-11 Tai khoan truong cap — nhap CSV, tao le co MSSV, dang nhap 
   await chup(page, 'TK_03_MH-11-nhap-xong');
   await hop.getByRole('button', { name: 'Đóng' }).click();
   const dongMoi = await timTaiKhoan(page, '2251229002');
-  khang((await dongMoi.innerText()).includes('mau.tran@dau.edu.vn'), 'tim theo MSSV ra dung tai khoan vua nhap');
+  khang((await dongMoi.innerText()).includes('mau_2251229002@dau.edu.vn'), 'tim theo MSSV ra dung tai khoan vua nhap, email tu sinh');
 
   // 3. Tao le co MSSV -> mat khau ban dau la MSSV, khong hien hop "mat khau tam".
   await page.getByRole('button', { name: /Thêm tài khoản$/ }).click();
   const tao = page.locator('.ant-modal').filter({ hasText: 'Thêm tài khoản' });
   await tao.getByLabel('Họ tên').fill('Phạm Văn Lẻ');
-  await tao.getByLabel('Email').fill('le.pham@dau.edu.vn');
   await tao.getByLabel('Đơn vị').fill('Khoa Đô thị');
   await tao.getByLabel('MSSV').fill('2251229003');
+  khang((await tao.locator('#tk-email-auto').inputValue()) === 'le_2251229003@dau.edu.vn', 'BR-45: form xem truoc email tu sinh');
   await tao.locator('textarea').fill('Sinh viên chuyển khoa');
   await tao.getByRole('button', { name: /Thêm tài khoản$/ }).click();
   await page.getByText('mật khẩu ban đầu là MSSV 2251229003').waitFor({ timeout: 15000 });
   khang((await page.locator('.ant-modal').filter({ hasText: 'Mật khẩu tạm' }).count()) === 0, 'co MSSV -> khong bat hop "mat khau tam chi hien mot lan"');
   sach(loi);
+
+  // Giang vien: chon loai truoc, nhap email ngoai truong, khong co o MSSV; mat khau tam hien mot lan (BR-45, BR-46).
+  await page.getByRole('button', { name: /Thêm tài khoản$/ }).click();
+  khang((await tao.getByLabel('Họ tên').inputValue()) === '', 'mo lai form: khong con du lieu nguoi truoc');
+  await tao.getByLabel('Họ tên').fill('Võ Giảng Viên');
+  await tao.locator('.ant-select').first().click();
+  await page.locator('.ant-select-item-option', { hasText: 'Giảng viên, cán bộ' }).click();
+  khang((await tao.getByLabel('MSSV').count()) === 0, 'giang vien: khong co o MSSV');
+  await tao.getByLabel('Email').fill('gv.thu@example.test');
+  await tao.getByLabel('Đơn vị').fill('Khoa Kiến trúc');
+  await tao.locator('textarea').fill('Cấp tài khoản giảng viên');
+  await tao.getByRole('button', { name: /Thêm tài khoản$/ }).click();
+  const hopTam = page.locator('.ant-modal').filter({ hasText: 'chỉ hiện một lần' });
+  await hopTam.waitFor({ timeout: 15000 });
+  khang(true, 'giang vien email ngoai -> tao duoc, hien hop mat khau tam');
+  await hopTam.getByRole('button', { name: 'Tôi đã sao chép' }).click();
 
   // Cap lai mat khau sinh vien: ve MSSV, khong hien hop "mat khau tam" (BR-46, sua 06/11/2026).
   const dongCapLai = await timTaiKhoan(page, '2251229001');
@@ -170,13 +187,13 @@ console.log('MH-11 Tai khoan truong cap — nhap CSV, tao le co MSSV, dang nhap 
   await hopCapLai.locator('textarea').fill('Sinh viên quên mật khẩu');
   await hopCapLai.locator('.ant-modal-footer .ant-btn-primary, .ant-modal-footer .ant-btn-dangerous').last().click();
   await page.getByText('mật khẩu về MSSV 2251229001').waitFor({ timeout: 15000 });
-  khang((await page.locator('.ant-modal').filter({ hasText: 'Mật khẩu tạm' }).count()) === 0, 'BR-46: cap lai sinh vien ve MSSV, khong bat hop');
+  khang((await page.getByRole('button', { name: 'Tôi đã sao chép' }).count()) === 0, 'BR-46: cap lai sinh vien ve MSSV, khong bat hop');
 
   // 4. Dang xuat -> email cua sinh vien bi tu choi; MSSV + mat khau = MSSV -> bi bat doi mat khau ngay.
   await page.locator('header span[role="button"]').click();
   await page.getByText('Đăng xuất', { exact: true }).click();
   await page.waitForURL((u) => u.pathname === '/login', { timeout: 20000 });
-  await page.getByLabel('Tên đăng nhập').fill('thu.le@dau.edu.vn');
+  await page.getByLabel('Tên đăng nhập').fill('thu_2251229001@dau.edu.vn');
   await page.locator('input[type="password"]').fill('2251229001');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.getByText('Tài khoản hoặc mật khẩu không đúng.').waitFor({ timeout: 15000 });

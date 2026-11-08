@@ -19,7 +19,6 @@ import {
   EVENT_AUDIENCE,
   EVENT_AUDIENCE_LABEL,
   EVENT_VENUE_TYPE_LABEL,
-  INTERNAL_EMAIL_DOMAIN,
 } from '@/shared/constants/events';
 import { FONT, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { RegistrationBox } from '../components/RegistrationBox';
@@ -109,7 +108,7 @@ export function PublicEventDetailPage() {
             ) : null}
             {e.audience === EVENT_AUDIENCE.INTERNAL ? (
               <Typography.Paragraph type="secondary" style={{ marginTop: SPACE.sm, marginBottom: 0 }}>
-                {L.lockedDomain(INTERNAL_EMAIL_DOMAIN)}
+                {L.lockedGuest}
               </Typography.Paragraph>
             ) : null}
           </Card>

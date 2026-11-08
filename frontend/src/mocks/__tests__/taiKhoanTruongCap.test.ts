@@ -56,7 +56,7 @@ describe('BR-45, BR-46 — tao le', () => {
 
     const vao = authResponseSchema.parse(await (await dangNhap('2251220002', '2251220002')).json());
     expect((await goi(vao.accessToken, '/me/registrations')).status).toBe(403);
-    expect((await dangNhap('binh.tran@dau.edu.vn', '2251220002')).status).toBe(401);
+    expect((await dangNhap('an_2251220002@dau.edu.vn', '2251220002')).status).toBe(401);
   });
 
   it('KHONG doan MSSV tu email; MSSV da co tai khoan -> 409', async () => {
@@ -73,7 +73,7 @@ describe('BR-48 — nhap danh sach CSV', () => {
   it('duong man hinh: nhap -> danh sach tim theo MSSV -> dong tu phan hoi -> dang nhap bang MSSV', async () => {
     const { accessToken } = await login(ADMIN);
     const res = await goi(accessToken, '/users/import', 'POST', {
-      rows: [dong(), dong({ fullName: 'Phạm Cường', email: 'cuong.pham@dau.edu.vn', studentCode: '2251220003' })],
+      rows: [dong(), dong({ fullName: 'Phạm Cường', studentCode: '2251220003' })],
       reason: LY_DO,
     });
     expect(res.status).toBe(201);
@@ -81,29 +81,29 @@ describe('BR-48 — nhap danh sach CSV', () => {
 
     const hang = trangUser.parse(await (await goi(accessToken, '/users?search=2251220003')).json()).items;
     expect(hang).toHaveLength(1);
-    expect(hang[0]!.email).toBe('cuong.pham@dau.edu.vn');
+    expect(hang[0]!.email).toBe('cuong_2251220003@dau.edu.vn');
     expect(hang[0]!.mustChangePassword).toBe(true);
     expect((await dangNhap(hang[0]!.studentCode!, '2251220003')).status).toBe(200);
   });
 
-  it('mot dong sai -> 400 theo SO DONG, khong tao dong nao; nhap lai -> email da co bi bo qua', async () => {
+  it('mot dong sai -> 400 theo SO DONG, khong tao dong nao; nhap lai -> MSSV da co bi bo qua', async () => {
     const { accessToken } = await login(ADMIN);
     const truoc = trangUser.parse(await (await goi(accessToken, '/users')).json()).total;
     const sai = await goi(accessToken, '/users/import', 'POST', {
-      rows: [dong(), dong({ email: 'x@gmail.com', studentCode: '2251220005' }), dong({ email: 'y@dau.edu.vn', studentCode: null })],
+      rows: [dong(), dong({ studentCode: '225122' }), dong({ studentCode: null })],
       reason: LY_DO,
     });
     expect(sai.status).toBe(400);
     const loi = ((await sai.json()) as { details: Record<string, string> }).details;
-    expect(loi).toEqual({ '3': 'Email phải thuộc @dau.edu.vn', '4': 'Thiếu MSSV' });
+    expect(loi).toEqual({ '3': 'MSSV gồm 10 chữ số', '4': 'Thiếu MSSV' });
     expect(trangUser.parse(await (await goi(accessToken, '/users')).json()).total).toBe(truoc);
 
     expect((await goi(accessToken, '/users/import', 'POST', { rows: [dong()], reason: LY_DO })).status).toBe(201);
     const lan2 = await goi(accessToken, '/users/import', 'POST', {
-      rows: [dong(), dong({ fullName: 'Mới', email: 'moi@dau.edu.vn', studentCode: '2251220010' })],
+      rows: [dong(), dong({ fullName: 'Mới', studentCode: '2251220010' })],
       reason: LY_DO,
     });
-    expect(userImportResultSchema.parse(await lan2.json())).toEqual({ created: 1, skipped: [{ row: 2, email: 'an.le@dau.edu.vn' }] });
+    expect(userImportResultSchema.parse(await lan2.json())).toEqual({ created: 1, skipped: [{ row: 2, studentCode: '2251220001' }] });
   });
 
   it('khong phai quan tri vien -> 403', async () => {

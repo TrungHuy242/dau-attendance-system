@@ -50,7 +50,7 @@ export const PUBLIC_DETAIL_LABEL = {
   lockedEnded: 'Sự kiện đã kết thúc.',
   lockedDeadline: 'Đã quá hạn đăng ký.',
   lockedFull: 'Sự kiện đã đủ chỗ. Có người hủy thì chỗ được trả lại — bạn quay lại sau nhé.',
-  lockedDomain: (domain: string) => `Sự kiện nội bộ trường: chỉ tài khoản email @${domain} đăng ký được.`,
+  lockedGuest: 'Sự kiện nội bộ trường: chỉ tài khoản trường cấp đăng ký được.',
   lockedUnverified: 'Sự kiện nội bộ trường: tài khoản chưa được xác nhận — liên hệ quản trị viên.',
   lockedAdmin: 'Tài khoản quản trị viên không tham gia sự kiện.',
 
@@ -63,7 +63,7 @@ export const PUBLIC_DETAIL_LABEL = {
 /** MH-08 — Bieu mau dang ky qua link / QR (docs/05 v0.2). It chu: man nay mo tren dien thoai. */
 export const REGISTER_LINK_LABEL = {
   /** v0.3 — mot bieu mau chung; su kien noi bo chi nhan tai khoan truong (BR-43). */
-  internalNote: (domain: string) => `Sự kiện nội bộ trường: chỉ nhận tài khoản trường cấp (email @${domain}).`,
+  internalNote: 'Sự kiện nội bộ trường: chỉ nhận tài khoản trường cấp.',
   fullName: 'Họ và tên',
   fullNamePlaceholder: 'Nguyễn Văn An',
   email: 'Email',

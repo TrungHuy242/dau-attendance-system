@@ -1,7 +1,7 @@
-import { EVENT_AUDIENCE, INTERNAL_EMAIL_DOMAIN, REGISTRATION_STATE } from '@/shared/constants/events';
+import { EVENT_AUDIENCE, REGISTRATION_STATE } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
 import type { Event, User } from '@/shared/schemas';
-import { isInternalEmail, registrationState } from '@/shared/utils/events';
+import { registrationState } from '@/shared/utils/events';
 import { hasRole } from '@/shared/utils/roles';
 import { PUBLIC_DETAIL_LABEL as L } from '../constants/labels';
 
@@ -16,7 +16,7 @@ export function lyDoKhoa(event: Event, user: User | null, now: number): { text: 
   if (tt === REGISTRATION_STATE.DEADLINE_PASSED) return { text: L.lockedDeadline };
   if (user && !hasRole(user, ROLE.PARTICIPANT)) return { text: L.lockedAdmin };
   if (user && event.audience === EVENT_AUDIENCE.INTERNAL) {
-    if (!isInternalEmail(user.email, INTERNAL_EMAIL_DOMAIN)) return { text: L.lockedDomain(INTERNAL_EMAIL_DOMAIN) };
+    if (user.isGuest) return { text: L.lockedGuest };
     if (!user.emailVerified) return { text: L.lockedUnverified };
   }
   if (tt === REGISTRATION_STATE.FULL) return { text: L.lockedFull };

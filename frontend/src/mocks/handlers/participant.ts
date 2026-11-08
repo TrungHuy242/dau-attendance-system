@@ -1,9 +1,9 @@
 import { HttpResponse, http } from 'msw';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
-import { EVENT_AUDIENCE, INTERNAL_EMAIL_DOMAIN, REGISTRATION_STATE } from '@/shared/constants/events';
+import { EVENT_AUDIENCE, REGISTRATION_STATE } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
-import { eventStatusAt, isInternalEmail, registrationState } from '@/shared/utils/events';
+import { eventStatusAt, registrationState } from '@/shared/utils/events';
 import { db, findEvent, findFaceProfile, findSession, registrationsOf, sessionOfEvent } from '../db';
 import { guard } from '../session';
 import { bayGio, suKienRa } from '../suKien';
@@ -99,8 +99,8 @@ export const participantHandlers = [
     if (tinhTrang === null) return businessRuleViolation('Sự kiện không còn nhận đăng ký.');
     if (tinhTrang === REGISTRATION_STATE.DEADLINE_PASSED) return businessRuleViolation('Đã quá hạn đăng ký.');
     if (e.audience === EVENT_AUDIENCE.INTERNAL) {
-      if (!isInternalEmail(g.user.email, INTERNAL_EMAIL_DOMAIN)) {
-        return businessRuleViolation(`Sự kiện nội bộ trường: chỉ tài khoản email @${INTERNAL_EMAIL_DOMAIN} đăng ký được.`);
+      if (g.user.isGuest) {
+        return businessRuleViolation('Sự kiện nội bộ trường: chỉ tài khoản trường cấp đăng ký được.');
       }
       if (!g.user.emailVerified) {
         return businessRuleViolation('Sự kiện nội bộ trường: xác nhận email trước khi đăng ký.');
