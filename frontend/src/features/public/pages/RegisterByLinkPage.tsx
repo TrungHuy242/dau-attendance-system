@@ -99,13 +99,13 @@ export function RegisterByLinkPage() {
 
   let than: React.ReactNode;
   if (xong) {
-    than = <DoneStep {...xong} />;
+    than = <DoneStep event={e} {...xong} />;
   } else if (user) {
     // Da dang nhap (nguoi cua truong, hoac khach da co phien): danh tinh tu token, khong bieu mau (CLAUDE.md muc 6).
     const mine = cuaToi.data?.find((r) => r.event.id === e.id);
     const khoa = lyDoKhoa(e, user, now);
     if (mine) {
-      than = <DoneStep alreadyRegistered registeredAt={mine.registeredAt} loai="taiKhoan" />;
+      than = <DoneStep event={e} alreadyRegistered registeredAt={mine.registeredAt} loai="taiKhoan" />;
     } else if (khoa) {
       than = (
         <Alert

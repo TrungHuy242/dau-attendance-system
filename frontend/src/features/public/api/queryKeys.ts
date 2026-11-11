@@ -1,4 +1,4 @@
-import { scopedKey } from '@/shared/api/queryKeys';
+import { myRegistrationsKey, scopedKey } from '@/shared/api/queryKeys';
 
 /**
  * Khoa cache khoi Cong khai. Van di qua `scopedKey`: chua dang nhap thi khoa mang "khach",
@@ -8,5 +8,5 @@ export const publicKeys = {
   eventsAll: () => scopedKey(['public', 'events']),
   events: (q: unknown) => scopedKey(['public', 'events', q]),
   event: (eventId: string) => scopedKey(['public', 'event', eventId]),
-  myRegistrations: () => scopedKey(['public', 'my-registrations']),
+  myRegistrations: myRegistrationsKey,
 } as const;

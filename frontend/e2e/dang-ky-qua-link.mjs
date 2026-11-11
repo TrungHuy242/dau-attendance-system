@@ -73,6 +73,7 @@ console.log('MH-08 Khach moi: dien form -> dang ky ngay (khong ma) -> gui anh ->
   await page.getByText('Đã đăng ký thành công').waitFor({ timeout: 20000 });
   khang((await chu(page)).includes('không bắt buộc'), 'khach: anh ghi ro KHONG bat buoc (dai bieu duoc check-in thu cong)');
   khang((await page.getByRole('button', { name: /Gửi ảnh khuôn mặt/ }).count()) === 1, 'gui form -> dang ky xong NGAY, moi gui anh khuon mat');
+  khang((await page.getByRole('button', { name: /Thêm vào lịch/ }).count()) === 1, 'khach moi: co nut "Them vao lich" (file .ics)');
   await chup(page, 'DKL_03_MH-08-khach-con-mot-buoc');
 
   await page.getByRole('button', { name: /Gửi ảnh khuôn mặt/ }).click();
@@ -108,6 +109,7 @@ console.log('MH-08 Email tai khoan truong qua bieu mau: ho ten phai khop -> ghi 
   const t = await chu(page);
   khang(t.includes('tài khoản trường của bạn') && (await page.getByRole('button', { name: /Gửi ảnh khuôn mặt/ }).count()) === 0, 'tai khoan truong: ghi vao tai khoan, KHONG hoi anh');
   khang((await page.locator('header').getByRole('button', { name: 'Đăng nhập' }).count()) === 1, 'tai khoan truong: KHONG tu dang nhap ho (header van la nut Dang nhap)');
+  khang((await page.getByRole('button', { name: /Thêm vào lịch/ }).count()) === 1, 'tai khoan truong: co nut "Them vao lich"');
   await chup(page, 'DKL_05b_MH-08-tai-khoan-truong-xong');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
   await ctx.close();

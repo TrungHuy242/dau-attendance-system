@@ -6,7 +6,7 @@ const browser = await moTrinhDuyet();
 const DANH_SACH = [
   [ADMIN, ['/admin/events', '/admin/face-profiles', '/admin/audit-log']],
   [QL, ['/organizer/events/ev-03', '/organizer/reports?eventId=ev-03']],
-  [SV, ['/participant/history']],
+  [SV, ['/participant/history?tab=da-ket-thuc']],
 ];
 
 for (const [email, duongs] of DANH_SACH) {

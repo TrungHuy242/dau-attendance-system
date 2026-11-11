@@ -37,3 +37,10 @@ export type ScopedKey = readonly unknown[] & { readonly [KHOA_CO_PHAM_VI]: true 
 export function scopedKey(parts: readonly unknown[]): ScopedKey {
   return ['u', useAuthStore.getState().user?.id ?? KHACH, ...parts] as unknown as ScopedKey;
 }
+
+/**
+ * GET /me/registrations — MOT khoa dung chung cho khoi Cong khai (MH-05/06/08) va khoi Nguoi tham gia
+ * (MH-30/32). Hai khoa rieng thi huy o trang nay, trang kia van hien "da dang ky" toi khi het staleTime
+ * (CLAUDE.md muc 8: du lieu khong nam o hai noi).
+ */
+export const myRegistrationsKey = () => scopedKey(['me', 'registrations']);

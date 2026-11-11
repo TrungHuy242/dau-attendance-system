@@ -41,15 +41,17 @@ export function EventCard({ event, registered }: { event: Event; registered: boo
           <Typography.Text type="secondary" style={{ ...mono, fontSize: FONT_SIZE.sm }}>
             {L.registered(event.registeredCount, event.capacity)}
           </Typography.Text>
-          {registered ? (
-            <Typography.Text style={{ fontSize: FONT_SIZE.sm }}>
-              <CheckOutlined /> {L.youRegistered}
-            </Typography.Text>
-          ) : (
+          {/* Da dang ky van giu link chi tiet — truoc day bi thay mat nen khong vao duoc de huy (test tay 11/11/2026). */}
+          <Flex gap={SPACE.sm} align="center" wrap>
+            {registered ? (
+              <Typography.Text style={{ fontSize: FONT_SIZE.sm }}>
+                <CheckOutlined /> {L.youRegistered}
+              </Typography.Text>
+            ) : null}
             <Link to={`/events/${event.id}`}>
               {L.detail} <RightOutlined />
             </Link>
-          )}
+          </Flex>
         </Flex>
       </Flex>
     </Card>

@@ -46,6 +46,7 @@ console.log('MH-06 Chi tiet — khach bam Dang ky -> bieu mau MH-08; da dang nha
   await page.getByRole('button', { name: 'Đăng ký', exact: true }).click();
   await page.getByText(/Bạn đã đăng ký lúc/).waitFor({ timeout: 15000 });
   khang(true, 'dang ky xong hien "Ban da dang ky luc ..."');
+  khang((await page.getByRole('button', { name: /Thêm vào lịch/ }).count()) === 1, 'MH-06 da dang ky: co nut "Them vao lich"');
   await chup(page, 'DOT4_04_MH-06-da-dang-ky', true);
   await page.getByRole('button', { name: 'Hủy đăng ký' }).click();
   const hop = page.locator('.ant-modal').filter({ hasText: 'Hủy đăng ký sự kiện này?' });

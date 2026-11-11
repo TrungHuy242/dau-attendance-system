@@ -17,15 +17,49 @@ export const HOME_LABEL = {
   upcomingTitle: 'Sự kiện sắp tới đã đăng ký',
   upcomingEmpty: 'Bạn chưa đăng ký sự kiện nào sắp diễn ra.',
   findEvents: 'Tìm sự kiện',
-  ongoing: 'Đang diễn ra',
+  seeAll: 'Xem tất cả',
+  detail: 'Xem chi tiết',
+
+  /** Khung nhac su kien trong 24 gio toi (duyet 11/11/2026) — tong thong tin, khong dung mau am. */
+  remindStarts: (ten: string, khi: string, noi: string) => `${ten} bắt đầu ${khi} tại ${noi}.`,
+  remindOngoing: (ten: string, noi: string) => `${ten} đang diễn ra tại ${noi}.`,
+  remindFace: 'Bạn chưa có hồ sơ khuôn mặt hợp lệ — gửi trước để check-in nhanh bằng camera.',
+  remindFaceAction: 'Gửi khuôn mặt',
 
   errorTitle: 'Không tải được dữ liệu',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
 
-/** MH-32 — Lich su tham gia. */
+/** Nhan dem nguoc (MH-30, tab "Sap toi" cua MH-32). */
+export const UPCOMING_LABEL = {
+  ongoing: 'Đang diễn ra',
+  today: (gio: string) => `Hôm nay ${gio}`,
+  tomorrow: (gio: string) => `Ngày mai ${gio}`,
+  inDays: (n: number) => `Còn ${n} ngày`,
+} as const;
+
+/** MH-32 — Su kien da dang ky: tab Sap toi + tab Da ket thuc (doi ten tu "Lich su tham gia" 11/11/2026). */
+export const MY_EVENTS_LABEL = {
+  pageTitle: 'Sự kiện đã đăng ký',
+  tabUpcoming: 'Sắp tới',
+  tabPast: 'Đã kết thúc',
+  upcomingEmpty: 'Bạn chưa đăng ký sự kiện nào sắp diễn ra.',
+  findEvents: 'Tìm sự kiện',
+  detail: 'Xem chi tiết',
+  cancel: 'Hủy đăng ký',
+  cancelUntil: 'Hủy được đến',
+  cancelLocked: 'Đã quá hạn đăng ký, không hủy được nữa.',
+  cancelTitle: 'Hủy đăng ký sự kiện này?',
+  cancelContent: (ten: string) =>
+    `Bạn hủy đăng ký "${ten}". Chỗ của bạn được trả lại ngay cho người khác. Trước hạn đăng ký, bạn vẫn đăng ký lại được nếu còn chỗ.`,
+  cancelled: 'Đã hủy đăng ký',
+  errorTitle: 'Không tải được danh sách',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
+} as const;
+
+/** MH-32 tab "Da ket thuc" — bang ket qua tham gia. */
 export const HISTORY_LABEL = {
-  pageTitle: 'Lịch sử tham gia',
+  pageTitle: 'Sự kiện đã đăng ký',
   date: 'Thời gian',
   event: 'Sự kiện',
   status: 'Trạng thái',
@@ -36,7 +70,7 @@ export const HISTORY_LABEL = {
 
 /** MH-32 (dong mo rong) — Chi tiet ket qua cua minh o mot su kien. */
 export const SESSION_DETAIL_LABEL = {
-  back: 'Lịch sử tham gia',
+  back: 'Sự kiện đã đăng ký',
   openedAt: 'Mở phiên lúc',
   session: 'Phiên check-in',
 

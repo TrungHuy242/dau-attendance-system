@@ -285,7 +285,9 @@ console.log('Nguoi tham gia: trang chinh, lich su');
   const t = await chu(page);
   khang(t.includes('Sự kiện sắp tới đã đăng ký') && t.includes('Hồ sơ khuôn mặt'), 'trang chinh: ho so khuon mat + su kien sap toi da dang ky');
   await chup(page, 'DOT3A_13_trang-chinh-nguoi-tham-gia');
-  await page.getByRole('menuitem', { name: 'Lịch sử tham gia' }).click();
+  await page.getByRole('menuitem', { name: 'Sự kiện đã đăng ký' }).click();
+  // MH-32 mo tab "Sap toi" truoc; bang ket qua nam o tab "Da ket thuc".
+  await page.getByRole('tab', { name: 'Đã kết thúc' }).click();
   await choBang(page);
   const ls = await page.locator('.ant-table-thead').innerText();
   khang(ls.includes('Sự kiện'), 'MH-32: cot su kien');

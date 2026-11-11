@@ -4,28 +4,33 @@
  *
  * MH-30 — Trang chinh nguoi tham gia. Hai khoi, moi khoi tu chiu 4 trang thai: trang thai ho so
  * khuon mat (CHI trang thai, BR-27) dan sang MH-31, va su kien sap toi da dang ky dan sang MH-06.
+ * Tren cung: khung nhac su kien trong 24 gio toi (duyet 11/11/2026); danh sach co dem nguoc, "Xem tat ca" sang MH-32.
  * Goi GET /me/face-profile, GET /me/registrations.
  */
-import { Alert, Button, Card, Flex, List, Skeleton, Typography } from 'antd';
-import { RightOutlined, SearchOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Flex, List, Skeleton, Tag, Typography } from 'antd';
+import { ClockCircleOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { EventStatusTag } from '@/shared/components/EventStatusTag';
 import { FaceProfileStatusTag } from '@/shared/components/FaceProfileStatusTag';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { FACE_PROFILE_STATUS } from '@/shared/constants/attendance';
-import { EVENT_STATUS } from '@/shared/constants/events';
+import { useNow } from '@/shared/hooks/useNow';
 import { useAuthStore } from '@/shared/stores/authStore';
-import { FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
+import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { UpcomingReminder } from '../components/UpcomingReminder';
 import { HOME_LABEL as L } from '../constants/labels';
+import { MY_EVENTS_PATH } from '../constants/myEvents';
 import { useMyFaceProfile, useMyRegistrations } from '../hooks/useMe';
+import { demNguoc, sapToiCuaToi } from '../utils/upcoming';
 
 const mono = (v: string | number) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 /** Du rong cho the ho so ben canh danh sach su kien. */
 const CARD_WIDTH = 320;
 const LIST_WIDTH = 560;
+/** Nhan dem nguoc: tong trung tinh, khong dung dai mau am (danh cho trang thai loi / canh bao). */
+const TAG_TRUNG_TINH = { color: PALETTE.slate, background: PALETTE.slateBg, borderColor: PALETTE.slateBorder, marginInlineEnd: 0 };
 
 function TheHoSo() {
   const navigate = useNavigate();
@@ -59,22 +64,19 @@ function TheHoSo() {
   );
 }
 
+/** Trang chinh chi hien vai dong gan nhat — day du (kem huy, them vao lich) o MH-32 tab "Sap toi". */
+const SO_DONG_TRANG_CHINH = 3;
+
 function SapToi() {
   const navigate = useNavigate();
+  const now = useNow();
   const q = useMyRegistrations();
-  // Chi su kien chua ket thuc, gan nhat truoc.
-  const rows = (q.data ?? [])
-    .filter((r) => r.event.status === EVENT_STATUS.PUBLISHED || r.event.status === EVENT_STATUS.ONGOING)
-    .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt));
+  const tatCa = sapToiCuaToi(q.data ?? []);
+  const rows = tatCa.slice(0, SO_DONG_TRANG_CHINH);
   return (
     <Card
       title={L.upcomingTitle}
       style={{ flex: `1 1 ${LIST_WIDTH}px`, minWidth: 0 }}
-      extra={
-        <Button type="link" icon={<SearchOutlined />} onClick={() => navigate('/events?upcoming=true')}>
-          {L.findEvents}
-        </Button>
-      }
     >
       {q.isError ? (
         <ErrorState title={L.errorTitle} description={L.errorDescription} onRetry={() => void q.refetch()} />
@@ -89,23 +91,38 @@ function SapToi() {
             <List.Item
               key={r.registrationId}
               actions={[
-                <Button key="xem" type="link" size="small" aria-label={r.event.name} onClick={() => navigate(`/events/${r.event.id}`)}>
-                  <RightOutlined />
+                <Button key="xem" size="small" onClick={() => navigate(`/events/${r.event.id}`)}>
+                  {L.detail} <RightOutlined />
                 </Button>,
               ]}
             >
               <Flex vertical gap={SPACE.xs} style={{ minWidth: 0 }}>
-                <span>{r.event.name}</span>
+                <Flex gap={SPACE.sm} align="center" wrap>
+                  <Tag icon={<ClockCircleOutlined />} style={TAG_TRUNG_TINH}>
+                    {demNguoc(r.event, now)}
+                  </Tag>
+                  <span style={{ overflowWrap: 'anywhere' }}>{r.event.name}</span>
+                </Flex>
                 <Flex gap={SPACE.sm} align="center" wrap>
                   {mono(dayjs(r.event.startsAt).format('HH:mm DD/MM/YYYY'))}
                   <Typography.Text type="secondary">{r.event.venueName}</Typography.Text>
-                  {r.event.status === EVENT_STATUS.ONGOING ? <EventStatusTag status={r.event.status} /> : null}
                 </Flex>
               </Flex>
             </List.Item>
           )}
         />
       )}
+      {/* Nut o CUOI khung, khong o tieu de: be ngang dien thoai thi tieu de bi cat con "S..." (anh 375px 11/11/2026). */}
+      <Flex gap={SPACE.xs} wrap justify="flex-end" style={{ marginTop: SPACE.sm }}>
+        {tatCa.length > 0 ? (
+          <Button type="link" onClick={() => navigate(MY_EVENTS_PATH)}>
+            {L.seeAll} ({tatCa.length}) <RightOutlined />
+          </Button>
+        ) : null}
+        <Button type="link" icon={<SearchOutlined />} onClick={() => navigate('/events?upcoming=true')}>
+          {L.findEvents}
+        </Button>
+      </Flex>
     </Card>
   );
 }
@@ -130,6 +147,7 @@ export function ParticipantHomePage() {
           style={{ marginBottom: SPACE.base }}
         />
       ) : null}
+      <UpcomingReminder />
       <Flex gap={SPACE.lg} wrap align="flex-start">
         <TheHoSo />
         <SapToi />

@@ -382,9 +382,14 @@ QL, sự kiện **E1**.
 
 ## G — Người tham gia xem lại
 
-### TC-60 · Lịch sử tham gia (MH-32)
-ANH → **Lịch sử tham gia**.
-- [ ] Có E1, E2 (các sự kiện đã đóng phiên), mới nhất trước.
+### TC-60 · Sự kiện đã đăng ký (MH-32, đổi tên từ "Lịch sử tham gia" 11/11/2026)
+ANH → **Sự kiện đã đăng ký**.
+- [ ] Mở sẵn tab **Sắp tới**: mỗi sự kiện chưa kết thúc có nhãn đếm ngược, dòng *"Hủy được đến …"* (quá hạn thì
+  *"Đã quá hạn đăng ký, không hủy được nữa."*, không có nút Hủy), nút **Xem chi tiết**, **Thêm vào lịch**, **Hủy đăng ký**.
+- [ ] **Thêm vào lịch** → tải file `lich-SK-….ics`, mở trên điện thoại thêm được vào lịch.
+- [ ] **Hủy đăng ký** → hộp hỏi lại → *"Đã hủy đăng ký"*, dòng biến mất; sang **Tìm sự kiện** thẻ đó không còn "Bạn đã đăng ký".
+- [ ] Trang chính: sự kiện trong 24 giờ tới hiện khung nhắc trên cùng; nút **Xem tất cả (n)** mở tab Sắp tới.
+- [ ] Tab **Đã kết thúc**: có E1, E2 (các sự kiện đã đóng phiên), mới nhất trước.
 - [ ] Bấm dòng **E1** → mở rộng chi tiết: trạng thái **Vắng**, câu *"Kết quả này đã được người quản lý điều chỉnh sau khi xác nhận danh sách."*
 
 ---

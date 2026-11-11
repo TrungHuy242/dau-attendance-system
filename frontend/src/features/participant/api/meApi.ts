@@ -47,6 +47,11 @@ export async function fetchMyRegistrations(): Promise<MyRegistration[]> {
   return z.array(myRegistrationSchema).parse(res.data);
 }
 
+/** DELETE /events/:id/registrations/me — huy ngay tren tab "Sap toi" (MH-32). BR-34: truoc han, tra cho ngay. */
+export async function cancelMyRegistration(eventId: string): Promise<void> {
+  await axiosClient.delete(`/events/${encodeURIComponent(eventId)}/registrations/me`);
+}
+
 /** POST /me/face-profile — gui khuon mat kem ve thu thach va dong y (MH-31). */
 export async function submitFace(values: SubmitFaceRequest): Promise<FaceProfile> {
   const res = await axiosClient.post('/me/face-profile', values);

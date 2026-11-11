@@ -47,7 +47,7 @@ một mình, không có `ADMIN` đi kèm vai trò khác.
 | ~~MH-03~~ | ~~Xác nhận email~~ — *bỏ 27/10/2026 (docs/06)* | — | — | Bỏ |
 | MH-04 | Đổi mật khẩu | `/<vai trò>/change-password` | S-02 | Giữ |
 | MH-05 | Danh sách sự kiện công khai | `/events` | — | **Mới** |
-| MH-06 | Chi tiết sự kiện + nút Đăng ký | `/events/:eventId` | — | **Mới** |
+| MH-06 | Chi tiết sự kiện + nút Đăng ký (đã đăng ký: Hủy đăng ký, Thêm vào lịch — 11/11/2026) | `/events/:eventId` | — | **Mới** |
 | MH-07 | Trang lỗi 403 / 404 | `/403`, `*` | 403, 404 | Giữ |
 
 ### Quản trị viên
@@ -72,14 +72,23 @@ một mình, không có `ADMIN` đi kèm vai trò khác.
 ### Người tham gia — với ORGANIZER là nhóm menu "Sự kiện tôi tham gia"
 | Mã | Màn hình | Route FE `[ĐX]` | Từ màn cũ | Mức |
 |---|---|---|---|---|
-| MH-30 | Trang chính: sự kiện sắp tới đã đăng ký | `/participant` | S-40 | Sửa vừa |
+| MH-30 | Trang chính: sự kiện sắp tới đã đăng ký (nhãn đếm ngược, "Xem tất cả"), khung nhắc sự kiện trong 24 giờ tới — 11/11/2026 | `/participant` | S-40 | Sửa vừa |
 | MH-31 | Hồ sơ khuôn mặt của tôi: gửi (chụp trực tiếp hoặc tải ảnh lên), gửi lại, xóa | `/participant/face-profile` | S-29 (một phần) | Sửa lớn |
-| MH-32 | Lịch sử tham gia (mở rộng dòng để xem chi tiết) | `/participant/history` | S-41 + S-42 | Sửa vừa |
+| MH-32 | **Sự kiện đã đăng ký** (đổi tên từ "Lịch sử tham gia" 11/11/2026): tab "Sắp tới" (đếm ngược, hạn hủy, Xem chi tiết / Thêm vào lịch / Hủy đăng ký) + tab "Đã kết thúc" (kết quả, mở rộng dòng để xem chi tiết) | `/participant/history` (`?tab=da-ket-thuc`) | S-41 + S-42 | Sửa vừa |
 
 **Tổng: 21 mã — 5 mới, 13 sửa, 3 giữ** (403 và 404 chung một mã). File 03 v0.1 ghi "7 mới" là sai, đã sửa ở v0.2.
 
 **Bố cục cho ORGANIZER** `[CHỐT]`: một khung chung, menu trái hai nhóm "Sự kiện tôi quản lý"
 (MH-20..25) và "Sự kiện tôi tham gia" (MH-30..32). PARTICIPANT chỉ thấy nhóm thứ hai.
+
+**Sửa 11/11/2026 (phản hồi test tay chức năng 5, người làm đồ án duyệt phương án A):** người tham gia không tìm ra
+chỗ xem / hủy sự kiện đã đăng ký và chưa có nhắc lịch. (1) MH-32 thành "Sự kiện đã đăng ký" hai tab — tên menu không
+dùng "Sự kiện của tôi" vì trùng mục MH-20 của Người quản lý. (2) Thẻ ở MH-05 đã đăng ký vẫn giữ link "Xem chi tiết".
+(3) MH-30 nhắc trong ứng dụng khi sự kiện bắt đầu trong 24 giờ tới hoặc đang diễn ra, kèm nhắc gửi khuôn mặt nếu
+chưa có hồ sơ dùng được. (4) Nút "Thêm vào lịch" (MH-06, MH-08, MH-32) tải file `.ics` sinh trên trình duyệt, chỉ
+chứa tên, giờ, địa điểm, mã, link sự kiện; nhắc trước 1 ngày và 1 giờ (Google Lịch bỏ qua nhắc trong file nhập,
+dùng nhắc mặc định của nó). Không thêm API: dùng `GET /me/registrations` và API hủy sẵn có. Email / Zalo / thông báo
+đẩy vẫn không làm (docs/05 mục 5) — hướng phát triển.
 
 **Bỏ:** S-13 Import sinh viên · S-14 Phân công giảng viên (còn lại thao tác "Đổi người quản lý" ở MH-12) ·
 S-27 Timeline ra/vào · S-30 Cấu hình camera và vạch ảo · S-42 Chi tiết buổi (gộp vào MH-32).

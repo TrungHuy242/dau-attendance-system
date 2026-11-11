@@ -1,6 +1,6 @@
-import { setScopedData, useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
+import { invalidateScoped, setScopedData, useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
 import type { FaceProfile, MyAttendanceRow, MyRegistration, MySessionDetail } from '@/shared/schemas';
-import { deleteMyFace, fetchMyAttendance, fetchMyFaceProfile, fetchMyRegistrations, fetchMySession, submitFace, uploadFace } from '../api/meApi';
+import { cancelMyRegistration, deleteMyFace, fetchMyAttendance, fetchMyFaceProfile, fetchMyRegistrations, fetchMySession, submitFace, uploadFace } from '../api/meApi';
 import { participantKeys } from '../api/queryKeys';
 
 export const useMyFaceProfile = () =>
@@ -19,6 +19,16 @@ export const useMySession = (sessionId: string) =>
 
 export const useMyRegistrations = () =>
   useScopedQuery<MyRegistration[]>({ queryKey: participantKeys.registrations(), queryFn: fetchMyRegistrations });
+
+/**
+ * Huy dang ky tu tab "Sap toi". Danh sach dang ky dung chung khoa voi khoi Cong khai (`myRegistrationsKey`)
+ * nen MH-05/06 cung thay ngay; so cho tren trang cong khai tu lam moi khi mo (staleTime 30 giay).
+ */
+export const useCancelMyRegistration = () =>
+  useScopedMutation({
+    mutationFn: (eventId: string) => cancelMyRegistration(eventId),
+    onSuccess: () => invalidateScoped(participantKeys.registrations()),
+  });
 
 /** Gui xong / xoa xong: ghi thang trang thai moi vao cache ho so, khong refetch. */
 const ghiHoSo = (hs: FaceProfile) => setScopedData<FaceProfile | null>(participantKeys.faceProfile(), () => hs);

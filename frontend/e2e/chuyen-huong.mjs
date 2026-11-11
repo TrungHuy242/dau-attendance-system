@@ -20,7 +20,7 @@ console.log('Dot 2 — nguoi quan ly su kien: menu hai nhom');
   await chup(page, 'DOT2_1_menu-nguoi-quan-ly');
 
   // Vai tro cong don: nguoi quan ly mo duoc khu nguoi tham gia, khong bi 403.
-  await page.getByRole('menuitem', { name: 'Lịch sử tham gia' }).click();
+  await page.getByRole('menuitem', { name: 'Sự kiện đã đăng ký' }).click();
   await page.waitForURL((u) => u.pathname === '/participant/history');
   await page.waitForFunction(() => document.querySelectorAll('.ant-skeleton').length === 0, null, { timeout: 15000 });
   khang(!(await chu(page)).includes('403'), 'nguoi quan ly vao duoc "Su kien toi tham gia" (khong 403)');

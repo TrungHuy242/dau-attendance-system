@@ -4,6 +4,7 @@ import { CheckCircleOutlined, FormOutlined, LockOutlined } from '@ant-design/ico
 import dayjs from 'dayjs';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
+import { AddToCalendarButton } from '@/shared/components/AddToCalendarButton';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useNow } from '@/shared/hooks/useNow';
 import type { Event, MyRegistration } from '@/shared/schemas';
@@ -32,6 +33,7 @@ export function RegistrationBox({ event, mine }: { event: Event; mine: MyRegistr
             <CheckCircleOutlined /> {L.registeredAt(dayjs(mine.registeredAt).format('HH:mm DD/MM/YYYY'))}
           </Typography.Text>
           <Link to="/participant/face-profile">{L.faceLink}</Link>
+          <AddToCalendarButton event={event} />
           {conHuyDuoc ? (
             <Button danger onClick={() => setHoiHuy(true)}>
               {L.cancel}

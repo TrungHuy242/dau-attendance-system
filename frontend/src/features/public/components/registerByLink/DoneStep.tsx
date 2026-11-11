@@ -2,10 +2,14 @@ import { Button, Flex, Result } from 'antd';
 import { CameraOutlined, LoginOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
+import { AddToCalendarButton } from '@/shared/components/AddToCalendarButton';
 import { SPACE } from '@/shared/theme/tokens';
+import type { SuKienLich } from '@/shared/utils/calendarFile';
 import { PUBLIC_SHELL_LABEL, REGISTER_LINK_LABEL as L } from '../../constants/labels';
 
 interface Props {
+  /** Su kien vua dang ky — cho nut "Them vao lich" (file .ics, duyet 11/11/2026). */
+  event: SuKienLich;
   alreadyRegistered: boolean;
   registeredAt: string;
   /**
@@ -19,7 +23,7 @@ interface Props {
 }
 
 /** Buoc cuoi cua MH-08. */
-export function DoneStep({ alreadyRegistered, registeredAt, loai }: Props) {
+export function DoneStep({ event, alreadyRegistered, registeredAt, loai }: Props) {
   const navigate = useNavigate();
   const gio = L.doneAt(dayjs(registeredAt).format('HH:mm DD/MM/YYYY'));
 
@@ -35,6 +39,7 @@ export function DoneStep({ alreadyRegistered, registeredAt, loai }: Props) {
             <Button type="primary" size="large" block icon={<CameraOutlined />} onClick={() => navigate('/participant/face-profile')}>
               {L.faceNow}
             </Button>
+            <AddToCalendarButton event={event} size="large" />
             <Button type="link" onClick={() => navigate('/participant')}>
               {L.later}
             </Button>
@@ -51,13 +56,16 @@ export function DoneStep({ alreadyRegistered, registeredAt, loai }: Props) {
       subTitle={loai === 'taiKhoanTruong' ? `${gio} ${L.schoolDoneDesc}` : gio}
       style={{ paddingBlock: SPACE.base, paddingInline: 0 }}
       extra={
-        loai === 'taiKhoan' ? (
-          <Button onClick={() => navigate('/participant')}>{PUBLIC_SHELL_LABEL.myArea}</Button>
-        ) : loai === 'taiKhoanTruong' ? (
-          <Button icon={<LoginOutlined />} onClick={() => navigate('/login')}>
-            {PUBLIC_SHELL_LABEL.login}
-          </Button>
-        ) : null
+        <Flex gap={SPACE.sm} wrap justify="center">
+          <AddToCalendarButton event={event} />
+          {loai === 'taiKhoan' ? (
+            <Button onClick={() => navigate('/participant')}>{PUBLIC_SHELL_LABEL.myArea}</Button>
+          ) : loai === 'taiKhoanTruong' ? (
+            <Button icon={<LoginOutlined />} onClick={() => navigate('/login')}>
+              {PUBLIC_SHELL_LABEL.login}
+            </Button>
+          ) : null}
+        </Flex>
       }
     />
   );

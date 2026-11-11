@@ -2,7 +2,7 @@
 // dong y, thu thach, chup, xem lai, gui, trung ho so, tu xoa, thu hoi anh xem truoc du 4 duong; tai anh
 // len: sai loai, qua 5 MB, anh khong dat, xoa EXIF + thu 640px, cho xac minh, thu hoi anh xem truoc),
 // MH-32 mo rong dong. Anh tien to DOT5_, V11_. Chay: node e2e/nguoi-tham-gia.mjs
-import { KHACH_NGOAI, OUT, SV, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet } from './lib/chung.mjs';
+import { KHACH_NGOAI, OUT, SV, choBang, chu, chup, khang, ketThuc, loiThat, moTrang, moTrinhDuyet } from './lib/chung.mjs';
 
 const browser = await moTrinhDuyet();
 const SV_CHUA_XAC_NHAN = 'sv.2100000080@dau.edu.vn';
@@ -284,7 +284,7 @@ console.log('MH-31 Chua xac nhan email -> chan gui');
 
 console.log('MH-32 Lich su tham gia — mo rong dong');
 {
-  const { ctx, page, loi } = await moTrang(browser, { email: SV, vao: '/participant/history' });
+  const { ctx, page, loi } = await moTrang(browser, { email: SV, vao: '/participant/history?tab=da-ket-thuc' });
   // Dong khung Skeleton luc dang tai CUNG la `.ant-table-row` — cho dong co du lieu that (ma su kien).
   const dongDau = page.locator('.ant-table-row').filter({ hasText: 'SK-' }).first();
   await dongDau.waitFor({ timeout: 20000 });
@@ -293,6 +293,82 @@ console.log('MH-32 Lich su tham gia — mo rong dong');
   await page.locator('.ant-table-expanded-row').getByText('Mở phiên lúc').waitFor({ timeout: 15000 });
   khang(true, 'bam dong -> mo rong, hien chi tiet');
   await chup(page, 'DOT5_10_MH-32-mo-rong');
+  sach(loi);
+  await ctx.close();
+}
+
+// Phan hoi test tay chuc nang 5 (11/11/2026): khong tim ra cho xem / huy su kien da dang ky, chua co nhac lich.
+console.log('MH-30/32 Su kien da dang ky — tab Sap toi, huy, file lich, khung nhac');
+{
+  const { ctx, page, loi } = await moTrang(browser, { email: SV });
+  await choXong(page);
+  const nhac = page.locator('[data-nhac-su-kien] .ant-alert');
+  const soNhac = await nhac.count();
+  khang(soNhac > 0, `MH-30: co khung nhac su kien trong 24 gio toi (${soNhac})`);
+  if (soNhac > 0) console.log('    nhac:', (await nhac.first().innerText()).replace(/\n/g, ' / '));
+  khang(await page.getByRole('button', { name: /Xem tất cả/ }).isVisible(), 'MH-30: co nut "Xem tat ca" sang MH-32');
+  khang((await page.locator('.ant-list-item .ant-tag').filter({ has: page.locator('.anticon-clock-circle') }).count()) > 0, 'MH-30: danh sach co nhan dem nguoc');
+  await chup(page, 'V12_01_MH-30-nhac-su-kien', true);
+
+  await page.getByRole('button', { name: /Xem tất cả/ }).click();
+  await page.waitForURL((u) => u.pathname === '/participant/history' && !u.search.includes('tab='));
+  const dong = page.locator('[data-dong-sap-toi]');
+  await dong.first().waitFor({ timeout: 15000 });
+  const tab = await page.locator('.ant-tabs-tab-active').innerText();
+  khang(tab.includes('Sắp tới'), `MH-32: mo mac dinh tab "Sap toi" (${tab})`);
+  khang((await page.getByRole('menuitem', { name: 'Sự kiện đã đăng ký' }).count()) === 1, 'menu doi ten "Su kien da dang ky"');
+  await chup(page, 'V12_02_MH-32-sap-toi', true);
+
+  // Them vao lich: tai file .ics, noi dung dung dinh dang, khong luu gi o localStorage.
+  const [tai] = await Promise.all([page.waitForEvent('download'), dong.first().getByRole('button', { name: /Thêm vào lịch/ }).click()]);
+  const duong = await tai.path();
+  const { readFileSync } = await import('node:fs');
+  const ics = readFileSync(duong, 'utf-8');
+  khang(/^lich-SK-\d{4}-\d+\.ics$/.test(tai.suggestedFilename()), `file lich ten "${tai.suggestedFilename()}"`);
+  khang(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.includes('TRIGGER:-P1D') && ics.includes('TRIGGER:-PT1H'), 'file .ics dung dinh dang, nhac truoc 1 ngay + 1 gio');
+  khang(!(await page.evaluate(() => JSON.stringify(localStorage))).includes('VCALENDAR'), 'khong luu file lich vao localStorage');
+
+  // Su kien dang dien ra ma minh da check-in: van con han huy nhung may chu chan -> hien dung cau may chu, dong con nguyen.
+  const nutHuy = { has: page.getByRole('button', { name: 'Hủy đăng ký' }) };
+  const dongDangDienRa = dong.filter({ hasText: 'Đang diễn ra' }).filter(nutHuy).first();
+  if (await dongDangDienRa.count()) {
+    await dongDangDienRa.getByRole('button', { name: 'Hủy đăng ký' }).click();
+    await page.locator('.ant-modal').filter({ hasText: 'Hủy đăng ký sự kiện này?' }).getByRole('button', { name: 'Hủy đăng ký' }).click();
+    await page.getByText('Bạn đã check-in sự kiện này, không hủy đăng ký được.').waitFor({ timeout: 10000 });
+    khang(await dongDangDienRa.isVisible(), 'da check-in -> may chu tu choi huy, hien dung ly do, dong con nguyen');
+  }
+
+  // Huy ngay tren dong: hop hoi lai -> "Da huy dang ky" -> dong bien mat; trang cong khai thay ngay (chung khoa cache).
+  const dongHuy = dong.filter({ hasNotText: 'Đang diễn ra' }).filter(nutHuy).first();
+  const ma = await dongHuy.getAttribute('data-dong-sap-toi');
+  const ten = await dongHuy.locator('a').first().innerText();
+  const truoc = await dong.count();
+  await dongHuy.getByRole('button', { name: 'Hủy đăng ký' }).click();
+  const hop = page.locator('.ant-modal').filter({ hasText: 'Hủy đăng ký sự kiện này?' });
+  await hop.waitFor();
+  await chup(page, 'V12_03_MH-32-hoi-huy');
+  await hop.getByRole('button', { name: 'Hủy đăng ký' }).click();
+  await page.getByText('Đã hủy đăng ký').waitFor({ timeout: 10000 });
+  await page.waitForFunction((m) => !document.querySelector(`[data-dong-sap-toi="${m}"]`), ma, { timeout: 10000 });
+  khang((await dong.count()) === truoc - 1, `huy ${ma} -> dong bien mat (${truoc} -> ${await dong.count()})`);
+  // Dong da qua han huy: khong co nut Huy, co ly do bang chu.
+  const quaHan = dong.filter({ hasText: 'Đã quá hạn đăng ký, không hủy được nữa.' });
+  if (await quaHan.count()) khang((await quaHan.first().getByRole('button', { name: 'Hủy đăng ký' }).count()) === 0, 'qua han huy: khong co nut Huy, co ly do');
+
+  await page.getByRole('tab', { name: 'Đã kết thúc' }).click();
+  await page.waitForURL((u) => u.search.includes('tab=da-ket-thuc'));
+  await choBang(page);
+  khang(true, 'tab "Da ket thuc" -> bang ket qua, duong dan ?tab=da-ket-thuc');
+
+  // MH-05: the da dang ky van co link "Xem chi tiet"; su kien vua huy khong con nhan "Ban da dang ky".
+  await page.goto(page.url().replace(/\/participant.*$/, '/events'));
+  await page.locator('.ant-card').first().waitFor({ timeout: 15000 });
+  await choXong(page);
+  const daDangKy = page.locator('.ant-card').filter({ hasText: 'Bạn đã đăng ký' });
+  const n = await daDangKy.count();
+  khang(n > 0 && (await daDangKy.filter({ hasText: 'Xem chi tiết' }).count()) === n, `MH-05: ${n} the da dang ky deu con link "Xem chi tiet"`);
+  khang((await page.locator('.ant-card').filter({ hasText: ten }).filter({ hasText: 'Bạn đã đăng ký' }).count()) === 0, `MH-05: "${ten}" vua huy khong con "Ban da dang ky"`);
+  await chup(page, 'V12_04_MH-05-the-da-dang-ky');
   sach(loi);
   await ctx.close();
 }
