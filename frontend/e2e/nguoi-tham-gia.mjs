@@ -297,6 +297,41 @@ console.log('MH-32 Lich su tham gia — mo rong dong');
   await ctx.close();
 }
 
+// Phan hoi test tay chuc nang 6 (12/11/2026): ve het han -> "Lam lai thu thach" -> qua roi ma cau het han van con.
+// Va F5 o man xem lai: tai lai trang khong con anh.
+console.log('MH-31 Ve het han -> lam lai thu thach: khong con loi cu; F5 o man xem lai');
+{
+  const { ctx, page, loi } = await moTrang(browser, { email: SV, vao: '/participant/face-profile', them: [kichBan('CHAIN_ACCEPT'), cham] });
+  // Dong ho gia (van chay binh thuong) de tua qua han ve 3 phut ma khong phai doi that.
+  await page.clock.install();
+  await page.goto(page.url());
+  await choXong(page);
+  await quaThuThach(page, false);
+  await page.getByRole('button', { name: 'Chụp ảnh' }).click();
+  await anhXemTruoc(page).waitFor();
+  await page.clock.fastForward('04:00');
+  await nutGui(page).click();
+  await page.getByText('Thử thách đã hết hạn — làm lại thử thách.').waitFor({ timeout: 15000 });
+  await chup(page, 'V12_07_MH-31-ve-het-han');
+  await page.getByRole('button', { name: 'Làm lại thử thách' }).click();
+  await page.getByRole('button', { name: 'Chụp ảnh' }).waitFor({ timeout: 30000 });
+  const t = await chu(page);
+  khang(!t.includes('hết hạn'), 'lam lai thu thach xong: KHONG con cau "het han" cua lan gui truoc');
+  khang((await page.locator('.ant-alert-error').count()) === 0, 'lam lai thu thach xong: khong con hop loi do');
+  await chup(page, 'V12_08_MH-31-lam-lai-sach');
+  // F5 o man xem lai: anh khong duoc luu, tai lai ve trang trang thai.
+  await page.getByRole('button', { name: 'Chụp ảnh' }).click();
+  await anhXemTruoc(page).waitFor();
+  await page.reload();
+  // Sau F5 app khoi dong lai ("Dang tai...") roi moi lay phien — cho the trang thai hien ra.
+  await page.getByText('Trạng thái hồ sơ').waitFor({ timeout: 20000 });
+  khang((await anhXemTruoc(page).count()) === 0, 'F5 o man xem lai -> ve trang ho so, khong con anh');
+  await chup(page, 'V12_10_MH-31-sau-F5');
+  khang(!(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).includes('data:image'), 'khong luu anh vao localStorage / sessionStorage');
+  sach(loi);
+  await ctx.close();
+}
+
 // Phan hoi test tay chuc nang 5 (11/11/2026): khong tim ra cho xem / huy su kien da dang ky, chua co nhac lich.
 console.log('MH-30/32 Su kien da dang ky — tab Sap toi, huy, file lich, khung nhac');
 {
@@ -365,6 +400,8 @@ console.log('MH-30/32 Su kien da dang ky — tab Sap toi, huy, file lich, khung 
   await page.locator('.ant-card').first().waitFor({ timeout: 15000 });
   await choXong(page);
   const daDangKy = page.locator('.ant-card').filter({ hasText: 'Bạn đã đăng ký' });
+  // Danh sach "da dang ky" (GET /me/registrations) ve sau danh sach su kien — cho no ve roi moi dem.
+  await daDangKy.first().waitFor({ timeout: 15000 });
   const n = await daDangKy.count();
   khang(n > 0 && (await daDangKy.filter({ hasText: 'Xem chi tiết' }).count()) === n, `MH-05: ${n} the da dang ky deu con link "Xem chi tiet"`);
   khang((await page.locator('.ant-card').filter({ hasText: ten }).filter({ hasText: 'Bạn đã đăng ký' }).count()) === 0, `MH-05: "${ten}" vua huy khong con "Ban da dang ky"`);

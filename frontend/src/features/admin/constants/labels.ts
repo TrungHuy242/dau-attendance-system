@@ -160,6 +160,9 @@ export const FACE_PROFILE_ADMIN_LABEL = {
 
   hasConsent: 'Đã đồng ý',
   noConsent: 'Chưa đồng ý',
+  /** Ho so "Cho xac minh": ly do hien ngay duoi trang thai, chi tiet o the "Cho xac minh" (test tay 12/11/2026). */
+  pendingReason: (lyDo: string) => `Lý do: ${lyDo}`,
+  seeReview: 'Xem chi tiết',
 
   disable: 'Vô hiệu hóa',
   remove: 'Xóa dữ liệu',

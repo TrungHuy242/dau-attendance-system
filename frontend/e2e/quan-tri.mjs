@@ -107,6 +107,18 @@ console.log('MH-13 Danh sach "Cho xac minh" — chi xem, khong anh, khong duyet 
   await page.getByRole('tab', { name: 'Hồ sơ khuôn mặt' }).click();
   await page.locator('tr.ant-table-row').first().waitFor({ timeout: 20000 });
   khang(!page.url().includes('tab=review'), 'chuyen the -> duong dan bo ?tab=review');
+  // Test tay 12/11/2026: the dau chi co nhan "Cho xac minh", khong biet vi sao -> hien ly do ngay duoi nhan.
+  await page.locator('.ant-select').first().click();
+  await page.locator('.ant-select-item-option').filter({ hasText: 'Chờ xác minh' }).click();
+  const dongCho = page.locator('.ant-tabs-tabpane-active tr.ant-table-row').filter({ hasText: 'Chờ xác minh' });
+  await dongCho.first().waitFor({ timeout: 20000 });
+  const soCho = await dongCho.count();
+  const coLyDo = await dongCho.filter({ hasText: /Lý do: (Tải ảnh lên|Trùng hồ sơ|Khách tự đăng ký|Đổi sang khuôn mặt khác)/ }).count();
+  khang(soCho > 0 && coLyDo === soCho, `the "Ho so khuon mat": ${coLyDo}/${soCho} dong "Cho xac minh" co ly do ngay duoi nhan`);
+  await chup(page, 'V12_09_MH-13-ly-do-trong-bang', true);
+  await dongCho.first().getByText('Xem chi tiết').click();
+  await page.waitForURL((u) => u.search.includes('tab=review'));
+  khang(true, '"Xem chi tiet" -> mo the "Cho xac minh"');
   sach(loi);
   await ctx.close();
 }

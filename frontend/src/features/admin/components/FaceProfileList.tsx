@@ -2,7 +2,8 @@
  * Bang trang thai ho so khuon mat (MH-13) — the dau cua trang. CHI trang thai: khong cot anh,
  * khong nut xem anh (BR-27); kieu `FaceProfile` cung khong co truong nao nhu vay.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { App, Flex, Input, Select } from 'antd';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { invalidateScoped, useScopedMutation } from '@/shared/api/scopedQuery';
@@ -19,6 +20,7 @@ import { DeleteFaceProfileModal } from '../components/DeleteFaceProfileModal';
 import { faceProfileColumns } from '../components/faceProfileColumns';
 import { FACE_PROFILE_ADMIN_LABEL as L } from '../constants/labels';
 import { useFaceProfiles } from '../hooks/useFaceProfiles';
+import { useFaceVerifications } from '../hooks/useFaceVerifications';
 
 const TRANG_DAU = 1;
 const CO_TRANG = 20;
@@ -33,6 +35,11 @@ export function FaceProfileList() {
   const [status, setStatus] = useState<string | undefined>();
   const [dangVoHieu, setDangVoHieu] = useState<FaceProfile | null>(null);
   const [dangXoa, setDangXoa] = useState<FaceProfile | null>(null);
+
+  const [, setParams] = useSearchParams();
+  // Cung khoa cache voi so dem tren the "Cho xac minh" cua trang — khong goi them lan nao.
+  const choXacMinh = useFaceVerifications();
+  const lyDoCho = useMemo(() => new Map((choXacMinh.data ?? []).map((v) => [v.userId, v.reason] as const)), [choXacMinh.data]);
 
   const truyVan = { page, pageSize: CO_TRANG, search, status };
   const { data, isPending, isError, refetch } = useFaceProfiles(truyVan);
@@ -74,6 +81,8 @@ export function FaceProfileList() {
       xoa.reset();
       setDangXoa(row);
     },
+    lyDoCho,
+    onOpenReview: () => setParams({ tab: 'review' }, { replace: true }),
   });
 
   if (isError) {

@@ -1,11 +1,12 @@
-import { Button, Flex, Tag } from 'antd';
+import { Button, Flex, Tag, Typography } from 'antd';
 import { CheckCircleOutlined, StopOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { FaceProfileStatusTag } from '@/shared/components/FaceProfileStatusTag';
 import { FACE_PROFILE_STATUS } from '@/shared/constants/attendance';
+import { FACE_VERIFICATION_REASON_LABEL, type FaceVerificationReason } from '@/shared/constants/face';
 import type { FaceProfile } from '@/shared/schemas';
-import { FONT, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { FACE_PROFILE_ADMIN_LABEL as L } from '../constants/labels';
 
 const mono = (v: string | number) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
@@ -13,13 +14,17 @@ const mono = (v: string | number) => <span style={{ fontFamily: FONT.mono, fontV
 interface Handlers {
   onDisable: (row: FaceProfile) => void;
   onDelete: (row: FaceProfile) => void;
+  /** userId -> ly do "Cho xac minh", lay tu danh sach cho xac minh (GET /admin/face-verifications). */
+  lyDoCho: ReadonlyMap<string, FaceVerificationReason>;
+  /** Mo the "Cho xac minh" de xem chi tiet (trung voi ai, do giong). */
+  onOpenReview: () => void;
 }
 
 /**
  * Cot bang ho so khuon mat (MH-13). CHI trang thai — khong cot anh, khong duong dan anh;
  * kieu `FaceProfile` cung khong co truong nao nhu vay (BR-27).
  */
-export function faceProfileColumns({ onDisable, onDelete }: Handlers): ColumnsType<FaceProfile> {
+export function faceProfileColumns({ onDisable, onDelete, lyDoCho, onOpenReview }: Handlers): ColumnsType<FaceProfile> {
   return [
     { title: L.fullName, dataIndex: 'fullName', key: 'fullName' },
     { title: L.organization, dataIndex: 'organization', key: 'organization' },
@@ -28,7 +33,21 @@ export function faceProfileColumns({ onDisable, onDelete }: Handlers): ColumnsTy
       title: L.status,
       dataIndex: 'status',
       key: 'status',
-      render: (s: FaceProfile['status']) => <FaceProfileStatusTag status={s} />,
+      render: (s: FaceProfile['status'], row) => {
+        const lyDo = s === FACE_PROFILE_STATUS.PENDING_VERIFICATION ? lyDoCho.get(row.userId) : undefined;
+        if (!lyDo) return <FaceProfileStatusTag status={s} />;
+        return (
+          <Flex vertical gap={SPACE.xs} align="flex-start">
+            <FaceProfileStatusTag status={s} />
+            <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
+              {L.pendingReason(FACE_VERIFICATION_REASON_LABEL[lyDo])} ·{' '}
+              <Typography.Link style={{ fontSize: FONT_SIZE.sm }} onClick={onOpenReview}>
+                {L.seeReview}
+              </Typography.Link>
+            </Typography.Text>
+          </Flex>
+        );
+      },
     },
     {
       title: L.consent,

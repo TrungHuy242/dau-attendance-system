@@ -41,6 +41,8 @@ export function CameraSteps({ onDone, onCancel }: { onDone: (hs: FaceProfile) =>
     if (buoc.ten !== 'capture') return;
     const khung = await camera.captureFrame();
     if (!khung) return;
+    // Anh moi: loi cua lan gui truoc khong con dung nua (test tay 12/11/2026: thong bao con sot lai).
+    gui.reset();
     anhRef.current = khung.base64;
     xemTruoc.set(khung.blob);
     setBuoc({ ten: 'preview', ve: buoc.ve });
@@ -50,6 +52,13 @@ export function CameraSteps({ onDone, onCancel }: { onDone: (hs: FaceProfile) =>
     xemTruoc.clear();
     anhRef.current = null;
     if (buoc.ten === 'preview') setBuoc({ ten: 'capture', ve: buoc.ve });
+  };
+
+  /** Ve het han: lam lai thu thach. Xoa ca loi cua lan gui truoc, khong thi cau "het han" hien lai o buoc chup. */
+  const lamLaiThuThach = () => {
+    setHet(false);
+    gui.reset();
+    setBuoc({ ten: 'liveness' });
   };
 
   const huy = () => {
@@ -112,7 +121,7 @@ export function CameraSteps({ onDone, onCancel }: { onDone: (hs: FaceProfile) =>
                 showIcon
                 message={L.expired}
                 action={
-                  <Button size="small" onClick={() => { setHet(false); setBuoc({ ten: 'liveness' }); }}>
+                  <Button size="small" onClick={lamLaiThuThach}>
                     {L.redoLiveness}
                   </Button>
                 }
