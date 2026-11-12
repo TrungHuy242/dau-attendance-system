@@ -235,5 +235,29 @@ console.log('MH-11 Tai khoan truong cap — nhap CSV, tao le co MSSV, dang nhap 
   await ctx.close();
 }
 
+// Test tay chuc nang 13 (12/11/2026): ngan chi tiet hien tho "status · PRESENT -> ABSENT"; nhat ky mock sai thu tu.
+console.log('MH-14 Audit Log — moi nhat truoc, ngan chi tiet dich sang tieng Viet');
+{
+  const { ctx, page, loi } = await moTrang(browser, { email: ADMIN, vao: '/admin/audit-log' });
+  await page.locator('tr.ant-table-row').first().waitFor({ timeout: 20000 });
+  await choXong(page);
+  const gio = await page.locator('tr.ant-table-row td:first-child').allInnerTexts();
+  const ms = gio.map((g) => { const [d, t] = g.trim().split(' '); const [dd, mm, yy] = d.split('/'); return Date.parse(`${yy}-${mm}-${dd}T${t}`); });
+  khang(ms.every((m, i) => i === 0 || ms[i - 1] >= m), `nhat ky xep moi nhat truoc (${gio.slice(0, 3).join(' | ')})`);
+  await page.locator('.ant-select').filter({ hasText: 'Tất cả hành động' }).click();
+  await page.keyboard.type('Sửa kết quả');
+  await page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: 'Sửa kết quả check-in' }).first().click();
+  await page.locator('tr.ant-table-row').filter({ hasText: 'Sửa kết quả check-in' }).first().waitFor({ timeout: 15000 });
+  await page.locator('tr.ant-table-row').filter({ hasText: 'Sửa kết quả check-in' }).first().click();
+  const ngan = page.locator('.ant-drawer').filter({ hasText: 'Chi tiết thao tác' });
+  await ngan.getByText('Giá trị thay đổi').waitFor({ timeout: 15000 });
+  const bang = await ngan.locator('.ant-table').innerText();
+  khang(bang.includes('Trạng thái') && /Có mặt|Vắng/.test(bang), `ngan chi tiet: ten truong + gia tri tieng Viet (${bang.replace(/\s+/g, ' ').slice(0, 120)})`);
+  khang(!/\b(status|PRESENT|ABSENT|MANUAL|FACE)\b/.test(bang), 'ngan chi tiet: KHONG con chuoi enum tho');
+  await chup(page, 'V12_75_MH-14-chi-tiet-tieng-viet');
+  sach(loi);
+  await ctx.close();
+}
+
 await browser.close();
 ketThuc('Quan tri vien (dot 6)');

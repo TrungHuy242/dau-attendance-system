@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import { ROLE_LABEL } from '@/shared/constants/roles';
 import type { AttendanceChange, AuditLog } from '@/shared/schemas';
 import { FONT, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { fieldLabel, formatChangeValue } from '@/shared/utils/attendanceChange';
 import { useAttendanceChanges } from '../hooks/useAuditLogs';
 import { AUDIT_ACTION_LABEL, AUDIT_LABEL as L, TARGET_TYPE_LABEL } from '../constants/labels';
 
@@ -12,24 +13,23 @@ const mono = (v: string) => <span style={{ fontFamily: FONT.mono }}>{v}</span>;
 /** Hanh dong co lich su gia tri cu -> moi. */
 const CO_LICH_SU = 'AttendanceRecord';
 
+// Ten truong + gia tri dich sang tieng Viet (truoc 12/11/2026 hien tho "status · PRESENT -> ABSENT").
 const cotThayDoi: ColumnsType<AttendanceChange> = [
-  { title: L.changeField, dataIndex: 'field', key: 'field', render: (v: string) => mono(v) },
+  { title: L.changeField, dataIndex: 'field', key: 'field', render: (v: string) => fieldLabel(v) },
   {
     title: L.changeOld,
     dataIndex: 'oldValue',
     key: 'oldValue',
-    render: (v: string | null) => (
+    render: (v: string | null, c) => (
       // Gia tri cu to nhat: doc log la de biet DA co gi truoc do.
-      <span style={{ fontFamily: FONT.mono, color: PALETTE.textTertiary }}>{v ?? '—'}</span>
+      <span style={{ color: PALETTE.textTertiary }}>{formatChangeValue(c.field, v)}</span>
     ),
   },
   {
     title: L.changeNew,
     dataIndex: 'newValue',
     key: 'newValue',
-    render: (v: string | null) => (
-      <span style={{ fontFamily: FONT.mono, color: PALETTE.textPrimary }}>{v ?? '—'}</span>
-    ),
+    render: (v: string | null, c) => <span style={{ color: PALETTE.textPrimary }}>{formatChangeValue(c.field, v)}</span>,
   },
 ];
 

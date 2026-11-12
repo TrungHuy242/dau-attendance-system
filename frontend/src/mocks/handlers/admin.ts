@@ -586,13 +586,14 @@ export const adminHandlers = [
     if (action) rows = rows.filter((l) => l.action === action);
     const targetType = queryParam(request, 'targetType');
     if (targetType) rows = rows.filter((l) => l.targetType === targetType);
-    if (from) rows = rows.filter((l) => l.createdAt >= from);
-    if (to) rows = rows.filter((l) => l.createdAt <= to);
+    // So theo THOI DIEM, khong so chuoi: dong mau ghi "+07:00", dong moi ghi "Z" — so chuoi sai thu tu.
+    if (from) rows = rows.filter((l) => Date.parse(l.createdAt) >= Date.parse(from));
+    if (to) rows = rows.filter((l) => Date.parse(l.createdAt) <= Date.parse(to));
 
     return HttpResponse.json(
       paginate(rows, readListParams(request), {
         searchable: (l) => [l.actorName, l.action, l.targetLabel, l.reason ?? ''],
-        sortValue: (l) => l.createdAt,
+        sortValue: (l) => Date.parse(l.createdAt),
       }),
     );
   }),

@@ -242,12 +242,7 @@ export const REVIEW_LABEL = {
   historyBy: (ten: string) => `bởi ${ten}`,
   historyReason: 'Lý do',
   historyFaceKind: 'Vì sao sửa',
-  fieldLabel: {
-    status: 'Trạng thái',
-    source: 'Nguồn',
-    manualReason: 'Nguyên nhân',
-  } as Record<string, string>,
-  valueNone: 'Chưa check-in',
+  /* Ten truong + gia tri lich su: shared/utils/attendanceChange (dung chung voi Audit Log). */
   valueYes: 'Có',
   valueNo: 'Không',
 

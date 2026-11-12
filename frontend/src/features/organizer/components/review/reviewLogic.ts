@@ -1,17 +1,13 @@
 import {
   ATTENDANCE_SOURCE,
-  ATTENDANCE_SOURCE_LABEL,
   ATTENDANCE_STATUS,
-  ATTENDANCE_STATUS_LABEL,
   FACE_CORRECTION_KIND_LABEL,
   MANUAL_REASON_LABEL,
-  type AttendanceSource,
   type AttendanceStatus,
   type FaceCorrectionKind,
   type ManualReason,
 } from '@/shared/constants/attendance';
 import type { AttendanceChange, AttendanceRecord, PatchAttendanceRequest } from '@/shared/schemas';
-import { REVIEW_LABEL as L } from '../../constants/labels';
 
 /**
  * Logic thuan cua MH-24 — test bang Vitest. Component chi ve.
@@ -96,17 +92,8 @@ const laLoaiSuaMat = (v: string | undefined): v is FaceCorrectionKind =>
 export const hasDraftChanges = (record: AttendanceRecord, draft: RecordDraft) =>
   draft.status !== record.status;
 
-const laStatus = (v: string): v is AttendanceStatus => v in ATTENDANCE_STATUS_LABEL;
-const laSource = (v: string): v is AttendanceSource => v in ATTENDANCE_SOURCE_LABEL;
-
-/** Gia tri trong lich su (luu dang chuoi) -> chu nguoi doc duoc. */
-export function formatChangeValue(field: string, value: string | null): string {
-  if (value === null) return L.valueNone;
-  if (field === 'status' && laStatus(value)) return ATTENDANCE_STATUS_LABEL[value];
-  if (field === 'source' && laSource(value)) return ATTENDANCE_SOURCE_LABEL[value];
-  if (field === 'manualReason' && laNguyenNhan(value)) return MANUAL_REASON_LABEL[value];
-  return value;
-}
+/** Doc gia tri lich su: dung chung voi ngan chi tiet Audit Log (MH-14) — xem shared/utils/attendanceChange. */
+export { fieldLabel, formatChangeValue } from '@/shared/utils/attendanceChange';
 
 export interface ChangeGroup {
   key: string;
@@ -144,4 +131,3 @@ export function groupChanges(changes: AttendanceChange[]): ChangeGroup[] {
   return nhom.reverse();
 }
 
-export const fieldLabel = (field: string) => L.fieldLabel[field] ?? field;
