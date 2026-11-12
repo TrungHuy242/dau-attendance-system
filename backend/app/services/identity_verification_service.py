@@ -48,7 +48,7 @@ from app.schemas.recognition import (
     VerificationMismatchResponse,
 )
 from app.services.attendance_writer import ghi_nhan_khuon_mat
-from app.services.audit_service import log_action
+from app.services.audit_service import log_action, nhan_tai_su_kien
 from app.services.event_service import lay_su_kien_trong_pham_vi
 from app.services.session_service import to_attendance_response, tu_dong_dong_phien
 
@@ -234,7 +234,7 @@ def match_identity_verification(
 
     # Nhật ký FACE_VERIFY_MATCH
     user = db.query(User).filter(User.id == verification.participant_id).first()
-    user_label = f"{user.full_name} · {user.email}" if user else verification.participant_id
+    user_label = nhan_tai_su_kien(session.event.code, *((user.full_name, user.email) if user else (verification.participant_id,)))
     log_action(
         db=db,
         actor=organizer,
@@ -305,7 +305,7 @@ def mismatch_identity_verification(
 
     # Nhật ký FACE_VERIFY_MISMATCH
     user = db.query(User).filter(User.id == verification.participant_id).first()
-    user_label = f"{user.full_name} · {user.email}" if user else verification.participant_id
+    user_label = nhan_tai_su_kien(session.event.code, *((user.full_name, user.email) if user else (verification.participant_id,)))
     log_action(
         db=db,
         actor=organizer,

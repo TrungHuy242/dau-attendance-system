@@ -30,7 +30,7 @@ from app.core.security import hash_password
 from app.core.time import utcnow
 from app.models.audit_log import AuditLog
 from app.models.event import AUDIENCE_PUBLIC, VENUE_TYPE_INDOOR, Event
-from app.models.session import CheckinSession
+from app.models.session import AttendanceRecord, CheckinSession
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 
 MUOI_MOT_TRUONG_SESSION = {
@@ -297,6 +297,16 @@ def test_full_screen_flow(session_test: sessionmaker[Session], client: TestClien
         actions = [(l.action, l.target_type) for l in logs]
         assert ("SESSION_OPEN", "Session") in actions
         assert ("ATTENDANCE_MANUAL", "AttendanceRecord") in actions
+        # Dong check-in thu cong mang ma su kien o dau (test tay chuc nang 9, 12/11/2026).
+        thu_cong = next(l for l in logs if l.action == "ATTENDANCE_MANUAL")
+        ma_su_kien = (
+            s.query(Event.code)
+            .join(CheckinSession, CheckinSession.event_id == Event.id)
+            .join(AttendanceRecord, AttendanceRecord.session_id == CheckinSession.id)
+            .filter(AttendanceRecord.id == thu_cong.target_id)
+            .scalar()
+        )
+        assert thu_cong.target_label.startswith(f"{ma_su_kien} · ")
         assert ("SESSION_CLOSE", "Session") in actions
         assert ("SESSION_CONFIRM", "Session") in actions
 

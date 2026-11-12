@@ -5,7 +5,7 @@ import { ROLE } from '@/shared/constants/roles';
 import type { IdentityVerification } from '@/shared/schemas';
 import { primaryRole } from '@/shared/utils/roles';
 import type { IdentityVerificationRecord } from '../data';
-import { appendAuditLog, boChoXacMinh, db, findFaceProfile, findSession, recomputeSessionStats } from '../db';
+import { appendAuditLog, boChoXacMinh, db, findFaceProfile, findSession, nhanTaiSuKien, recomputeSessionStats } from '../db';
 import { guard, guardSessionScope } from '../session';
 import { tuDongDongPhien } from '../suKien';
 import { errorResponse, forbidden, mockDelay, notFound, readJson, validationError } from '../utils';
@@ -70,7 +70,7 @@ export const verificationHandlers = [
       return errorResponse(API_ERROR_CODE.CONFLICT, 'Hồ sơ khuôn mặt không còn ở trạng thái chờ xác minh.');
     }
     const banGhi = db.attendance.find((r) => r.sessionId === sessionId && r.participantId === v.participantId)!;
-    const nhanDoiTuong = `${hs.fullName} · ${hs.email}`;
+    const nhanDoiTuong = nhanTaiSuKien(sessionId, hs.fullName, hs.email);
 
     if (quyetDinh === 'mismatch') {
       const body = await readJson<{ reason?: string }>(request);

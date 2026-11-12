@@ -22,6 +22,7 @@ import {
   findFaceProfile,
   findSession,
   findUser,
+  nhanTaiSuKien,
   recomputeSessionStats,
   registrationsOf,
   sessionOfEvent,
@@ -395,7 +396,7 @@ export const organizerHandlers = [
       'ATTENDANCE_MANUAL',
       'AttendanceRecord',
       record.id,
-      `${record.fullName} · ${record.organization}`,
+      nhanTaiSuKien(sessionId, record.fullName, record.organization),
       record.reasonNote,
     );
     return HttpResponse.json(record);
@@ -577,7 +578,7 @@ export const organizerHandlers = [
       'ATTENDANCE_UPDATE',
       'AttendanceRecord',
       record.id,
-      `${record.fullName} · ${record.organization}`,
+      nhanTaiSuKien(record.sessionId, record.fullName, record.organization),
       body.reason!.trim(),
     );
     return HttpResponse.json(record);

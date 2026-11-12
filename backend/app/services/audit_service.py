@@ -11,6 +11,18 @@ from app.models.audit_log import AuditLog, get_highest_role
 from app.models.user import User
 
 
+# Cot target_label la String(255) (models/audit_log.py).
+_DO_DAI_NHAN = 255
+
+
+def nhan_tai_su_kien(ma_su_kien: str, *phan: str) -> str:
+    """Nhan doi tuong cho thao tac XAY RA TAI MOT SU KIEN (check-in thu cong, sua ket qua, xac minh):
+    ma su kien dung dau, vd "SK-2026-027 · Tran Sinh Vien · Khoa Kien truc". Khong co ma su kien thi admin
+    khong biet dong nhat ky thuoc su kien nao khi nhieu su kien chay cung luc (test tay chuc nang 9, 12/11/2026).
+    Cat ve 255 ky tu cho vua cot."""
+    return " · ".join([ma_su_kien, *(p for p in phan if p)])[:_DO_DAI_NHAN]
+
+
 def log_action(
     db: Session,
     actor: User,

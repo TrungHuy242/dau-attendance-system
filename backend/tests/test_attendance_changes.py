@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.security import hash_password
 from app.core.time import utcnow
-from app.models.event import AUDIENCE_PUBLIC, VENUE_TYPE_INDOOR
+from app.models.event import AUDIENCE_PUBLIC, VENUE_TYPE_INDOOR, Event
 from app.models.session import (
     AttendanceChange,
     AttendanceRecord,
@@ -338,7 +338,16 @@ def test_test_01_audit_log_target_id(session_test: sessionmaker[Session], client
     assert log_item["targetType"] == "AttendanceRecord"
     assert log_item["targetId"] == p1_record_id  # ĐÚNG LÀ id bản ghi, KHÔNG PHẢI p1.id
     assert log_item["targetId"] != p1.id
-    assert log_item["targetLabel"] == f"{p1.full_name} · {p1.organization}"
+    # Ma su kien dung dau: nhieu su kien chay cung luc van biet dong nhat ky thuoc su kien nao.
+    with session_test() as s:
+        ma_su_kien = (
+            s.query(Event.code)
+            .join(CheckinSession, CheckinSession.event_id == Event.id)
+            .join(AttendanceRecord, AttendanceRecord.session_id == CheckinSession.id)
+            .filter(AttendanceRecord.id == p1_record_id)
+            .scalar()
+        )
+    assert log_item["targetLabel"] == f"{ma_su_kien} · {p1.full_name} · {p1.organization}"
     assert log_item["reason"] == reason_str
 
     # Lấy targetId từ phản hồi gọi GET /attendance/{targetId}/changes

@@ -182,6 +182,15 @@ export function appendAuditLog(entry: {
 
 export const findSession = (id: string) => db.sessions.find((s) => s.id === id);
 export const findEvent = (id: string) => db.events.find((e) => e.id === id);
+
+/**
+ * Nhan nhat ky cho thao tac TAI MOT SU KIEN — khop backend `audit_service.nhan_tai_su_kien`:
+ * ma su kien dung dau, "SK-2026-027 · Ho ten · Don vi", cat ve 255 ky tu.
+ */
+export function nhanTaiSuKien(sessionId: string, ...phan: string[]): string {
+  const ma = findEvent(findSession(sessionId)?.eventId ?? '')?.code ?? '';
+  return [ma, ...phan.filter(Boolean)].join(' · ').slice(0, 255);
+}
 export const findUser = (id: string) => db.users.find((u) => u.id === id);
 export const findFaceProfile = (userId: string) => db.faceProfiles.find((p) => p.userId === userId);
 export const sessionOfEvent = (eventId: string) => db.sessions.find((s) => s.eventId === eventId);

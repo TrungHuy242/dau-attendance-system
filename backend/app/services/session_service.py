@@ -60,7 +60,7 @@ from app.schemas.session import (
     SessionResponse,
     SessionStats,
 )
-from app.services.audit_service import log_action
+from app.services.audit_service import log_action, nhan_tai_su_kien
 from app.services.event_service import lay_su_kien_trong_pham_vi
 
 
@@ -431,7 +431,7 @@ def manual_attendance(
         action=ACTION_ATTENDANCE_MANUAL,
         target_type=TARGET_TYPE_ATTENDANCE,
         target_id=att_rec.id,
-        target_label=f"{p_name} · {p_org}",
+        target_label=nhan_tai_su_kien(session.event.code, p_name, p_org),
         reason=data.reason_note.strip(),
     )
     db.commit()
@@ -746,7 +746,7 @@ def patch_attendance(
         action=ACTION_ATTENDANCE_UPDATE,
         target_type=TARGET_TYPE_ATTENDANCE,
         target_id=record.id,
-        target_label=f"{p_name} · {p_org}",
+        target_label=nhan_tai_su_kien(session.event.code, p_name, p_org),
         reason=reason_clean,
     )
 

@@ -986,7 +986,8 @@ def test_audit_log_fields_and_no_biometrics(
         assert log is not None
         assert log.actor_id == organizer.id
         assert log.target_type == TARGET_TYPE_FACE_PROFILE
-        assert log.target_label == f"{participant.full_name} · {participant.email}"
+        ma_su_kien = s.query(Event.code).join(CheckinSession, CheckinSession.event_id == Event.id).filter(CheckinSession.id == sess.id).scalar()
+        assert log.target_label == f"{ma_su_kien} · {participant.full_name} · {participant.email}"
         assert log.reason is None
         # Không chứa ảnh base64 hay vector embedding
         assert "base64" not in log.target_label.lower()
