@@ -36,8 +36,8 @@ Xong thì báo cáo đúng mẫu mục 5, kèm nguyên văn kết quả lệnh. 
 | Việc | Nội dung (chi tiết ở docs/08 mục 9) | Hạn | Mô tả chi tiết |
 |---|---|---|---|
 | **T0** | Tài liệu: BR-50..58, bảng quyền, enum vào docs/04, CLAUDE.md, ADR-09 | 13/11 | Mục 4 dưới đây |
-| **T1** | Backend: thành viên, tham số quyền, `myAccess`, đổi Trưởng ban, thu quyền | 16/11 | Mục 4 dưới đây |
-| T2 | Backend: khách mời, trạng thái tính ra, nhập danh sách | 18/11 | Claude viết sau khi chấm T1 |
+| **T1** | Backend: thành viên, tham số quyền, `myAccess`, đổi Trưởng ban, thu quyền | 16/11 | Xong `328e095`, chấm 6,5 → Claude sửa |
+| **T2** | Backend: khách mời, trạng thái tính ra, nhập danh sách | 18/11 | Mục 4 dưới đây |
 | T3 | Backend: quà, xóa khách mời hết hạn | 20/11 | Claude viết sau khi chấm T2 |
 | T4 | Backend: đồng ý liên hệ, xuất có email, Danh sách liên hệ | 22/11 | Mốc cắt 25/11 (docs/08 mục 1) |
 | T5 | Frontend + mock: `myAccess`, thẻ Ban tổ chức, ẩn nút theo quyền | 24/11 | |
@@ -121,6 +121,91 @@ Mô tả T2 trở đi Claude viết thêm vào file này **sau khi chấm việc
 - Bộ test cũ xanh **không sửa**, trừ bộ 18 → 21 trường. Báo số test trước và sau.
 - `alembic upgrade head` rồi `alembic downgrade -1` rồi `upgrade head` chạy được **trên CSDL test** (ghi lệnh đã chạy, không đụng `.env`).
 - Hai đột biến (a), (b) đều làm đỏ ít nhất một test, ghi tên test đỏ.
+
+### T2 · Backend: khách mời, trạng thái tính ra, nhập danh sách
+
+**Bài học từ lần chấm T1 (6,5/10), bắt buộc áp dụng:**
+- Ma trận quyền phải đủ **mọi** endpoint của việc. T1 chỉ phủ 5/24 endpoint, nên khi Claude cho Nhóm Mời khách mở phiên (đột biến),
+  ma trận vẫn xanh. Từ T2 **không viết ma trận mới**: thêm dòng vào `ENDPOINTS` trong `backend/tests/test_ban_to_chuc_ma_tran.py`
+  (đã có sẵn khung 5 tư cách, tiêu chí "được thì khác 403, không được thì đúng 403").
+- Báo cáo phải khớp code. T1 ghi "GET members chỉ Trưởng ban" trong khi code (đúng) cho cả ban tổ chức và Admin.
+- "Chưa phủ" phải nêu chỗ **trong phạm vi việc này** chưa test được, không liệt kê việc của T sau cho đủ dòng.
+- Không để import thừa.
+
+**Phạm vi:** `backend/` và migration. Không sửa frontend.
+
+1. **Migration** (một file, nối sau head `b7c8d9e0f1a2`): bảng `event_invitations` đúng docs/08 mục 5 (`id`, `event_id`, `full_name`,
+   `email`, `organization`, `note`, `created_by_id`, `created_at`, `updated_at`; duy nhất `(event_id, email)`; khóa ngoại tới `events`
+   `ON DELETE CASCADE`). Email lưu **chữ thường** (chuẩn hóa ở service, kèm `CHECK (email = lower(email))`). `note` có thể rỗng.
+   Cấp quyền `dau_app_quyen` y như migration `b7c8d9e0f1a2`. `downgrade()` chạy được.
+2. **Model** `EventInvitation` ở `app/models/event_invitation.py` + hằng số `INVITATION_STATUS_INVITED`, `..._REGISTERED`,
+   `..._ATTENDED`, `..._GIFT_RECEIVED`. Trạng thái **không lưu** (BR-54).
+3. **Schema** `app/schemas/invitation.py`:
+   - `InvitationCreateRequest { fullName, email, organization, note? }`: họ tên, email, đơn vị kiểm **giống hệt**
+     `ThongTinNguoiDangKy` ở `app/schemas/auth.py` (dùng lại validator, không viết regex thứ hai). `note` tối đa 500 ký tự, chuỗi rỗng
+     thành `null`.
+   - `InvitationUpdateRequest`: cùng 4 trường, đều tùy chọn, chỉ đổi trường có gửi.
+   - `InvitationResponse` đúng **9 trường**: `id, eventId, fullName, email, organization, note, status, createdAt, updatedAt`.
+     `email: Optional[str]`, `null` với OPERATIONS.
+   - `InvitationImportRequest { rows: list[InvitationImportRow] }`, tối đa 200 dòng (quá thì 422 cả request). `InvitationImportRow`
+     để các trường là **chuỗi lỏng** (kể cả rỗng): một dòng sai không được làm hỏng cả request.
+   - `InvitationImportResult { created: int, skipped: [{ index, email, reason }] }`. `index` đếm từ 1 theo thứ tự `rows`;
+     `reason` là câu tiếng Việt cho người dùng đọc.
+4. **Trạng thái tính ra** — một hàm trong `app/services/invitation_service.py`, dùng cho cả danh sách và từng dòng:
+   - So khớp theo email **không phân biệt hoa thường**: `lower(users.email) = event_invitations.email`.
+   - `REGISTERED`: có `registrations` của sự kiện này với người dùng mang email đó.
+   - `ATTENDED`: có `attendance_records` `PRESENT` của phiên thuộc sự kiện này với người đó.
+   - `GIFT_RECEIVED`: **chưa tính ở T2** (bảng quà làm ở T3). Viết hàm sao cho T3 chỉ cần thêm một nhánh. Ghi rõ trong mục "Chỗ làm
+     khác mô tả" của báo cáo. Đây là chỗ đã được duyệt trước.
+   - Ưu tiên: mốc cao nhất thắng (`ATTENDED` > `REGISTERED` > `INVITED`). Hủy đăng ký thì quay về `INVITED`.
+   - **Không N+1:** lấy tập email đã đăng ký và tập email có mặt của sự kiện bằng 2 truy vấn, rồi tra trong bộ nhớ.
+5. **API** — router mới `app/api/v1/invitations.py`, đăng ký trong `app/main.py` cạnh các router khác (`events.py` đã dài, không thêm
+   vào đó). Mọi endpoint `require_roles([ROLE_ORGANIZER])`, phạm vi qua `lay_su_kien_trong_pham_vi` đúng bảng quyền docs/08 mục 4:
+
+   | Endpoint | `nhom_duoc_phep` | Mã |
+   |---|---|---|
+   | `GET /events/:id/invitations` | OPERATIONS, GUESTS | 200, sắp theo `created_at` tăng dần rồi `id` |
+   | `POST /events/:id/invitations` | GUESTS | 201; trùng email trong sự kiện 409 |
+   | `POST /events/:id/invitations/import` | GUESTS | 200; dòng trùng (cả trùng trong chính lô nhập) hoặc sai thì bỏ qua, nêu lý do |
+   | `PATCH /events/:id/invitations/:invitationId` | GUESTS | 200; đổi sang email đã có 409; id thuộc sự kiện khác 404 |
+   | `DELETE /events/:id/invitations/:invitationId` | GUESTS | 204; id thuộc sự kiện khác 404 |
+
+   - Admin không xem khách mời (ô trống trong bảng mục 4): route chỉ nhận ORGANIZER nên Admin nhận 403. Phải có test.
+   - Không chặn theo trạng thái sự kiện: bản nháp và sự kiện đã kết thúc vẫn sửa được danh sách (docs/08 không quy định, danh sách
+     cần cho thư cảm ơn sau sự kiện).
+   - **Không ghi nhật ký** cho khách mời: docs/08 mục 7 không có hành động này. Không tự thêm.
+   - Nhập danh sách: lưu nguyên giá trị đã chuẩn hóa, **không** chạy `sanitize_csv_cell` lúc nhập. Vô hiệu hóa công thức làm lúc
+     **xuất** (T4, tình huống 16).
+6. **Không đụng nhận diện và sức chứa** (BR-54): khách mời không phải đăng ký, không vào tập ứng viên của `recognize`, không tính
+   vào `registeredCount`, không làm sự kiện "đầy".
+7. **Test** — file mới `backend/tests/test_khach_moi.py`, dùng lại helper của `tests/test_ban_to_chuc.py` (import, không chép lại):
+   - Thêm 5 dòng vào `ENDPOINTS` của `test_ban_to_chuc_ma_tran.py` (bộ dữ liệu `_bo_du_lieu` cần thêm một khách mời để PATCH/DELETE có
+     id thật). Ô Admin của `GET invitations` là **không được**.
+   - Tình huống docs/08 mục 10:
+     - **8 (phần khách mời):** OPERATIONS đọc danh sách, `email` là `null` ở mọi dòng; GUESTS và Trưởng ban thấy email.
+     - **9 (3 mốc đầu):** tạo khách mời `Khach.Moi@truong-ngoai.test` → `INVITED`; đăng ký qua `POST /public/events/:id/guest-registrations` bằng
+       `khach.moi@truong-ngoai.test` (khác hoa thường) → `REGISTERED`; check-in thủ công → `ATTENDED`. Mỗi mốc đọc lại qua
+       `GET /events/:id/invitations`, **không** gọi thẳng hàm tính. Hủy đăng ký → quay về `INVITED` (dùng sự kiện khác cho ca này).
+       Mốc `GIFT_RECEIVED` bổ sung ở T3.
+     - **10:** khách mời chưa đăng ký → `registeredCount` không đổi; gọi `recognize` với khung hình của người đó (dùng `FakeFaceEngine`, `FakeLivenessEngine` và cách
+       `tests/test_recognize.py` dựng ứng viên) → không phải `ACCEPTED`, không tạo bản ghi điểm danh.
+     - **18 (bảng `event_invitations`):** `dau_app_quyen` đọc, ghi, sửa, xóa được, không `TRUNCATE`. Theo mẫu tình huống 18 của T1.
+     - **19 (nhánh khách mời):** token thành viên GUESTS → `GET /organizer/events` → lấy id **từ phản hồi** → `GET /events/:id` →
+       `GET /events/:id/invitations` → lấy `invitationId` **từ phản hồi** → `PATCH` → `DELETE`.
+   - Nhập danh sách, một test gồm đủ: dòng hợp lệ, email sai, thiếu họ tên, trùng với khách mời có sẵn, trùng ngay trong lô, email
+     viết hoa trùng chữ thường. Kiểm `created` và từng phần tử `skipped` (`index`, `reason`). Thêm một test 201 dòng → 422.
+   - **Kiểm đột biến**, làm tay rồi khôi phục **bằng bản sao file** (không dùng `git checkout`, vì nó xóa luôn phần chưa commit), ghi
+     tên test đỏ: (a) bỏ `lower` khi so email → phải đỏ; (b) cho OPERATIONS thêm khách mời → phải đỏ; (c) bỏ che email với OPERATIONS
+     → phải đỏ.
+
+**Nghiệm thu T2:**
+- Bộ test cũ xanh **không sửa**, ngoài việc thêm dòng vào `ENDPOINTS`. Báo số test trước (474) và sau.
+- `alembic -x target=test`: `upgrade head` → `downgrade -1` → `upgrade head` chạy được.
+- Ba đột biến đều làm đỏ ít nhất một test, ghi tên test đỏ.
+- Báo cáo liệt kê **từng** chỗ gọi `lay_su_kien_trong_pham_vi` mới thêm, kèm nhóm đã khai báo.
+
+**Ghi sẵn cho T5 (frontend):** `registrationRowSchema.email` trong `frontend/src/shared/schemas/event.ts` đang là `z.email()`. Từ T1,
+OPERATIONS nhận `email: null` nên phải đổi sang cho phép `null`, bảng ẩn cột khi rỗng (docs/08 mục 6).
 
 ## 5. Mẫu báo cáo sau mỗi việc
 
