@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.errors import BusinessRuleException, ConflictException, NotFoundException
 from app.core.time import utcnow
 from app.models.event import AUDIENCE_INTERNAL, EVENT_STATUS_ONGOING, EVENT_STATUS_PUBLISHED, Event
+from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
 from app.models.face_profile import FACE_PROFILE_NOT_ENROLLED, FaceProfile
 from app.models.identity_verification import IDENTITY_VERIFICATION_STATUS_PENDING, IdentityVerification
 from app.models.registration import Registration
@@ -250,9 +251,23 @@ def get_my_registrations(db: Session, participant: User) -> List[MyRegistration]
 def get_event_registrations(db: Session, event_id: str, user: User) -> List[RegistrationRow]:
     """Người quản lý hoặc Admin xem danh sách đăng ký của một sự kiện (GET /events/{id}/registrations).
     
-    Dùng lại lay_su_kien_trong_pham_vi (Mục 2). Sắp theo registeredAt tăng dần.
+    Dùng lại lay_su_kien_trong_pham_vi (Mục 2 & docs/08 mục 6). Sắp theo registeredAt tăng dần.
     """
-    lay_su_kien_trong_pham_vi(db, event_id, user, for_update=False)
+    event = lay_su_kien_trong_pham_vi(
+        db, event_id, user, for_update=False,
+        nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS),
+    )
+
+    # Ẩn email đối với thành viên nhóm OPERATIONS (docs/08 mục 4 và 6)
+    is_operations = False
+    if event.organizer_id != user.id:
+        member = (
+            db.query(EventMember)
+            .filter(EventMember.event_id == event_id, EventMember.user_id == user.id)
+            .first()
+        )
+        if member and member.team == EVENT_TEAM_OPERATIONS:
+            is_operations = True
 
     regs = (
         db.query(Registration)
@@ -275,7 +290,7 @@ def get_event_registrations(db: Session, event_id: str, user: User) -> List[Regi
             event_id=r.event_id,
             participant_id=r.participant_id,
             full_name=r.participant.full_name,
-            email=r.participant.email,
+            email=None if is_operations else r.participant.email,
             organization=r.participant.organization,
             student_code=r.participant.student_code,
             registered_at=r.registered_at,

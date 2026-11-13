@@ -28,6 +28,11 @@ ACTION_EVENT_ORGANIZER_CHANGE = "EVENT_ORGANIZER_CHANGE"
 # Xóa sự kiện — CHỈ bản nháp (docs/04 mục 5.1); hủy sự kiện đã công bố là [WON'T].
 ACTION_EVENT_DELETE = "EVENT_DELETE"
 
+# Các hành động quản lý ban tổ chức sự kiện (bổ sung 12/11/2026, docs/08 mục 7)
+ACTION_EVENT_MEMBER_ADD = "EVENT_MEMBER_ADD"
+ACTION_EVENT_MEMBER_UPDATE = "EVENT_MEMBER_UPDATE"
+ACTION_EVENT_MEMBER_REMOVE = "EVENT_MEMBER_REMOVE"
+
 # Các hành động phiên check-in và điểm danh (Chức năng 7 & 9)
 ACTION_SESSION_OPEN = "SESSION_OPEN"
 ACTION_SESSION_CLOSE = "SESSION_CLOSE"

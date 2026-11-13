@@ -27,6 +27,7 @@ from app.models.audit_log import (
     TARGET_TYPE_SESSION,
 )
 from app.models.event import Event
+from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS
 from app.models.face_profile import FACE_PROFILE_PENDING_VERIFICATION, FaceProfile
 from app.models.identity_verification import (
     IDENTITY_VERIFICATION_STATUS_PENDING,
@@ -181,7 +182,9 @@ def open_session(db: Session, organizer: User, event_id: str) -> SessionResponse
     8. Nhật ký SESSION_OPEN, target_type='Session'
     """
     # 1. Phạm vi
-    event = lay_su_kien_trong_pham_vi(db, event_id, organizer, for_update=True)
+    event = lay_su_kien_trong_pham_vi(
+        db, event_id, organizer, for_update=True, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS,)
+    )
 
     # 2. Bản nháp -> 422
     if event.published_at is None:
@@ -286,7 +289,9 @@ def get_session(db: Session, user: User, session_id: str) -> SessionResponse:
         raise NotFoundException(message="Không tìm thấy phiên check-in.")
 
     tu_dong_dong_phien(db, session)
-    lay_su_kien_trong_pham_vi(db, session.event_id, user, for_update=False)
+    lay_su_kien_trong_pham_vi(
+        db, session.event_id, user, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS)
+    )
     return to_session_response(session, db)
 
 
@@ -302,7 +307,9 @@ def get_session_attendance(db: Session, user: User, session_id: str) -> List[Att
         raise NotFoundException(message="Không tìm thấy phiên check-in.")
 
     tu_dong_dong_phien(db, session)
-    lay_su_kien_trong_pham_vi(db, session.event_id, user, for_update=False)
+    lay_su_kien_trong_pham_vi(
+        db, session.event_id, user, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS)
+    )
 
     records = (
         db.query(AttendanceRecord, User)
@@ -329,7 +336,9 @@ def get_session_verifications(
     if not session:
         raise NotFoundException(message="Không tìm thấy phiên check-in.")
     tu_dong_dong_phien(db, session)
-    lay_su_kien_trong_pham_vi(db, session.event_id, user, for_update=False)
+    lay_su_kien_trong_pham_vi(
+        db, session.event_id, user, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS)
+    )
 
     rows = (
         db.query(IdentityVerification, User)
@@ -390,7 +399,9 @@ def manual_attendance(
         raise NotFoundException(message="Không tìm thấy phiên check-in.")
 
     tu_dong_dong_phien(db, session)
-    lay_su_kien_trong_pham_vi(db, session.event_id, organizer, for_update=True)
+    lay_su_kien_trong_pham_vi(
+        db, session.event_id, organizer, for_update=True, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS,)
+    )
 
     if session.status == SESSION_STATUS_CONFIRMED:
         raise SessionClosedException(message="Phiên đã xác nhận. Dùng chức năng sửa kết quả kèm lý do.")
@@ -452,7 +463,9 @@ def close_session(db: Session, organizer: User, session_id: str) -> SessionRespo
         raise NotFoundException(message="Không tìm thấy phiên check-in.")
 
     tu_dong_dong_phien(db, session)
-    lay_su_kien_trong_pham_vi(db, session.event_id, organizer, for_update=True)
+    lay_su_kien_trong_pham_vi(
+        db, session.event_id, organizer, for_update=True, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS,)
+    )
 
     if session.status != SESSION_STATUS_OPEN:
         raise ConflictException(message="Phiên này không ở trạng thái đang mở.")
@@ -770,7 +783,9 @@ def get_attendance_changes(
     if not session:
         raise NotFoundException(message="Không tìm thấy phiên check-in.")
 
-    lay_su_kien_trong_pham_vi(db, session.event_id, user, for_update=False)
+    lay_su_kien_trong_pham_vi(
+        db, session.event_id, user, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS)
+    )
 
     changes = (
         db.query(AttendanceChange)

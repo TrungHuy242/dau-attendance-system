@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_roles
 from app.core.pagination import PaginationParams
 from app.db.session import get_db
+from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
 from app.schemas.event import (
     EventFormRequest,
@@ -15,8 +16,14 @@ from app.schemas.event import (
     EventPatchRequest,
     EventResponse,
 )
+from app.schemas.event_member import (
+    EventMemberCandidateResponse,
+    EventMemberCreateRequest,
+    EventMemberResponse,
+    EventMemberUpdateRequest,
+)
 from app.schemas.pagination import PaginatedResponse
-from app.services import event_service
+from app.services import event_member_service, event_service
 
 router = APIRouter(tags=["Sự kiện"])
 
@@ -58,14 +65,23 @@ def get_organizer_events(
     organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
     db: Session = Depends(get_db),
 ):
-    """Danh sách sự kiện do mình quản lý (kể cả bản nháp), sắp theo startsAt giảm dần."""
+    """Danh sách sự kiện do mình quản lý hoặc là thành viên (kể cả bản nháp), sắp theo startsAt giảm dần."""
     events = event_service.get_organizer_events(db=db, organizer_id=organizer.id)
     event_ids = [e.id for e in events]
     so_dang_ky = event_service.dem_dang_ky_theo_danh_sach(db, event_ids)
     danh_sach_phien = event_service.lay_phien_theo_danh_sach(db, event_ids)
+    memberships = {
+        m.event_id: m.team
+        for m in db.query(EventMember).filter(EventMember.user_id == organizer.id).all()
+    }
     return [
         event_service.to_event_response(
-            e, db, so_dang_ky=so_dang_ky, danh_sach_phien=danh_sach_phien
+            e,
+            db,
+            so_dang_ky=so_dang_ky,
+            danh_sach_phien=danh_sach_phien,
+            current_user=organizer,
+            user_memberships=memberships,
         )
         for e in events
     ]
@@ -111,7 +127,7 @@ def create_event(
 ):
     """Tạo bản nháp sự kiện (chỉ ORGANIZER, admin không có vai trò này -> 403)."""
     event = event_service.create_event(db=db, organizer=organizer, data=data)
-    return event_service.to_event_response(event, db)
+    return event_service.to_event_response(event, db, current_user=organizer)
 
 
 # 6. GET /events/{id} - Xem chi tiết sự kiện theo phạm vi phân quyền
@@ -121,9 +137,15 @@ def get_event_detail(
     user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
     db: Session = Depends(get_db),
 ):
-    """Xem sự kiện: ADMIN xem được; ORGANIZER chủ xem được; ORGANIZER khác xem bản nháp -> 404, đã công bố -> 403."""
-    event = event_service.lay_su_kien_trong_pham_vi(db=db, event_id=id, user=user, for_update=False)
-    return event_service.to_event_response(event, db)
+    """Xem sự kiện: ADMIN xem được; Ban tổ chức xem được; ORGANIZER khác xem bản nháp -> 404, đã công bố -> 403."""
+    event = event_service.lay_su_kien_trong_pham_vi(
+        db=db,
+        event_id=id,
+        user=user,
+        for_update=False,
+        nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS),
+    )
+    return event_service.to_event_response(event, db, current_user=user)
 
 
 # 7. PATCH /events/{id} - Người quản lý chủ sự kiện cập nhật thông tin
@@ -136,7 +158,7 @@ def update_event(
 ):
     """Chủ sự kiện cập nhật thông tin (admin gọi -> 403; sự kiện đã công bố đổi giờ/địa điểm bắt buộc lý do)."""
     event = event_service.update_event(db=db, organizer=organizer, event_id=id, data=data)
-    return event_service.to_event_response(event, db)
+    return event_service.to_event_response(event, db, current_user=organizer)
 
 
 # 8. POST /events/{id}/publish - Người quản lý chủ sự kiện công bố sự kiện
@@ -148,7 +170,7 @@ def publish_event(
 ):
     """Chủ sự kiện công bố sự kiện (đã công bố -> 409; giờ bắt đầu đã qua -> 422)."""
     event = event_service.publish_event(db=db, organizer=organizer, event_id=id)
-    return event_service.to_event_response(event, db)
+    return event_service.to_event_response(event, db, current_user=organizer)
 
 
 # 8b. DELETE /events/{id} - Người quản lý chủ sự kiện xóa BẢN NHÁP (docs/04 mục 5.1)
@@ -172,4 +194,80 @@ def change_event_organizer(
 ):
     """Admin đổi người quản lý sự kiện (bắt buộc lý do >= 5 ký tự; người mới phải có vai trò ORGANIZER)."""
     event = event_service.change_event_organizer(db=db, admin=admin, event_id=id, data=data)
-    return event_service.to_event_response(event, db)
+    return event_service.to_event_response(event, db, current_user=admin)
+
+
+# ===========================================================================
+# 10. API Ban tổ chức sự kiện (docs/08 mục 7)
+# ===========================================================================
+
+
+@router.get("/events/{id}/members", response_model=List[EventMemberResponse])
+def get_event_members(
+    id: str,
+    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    db: Session = Depends(get_db),
+):
+    """Xem danh sách thành viên ban tổ chức (Ban tổ chức, Admin)."""
+    return event_member_service.get_event_members(db=db, event_id=id, user=user)
+
+
+@router.get("/events/{id}/member-candidates", response_model=List[EventMemberCandidateResponse])
+def get_member_candidates(
+    id: str,
+    search: Optional[str] = Query(None, description="Tìm theo tên, email, đơn vị"),
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Tìm ứng viên có thể thêm vào ban tổ chức (chỉ Trưởng ban)."""
+    return event_member_service.get_member_candidates(
+        db=db, event_id=id, user=organizer, search=search
+    )
+
+
+@router.post(
+    "/events/{id}/members",
+    response_model=EventMemberResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_event_member(
+    id: str,
+    data: EventMemberCreateRequest,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Trưởng ban thêm thành viên vào ban tổ chức."""
+    return event_member_service.add_event_member(
+        db=db, event_id=id, user=organizer, data=data
+    )
+
+
+@router.patch("/events/{id}/members/{member_id}", response_model=EventMemberResponse)
+def update_event_member(
+    id: str,
+    member_id: str,
+    data: EventMemberUpdateRequest,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Trưởng ban đổi nhóm cho thành viên ban tổ chức."""
+    return event_member_service.update_event_member(
+        db=db, event_id=id, member_id=member_id, user=organizer, data=data
+    )
+
+
+@router.delete(
+    "/events/{id}/members/{member_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+)
+def remove_event_member(
+    id: str,
+    member_id: str,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+) -> None:
+    """Trưởng ban xóa thành viên khỏi ban tổ chức (mất quyền ngay ở request kế tiếp)."""
+    event_member_service.remove_event_member(
+        db=db, event_id=id, member_id=member_id, user=organizer
+    )

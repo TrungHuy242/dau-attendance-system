@@ -2,6 +2,15 @@
 
 from app.models.audit_log import AuditLog
 from app.models.event import Event
+from app.models.event_member import (
+    EVENT_ACCESS_GUESTS,
+    EVENT_ACCESS_LEAD,
+    EVENT_ACCESS_OPERATIONS,
+    EVENT_TEAM_GUESTS,
+    EVENT_TEAM_OPERATIONS,
+    EVENT_TEAMS,
+    EventMember,
+)
 from app.models.face_profile import (
     FaceChallenge,
     FaceConsent,
@@ -23,6 +32,13 @@ __all__ = [
     "User",
     "AuditLog",
     "Event",
+    "EventMember",
+    "EVENT_TEAM_OPERATIONS",
+    "EVENT_TEAM_GUESTS",
+    "EVENT_TEAMS",
+    "EVENT_ACCESS_LEAD",
+    "EVENT_ACCESS_OPERATIONS",
+    "EVENT_ACCESS_GUESTS",
     "Registration",
     "CheckinSession",
     "AttendanceRecord",

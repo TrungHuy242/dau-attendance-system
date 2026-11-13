@@ -21,7 +21,7 @@ class RegistrationRow(ApiSchema):
     event_id: str
     participant_id: str
     full_name: str
-    email: str
+    email: Optional[str] = None
     organization: str
     student_code: Optional[str] = None
     registered_at: UtcDateTime

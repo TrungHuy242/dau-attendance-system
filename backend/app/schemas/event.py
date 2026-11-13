@@ -107,7 +107,7 @@ class EventOrganizerChangeRequest(ApiSchema):
 
 
 class EventResponse(ApiSchema):
-    """Dữ liệu chi tiết sự kiện trả về — đủ 18 trường chuẩn camelCase."""
+    """Dữ liệu chi tiết sự kiện trả về — đủ 21 trường chuẩn camelCase."""
 
     id: str
     code: str
@@ -127,3 +127,6 @@ class EventResponse(ApiSchema):
     registered_count: int
     checkin_session: Optional[CheckinSessionBrief] = None
     created_at: UtcDateTime
+    my_access: Optional[str] = None
+    has_gifts: bool = False
+    gift_quantity: Optional[int] = None

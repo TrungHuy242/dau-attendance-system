@@ -25,11 +25,12 @@ from app.models.event import (
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 from app.services.event_service import get_event_status
 
-MUOI_TAM_TRUONG = {
+HAI_MUOI_MOT_TRUONG = {
     "id", "code", "name", "description", "startsAt", "endsAt",
     "venueName", "venueType", "capacity", "registrationDeadline",
     "audience", "status", "publishedAt", "organizerId", "organizerName",
     "registeredCount", "checkinSession", "createdAt",
+    "myAccess", "hasGifts", "giftQuantity",
 }
 
 
@@ -174,12 +175,15 @@ def test_bo_18_truong_va_cac_kieu_du_lieu(
     res = client.post("/api/events", headers={"Authorization": f"Bearer {token}"}, json=mau_event_payload("Test 18 trường"))
     assert res.status_code == 201
     data = res.json()
-    assert set(data.keys()) == MUOI_TAM_TRUONG
+    assert set(data.keys()) == HAI_MUOI_MOT_TRUONG
     assert data["organizerName"] == "Trần Quản Lý"
     assert data["registeredCount"] == 0
     assert data["checkinSession"] is None
     assert data["status"] == "DRAFT"
     assert data["publishedAt"] is None
+    assert data["myAccess"] == "LEAD"
+    assert data["hasGifts"] is False
+    assert data["giftQuantity"] is None
 
 
 # ===========================================================================

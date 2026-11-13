@@ -21,6 +21,7 @@ from app.models.audit_log import (
     ACTION_FACE_VERIFY_MISMATCH,
     TARGET_TYPE_FACE_PROFILE,
 )
+from app.models.event_member import EVENT_TEAM_OPERATIONS
 from app.models.face_profile import (
     FACE_PROFILE_ACTIVE,
     FACE_PROFILE_NOT_ENROLLED,
@@ -66,7 +67,9 @@ def _kiem_tra_chung_xac_minh(
     session = db.query(CheckinSession).filter(CheckinSession.id == session_id).first()
     if not session:
         raise NotFoundException(message="Không tìm thấy phiên check-in.")
-    lay_su_kien_trong_pham_vi(db, session.event_id, organizer, for_update=True)
+    lay_su_kien_trong_pham_vi(
+        db, session.event_id, organizer, for_update=True, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS,)
+    )
 
     # 2. Lấy lượt có khóa FOR UPDATE lọc theo cả id và session_id
     verification = (

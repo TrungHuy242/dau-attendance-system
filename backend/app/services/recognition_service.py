@@ -37,6 +37,7 @@ from app.core.errors import (
     ValidationException,
 )
 from app.core.time import utcnow
+from app.models.event_member import EVENT_TEAM_OPERATIONS
 from app.models.face_profile import (
     CHALLENGE_PURPOSE_CHECKIN,
     FACE_PROFILE_ACTIVE,
@@ -177,8 +178,10 @@ def recognize_participant_face(
     session = db.query(CheckinSession).filter(CheckinSession.id == session_id).first()
     if not session:
         raise NotFoundException(message="Không tìm thấy phiên check-in.")
-    # Chỉ ORGANIZER chủ sự kiện (route đã chặn admin bằng require_roles)
-    lay_su_kien_trong_pham_vi(db, session.event_id, organizer, for_update=False)
+    # Chỉ ORGANIZER chủ sự kiện hoặc thành viên nhóm OPERATIONS (GUESTS không được nhận diện)
+    lay_su_kien_trong_pham_vi(
+        db, session.event_id, organizer, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS,)
+    )
     tu_dong_dong_phien(db, session)
     if session.status != SESSION_STATUS_OPEN:
         raise SessionClosedException(message="Phiên check-in đã đóng, không ghi nhận thêm được.")

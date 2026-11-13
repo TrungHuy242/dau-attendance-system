@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_roles
 from app.db.session import get_db
 from app.models.audit_log import ACTION_REPORT_EXPORT, TARGET_TYPE_EVENT
+from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
 from app.schemas.report import EventReportResponse
 from app.services.audit_service import log_action
@@ -33,7 +34,13 @@ def get_event_report(
     - ORGANIZER xem được sự kiện do mình quản lý; sự kiện người khác -> 403 (nếu đã công bố) / 404 (nếu bản nháp).
     - Chỉ có vai trò PARTICIPANT -> 403.
     """
-    event = lay_su_kien_trong_pham_vi(db=db, event_id=id, user=user, for_update=False)
+    event = lay_su_kien_trong_pham_vi(
+        db=db,
+        event_id=id,
+        user=user,
+        for_update=False,
+        nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS),
+    )
     return tinh_bao_cao(db=db, event=event)
 
 
@@ -51,7 +58,13 @@ def export_event_report_csv(
     Quyền và phạm vi giống như xem báo cáo.
     Ghi nhật ký REPORT_EXPORT (target_type = "Event", target_label = "<mã> · <tên>").
     """
-    event = lay_su_kien_trong_pham_vi(db=db, event_id=id, user=user, for_update=False)
+    event = lay_su_kien_trong_pham_vi(
+        db=db,
+        event_id=id,
+        user=user,
+        for_update=False,
+        nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS),
+    )
     report = tinh_bao_cao(db=db, event=event)
     csv_content = tao_file_csv_bao_cao(report)
 

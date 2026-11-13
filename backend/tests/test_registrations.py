@@ -28,11 +28,12 @@ from app.models.event import (
 from app.models.registration import Registration
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 
-MUOI_TAM_TRUONG_EVENT = {
+HAI_MUOI_MOT_TRUONG_EVENT = {
     "id", "code", "name", "description", "startsAt", "endsAt",
     "venueName", "venueType", "capacity", "registrationDeadline",
     "audience", "status", "publishedAt", "organizerId", "organizerName",
     "registeredCount", "checkinSession", "createdAt",
+    "myAccess", "hasGifts", "giftQuantity",
 }
 
 BA_TRUONG_MY_REGISTRATION = {"registrationId", "registeredAt", "event"}
@@ -167,7 +168,7 @@ def test_luong_man_hinh_va_du_bo_truong(
 
     # Kiểm tra bộ trường MyRegistration
     assert set(my_reg.keys()) == BA_TRUONG_MY_REGISTRATION
-    assert set(my_reg["event"].keys()) == MUOI_TAM_TRUONG_EVENT
+    assert set(my_reg["event"].keys()) == HAI_MUOI_MOT_TRUONG_EVENT
     assert my_reg["event"]["registeredCount"] == 1
     assert my_reg["registeredAt"].endswith("+00:00")
 

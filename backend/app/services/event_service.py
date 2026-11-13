@@ -36,6 +36,10 @@ from app.models.event import (
     EVENT_STATUS_PUBLISHED,
     Event,
 )
+from app.models.event_member import (
+    EVENT_ACCESS_LEAD,
+    EventMember,
+)
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
 from app.schemas.event import (
     EventFormRequest,
@@ -138,8 +142,10 @@ def to_event_response(
     now: Optional[datetime] = None,
     so_dang_ky: Optional[dict[str, int]] = None,
     danh_sach_phien: Optional[dict[str, CheckinSession]] = None,
+    current_user: Optional[User] = None,
+    user_memberships: Optional[dict[str, str]] = None,
 ) -> EventResponse:
-    """Chuyển đổi Event ORM sang EventResponse chuẩn 18 trường."""
+    """Chuyển đổi Event ORM sang EventResponse chuẩn 21 trường."""
     if now is None:
         now = utcnow()
     status = get_event_status(event, now)
@@ -159,6 +165,22 @@ def to_event_response(
     checkin_session = (
         CheckinSessionBrief(id=session.id, status=session.status) if session else None
     )
+
+    # myAccess: "LEAD" nếu là Trưởng ban, "OPERATIONS" / "GUESTS" nếu là thành viên, null với người khác, với Admin và ở API công khai
+    my_access = None
+    if current_user is not None and ROLE_ADMIN not in current_user.roles:
+        if current_user.id == event.organizer_id:
+            my_access = EVENT_ACCESS_LEAD
+        elif user_memberships is not None:
+            my_access = user_memberships.get(event.id)
+        else:
+            member = (
+                db.query(EventMember)
+                .filter(EventMember.event_id == event.id, EventMember.user_id == current_user.id)
+                .first()
+            )
+            if member:
+                my_access = member.team
 
     organizer_name = event.organizer.full_name if event.organizer else ""
     return EventResponse(
@@ -180,6 +202,9 @@ def to_event_response(
         registered_count=registered_count,
         checkin_session=checkin_session,
         created_at=event.created_at,
+        my_access=my_access,
+        has_gifts=getattr(event, "has_gifts", False),
+        gift_quantity=getattr(event, "gift_quantity", None),
     )
 
 
@@ -188,13 +213,18 @@ def lay_su_kien_trong_pham_vi(
     event_id: str,
     user: User,
     for_update: bool = False,
+    nhom_duoc_phep: tuple[str, ...] = (),
 ) -> Event:
-    """Lấy sự kiện theo phạm vi phân quyền của người dùng (Mục 5):
+    """Lấy sự kiện theo phạm vi phân quyền của người dùng (Mục 5 & docs/08 mục 6):
     - Không tồn tại -> 404
-    - ADMIN -> được xem
-    - ORGANIZER là chủ -> được xem và sửa
-    - ORGANIZER không phải chủ: đã công bố -> 403; bản nháp -> 404
-    - Chỉ có PARTICIPANT -> 403
+    - Trưởng ban (event.organizer_id == user.id) -> được xem và sửa
+    - ADMIN -> được xem (for_update=False); gọi sửa sự kiện (for_update=True) -> 403
+    - Thành viên ban tổ chức (EventMember):
+        - Nếu team có trong nhom_duoc_phep -> được phép
+        - Ngược lại (không trong nhom_duoc_phep, kể cả khi nhom_duoc_phep rỗng) -> 403
+    - Người không thuộc ban tổ chức:
+        - Bản nháp -> 404 (để không lộ sự kiện nháp)
+        - Đã công bố -> 403
     """
     event = (
         db.query(Event)
@@ -206,26 +236,33 @@ def lay_su_kien_trong_pham_vi(
         raise NotFoundException(message="Không tìm thấy sự kiện.")
 
     is_admin = ROLE_ADMIN in user.roles
-    is_organizer = ROLE_ORGANIZER in user.roles
     is_owner = event.organizer_id == user.id
 
-    if for_update:
-        # Sửa sự kiện: chỉ chủ sự kiện mới được sửa (Admin gọi PATCH cũng -> 403)
-        if not is_owner:
-            if event.published_at is None:
-                raise NotFoundException(message="Không tìm thấy sự kiện.")
-            raise ForbiddenException(message="Bạn không quản lý sự kiện này.")
-        return event
-
-    if is_admin:
-        return event
-
+    # 1. Trưởng ban luôn có toàn quyền trong sự kiện của mình (cả đọc và sửa)
     if is_owner:
         return event
 
+    # 2. Kiểm tra xem người dùng có phải là thành viên ban tổ chức sự kiện này không
+    member = (
+        db.query(EventMember)
+        .filter(EventMember.event_id == event.id, EventMember.user_id == user.id)
+        .first()
+    )
+    if member:
+        if member.team in nhom_duoc_phep:
+            return event
+        raise ForbiddenException(message="Bạn không có quyền thực hiện thao tác này.")
+
+    # 3. Với thao tác đọc (for_update=False), Admin luôn được xem
+    if not for_update and is_admin:
+        return event
+
+    # 4. Người không thuộc ban tổ chức (kể cả Admin khi gọi thao tác sửa for_update=True)
+    if event.published_at is None:
+        raise NotFoundException(message="Không tìm thấy sự kiện.")
+
+    is_organizer = ROLE_ORGANIZER in user.roles
     if is_organizer:
-        if event.published_at is None:
-            raise NotFoundException(message="Không tìm thấy sự kiện.")
         raise ForbiddenException(message="Bạn không quản lý sự kiện này.")
 
     raise ForbiddenException(message="Bạn không có quyền thực hiện thao tác này.")
@@ -276,11 +313,21 @@ def get_public_event_by_id(db: Session, event_id: str) -> Event:
 
 
 def get_organizer_events(db: Session, organizer_id: str) -> List[Event]:
-    """Lấy danh sách sự kiện của người quản lý, sắp theo startsAt giảm dần."""
+    """Lấy danh sách sự kiện của người quản lý (cả sự kiện do mình quản lý và sự kiện mình là thành viên), sắp theo startsAt giảm dần."""
+    member_subq = (
+        db.query(EventMember.event_id)
+        .filter(EventMember.user_id == organizer_id)
+        .subquery()
+    )
     return (
         db.query(Event)
         .options(joinedload(Event.organizer))
-        .filter(Event.organizer_id == organizer_id)
+        .filter(
+            or_(
+                Event.organizer_id == organizer_id,
+                Event.id.in_(select(member_subq)),
+            )
+        )
         .order_by(Event.starts_at.desc(), Event.id.asc())
         .all()
     )
@@ -563,6 +610,12 @@ def change_event_organizer(
             raise ConflictException(message="Phiên check-in đang mở. Đóng phiên trước khi đổi người quản lý.")
 
     event.organizer_id = new_organizer.id
+
+    # Người được chọn đang là thành viên thì bỏ dòng thành viên trong cùng giao dịch (docs/08 mục 6)
+    db.query(EventMember).filter(
+        EventMember.event_id == event.id,
+        EventMember.user_id == new_organizer.id,
+    ).delete(synchronize_session=False)
 
     log_action(
         db=db,
