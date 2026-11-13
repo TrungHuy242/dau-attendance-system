@@ -5,12 +5,14 @@ Tiêu chí ma trận: ô "được" thì mã trả về KHÁC 403 (có thể 4xx
 """
 
 from typing import Callable
+import uuid
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.models.audit_log import AuditLog
+from app.models.event_invitation import EventInvitation
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
 from app.models.face_profile import FACE_PROFILE_ACTIVE, FaceProfile
 from app.models.identity_verification import IDENTITY_VERIFICATION_STATUS_PENDING, IdentityVerification
@@ -65,12 +67,24 @@ def _bo_du_lieu(session_test: sessionmaker[Session]) -> Ctx:
             status=IDENTITY_VERIFICATION_STATUS_PENDING, created_at=utcnow(),
         )
         s.add(ver)
+        inv = EventInvitation(
+            id=str(uuid.uuid4()),
+            event_id=ev.id,
+            full_name="Khách Mẫu",
+            email="khach.mau@truong-ngoai.test",
+            organization="Đại học ABC",
+            created_by_id=lead.id,
+            created_at=utcnow(),
+            updated_at=utcnow(),
+        )
+        s.add(inv)
         s.commit()
         vid = ver.id
+        inv_id = inv.id
     return {
         "users": {L: lead, O: ops, G: guests, "other": other, A: admin},
         "ev": ev, "nhap": nhap, "phien": phien, "rec": rec, "vid": vid, "m_ops": m_ops,
-        "ung_vien": ung_vien, "sv": sv,
+        "ung_vien": ung_vien, "sv": sv, "inv_id": inv_id,
     }
 
 
@@ -121,6 +135,18 @@ ENDPOINTS: list[tuple[str, set[str], Callable[[TestClient, dict, Ctx], object]]]
     ("xem dang ky", DOC, lambda c, h, x: c.get(f"/api/events/{x['ev'].id}/registrations", headers=h)),
     ("xem bao cao", DOC, lambda c, h, x: c.get(f"/api/reports/events/{x['ev'].id}", headers=h)),
     ("xuat bao cao", DOC, lambda c, h, x: c.get(f"/api/reports/events/{x['ev'].id}/export", headers=h)),
+    ("xem khach moi", {L, O, G}, lambda c, h, x: c.get(f"/api/events/{x['ev'].id}/invitations", headers=h)),
+    ("them khach moi", {L, G}, lambda c, h, x: c.post(
+        f"/api/events/{x['ev'].id}/invitations", headers=h,
+        json={"fullName": "Khách Mới", "email": "khach.moi.moi@truong-ngoai.test", "organization": "Khoa CNTT"})),
+    ("nhap khach moi", {L, G}, lambda c, h, x: c.post(
+        f"/api/events/{x['ev'].id}/invitations/import", headers=h,
+        json={"rows": [{"fullName": "Khách Lô", "email": "khach.lo@truong-ngoai.test", "organization": "Khoa KT"}]})),
+    ("sua khach moi", {L, G}, lambda c, h, x: c.patch(
+        f"/api/events/{x['ev'].id}/invitations/{x['inv_id']}", headers=h,
+        json={"organization": "Đại học XYZ"})),
+    ("xoa khach moi", {L, G}, lambda c, h, x: c.delete(
+        f"/api/events/{x['ev'].id}/invitations/{x['inv_id']}", headers=h)),
 ]
 
 VAI = [L, O, G, "other", A]

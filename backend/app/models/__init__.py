@@ -2,6 +2,14 @@
 
 from app.models.audit_log import AuditLog
 from app.models.event import Event
+from app.models.event_invitation import (
+    EventInvitation,
+    INVITATION_STATUS_ATTENDED,
+    INVITATION_STATUS_GIFT_RECEIVED,
+    INVITATION_STATUS_INVITED,
+    INVITATION_STATUS_REGISTERED,
+    VALID_INVITATION_STATUSES,
+)
 from app.models.event_member import (
     EVENT_ACCESS_GUESTS,
     EVENT_ACCESS_LEAD,
@@ -33,6 +41,12 @@ __all__ = [
     "AuditLog",
     "Event",
     "EventMember",
+    "EventInvitation",
+    "INVITATION_STATUS_INVITED",
+    "INVITATION_STATUS_REGISTERED",
+    "INVITATION_STATUS_ATTENDED",
+    "INVITATION_STATUS_GIFT_RECEIVED",
+    "VALID_INVITATION_STATUSES",
     "EVENT_TEAM_OPERATIONS",
     "EVENT_TEAM_GUESTS",
     "EVENT_TEAMS",
