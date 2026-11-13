@@ -22,6 +22,11 @@ UtcDateTime = Annotated[
 """Thời điểm theo UTC. Nhận vào chuỗi có hoặc không có múi giờ; xuất ra luôn có `+00:00`."""
 
 
+# Độ dài tối đa của các cột chữ String(255) (họ tên, email, đơn vị, địa điểm). Schema nhận chữ của người dùng phải
+# chặn ở đây, nếu không chuỗi dài lọt xuống CSDL và thành lỗi 500 thay vì báo dưới ô.
+MAX_TEXT_LENGTH = 255
+
+
 class ApiSchema(BaseModel):
     """Schema cơ sở: JSON camelCase, đọc được từ đối tượng ORM (`from_attributes`)."""
 

@@ -8,7 +8,7 @@ from pydantic import Field, StrictInt, field_validator
 
 from app.core.constants import EVENT_CAPACITY_MAX
 from app.core.time import to_utc
-from app.schemas.base import ApiSchema, UtcDateTime
+from app.schemas.base import MAX_TEXT_LENGTH, ApiSchema, UtcDateTime
 from app.schemas.session import CheckinSessionBrief
 
 # Khớp `reasonSchema` của frontend (tối đa 300 ký tự).
@@ -74,6 +74,9 @@ class EventFormRequest(ApiSchema):
         v = v.strip()
         if not v:
             raise ValueError("Nhập địa điểm tổ chức")
+        # Cột venue_name là String(255): dài hơn thì CSDL từ chối và thành lỗi 500
+        if len(v) > MAX_TEXT_LENGTH:
+            raise ValueError(f"Địa điểm tối đa {MAX_TEXT_LENGTH} ký tự")
         return v
 
     @field_validator("capacity")
