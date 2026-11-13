@@ -7,7 +7,7 @@ from pydantic import Field, field_validator
 
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, is_valid_role_set
 from app.schemas.auth import UserResponse
-from app.schemas.base import ApiSchema, UtcDateTime
+from app.schemas.base import MAX_TEXT_LENGTH, ApiSchema, UtcDateTime
 from app.core.student_code import is_student_code
 
 
@@ -24,10 +24,10 @@ class UserAdminCreateRequest(ApiSchema):
     Theo BR-35: Chỉ cho phép tạo tài khoản có vai trò {PARTICIPANT} hoặc {ADMIN}.
     """
 
-    full_name: str = Field(..., description="Họ và tên")
+    full_name: str = Field(..., max_length=MAX_TEXT_LENGTH, description="Họ và tên")
     # Sinh viên (có MSSV): bỏ trống, máy chủ tự sinh. Giảng viên, cán bộ, quản trị viên: bắt buộc (kiểm ở service).
-    email: Optional[str] = Field(None, description="Email")
-    organization: str = Field(..., description="Đơn vị")
+    email: Optional[str] = Field(None, max_length=MAX_TEXT_LENGTH, description="Email")
+    organization: str = Field(..., max_length=MAX_TEXT_LENGTH, description="Đơn vị")
     roles: List[str] = Field(..., description="Danh sách vai trò ({PARTICIPANT} hoặc {ADMIN})")
     reason: str = Field(..., description="Lý do tạo tài khoản hộ (tối thiểu 5 ký tự)")
     # BR-45: sinh viên nhập MSSV — là tên đăng nhập (BR-47) và mật khẩu ban đầu (BR-46). Cán bộ bỏ trống, dùng email.
@@ -146,9 +146,9 @@ class UserAdminCreateResponse(UserResponse):
 class UserAdminUpdateRequest(ApiSchema):
     """Dữ liệu sửa thông tin người dùng (PATCH /api/users/{id})."""
 
-    full_name: Optional[str] = Field(None, description="Họ và tên mới")
-    email: Optional[str] = Field(None, description="Email mới")
-    organization: Optional[str] = Field(None, description="Đơn vị mới")
+    full_name: Optional[str] = Field(None, max_length=MAX_TEXT_LENGTH, description="Họ và tên mới")
+    email: Optional[str] = Field(None, max_length=MAX_TEXT_LENGTH, description="Email mới")
+    organization: Optional[str] = Field(None, max_length=MAX_TEXT_LENGTH, description="Đơn vị mới")
     roles: Optional[List[str]] = Field(None, description="Danh sách vai trò mới")
     reason: str = Field(..., description="Lý do cập nhật (tối thiểu 5 ký tự)")
 

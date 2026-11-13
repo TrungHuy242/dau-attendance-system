@@ -3,7 +3,7 @@
 from typing import List, Optional
 from pydantic import AliasChoices, Field, field_validator
 
-from app.schemas.base import ApiSchema, UtcDateTime
+from app.schemas.base import MAX_TEXT_LENGTH, ApiSchema, UtcDateTime
 import re
 from app.core.config import settings
 from app.core.constants import MIN_PASSWORD_LENGTH
@@ -77,9 +77,11 @@ class ChangePasswordRequest(ApiSchema):
 class ThongTinNguoiDangKy(ApiSchema):
     """Bốn trường hồ sơ người tham gia (BR-04) — biểu mẫu đăng ký khách qua link (docs/05)."""
 
-    full_name: str = Field(..., description="Họ và tên")
-    email: str = Field(..., description="Địa chỉ email")
-    organization: str = Field(..., description="Đơn vị: khoa, trường hoặc cơ quan")
+    # max_length khớp cột String(255) của bảng users: thiếu thì chuỗi dài lọt xuống CSDL thành lỗi 500,
+    # mà biểu mẫu /dk không cần đăng nhập.
+    full_name: str = Field(..., max_length=MAX_TEXT_LENGTH, description="Họ và tên")
+    email: str = Field(..., max_length=MAX_TEXT_LENGTH, description="Địa chỉ email")
+    organization: str = Field(..., max_length=MAX_TEXT_LENGTH, description="Đơn vị: khoa, trường hoặc cơ quan")
     phone: Optional[str] = Field(None, description="Số điện thoại (tùy chọn)")
 
     @field_validator("full_name")

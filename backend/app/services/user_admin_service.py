@@ -25,6 +25,7 @@ from app.models.audit_log import (
     TARGET_TYPE_USER,
 )
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
+from app.schemas.base import MAX_TEXT_LENGTH
 from app.schemas.admin import (
     OrganizerGrantRequest,
     ResetPasswordRequest,
@@ -373,8 +374,12 @@ def _loi_dong_nhap(full_name: str, organization: str, nhap_mssv: str) -> Tuple[O
     loi: List[str] = []
     if not full_name:
         loi.append("Thiếu họ tên")
+    elif len(full_name) > MAX_TEXT_LENGTH:
+        loi.append(f"Họ tên tối đa {MAX_TEXT_LENGTH} ký tự")
     if not organization:
         loi.append("Thiếu đơn vị")
+    elif len(organization) > MAX_TEXT_LENGTH:
+        loi.append(f"Đơn vị tối đa {MAX_TEXT_LENGTH} ký tự")
     # Cột MSSV bắt buộc: là tên đăng nhập, mật khẩu ban đầu và một phần của email (BR-45, BR-46, BR-47).
     if not nhap_mssv:
         loi.append("Thiếu MSSV")

@@ -381,3 +381,17 @@ def test_email_quan_tri_va_tai_khoan_khoa_cung_mot_cau_chung(client, session_tes
     b = dang_ky(client, event_id, email="sv.khoa2@dau.edu.vn", fullName="SV Khóa").json()
     assert a["message"] == b["message"]
     assert "quản trị" not in a["message"].lower() and "khóa" not in a["message"].lower()
+
+
+def test_chuoi_dai_qua_cot_bi_400_khong_500(client, session_test, ql):
+    """Biểu mẫu /dk không cần đăng nhập: họ tên, đơn vị, email dài hơn cột String(255) phải bị chặn ở schema (400),
+    không được lọt xuống CSDL thành lỗi 500."""
+    ev = tao_su_kien(session_test, ql.id)
+    for truong in ("fullName", "organization"):
+        res = dang_ky(client, ev, **{truong: "A" * 256})
+        assert res.status_code == 400, res.text
+        assert truong in res.json()["details"]
+    res = dang_ky(client, ev, email="a" * 250 + "@truong-ngoai.test")
+    assert res.status_code == 400 and "email" in res.json()["details"]
+    # Đúng 255 ký tự vẫn nhận
+    assert dang_ky(client, ev, fullName="A" * 255).status_code == 201

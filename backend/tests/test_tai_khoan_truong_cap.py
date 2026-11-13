@@ -328,3 +328,24 @@ def test_nhap_gioi_han_dong_ly_do_va_quyen(client, session_test, admin_h):
     assert client.post("/api/users/import", headers=h, json={"rows": [dong_csv()], "reason": LY_DO}).status_code == 403
     client.cookies.clear()
     assert client.post("/api/users/import", json={"rows": [dong_csv()], "reason": LY_DO}).status_code == 401
+
+
+def test_ho_ten_don_vi_dai_qua_cot_bi_400_khong_500(client, session_test, admin_h):
+    """Cột họ tên, đơn vị là String(255): tạo lẻ, sửa và nhập CSV đều phải báo 400, không thành lỗi 500."""
+    tao = client.post("/api/users", headers=admin_h, json={
+        **dong(full_name="A" * 256, student_code="2251220011"), "roles": ["PARTICIPANT"], "reason": LY_DO})
+    assert tao.status_code == 400 and "fullName" in tao.json()["details"]
+    tao = client.post("/api/users", headers=admin_h, json={
+        **dong(organization="B" * 256, student_code="2251220012"), "roles": ["PARTICIPANT"], "reason": LY_DO})
+    assert tao.status_code == 400 and "organization" in tao.json()["details"]
+
+    sv = tao_user(session_test, "sv.sua@dau.edu.vn", [ROLE_PARTICIPANT], "2251220013")
+    sua = client.patch(f"/api/users/{sv.id}", headers=admin_h, json={"fullName": "A" * 256, "reason": LY_DO})
+    assert sua.status_code == 400 and "fullName" in sua.json()["details"]
+
+    rows = [dong_csv(full_name="A" * 256, student_code="2251220014"),
+            dong_csv(organization="B" * 256, student_code="2251220015")]
+    res = client.post("/api/users/import", headers=admin_h, json={"rows": rows, "reason": LY_DO})
+    assert res.status_code == 400, res.text
+    loi = res.json()["details"]
+    assert "Họ tên tối đa 255 ký tự" in loi["2"] and "Đơn vị tối đa 255 ký tự" in loi["3"]

@@ -766,3 +766,15 @@ def test_form_kieu_chat_va_ly_do_toi_da_300(
     )
     assert res.status_code == 400
     assert "reason" in res.json()["details"]
+
+
+def test_dia_diem_dai_qua_cot_bi_400_khong_500(
+    client: TestClient,
+    session_test: sessionmaker[Session],
+) -> None:
+    """Cột venue_name là String(255): dài hơn phải báo 400 dưới ô, không lọt xuống CSDL thành lỗi 500."""
+    org = tao_user(session_test, email="org.dd@dau.edu.vn", roles=[ROLE_PARTICIPANT, ROLE_ORGANIZER])
+    h = {"Authorization": f"Bearer {dang_nhap_lay_token(client, org.email)}"}
+    res = client.post("/api/events", headers=h, json=mau_event_payload(venue_name="A" * 256))
+    assert res.status_code == 400 and "venueName" in res.json()["details"]
+    assert client.post("/api/events", headers=h, json=mau_event_payload(venue_name="A" * 255)).status_code == 201
