@@ -111,10 +111,13 @@ FACE_CORRECTION_KIND = "MISIDENTIFIED" | "LEFT_AFTER_CHECKIN" | "OTHER";
 API_ERROR_CODE =
   "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "VALIDATION_ERROR" |
   "SESSION_CLOSED" | "CONFLICT" | "BUSINESS_RULE_VIOLATION" | "INTERNAL_ERROR";
+EVENT_TEAM = "OPERATIONS" | "GUESTS";            // Nhom Quan ly su kien | Nhom Moi khach
+EVENT_ACCESS = "LEAD" | "OPERATIONS" | "GUESTS"; // tu cach cua NGUOI DANG XEM, null neu khong thuoc ban to chuc
+INVITATION_STATUS = "INVITED" | "REGISTERED" | "ATTENDED" | "GIFT_RECEIVED";  // TINH RA, khong luu
 ```
 
 > Tham số cấu hình: `CHECKIN_OPEN_BEFORE_MINUTES = 30`, `INTERNAL_EMAIL_DOMAIN = "dau.edu.vn"`,
-> `FACE_RETENTION_MONTHS = 12`, `UPLOAD_MAX_MB = 5`.
+> `FACE_RETENTION_MONTHS = 12`, `INVITATION_RETENTION_MONTHS = 12`, `UPLOAD_MAX_MB = 5`.
 
 ---
 
@@ -131,6 +134,7 @@ API_ERROR_CODE =
 - **Ẩn nút trên UI không phải là phân quyền.** Backend mới là nơi chặn. Không bao giờ dựa vào FE để bảo vệ dữ liệu.
 - FE không bao giờ gửi id người tham gia để quyết định ai được check-in bằng khuôn mặt. Danh tính chỉ đến từ kết quả nhận diện của backend. Đăng ký sự kiện lấy danh tính từ token, không từ body.
 - `ORGANIZER` không check-in thủ công cho chính mình ở sự kiện mình quản lý — máy chủ chặn (BR-18), FE chỉ ẩn lựa chọn.
+- Thành viên ban tổ chức chỉ có quyền trong sự kiện của mình, theo bảng docs/08 mục 4; không thêm vai trò toàn hệ thống; Trưởng ban là `events.organizer_id`.
 
 ---
 
@@ -212,6 +216,9 @@ Mã quy tắc theo file 04 mục 6.
 - Dữ liệu và trạng thái máy không bao giờ nằm ở hai nơi:
   **TanStack Query giữ DỮ LIỆU** (sự kiện, danh sách đăng ký, kết quả check-in);
   **Zustand chỉ giữ TRẠNG THÁI MÁY** (đang bật camera / tạm dừng / `sessionId` đang mở).
+- BR-53 (xung đột lợi ích, máy chủ chặn): người thuộc ban tổ chức không tự check-in thủ công, không tự xác nhận đúng người, không tự sửa kết quả, không tự đánh dấu quà cho mình.
+- BR-55 (quà tặng): chỉ người `PRESENT` mới nhận, mỗi người một phần; không dùng khuôn mặt để phát quà.
+- BR-58: màn hình check-in giữ nguyên BR-16: không email, không số điện thoại, không MSSV.
 
 ---
 

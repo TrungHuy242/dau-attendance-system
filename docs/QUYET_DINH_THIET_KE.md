@@ -16,6 +16,7 @@
 | ADR-06 | Chỉ so trong danh sách đăng ký | 01/11/2026 |
 | ADR-07 | Ứng dụng chạy bằng tài khoản CSDL quyền hẹp | 02/11/2026 |
 | ADR-08 | Một biểu mẫu đăng ký chung | docs/05 v0.3 |
+| ADR-09 | Ban tổ chức theo từng sự kiện | 12/11/2026 |
 
 ## ADR-01 · Vai trò cộng dồn
 
@@ -108,3 +109,18 @@ vì email đã đủ để nhận ra tài khoản trường.
 trường. Ảnh của khách luôn "Chờ xác minh" (docs/05 v0.3).
 
 **Hệ quả.** Không cần gửi thư. Đổi lại, biểu mẫu không chứng minh người điền là chủ email: xem R-05.
+
+## ADR-09 · Ban tổ chức theo từng sự kiện
+
+**Bối cảnh.** Một sự kiện cần nhiều người cùng tổ chức: quản lý check-in, đối chiếu khách mời, phát quà. Cấp vai trò toàn hệ
+thống thì người đó có quyền ở mọi sự kiện khác, trái nguyên tắc đặc quyền tối thiểu.
+
+**Quyết định.** Không thêm vai trò toàn hệ thống, `ROLE` giữ nguyên. Nhóm ban tổ chức (`EVENT_TEAM`: `OPERATIONS`, `GUESTS`) chỉ có
+hiệu lực trong một sự kiện. Trưởng ban là `events.organizer_id`, không có dòng trong `event_members`. Hàm
+`lay_su_kien_trong_pham_vi` nhận thêm tham số `nhom_duoc_phep`, **mặc định rỗng**: chỗ gọi chưa khai báo vẫn chỉ cho Trưởng ban và
+Admin như cũ, thành viên chỉ được khi chỗ gọi khai báo rõ nhóm (docs/08 mục 6).
+
+**Hệ quả.** Thành viên chỉ làm được trong sự kiện của mình, theo bảng docs/08 mục 4. Bị bỏ khỏi nhóm thì mất quyền ở request kế
+tiếp. Sự kiện đã kết thúc thì **không đổi thành viên** (BR-50), thành viên vẫn xem được kết quả và báo cáo. Sự kiện không có thành
+viên giữ nguyên hành vi. Đổi lại, mỗi chỗ gọi phải khai báo đúng nhóm: khai sai một chỗ là mở quyền ngoài ý muốn, như
+`recognize_participant_face` (thao tác ghi gọi ở chế độ đọc), nên bắt buộc có ma trận quyền và kiểm đột biến.

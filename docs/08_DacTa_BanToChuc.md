@@ -1,7 +1,8 @@
 # Đặc tả ban tổ chức, khách mời, quà tặng, email liên hệ (Mức B)
 
-> v0.1, 05/11/2026. **Chờ duyệt, chưa code.** Cô đã đồng ý hướng ở `07_DeXuat_NhomToChuc_QuaTang.md`. Đây là phần mở rộng được
-> duyệt sau Code Freeze, nên khi làm phải giữ nguyên hành vi của mọi sự kiện không có thành viên nhóm.
+> v0.1, 05/11/2026. **Đã duyệt 06/11/2026. Làm trên nhánh `ban-to-chuc` từ 12/11/2026.** Cô đã đồng ý hướng ở
+> `07_DeXuat_NhomToChuc_QuaTang.md`. Đây là phần mở rộng được duyệt sau Code Freeze, nên khi làm phải giữ nguyên hành vi của mọi
+> sự kiện không có thành viên nhóm.
 
 ## 0. Giả định thay cô (08/11/2026)
 
@@ -21,6 +22,8 @@ bên cạnh.
 ## 1. Lịch
 
 Nộp báo cáo **09/12/2026**, bảo vệ **31/12/2026**. Mốc đo số liệu đi trước vì kết quả phải gắn một phiên bản code ổn định.
+
+> **12/11/2026:** bắt đầu sớm trên nhánh `ban-to-chuc`, song song buổi đo. Chỉ gộp vào `main` sau khi có tag `v1.0-do-so-lieu`.
 
 | Thời gian | Việc | Ai làm |
 |---|---|---|

@@ -93,6 +93,9 @@ dùng nhắc mặc định của nó). Không thêm API: dùng `GET /me/registra
 **Bỏ:** S-13 Import sinh viên · S-14 Phân công giảng viên (còn lại thao tác "Đổi người quản lý" ở MH-12) ·
 S-27 Timeline ra/vào · S-30 Cấu hình camera và vạch ảo · S-42 Chi tiết buổi (gộp vào MH-32).
 
+> **Ghi chú bổ sung 12/11/2026:** MH-20, MH-21, MH-22, MH-23, MH-24, MH-25, MH-08 có thay đổi theo
+> `docs/08_DacTa_BanToChuc.md` mục 8. Không thêm mã màn hình mới.
+
 ---
 
 ## 3. Use Case
@@ -188,7 +191,30 @@ Quan hệ:
 | Xem nhật ký | ❌ | ❌ | ❌ (lịch sử sửa của bản ghi ở MH-24) | ✅ chỉ đọc |
 
 **Nguyên tắc giữ nguyên từ file 01:** kiểm vai trò chưa đủ, mọi quyền 🔸 phải kiểm phạm vi ở
-máy chủ. ORGANIZER gọi sự kiện không phải của mình → 403 (hoặc 404 để không lộ sự kiện `DRAFT`).
+máy chủ. ORGANIZER gọi sự kiện không phải của mình → 403 (hoặc 404 để không lộ sự kiện `DRAFT`), **trừ khi** là thành viên ban
+tổ chức của sự kiện đó: khi ấy quyền theo bảng dưới (bổ sung 12/11/2026). Cột "+ ORGANIZER" ở bảng trên là quyền của Trưởng ban.
+
+### Bảng quyền ban tổ chức (bổ sung 12/11/2026 theo docs/08 mục 4)
+
+> Bảng này **bổ sung** cho ma trận ở trên: chi tiết quyền của từng thành viên ban tổ chức trong một sự kiện, không thay ma trận
+> cũ. Không có trong bảng là **không được** (BR-52).
+
+| Thao tác | Trưởng ban | Nhóm Quản lý | Nhóm Mời khách | Admin |
+|---|:---:|:---:|:---:|:---:|
+| Sửa, công bố, xóa bản nháp | Có | | | |
+| Thêm, bớt thành viên | Có | | | |
+| Xem thành viên | Có | Có | Có | Xem |
+| Xem sự kiện, phiên, kết quả, báo cáo | Có | Có | Có | Xem |
+| Mở, đóng phiên | Có | Có | | |
+| Nhận diện, check-in thủ công | Có | Có | | |
+| Xác nhận đúng / không đúng người | Có | Có | | |
+| **Xác nhận phiên, sửa kết quả** | Có | | | |
+| Xem danh sách đăng ký | Có, có email | Có, **không email** | Có, có email | Xem, có email |
+| Xem khách mời | Có, có email | Có, **không email** | Có, có email | |
+| Thêm, sửa, xóa, nhập khách mời | Có | | Có | |
+| Xem, đánh dấu, bỏ đánh dấu quà | Có | | Có | |
+| Xuất danh sách không email | Có | Có | Có | Xem |
+| Xuất có email, xuất Danh sách liên hệ, gỡ đồng ý | Có | | Có | |
 
 ---
 
@@ -318,6 +344,19 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 | SEC-01 | Đổi người dùng trên cùng trình duyệt không rò cache dữ liệu của người trước (giữ) |
 | SEC-02 | Màn hình check-in quay về phía đám đông: không hiện thông tin liên lạc (thay SEC-03 cũ) |
 
+### Ban tổ chức (bổ sung 12/11/2026)
+| Mã | Nhãn | Quy tắc |
+|---|---|---|
+| BR-50 | [CHỐT] | Mỗi sự kiện có một Trưởng ban và không hoặc nhiều thành viên. Mỗi người tối đa một nhóm trong một sự kiện. Chỉ Trưởng ban thêm, bớt thành viên. Sự kiện đã kết thúc thì không đổi thành viên |
+| BR-51 | [CHỐT] | Thành viên phải là tài khoản đang hoạt động có vai trò `ORGANIZER`, không phải Trưởng ban. Admin không phải thành viên |
+| BR-52 | [CHỐT] | Quyền theo bảng mục 4. Không có trong bảng là **không được**. Admin giữ quyền xem như hiện tại, không làm việc nghiệp vụ (BR-05) |
+| BR-53 | [CHỐT] | Xung đột lợi ích (mở rộng BR-18): người thuộc ban tổ chức không tự check-in thủ công, không tự xác nhận đúng người, không tự sửa kết quả, không tự đánh dấu quà cho mình. Máy chủ chặn, 403 |
+| BR-54 | [CHỐT] | Danh sách khách mời không chiếm chỗ và không tham gia nhận diện. Trạng thái tự tính, khớp theo email. Mỗi email một dòng trong một sự kiện |
+| BR-55 | [CHỐT] | Quà: chỉ sự kiện bật "Có quà tặng". Chỉ người `PRESENT` mới nhận. Mỗi người mỗi sự kiện một lần. Không vượt số lượng nếu có nhập. Bỏ đánh dấu bắt buộc lý do. **Không dùng khuôn mặt để phát quà** |
+| BR-56 | [CHỐT] | Email liên hệ: biểu mẫu có ô riêng, không tick sẵn. Chỉ người đã tick mới vào Danh sách liên hệ. Rút đồng ý: báo ban tổ chức, Trưởng ban hoặc Nhóm Mời khách gỡ, bắt buộc lý do |
+| BR-57 | [CHỐT] | Danh sách khách mời tự xóa sau 12 tháng kể từ giờ kết thúc sự kiện (`INVITATION_RETENTION_MONTHS`) |
+| BR-58 | [CHỐT] | Màn hình check-in giữ nguyên BR-16: không email, không số điện thoại, không MSSV |
+
 ---
 
 ## 7. Enum và tham số cấu hình
@@ -348,6 +387,9 @@ RECOGNIZE_OUTCOME =
 CHALLENGE_TYPE = "BLINK" | "TURN_LEFT" | "TURN_RIGHT";    // giữ
 FACE_CORRECTION_KIND = "MISIDENTIFIED" | "LEFT_AFTER_CHECKIN" | "OTHER";  // LEFT_AFTER_CHECKIN: "Rời sự kiện sau khi check-in"
 API_ERROR_CODE = (giữ nguyên 8 giá trị)
+EVENT_TEAM = "OPERATIONS" | "GUESTS";            // Nhóm Quản lý sự kiện | Nhóm Mời khách
+EVENT_ACCESS = "LEAD" | "OPERATIONS" | "GUESTS"; // tư cách của NGƯỜI ĐANG XEM, null nếu không thuộc ban tổ chức
+INVITATION_STATUS = "INVITED" | "REGISTERED" | "ATTENDED" | "GIFT_RECEIVED";  // TÍNH RA, không lưu
 ```
 
 **Bỏ:** `PRESENCE_EVENT_TYPE`, `PRESENCE_EVENT_ORIGIN`, `INTERVAL_CLOSED_BY`, `INSIDE_SIDE`, `IMPORT_ROW_KIND`, mức cảnh báo vắng (`ABSENCE_LEVEL`).
@@ -359,6 +401,7 @@ API_ERROR_CODE = (giữ nguyên 8 giá trị)
 | `FACE_RETENTION_MONTHS` | 12 | BR-29 |
 | `UPLOAD_MAX_MB` | 5 | BR-24 |
 | `IMAGE_MAX_EDGE_PX` | 640 | BR-24, CLAUDE.md mục 7 |
+| `INVITATION_RETENTION_MONTHS` | 12 | BR-57 |
 
 Bảng đầy đủ, gồm các ngưỡng nhận diện và chống giả mạo: `THONG_SO_CHO_BAO_CAO.md`.
 
@@ -484,5 +527,7 @@ File 01, 02 đã xóa khỏi nhánh chính, xem tại tag `truoc-chuyen-huong` t
 
 ### `[WON'T]` ở bản này
 Sự kiện nhiều ngày / nhiều phiên · đăng ký tại chỗ · hủy sự kiện đã công bố · truyền hình ảnh từ
-điện thoại về laptop · import danh sách người tham gia (nhập CSV **tài khoản** ở docs/06 là việc khác) · phân công · ra/vào, vạch ảo, thời lượng có mặt · số tiết,
-ngưỡng vắng, nghỉ có phép · đa ngôn ngữ.
+điện thoại về laptop · import danh sách người tham gia (nhập CSV **tài khoản** ở docs/06 là việc khác) · ra/vào, vạch ảo,
+thời lượng có mặt · số tiết, ngưỡng vắng, nghỉ có phép · đa ngôn ngữ.
+
+*12/11/2026: "phân công" đã rời danh sách này. Phân công theo từng sự kiện (ban tổ chức) làm theo docs/08, ADR-09.*
