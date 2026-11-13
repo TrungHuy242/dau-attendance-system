@@ -37,8 +37,8 @@ Xong thì báo cáo đúng mẫu mục 5, kèm nguyên văn kết quả lệnh. 
 |---|---|---|---|
 | **T0** | Tài liệu: BR-50..58, bảng quyền, enum vào docs/04, CLAUDE.md, ADR-09 | 13/11 | Mục 4 dưới đây |
 | **T1** | Backend: thành viên, tham số quyền, `myAccess`, đổi Trưởng ban, thu quyền | 16/11 | Xong `328e095`, chấm 6,5 → Claude sửa |
-| **T2** | Backend: khách mời, trạng thái tính ra, nhập danh sách | 18/11 | Mục 4 dưới đây |
-| T3 | Backend: quà, xóa khách mời hết hạn | 20/11 | Claude viết sau khi chấm T2 |
+| **T2** | Backend: khách mời, trạng thái tính ra, nhập danh sách | 18/11 | Xong `f5b1f94`, chấm 5 → Claude sửa |
+| **T3** | Backend: quà, xóa khách mời hết hạn | 20/11 | Mục 4 dưới đây |
 | T4 | Backend: đồng ý liên hệ, xuất có email, Danh sách liên hệ | 22/11 | Mốc cắt 25/11 (docs/08 mục 1) |
 | T5 | Frontend + mock: `myAccess`, thẻ Ban tổ chức, ẩn nút theo quyền | 24/11 | |
 | T6 | Frontend + mock: Khách mời, Quà, MH-21, MH-25, MH-08 | 26/11 | |
@@ -203,6 +203,98 @@ Mô tả T2 trở đi Claude viết thêm vào file này **sau khi chấm việc
 - `alembic -x target=test`: `upgrade head` → `downgrade -1` → `upgrade head` chạy được.
 - Ba đột biến đều làm đỏ ít nhất một test, ghi tên test đỏ.
 - Báo cáo liệt kê **từng** chỗ gọi `lay_su_kien_trong_pham_vi` mới thêm, kèm nhóm đã khai báo.
+
+### T3 · Backend: quà tặng, xóa khách mời hết hạn
+
+**Bài học từ lần chấm T2 (5/10), bắt buộc áp dụng:**
+- **Test phải chạy tới đúng đoạn nó kiểm.** Tình huống 10 của T2 gửi ảnh `"dummy_base64_frame"`, máy chủ trả 400 trước khi so khuôn
+  mặt, test chấp nhận cả 400 nên xanh mà không chứng minh gì. Không viết `assert status in (200, 400)`; mỗi test khẳng định **một**
+  mã trả về. Cần ảnh thì dùng `sample_image_base64()` của `tests/test_recognize.py`.
+- **Mọi ô chữ người dùng nhập phải có giới hạn độ dài khớp cột** (`MAX_TEXT_LENGTH` ở `app/schemas/base.py`). T2 bỏ sót nên chuỗi
+  300 ký tự thành lỗi 500, và một dòng dài làm hỏng cả lô nhập.
+- **Lỗi kiểm đầu vào của schema trả 400 `VALIDATION_ERROR`** (quy ước chung, `app/core/errors.py`). 422 chỉ dùng cho luật nghiệp vụ
+  (`BusinessRuleException`), đúng như docs/08 ghi.
+- Dữ liệu test chỉ dùng tên miền `.test` (vd. `@truong-ngoai.test`), không dùng `.vn` hay `.com`.
+- Bài học T1 vẫn giữ: thêm dòng vào ma trận có sẵn, báo cáo khớp code, "Chưa phủ" ghi thật.
+
+**Phạm vi:** `backend/` và **một** migration. Không sửa frontend.
+
+1. **Migration** (nối sau head `c8d9e0f1a2b3`), đúng docs/08 mục 5:
+   - `events` thêm `has_gifts` (bool, `server_default false`, không rỗng) và `gift_quantity` (int, có thể rỗng,
+     `CHECK (gift_quantity IS NULL OR gift_quantity > 0)`).
+   - Bảng `event_gift_receipts` (`id`, `event_id`, `participant_id`, `given_by_id`, `given_by_name`, `given_at`; duy nhất
+     `(event_id, participant_id)`; khóa ngoại tới `events` `ON DELETE CASCADE`). Cấp quyền `dau_app_quyen` như hai migration trước.
+   - `downgrade()` chạy được, bỏ cả hai cột của `events`.
+2. **Model**: `Event` thêm 2 cột; model mới `EventGiftReceipt` ở `app/models/event_gift_receipt.py`, khai đủ ràng buộc giống migration
+   (cả `CHECK`). Hằng số nhật ký `ACTION_GIFT_GIVE = "GIFT_GIVE"`, `ACTION_GIFT_REVOKE = "GIFT_REVOKE"` trong `audit_log.py`.
+3. **Sự kiện nhận `hasGifts`, `giftQuantity`:**
+   - `EventFormRequest` thêm 2 trường: `has_gifts: bool = False`, `gift_quantity: Optional[StrictInt] = None`, dương, trần
+     `EVENT_CAPACITY_MAX` như `capacity`. `has_gifts = False` thì `gift_quantity` phải rỗng (gửi số thì 400).
+   - Tạo và sửa sự kiện lưu 2 trường. Đổi 2 trường này **không** cần lý do (khác giờ, địa điểm).
+   - Sửa sự kiện: số lượng mới nhỏ hơn số quà đã phát → **422** (tình huống 13). Tắt "Có quà tặng" khi đã phát ít nhất một phần →
+     **422** *"Đã phát quà, không tắt được."* (nếu không thì các dòng đã phát mất chỗ hiện).
+   - `to_event_response`: bỏ `getattr(...)`, đọc thẳng `event.has_gifts`, `event.gift_quantity`. Bộ 21 trường không đổi.
+4. **API quà** — router mới `app/api/v1/gifts.py`, đăng ký ở `app/main.py`. Mọi endpoint `require_roles([ROLE_ORGANIZER])`, phạm vi
+   `lay_su_kien_trong_pham_vi(..., nhom_duoc_phep=(EVENT_TEAM_GUESTS,))`. Admin không có quyền (ô trống trong bảng mục 4).
+   - `GET /events/:id/gifts` → `{ summary: { quantity, given, remaining }, rows: [...] }`.
+     - `quantity` = `gift_quantity` (null nếu không giới hạn), `given` = số dòng đã phát, `remaining` = `quantity - given` hoặc null.
+     - `rows` gồm người có bản ghi `PRESENT` **và** người đã nhận quà (kể cả khi kết quả sau đó bị sửa thành vắng, tình huống 14).
+     - Mỗi dòng đúng **8 trường**: `participantId, fullName, organization, isGuest, attendanceStatus, giftReceived, givenAt,
+       givenByName`. `isGuest` lấy từ `users.is_guest` (cho bộ lọc "Chỉ khách ngoài trường"). Không email, không MSSV.
+     - Sắp: chưa nhận trước, rồi theo `fullName`. Sự kiện chưa bật quà vẫn trả 200 với `rows` rỗng và `quantity` null.
+   - `POST /events/:id/gifts` `{ participantId }` → 201, kiểm **đúng thứ tự** docs/08 mục 7:
+     1. Phạm vi và quyền (403).
+     2. **Khóa dòng sự kiện** (`with_for_update()`, như `event_registration_service.py` dòng 60–66), rồi: chưa bật quà → 422.
+     3. `participantId` là chính người gọi → 403 (BR-53).
+     4. Không có bản ghi `PRESENT` của phiên thuộc sự kiện → 422 *"Người này chưa check-in."*
+     5. Đã nhận → 409, câu báo kèm giờ nhận.
+     6. Có `gift_quantity` và đã phát đủ → 409 *"Đã phát hết quà."*
+     7. Ghi dòng (lưu `given_by_name` là tên người phát lúc đó) và nhật ký `GIFT_GIVE` trong **cùng** giao dịch. Bắt `IntegrityError`
+        → 409, không để thành 500.
+   - `DELETE /events/:id/gifts/:participantId` `{ reason }` → 204. Lý do bắt buộc, dùng `validate_reason_field` có sẵn. Chưa nhận →
+     404. Xóa dòng, ghi nhật ký `GIFT_REVOKE`.
+   - Nhật ký: `target_type = "Event"`, `target_id = id sự kiện`, `target_label = "<mã> · <tên>"`, `reason` nêu tên người nhận (và lý do
+     với `GIFT_REVOKE`). Theo mẫu `event_member_service.py`.
+   - **Không dùng khuôn mặt** ở bất kỳ bước nào (BR-55).
+5. **Khách mời có mốc `GIFT_RECEIVED`:** thêm truy vấn thứ 3 (tập email đã nhận quà của sự kiện) vào `lay_tap_email_trang_thai`,
+   truyền vào `tinh_trang_thai_khach_moi`. Vẫn không N+1.
+6. **Xóa khách mời hết hạn** (BR-57):
+   - `app/core/config.py` thêm `INVITATION_RETENTION_MONTHS: int = 12`, kiểm `>= 1` như `FACE_RETENTION_MONTHS`.
+   - Service mới `app/services/invitation_retention_service.py`: `don_khach_moi_het_han(db, now, dry_run=False)`, xóa khách mời của
+     sự kiện có `ends_at` trước `lui_thang(now, INVITATION_RETENTION_MONTHS)`. Trả số dòng và danh sách id sự kiện. `now` truyền từ
+     ngoài như `don_ho_so_het_han`.
+   - Gọi trong lệnh có sẵn `app/commands/don_du_lieu_khuon_mat.py` (cùng `--dry-run`), in thêm một dòng kết quả cho khách mời. Không
+     tạo lệnh thứ hai.
+7. **Test** — file mới `backend/tests/test_qua_tang.py`, dùng lại helper của `tests/test_ban_to_chuc.py`:
+   - Thêm 3 dòng vào `ENDPOINTS` của `test_ban_to_chuc_ma_tran.py`: xem, phát, bỏ đánh dấu quà. Ai được: Trưởng ban và GUESTS. Bộ dữ
+     liệu `_bo_du_lieu` phải bật quà cho sự kiện để các ô "được" đi qua lớp quyền.
+   - Tình huống docs/08 mục 10:
+     - **7 (phần quà):** thành viên GUESTS có bản ghi `PRESENT` tự phát quà cho mình → 403.
+     - **9 (mốc thứ 4):** nối tiếp luồng của T2: sau `ATTENDED`, phát quà → `GIFT_RECEIVED`, đọc lại qua `GET /events/:id/invitations`.
+     - **11:** người `ABSENT` → 422; sự kiện chưa bật quà → 422; nhận lần hai → 409. Mỗi ca khẳng định một mã.
+     - **12:** còn 1 quà, 4 request phát cho 4 người khác nhau **đồng thời** → đúng một 201, còn lại 409, CSDL đúng 1 dòng. Theo mẫu
+       `ThreadPoolExecutor` ở `tests/test_recognize.py` (mỗi luồng một `TestClient`).
+     - **13:** đã phát 2, sửa `giftQuantity` thành 1 → 422; thành 2 → 200. Tắt quà khi đã phát → 422.
+     - **14:** phát quà, Trưởng ban xác nhận phiên rồi sửa kết quả người đó thành `ABSENT` → dòng vẫn ở `rows`,
+       `attendanceStatus = "ABSENT"`, `giftReceived = true`.
+     - **17:** khách mời của sự kiện kết thúc 13 tháng trước bị xóa, của sự kiện kết thúc 11 tháng trước còn nguyên; `dry_run=True`
+       không xóa gì nhưng trả đúng số. Gọi thẳng service với `now` cố định, như `tests/test_face_retention.py`.
+     - **18 (bảng `event_gift_receipts`):** `dau_app_quyen` đọc, ghi, sửa, xóa được, không `TRUNCATE`.
+     - **19 (nhánh quà):** token GUESTS → `GET /organizer/events` → id **từ phản hồi** → `GET /events/:id` → `GET /events/:id/gifts` →
+       `participantId` **từ phản hồi** → `POST` → `DELETE` kèm lý do.
+   - Thêm: nhật ký `GIFT_GIVE`, `GIFT_REVOKE` đúng `target_type`, `target_id`, `target_label`; bỏ đánh dấu thiếu lý do → 400; bỏ đánh
+     dấu người chưa nhận → 404; `GET gifts` không có khóa `email`, `studentCode` ở bất kỳ dòng nào.
+   - **Kiểm đột biến**, khôi phục **bằng bản sao file**, ghi tên test đỏ:
+     - (a) bỏ kiểm "chính mình" → phải đỏ.
+     - (b) bỏ `with_for_update()` ở `POST gifts` → tình huống 12 phải đỏ. Chạy tình huống 12 **5 lần liên tiếp** khi có đột biến và ghi
+       số lần đỏ. Nếu không lần nào đỏ thì ghi thật vào "Chưa phủ", **không** báo là đã kiểm được.
+     - (c) cho phát quà với người `ABSENT` → phải đỏ.
+
+**Nghiệm thu T3:**
+- Bộ test cũ xanh **không sửa**, ngoài thêm dòng `ENDPOINTS` và bật quà trong `_bo_du_lieu`. Báo số test trước và sau.
+- `alembic -x target=test`: `upgrade head` → `downgrade -1` → `upgrade head` chạy được.
+- Ba đột biến, ghi tên test đỏ (riêng (b) ghi số lần đỏ trên 5).
+- Báo cáo liệt kê **từng** chỗ gọi `lay_su_kien_trong_pham_vi` mới thêm, kèm nhóm.
 
 **Ghi sẵn cho T5 (frontend):** `registrationRowSchema.email` trong `frontend/src/shared/schemas/event.ts` đang là `z.email()`. Từ T1,
 OPERATIONS nhận `email: null` nên phải đổi sang cho phép `null`, bảng ẩn cột khi rỗng (docs/08 mục 6).

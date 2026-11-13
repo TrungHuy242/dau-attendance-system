@@ -4,16 +4,15 @@ from typing import Optional
 from pydantic import Field, field_validator
 
 from app.schemas.auth import ThongTinNguoiDangKy
-from app.schemas.base import ApiSchema, UtcDateTime
+from app.schemas.base import MAX_TEXT_LENGTH, ApiSchema, UtcDateTime
 
 
 class InvitationCreateRequest(ApiSchema):
     """Body gửi lên khi thêm một khách mời đơn lẻ."""
 
-    # max_length khớp cột String(255): thiếu thì chuỗi dài lọt xuống CSDL và thành lỗi 500
-    full_name: str = Field(..., max_length=255, description="Họ và tên")
-    email: str = Field(..., max_length=255, description="Địa chỉ email")
-    organization: str = Field(..., max_length=255, description="Đơn vị: khoa, trường hoặc cơ quan")
+    full_name: str = Field(..., max_length=MAX_TEXT_LENGTH, description="Họ và tên")
+    email: str = Field(..., max_length=MAX_TEXT_LENGTH, description="Địa chỉ email")
+    organization: str = Field(..., max_length=MAX_TEXT_LENGTH, description="Đơn vị: khoa, trường hoặc cơ quan")
     note: Optional[str] = Field(None, description="Ghi chú (tùy chọn, tối đa 500 ký tự)")
 
     @field_validator("full_name")
@@ -47,9 +46,9 @@ class InvitationCreateRequest(ApiSchema):
 class InvitationUpdateRequest(ApiSchema):
     """Body gửi lên khi cập nhật thông tin khách mời."""
 
-    full_name: Optional[str] = Field(None, max_length=255, description="Họ và tên")
-    email: Optional[str] = Field(None, max_length=255, description="Địa chỉ email")
-    organization: Optional[str] = Field(None, max_length=255, description="Đơn vị: khoa, trường hoặc cơ quan")
+    full_name: Optional[str] = Field(None, max_length=MAX_TEXT_LENGTH, description="Họ và tên")
+    email: Optional[str] = Field(None, max_length=MAX_TEXT_LENGTH, description="Địa chỉ email")
+    organization: Optional[str] = Field(None, max_length=MAX_TEXT_LENGTH, description="Đơn vị: khoa, trường hoặc cơ quan")
     note: Optional[str] = Field(None, description="Ghi chú (tùy chọn, tối đa 500 ký tự)")
 
     @field_validator("full_name")
