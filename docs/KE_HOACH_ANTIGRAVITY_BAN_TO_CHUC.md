@@ -38,8 +38,8 @@ Xong thì báo cáo đúng mẫu mục 5, kèm nguyên văn kết quả lệnh. 
 | **T0** | Tài liệu: BR-50..58, bảng quyền, enum vào docs/04, CLAUDE.md, ADR-09 | 13/11 | Mục 4 dưới đây |
 | **T1** | Backend: thành viên, tham số quyền, `myAccess`, đổi Trưởng ban, thu quyền | 16/11 | Xong `328e095`, chấm 6,5 → Claude sửa |
 | **T2** | Backend: khách mời, trạng thái tính ra, nhập danh sách | 18/11 | Xong `f5b1f94`, chấm 5 → Claude sửa |
-| **T3** | Backend: quà, xóa khách mời hết hạn | 20/11 | Mục 4 dưới đây |
-| T4 | Backend: đồng ý liên hệ, xuất có email, Danh sách liên hệ | 22/11 | Mốc cắt 25/11 (docs/08 mục 1) |
+| **T3** | Backend: quà, xóa khách mời hết hạn | 20/11 | Xong `ba826b4`, chấm 8,5 (đạt) |
+| **T4** | Backend: đồng ý liên hệ, xuất có email, Danh sách liên hệ | 22/11 | Mục 4 dưới đây. Mốc cắt 25/11 |
 | T5 | Frontend + mock: `myAccess`, thẻ Ban tổ chức, ẩn nút theo quyền | 24/11 | |
 | T6 | Frontend + mock: Khách mời, Quà, MH-21, MH-25, MH-08 | 26/11 | |
 | T7 | Seed 2 cán bộ giả, e2e `ban-to-chuc`, kịch bản test tay | 28/11 | |
@@ -295,6 +295,84 @@ Mô tả T2 trở đi Claude viết thêm vào file này **sau khi chấm việc
 - `alembic -x target=test`: `upgrade head` → `downgrade -1` → `upgrade head` chạy được.
 - Ba đột biến, ghi tên test đỏ (riêng (b) ghi số lần đỏ trên 5).
 - Báo cáo liệt kê **từng** chỗ gọi `lay_su_kien_trong_pham_vi` mới thêm, kèm nhóm.
+
+### T4 · Backend: đồng ý nhận email liên hệ, xuất có email, Danh sách liên hệ
+
+**Bài học từ lần chấm T3 (8,5/10, lần đầu đạt), giữ nguyên cách làm và thêm:**
+- **Giờ in trong câu báo hoặc trong file CSV luôn đổi sang giờ Việt Nam** (`astimezone(VN_TZ)` hoặc `dinh_dang_gio_vn` ở
+  `report_service.py`). Không dùng `strftime` thẳng trên giờ đọc từ CSDL: CSDL test đang đặt `Asia/Bangkok` nên lỗi bị che đi.
+- **Test phải đỏ khi bỏ đúng dòng nó bảo vệ.** T3 có test đua 4 luồng không bắt được việc bỏ khóa dòng; Antigravity đã ghi thật
+  điều đó, nên không bị trừ. Tiếp tục ghi thật như vậy.
+- Không để import thừa (T3 còn 9 chỗ).
+- Các bài học T1, T2 vẫn giữ: ma trận có sẵn, mỗi test một mã trả về, ô chữ có giới hạn độ dài, lỗi schema trả 400, tên miền `.test`.
+
+**Phạm vi:** `backend/` và **một** migration. Không sửa frontend.
+
+1. **Migration** (nối sau head `d9e0f1a2b3c4`): `registrations` thêm `contact_consent` (bool, `server_default false`, không rỗng)
+   và `contact_consented_at` (timestamptz, có thể rỗng). Không thêm bảng mới. `downgrade()` bỏ hai cột.
+2. **Biểu mẫu `/dk` nhận `contactConsent`** (BR-56, docs/08 mục 7):
+   - `GuestRegistrationCreate` thêm `contact_consent: bool = False`. Không đổi `ThongTinNguoiDangKy` (dùng chung với chỗ khác).
+   - `register_event` thêm tham số `contact_consent: bool = False`; khi `True` thì ghi `contact_consent = True` và
+     `contact_consented_at = utcnow()` vào **cùng** bản ghi trước khi commit. Mọi chỗ gọi cũ giữ nguyên mặc định `False`.
+   - `dang_ky_khach` truyền giá trị của biểu mẫu vào cả hai nhánh có tạo đăng ký mới (tài khoản trường khớp họ tên, và tài khoản khách).
+   - **Lượt `ALREADY_REGISTERED` không đổi đồng ý** (cả hai nhánh `da_co`). Nếu không thì người ngoài gõ email của người khác là bật
+     được đồng ý hộ mà không cần đăng nhập. Ghi lý do này thành chú thích ngay chỗ đó.
+   - Đăng ký khi đã đăng nhập (`POST /events/:id/registrations`) **không** nhận ô này ở T4: docs/08 chỉ nói biểu mẫu `/dk` (MH-08).
+3. **`RegistrationRow` thêm `contact_consent: bool`** để màn hình biết ai đồng ý và có `id` đăng ký cho nút gỡ. Trường này không
+   nhạy cảm, mọi tư cách xem danh sách đăng ký đều thấy; `email` vẫn `null` với OPERATIONS như T1.
+4. **Gỡ đồng ý** — `DELETE /events/:id/registrations/:registrationId/contact-consent` `{ reason }` → 204:
+   - `require_roles([ROLE_ORGANIZER])`, phạm vi `nhom_duoc_phep=(EVENT_TEAM_GUESTS,)`. Lý do dùng `validate_reason_field`, có
+     `max_length`.
+   - `registrationId` thuộc sự kiện khác → 404. Đăng ký chưa đồng ý → 409 *"Người này chưa đồng ý nhận email."*
+   - Đặt `contact_consent = False`, `contact_consented_at = None`, ghi nhật ký `CONTACT_CONSENT_WITHDRAW` (`target_type = "Event"`,
+     `target_id = id sự kiện`, `target_label = "<mã> · <tên>"`, `reason` gồm họ tên người được gỡ và lý do) trong cùng giao dịch.
+   - Đặt endpoint ở router đăng ký có sẵn (`app/api/v1/registrations.py`), logic ở `event_registration_service.py`.
+5. **Xuất có email** — `GET /reports/events/:id/export?includeEmail=true`:
+   - Không có tham số (hoặc `false`): **giữ nguyên** hành vi cũ cho mọi người được xem (Trưởng ban, 2 nhóm, Admin), nhật ký
+     `REPORT_EXPORT` như cũ. Bộ test cũ của xuất báo cáo phải xanh không sửa.
+   - `includeEmail=true`: phạm vi chặt hơn, `nhom_duoc_phep=(EVENT_TEAM_GUESTS,)`; Admin và OPERATIONS → 403. File thêm cột
+     `Email` ngay sau `Họ tên`, đi qua `sanitize_csv_cell`. Ghi nhật ký `CONTACT_EXPORT` **thay cho** `REPORT_EXPORT`.
+   - Thêm tham số vào `tao_file_csv_bao_cao` (vd. `emails: Optional[dict[str, str]] = None`) thay vì viết hàm CSV thứ hai. Lấy email
+     bằng **một** truy vấn theo danh sách `participant_id`, không N+1.
+6. **Danh sách liên hệ** — `GET /reports/events/:id/contacts` → file CSV (`text/csv`, BOM UTF-8 như file xuất cũ):
+   - Phạm vi `nhom_duoc_phep=(EVENT_TEAM_GUESTS,)`; route nhận `ROLE_ORGANIZER` (Admin → 403).
+   - **Chỉ** người có đăng ký `contact_consent = True` của sự kiện. Cột: `Họ tên, Email, Đơn vị, Loại tài khoản, Đồng ý lúc`.
+     `Loại tài khoản` là `Khách` (`users.is_guest`) hoặc `Tài khoản trường`. `Đồng ý lúc` theo giờ Việt Nam (`dinh_dang_gio_vn`).
+   - Mọi cột chữ đi qua `sanitize_csv_cell`, **kể cả email**. Sắp theo `contact_consented_at` tăng dần.
+   - Ghi nhật ký `CONTACT_EXPORT`. Tên file `lien-he-<mã sự kiện>.csv` trong `Content-Disposition`.
+7. **Hằng số nhật ký** `ACTION_CONTACT_EXPORT = "CONTACT_EXPORT"`, `ACTION_CONTACT_CONSENT_WITHDRAW = "CONTACT_CONSENT_WITHDRAW"` trong
+   `audit_log.py`.
+8. **Test** — file mới `backend/tests/test_lien_he.py`:
+   - Thêm 3 dòng vào `ENDPOINTS` của `test_ban_to_chuc_ma_tran.py`: xuất có email, Danh sách liên hệ, gỡ đồng ý. Ai được: Trưởng ban và
+     GUESTS. Bộ dữ liệu `_bo_du_lieu` cần một đăng ký đã đồng ý để ô gỡ có id thật. Dòng `xuat bao cao` cũ (không tham số) giữ nguyên.
+   - Tình huống docs/08 mục 10:
+     - **15:** gửi `/dk` không tick → `contactConsent` của dòng đăng ký là `false`; người khác gửi có tick → `true`; gửi lại lần hai
+       **có tick** bằng email của người đầu (lượt `ALREADY_REGISTERED`) → vẫn `false`. Đọc lại qua `GET /events/:id/registrations`.
+       Làm cả nhánh tài khoản trường (email trùng, họ tên khớp) cho lần gửi lại.
+     - **16:** khách đăng ký với họ tên bắt đầu bằng `=` và email bắt đầu bằng `=` (vd. `=cmd@truong-ngoai.test`, hợp lệ theo
+       regex hiện tại), có tick → trong cả file Danh sách liên hệ và file xuất có email, hai ô đó bắt đầu bằng `'`.
+     - **19 (nhánh liên hệ):** token GUESTS → `GET /organizer/events` → id **từ phản hồi** → `GET /events/:id/registrations` → lấy
+       `id` của dòng có `contactConsent = true` **từ phản hồi** → `DELETE .../contact-consent` → đọc lại thấy `false` → file Danh sách
+       liên hệ không còn người đó.
+   - Thêm:
+     - Nhật ký: xuất có email và Danh sách liên hệ ghi `CONTACT_EXPORT`; xuất thường vẫn ghi `REPORT_EXPORT`; gỡ ghi
+       `CONTACT_CONSENT_WITHDRAW`. Kiểm `target_type`, `target_id`, `target_label`.
+     - Gỡ đăng ký chưa đồng ý → 409; `registrationId` của sự kiện khác → 404; thiếu lý do → 400.
+     - File xuất thường (không tham số) **không** có cột `Email` và không chứa chuỗi email nào của người tham gia.
+     - Cột `Đồng ý lúc` đúng giờ Việt Nam: đặt `contact_consented_at` cố định `01:30 UTC` → file ghi `08:30`.
+   - **Kiểm đột biến**, khôi phục bằng bản sao file, ghi tên test đỏ:
+     - (a) cho lượt `ALREADY_REGISTERED` cập nhật đồng ý → tình huống 15 phải đỏ.
+     - (b) bỏ `sanitize_csv_cell` ở cột email của Danh sách liên hệ → tình huống 16 phải đỏ.
+     - (c) cho OPERATIONS gọi `includeEmail=true` → ma trận phải đỏ.
+
+**Nghiệm thu T4:**
+- Bộ test cũ xanh **không sửa**, ngoài thêm dòng `ENDPOINTS` và dữ liệu trong `_bo_du_lieu`. Báo số test trước (554) và sau.
+- `alembic -x target=test`: `upgrade head` → `downgrade -1` → `upgrade head` chạy được.
+- Ba đột biến đều đỏ, ghi tên test đỏ.
+- Báo cáo liệt kê **từng** chỗ gọi `lay_su_kien_trong_pham_vi` mới thêm, kèm nhóm.
+
+**Ghi sẵn cho T6 (frontend):** biểu mẫu sửa sự kiện phải gửi kèm `hasGifts`, `giftQuantity`; thiếu thì máy chủ hiểu `hasGifts =
+false` (đã phát quà → 422, chưa phát → tắt quà không báo). `RegistrationRow` có thêm `contactConsent`.
 
 **Ghi sẵn cho T5 (frontend):** `registrationRowSchema.email` trong `frontend/src/shared/schemas/event.ts` đang là `z.email()`. Từ T1,
 OPERATIONS nhận `email: null` nên phải đổi sang cho phép `null`, bảng ẩn cột khi rỗng (docs/08 mục 6).
