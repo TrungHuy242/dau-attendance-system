@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from typing import Any, Literal, Optional
 
-from pydantic import Field, StrictInt, field_validator
+from pydantic import Field, StrictInt, field_validator, model_validator
 
 from app.core.constants import EVENT_CAPACITY_MAX
 from app.core.time import to_utc
@@ -48,6 +48,8 @@ class EventFormRequest(ApiSchema):
     capacity: Optional[StrictInt] = Field(None, description="Số lượng chỗ (nguyên dương hoặc null)")
     registration_deadline: datetime = Field(..., description="Hạn đăng ký (bắt buộc có múi giờ)")
     audience: Literal["INTERNAL", "PUBLIC"] = Field(..., description="Đối tượng tham gia")
+    has_gifts: bool = Field(False, description="Sự kiện có phát quà hay không")
+    gift_quantity: Optional[StrictInt] = Field(None, description="Số lượng quà tặng (nguyên dương hoặc null)")
 
     @field_validator("name")
     @classmethod
@@ -88,6 +90,21 @@ class EventFormRequest(ApiSchema):
         if v is not None and v > EVENT_CAPACITY_MAX:
             raise ValueError(f"Tối đa {EVENT_CAPACITY_MAX:,} người".replace(",", "."))
         return v
+
+    @field_validator("gift_quantity")
+    @classmethod
+    def validate_gift_quantity(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and v <= 0:
+            raise ValueError("Số lượng quà phải lớn hơn 0")
+        if v is not None and v > EVENT_CAPACITY_MAX:
+            raise ValueError(f"Tối đa {EVENT_CAPACITY_MAX:,} phần quà".replace(",", "."))
+        return v
+
+    @model_validator(mode="after")
+    def validate_gift_logic(self) -> "EventFormRequest":
+        if not self.has_gifts and self.gift_quantity is not None:
+            raise ValueError("Không được nhập số lượng quà khi không bật tính năng quà tặng")
+        return self
 
     @field_validator("starts_at", "ends_at", "registration_deadline", mode="before")
     @classmethod

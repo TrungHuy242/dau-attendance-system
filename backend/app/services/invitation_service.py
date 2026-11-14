@@ -18,6 +18,7 @@ from app.models.event_invitation import (
     INVITATION_STATUS_INVITED,
     INVITATION_STATUS_REGISTERED,
 )
+from app.models.event_gift_receipt import EventGiftReceipt
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
 from app.models.registration import Registration
 from app.models.session import ATTENDANCE_STATUS_PRESENT, AttendanceRecord, CheckinSession
@@ -63,12 +64,13 @@ def la_thanh_vien_operations(db: Session, event_id: str, user: User) -> bool:
     return member is not None and member.team == EVENT_TEAM_OPERATIONS
 
 
-def lay_tap_email_trang_thai(db: Session, event_id: str) -> tuple[set[str], set[str]]:
-    """Lấy tập email chữ thường của người đã đăng ký và người có mặt (ATTENDED) trong sự kiện.
+def lay_tap_email_trang_thai(db: Session, event_id: str) -> tuple[set[str], set[str], set[str]]:
+    """Lấy tập email chữ thường của người đã đăng ký, người có mặt và người đã nhận quà trong sự kiện.
 
-    Dùng đúng 2 truy vấn để tránh N+1 khi duyệt danh sách khách mời:
+    Dùng đúng 3 truy vấn để tránh N+1 khi duyệt danh sách khách mời:
     1. Lấy tập lower(email) từ registrations.
     2. Lấy tập lower(email) từ attendance_records có status = 'PRESENT'.
+    3. Lấy tập lower(email) từ event_gift_receipts.
     """
     # 1. Đã đăng ký (chưa hủy)
     reg_rows = (
@@ -92,7 +94,16 @@ def lay_tap_email_trang_thai(db: Session, event_id: str) -> tuple[set[str], set[
     )
     attended_emails = {r[0] for r in att_rows if r[0]}
 
-    return registered_emails, attended_emails
+    # 3. Đã nhận quà (GIFT_RECEIVED)
+    gift_rows = (
+        db.query(func.lower(User.email))
+        .join(EventGiftReceipt, EventGiftReceipt.participant_id == User.id)
+        .filter(EventGiftReceipt.event_id == event_id)
+        .all()
+    )
+    gift_received_emails = {r[0] for r in gift_rows if r[0]}
+
+    return registered_emails, attended_emails, gift_received_emails
 
 
 def tinh_trang_thai_khach_moi(
@@ -163,13 +174,18 @@ def get_event_invitations(
         .all()
     )
 
-    registered_emails, attended_emails = lay_tap_email_trang_thai(db, event_id)
+    registered_emails, attended_emails, gift_received_emails = lay_tap_email_trang_thai(db, event_id)
     an_email = la_thanh_vien_operations(db, event_id, current_user)
 
     return [
         to_invitation_response(
             inv,
-            tinh_trang_thai_khach_moi(inv.email, registered_emails, attended_emails),
+            tinh_trang_thai_khach_moi(
+                inv.email,
+                registered_emails,
+                attended_emails,
+                gift_received_emails,
+            ),
             an_email=an_email,
         )
         for inv in invitations
@@ -230,8 +246,8 @@ def create_invitation(
         raise ConflictException(message=_TRUNG_EMAIL)
     db.refresh(inv)
 
-    reg_emails, att_emails = lay_tap_email_trang_thai(db, event_id)
-    status = tinh_trang_thai_khach_moi(inv.email, reg_emails, att_emails)
+    reg_emails, att_emails, gift_emails = lay_tap_email_trang_thai(db, event_id)
+    status = tinh_trang_thai_khach_moi(inv.email, reg_emails, att_emails, gift_emails)
     an_email = la_thanh_vien_operations(db, event_id, current_user)
 
     return to_invitation_response(inv, status, an_email=an_email)
@@ -393,8 +409,8 @@ def update_invitation(
         raise ConflictException(message=_TRUNG_EMAIL)
     db.refresh(inv)
 
-    reg_emails, att_emails = lay_tap_email_trang_thai(db, event_id)
-    status = tinh_trang_thai_khach_moi(inv.email, reg_emails, att_emails)
+    reg_emails, att_emails, gift_emails = lay_tap_email_trang_thai(db, event_id)
+    status = tinh_trang_thai_khach_moi(inv.email, reg_emails, att_emails, gift_emails)
     an_email = la_thanh_vien_operations(db, event_id, current_user)
 
     return to_invitation_response(inv, status, an_email=an_email)

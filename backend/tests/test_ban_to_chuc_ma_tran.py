@@ -12,6 +12,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.models.audit_log import AuditLog
+from app.models.event import Event
+from app.models.event_gift_receipt import EventGiftReceipt
 from app.models.event_invitation import EventInvitation
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
 from app.models.face_profile import FACE_PROFILE_ACTIVE, FaceProfile
@@ -61,6 +63,9 @@ def _bo_du_lieu(session_test: sessionmaker[Session]) -> Ctx:
     tao_dang_ky(session_test, ev.id, sv.id)
     rec = tao_attendance(session_test, phien.id, sv.id, status=ATTENDANCE_STATUS_PRESENT)
     with session_test() as s:
+        e = s.query(Event).filter(Event.id == ev.id).first()
+        if e:
+            e.has_gifts = True
         s.add(FaceProfile(user_id=sv.id, status=FACE_PROFILE_ACTIVE, version=1, has_consent=True, updated_at=utcnow()))
         ver = IdentityVerification(
             session_id=phien.id, participant_id=sv.id, similarity=0.3,
@@ -78,13 +83,26 @@ def _bo_du_lieu(session_test: sessionmaker[Session]) -> Ctx:
             updated_at=utcnow(),
         )
         s.add(inv)
+        sv_nhan = tao_user(session_test, "Sinh Viên Nhận Quà", f"sv.nhan.{uuid.uuid4().hex[:6]}@truong-ngoai.test", roles=[ROLE_PARTICIPANT])
+        tao_dang_ky(session_test, ev.id, sv_nhan.id)
+        tao_attendance(session_test, phien.id, sv_nhan.id, status=ATTENDANCE_STATUS_PRESENT)
+        rcp = EventGiftReceipt(
+            id=str(uuid.uuid4()),
+            event_id=ev.id,
+            participant_id=sv_nhan.id,
+            given_by_id=lead.id,
+            given_by_name=lead.full_name,
+            given_at=utcnow(),
+        )
+        s.add(rcp)
         s.commit()
         vid = ver.id
         inv_id = inv.id
+        rcp_pid = sv_nhan.id
     return {
         "users": {L: lead, O: ops, G: guests, "other": other, A: admin},
         "ev": ev, "nhap": nhap, "phien": phien, "rec": rec, "vid": vid, "m_ops": m_ops,
-        "ung_vien": ung_vien, "sv": sv, "inv_id": inv_id,
+        "ung_vien": ung_vien, "sv": sv, "inv_id": inv_id, "rcp_pid": rcp_pid,
     }
 
 
@@ -147,6 +165,13 @@ ENDPOINTS: list[tuple[str, set[str], Callable[[TestClient, dict, Ctx], object]]]
         json={"organization": "Đại học XYZ"})),
     ("xoa khach moi", {L, G}, lambda c, h, x: c.delete(
         f"/api/events/{x['ev'].id}/invitations/{x['inv_id']}", headers=h)),
+    ("xem qua", {L, G}, lambda c, h, x: c.get(f"/api/events/{x['ev'].id}/gifts", headers=h)),
+    ("phat qua", {L, G}, lambda c, h, x: c.post(
+        f"/api/events/{x['ev'].id}/gifts", headers=h,
+        json={"participantId": x["sv"].id})),
+    ("bo danh dau qua", {L, G}, lambda c, h, x: c.request(
+        "DELETE", f"/api/events/{x['ev'].id}/gifts/{x['rcp_pid']}", headers=h,
+        json={"reason": "Thu hồi quà thử nghiệm"})),
 ]
 
 VAI = [L, O, G, "other", A]

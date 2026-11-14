@@ -109,6 +109,7 @@ class Settings(BaseSettings):
     FACE_DUPLICATE_THRESHOLD: float = 0.363
     FACE_CONSENT_VERSION: str = "2026-10-v1"
     FACE_RETENTION_MONTHS: int = 12
+    INVITATION_RETENTION_MONTHS: int = 12
     UPLOAD_MAX_MB: int = 5
     IMAGE_MAX_EDGE_PX: int = 640
 
@@ -127,6 +128,13 @@ class Settings(BaseSettings):
     def _kiem_thoi_gian_luu_tru(cls, v: int) -> int:
         if v < 1:
             raise ValueError("FACE_RETENTION_MONTHS phải lớn hơn hoặc bằng 1.")
+        return v
+
+    @field_validator("INVITATION_RETENTION_MONTHS")
+    @classmethod
+    def _kiem_thoi_gian_luu_tru_khach_moi(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError("INVITATION_RETENTION_MONTHS phải lớn hơn hoặc bằng 1.")
         return v
 
     # Cấu hình Liveness & Thử thách chống giả mạo (MediaPipe Face Landmarker - Chức năng 11 & 12)

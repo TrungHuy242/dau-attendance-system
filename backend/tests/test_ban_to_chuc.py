@@ -71,7 +71,7 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
             s.execute(text(
                 "TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, "
                 "face_verifications, face_consents, face_profiles, attendance_changes, "
-                "attendance_records, checkin_sessions, event_invitations, event_members, registrations, events CASCADE"
+                "attendance_records, checkin_sessions, event_gift_receipts, event_invitations, event_members, registrations, events CASCADE"
             ))
             s.execute(text("DELETE FROM users"))
             s.commit()

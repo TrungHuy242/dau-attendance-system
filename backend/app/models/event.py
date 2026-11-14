@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time import utcnow
@@ -28,6 +28,12 @@ class Event(Base):
     """Bảng sự kiện lưu thông tin tổ chức, thời gian và địa điểm."""
 
     __tablename__ = "events"
+    __table_args__ = (
+        CheckConstraint(
+            "gift_quantity IS NULL OR gift_quantity > 0",
+            name="chk_events_gift_quantity_positive",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(
         String(36),
@@ -61,6 +67,8 @@ class Event(Base):
     venue_type: Mapped[str] = mapped_column(String(20), nullable=False)
     capacity: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     audience: Mapped[str] = mapped_column(String(20), nullable=False)
+    has_gifts: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    gift_quantity: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     published_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True),

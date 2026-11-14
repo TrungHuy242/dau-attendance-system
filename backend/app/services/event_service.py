@@ -36,6 +36,7 @@ from app.models.event import (
     EVENT_STATUS_PUBLISHED,
     Event,
 )
+from app.models.event_gift_receipt import EventGiftReceipt
 from app.models.event_member import (
     EVENT_ACCESS_LEAD,
     EventMember,
@@ -203,8 +204,8 @@ def to_event_response(
         checkin_session=checkin_session,
         created_at=event.created_at,
         my_access=my_access,
-        has_gifts=getattr(event, "has_gifts", False),
-        gift_quantity=getattr(event, "gift_quantity", None),
+        has_gifts=event.has_gifts,
+        gift_quantity=event.gift_quantity,
     )
 
 
@@ -408,6 +409,8 @@ def create_event(
         capacity=data.capacity,
         registration_deadline=data.registration_deadline,
         audience=data.audience,
+        has_gifts=data.has_gifts,
+        gift_quantity=data.gift_quantity,
         published_at=None,
         organizer_id=organizer.id,
     )
@@ -467,6 +470,14 @@ def update_event(
                 details={"capacity": f"Tối thiểu {registered_count}"},
             )
 
+    da_phat = db.query(EventGiftReceipt).filter(EventGiftReceipt.event_id == event.id).count()
+    if event.has_gifts and not values.has_gifts and da_phat > 0:
+        raise BusinessRuleException("Đã phát quà, không tắt được.")
+    if values.gift_quantity is not None and values.gift_quantity < da_phat:
+        raise BusinessRuleException(
+            f"Số lượng quà mới ({values.gift_quantity}) không được nhỏ hơn số quà đã phát ({da_phat})."
+        )
+
     doi_thoi_gian = (
         to_utc(event.starts_at).replace(microsecond=0) != to_utc(values.starts_at).replace(microsecond=0)
         or to_utc(event.ends_at).replace(microsecond=0) != to_utc(values.ends_at).replace(microsecond=0)
@@ -494,6 +505,8 @@ def update_event(
     event.capacity = values.capacity
     event.registration_deadline = values.registration_deadline
     event.audience = values.audience
+    event.has_gifts = values.has_gifts
+    event.gift_quantity = values.gift_quantity
 
     log_action(
         db=db,

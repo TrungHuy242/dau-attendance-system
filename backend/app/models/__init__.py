@@ -1,7 +1,12 @@
 """Module models của ứng dụng."""
 
-from app.models.audit_log import AuditLog
+from app.models.audit_log import (
+    ACTION_GIFT_GIVE,
+    ACTION_GIFT_REVOKE,
+    AuditLog,
+)
 from app.models.event import Event
+from app.models.event_gift_receipt import EventGiftReceipt
 from app.models.event_invitation import (
     EventInvitation,
     INVITATION_STATUS_ATTENDED,
@@ -39,7 +44,10 @@ from app.models.user import User
 __all__ = [
     "User",
     "AuditLog",
+    "ACTION_GIFT_GIVE",
+    "ACTION_GIFT_REVOKE",
     "Event",
+    "EventGiftReceipt",
     "EventMember",
     "EventInvitation",
     "INVITATION_STATUS_INVITED",
