@@ -10,9 +10,9 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.config import settings
-from app.core.errors import BusinessRuleException, ConflictException, NotFoundException
+from app.core.errors import BusinessRuleException, ConflictException, ForbiddenException, NotFoundException
 from app.core.time import utcnow
+from app.models.audit_log import ACTION_CONTACT_CONSENT_WITHDRAW, TARGET_TYPE_EVENT
 from app.models.event import AUDIENCE_INTERNAL, EVENT_STATUS_ONGOING, EVENT_STATUS_PUBLISHED, Event
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
 from app.models.face_profile import FACE_PROFILE_NOT_ENROLLED, FaceProfile
@@ -24,8 +24,9 @@ from app.models.session import (
     CheckinSession,
     SESSION_STATUS_CONFIRMED,
 )
-from app.models.user import User
+from app.models.user import ROLE_ADMIN, User
 from app.schemas.registration import MyRegistration, RegistrationRow
+from app.services.audit_service import log_action
 from app.services.event_service import (
     dem_dang_ky_theo_danh_sach,
     get_event_status,
@@ -43,7 +44,12 @@ def trang_thai_ho_so_khuon_mat(db: Session, user_id: str) -> str:
     return p[0] if p else FACE_PROFILE_NOT_ENROLLED
 
 
-def register_event(db: Session, participant: User, event_id: str) -> MyRegistration:
+def register_event(
+    db: Session,
+    participant: User,
+    event_id: str,
+    contact_consent: bool = False,
+) -> MyRegistration:
     """Người tham gia đăng ký sự kiện (POST /events/{id}/registrations).
     
     Quy tắc kiểm tra theo đúng thứ tự (Mục 3):
@@ -114,6 +120,8 @@ def register_event(db: Session, participant: User, event_id: str) -> MyRegistrat
         event_id=event.id,
         participant_id=participant.id,
         registered_at=now,
+        contact_consent=contact_consent,
+        contact_consented_at=now if contact_consent else None,
     )
     db.add(new_reg)
 
@@ -295,6 +303,58 @@ def get_event_registrations(db: Session, event_id: str, user: User) -> List[Regi
             student_code=r.participant.student_code,
             registered_at=r.registered_at,
             face_profile_status=status_map.get(r.participant_id, FACE_PROFILE_NOT_ENROLLED),
+            contact_consent=r.contact_consent,
         )
         for r in regs
     ]
+
+
+def withdraw_contact_consent(
+    db: Session,
+    event_id: str,
+    registration_id: str,
+    user: User,
+    reason: str,
+) -> None:
+    """Trưởng ban hoặc Nhóm Mời khách gỡ đồng ý nhận email của người tham gia (DELETE .../contact-consent).
+    
+    Quy tắc:
+    - Admin và OPERATIONS -> 403.
+    - registrationId không thuộc sự kiện -> 404.
+    - Đăng ký chưa đồng ý nhận email -> 409.
+    - Ghi nhật ký CONTACT_CONSENT_WITHDRAW trong cùng giao dịch.
+    """
+    if ROLE_ADMIN in user.roles:
+        raise ForbiddenException(message="Quản trị viên không có quyền gỡ đồng ý nhận email.")
+
+    event = lay_su_kien_trong_pham_vi(
+        db, event_id, user, for_update=False,
+        nhom_duoc_phep=(EVENT_TEAM_GUESTS,),
+    )
+
+    reg = (
+        db.query(Registration)
+        .options(joinedload(Registration.participant))
+        .filter(Registration.id == registration_id, Registration.event_id == event.id)
+        .first()
+    )
+    if not reg:
+        raise NotFoundException(message="Không tìm thấy bản ghi đăng ký.")
+
+    if not reg.contact_consent:
+        raise ConflictException(message="Người này chưa đồng ý nhận email.")
+
+    reg.contact_consent = False
+    reg.contact_consented_at = None
+
+    ten_nguoi = reg.participant.full_name if reg.participant else "Người tham gia"
+    log_action(
+        db=db,
+        actor=user,
+        action=ACTION_CONTACT_CONSENT_WITHDRAW,
+        target_type=TARGET_TYPE_EVENT,
+        target_id=event.id,
+        target_label=f"{event.code} · {event.name}",
+        reason=f"{ten_nguoi}: {reason.strip()}",
+    )
+    db.commit()

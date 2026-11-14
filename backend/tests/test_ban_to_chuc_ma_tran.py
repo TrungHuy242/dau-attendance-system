@@ -18,6 +18,7 @@ from app.models.event_invitation import EventInvitation
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
 from app.models.face_profile import FACE_PROFILE_ACTIVE, FaceProfile
 from app.models.identity_verification import IDENTITY_VERIFICATION_STATUS_PENDING, IdentityVerification
+from app.models.registration import Registration
 from app.models.session import (
     ATTENDANCE_STATUS_ABSENT,
     ATTENDANCE_STATUS_PRESENT,
@@ -95,14 +96,19 @@ def _bo_du_lieu(session_test: sessionmaker[Session]) -> Ctx:
             given_at=utcnow(),
         )
         s.add(rcp)
+        r = s.query(Registration).filter(Registration.event_id == ev.id, Registration.participant_id == sv.id).first()
+        if r:
+            r.contact_consent = True
+            r.contact_consented_at = utcnow()
         s.commit()
         vid = ver.id
         inv_id = inv.id
         rcp_pid = sv_nhan.id
+        reg_id = r.id if r else ""
     return {
         "users": {L: lead, O: ops, G: guests, "other": other, A: admin},
         "ev": ev, "nhap": nhap, "phien": phien, "rec": rec, "vid": vid, "m_ops": m_ops,
-        "ung_vien": ung_vien, "sv": sv, "inv_id": inv_id, "rcp_pid": rcp_pid,
+        "ung_vien": ung_vien, "sv": sv, "inv_id": inv_id, "rcp_pid": rcp_pid, "reg_id": reg_id,
     }
 
 
@@ -172,6 +178,13 @@ ENDPOINTS: list[tuple[str, set[str], Callable[[TestClient, dict, Ctx], object]]]
     ("bo danh dau qua", {L, G}, lambda c, h, x: c.request(
         "DELETE", f"/api/events/{x['ev'].id}/gifts/{x['rcp_pid']}", headers=h,
         json={"reason": "Thu hồi quà thử nghiệm"})),
+    ("xuat co email", {L, G}, lambda c, h, x: c.get(
+        f"/api/reports/events/{x['ev'].id}/export?includeEmail=true", headers=h)),
+    ("danh sach lien he", {L, G}, lambda c, h, x: c.get(
+        f"/api/reports/events/{x['ev'].id}/contacts", headers=h)),
+    ("go dong y", {L, G}, lambda c, h, x: c.request(
+        "DELETE", f"/api/events/{x['ev'].id}/registrations/{x['reg_id']}/contact-consent",
+        headers=h, json={"reason": "Thu hồi theo yêu cầu"})),
 ]
 
 VAI = [L, O, G, "other", A]

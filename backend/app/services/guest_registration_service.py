@@ -144,9 +144,10 @@ def dang_ky_khach(db: Session, event_id: str, data: GuestRegistrationCreate, cli
             raise BusinessRuleException(TEN_KHONG_KHOP, details={"fullName": TEN_KHONG_KHOP})
         da_co = _da_dang_ky(db, event.id, user)
         if da_co is not None:
+            # Lượt ALREADY_REGISTERED không đổi đồng ý: người ngoài gõ email của người khác là bật được đồng ý hộ mà không cần đăng nhập (BR-56).
             return KetQuaDangKyKhach(True, event.id, da_co.registered_at, False, False, user, True)
         # register_event giữ mọi điều kiện (nội bộ trường BR-06, hết chỗ BR-07…) ở MỘT chỗ.
-        dang_ky = register_event(db, user, event.id)
+        dang_ky = register_event(db, user, event.id, contact_consent=data.contact_consent)
         return KetQuaDangKyKhach(False, event.id, dang_ky.registered_at, False, False, user, True)
 
     # Sự kiện nội bộ: chỉ tài khoản trường — không tạo tài khoản khách, khách cũ cũng không vào được.
@@ -163,11 +164,12 @@ def dang_ky_khach(db: Session, event_id: str, data: GuestRegistrationCreate, cli
     else:
         da_co = _da_dang_ky(db, event.id, user)
         if da_co is not None:
+            # Lượt ALREADY_REGISTERED không đổi đồng ý: người ngoài gõ email của người khác là bật được đồng ý hộ mà không cần đăng nhập (BR-56).
             return KetQuaDangKyKhach(True, event.id, da_co.registered_at, False, False, user)
 
     # register_event tự commit (cả tài khoản khách mới) — hoặc ném lỗi (hết chỗ…) và KHÔNG commit gì:
     # không để lại tài khoản khách rỗng không có đăng ký.
-    dang_ky = register_event(db, user, event.id)
+    dang_ky = register_event(db, user, event.id, contact_consent=data.contact_consent)
     db.refresh(user)
     # Nguyên tắc 2: chỉ tài khoản vừa tạo mới được cấp phiên.
     return KetQuaDangKyKhach(False, event.id, dang_ky.registered_at, tao_tai_khoan, tao_tai_khoan, user)

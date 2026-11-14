@@ -10,7 +10,9 @@ KET_QUA_DANG_KY_TU_TRUOC = "ALREADY_REGISTERED"
 
 
 class GuestRegistrationCreate(ThongTinNguoiDangKy):
-    """Biểu mẫu khách: họ tên, email, đơn vị, số điện thoại (không bắt buộc) — đúng BR-04."""
+    """Biểu mẫu khách: họ tên, email, đơn vị, số điện thoại (không bắt buộc) — đúng BR-04, BR-56."""
+
+    contact_consent: bool = False
 
 
 class GuestRegistrationResult(ApiSchema):

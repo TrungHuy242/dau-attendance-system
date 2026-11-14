@@ -38,9 +38,10 @@ HAI_MUOI_MOT_TRUONG_EVENT = {
 
 BA_TRUONG_MY_REGISTRATION = {"registrationId", "registeredAt", "event"}
 
-CHIN_TRUONG_REGISTRATION_ROW = {
+MUOI_TRUONG_REGISTRATION_ROW = {
     "id", "eventId", "participantId", "fullName", "email",
     "organization", "studentCode", "registeredAt", "faceProfileStatus",
+    "contactConsent",
 }
 
 
@@ -194,7 +195,7 @@ def test_luong_man_hinh_va_du_bo_truong(
     rows = res_ev_regs.json()
     assert len(rows) == 1
     row0 = rows[0]
-    assert set(row0.keys()) == CHIN_TRUONG_REGISTRATION_ROW
+    assert set(row0.keys()) == MUOI_TRUONG_REGISTRATION_ROW
     assert row0["participantId"] == part.id
     assert row0["fullName"] == "Nguyễn Sinh Viên"
     assert row0["email"] == "sv01@dau.edu.vn"

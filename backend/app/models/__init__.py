@@ -1,6 +1,8 @@
 """Module models của ứng dụng."""
 
 from app.models.audit_log import (
+    ACTION_CONTACT_CONSENT_WITHDRAW,
+    ACTION_CONTACT_EXPORT,
     ACTION_GIFT_GIVE,
     ACTION_GIFT_REVOKE,
     AuditLog,
@@ -44,6 +46,8 @@ from app.models.user import User
 __all__ = [
     "User",
     "AuditLog",
+    "ACTION_CONTACT_EXPORT",
+    "ACTION_CONTACT_CONSENT_WITHDRAW",
     "ACTION_GIFT_GIVE",
     "ACTION_GIFT_REVOKE",
     "Event",

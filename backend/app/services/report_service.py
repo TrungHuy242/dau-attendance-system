@@ -212,22 +212,25 @@ def dinh_dang_gio_vn(dt: Optional[datetime]) -> str:
     return dt_vn.strftime("%d/%m/%Y %H:%M")
 
 
-def tao_file_csv_bao_cao(report: EventReportResponse) -> str:
+def tao_file_csv_bao_cao(report: EventReportResponse, emails: Optional[Dict[str, str]] = None) -> str:
     """Tạo nội dung CSV từ kết quả báo cáo (mở đầu bằng BOM UTF-8 \\ufeff).
     
     Quy tắc định dạng:
-    - Dòng tiêu đề: Họ tên,Đơn vị,MSSV,Trạng thái,Nguồn,Nguyên nhân thủ công,Ghi nhận lúc
+    - Nếu emails is not None: Dòng tiêu đề có thêm Email ngay sau Họ tên.
+    - Dòng tiêu đề: Họ tên,[Email,]Đơn vị,MSSV,Trạng thái,Nguồn,Nguyên nhân thủ công,Ghi nhận lúc
     - Nhãn tiếng Việt lấy từ ATTENDANCE_*_LABEL trong app/core/constants.py
     - MSSV ghi dạng ="2100000001" để Excel giữ là chuỗi
-    - Chống CSV injection cho họ tên, đơn vị
+    - Chống CSV injection cho họ tên, email (nếu có), đơn vị
     - Dùng csv.writer trong bộ nhớ qua io.StringIO
     """
     output = io.StringIO()
     writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
 
     # Dòng tiêu đề
-    writer.writerow([
-        "Họ tên",
+    headers = ["Họ tên"]
+    if emails is not None:
+        headers.append("Email")
+    headers.extend([
         "Đơn vị",
         "MSSV",
         "Trạng thái",
@@ -235,6 +238,7 @@ def tao_file_csv_bao_cao(report: EventReportResponse) -> str:
         "Nguyên nhân thủ công",
         "Ghi nhận lúc",
     ])
+    writer.writerow(headers)
 
     for row in report.rows:
         status_label = ATTENDANCE_STATUS_LABEL.get(row.status, row.status)
@@ -243,14 +247,63 @@ def tao_file_csv_bao_cao(report: EventReportResponse) -> str:
         mssv_str = f'="{row.student_code}"' if row.student_code else ""
         recorded_at_str = dinh_dang_gio_vn(row.recorded_at)
 
-        writer.writerow([
-            sanitize_csv_cell(row.full_name),
+        row_data = [sanitize_csv_cell(row.full_name)]
+        if emails is not None:
+            row_data.append(sanitize_csv_cell(emails.get(row.participant_id, "")))
+        row_data.extend([
             sanitize_csv_cell(row.organization),
             mssv_str,
             status_label,
             source_label,
             reason_label,
             recorded_at_str,
+        ])
+        writer.writerow(row_data)
+
+    return "\ufeff" + output.getvalue()
+
+
+def tao_file_csv_lien_he(db: Session, event: Event) -> str:
+    """Tạo file CSV Danh sách liên hệ (những người có contact_consent = True).
+
+    Cột: Họ tên, Email, Đơn vị, Loại tài khoản, Đồng ý lúc
+    Loại tài khoản: Khách (users.is_guest) hoặc Tài khoản trường
+    Đồng ý lúc: theo giờ Việt Nam qua dinh_dang_gio_vn
+    Mọi cột chữ đi qua sanitize_csv_cell, kể cả email.
+    Sắp theo contact_consented_at tăng dần.
+    BOM UTF-8 ở đầu.
+    """
+    output = io.StringIO()
+    writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
+
+    writer.writerow([
+        "Họ tên",
+        "Email",
+        "Đơn vị",
+        "Loại tài khoản",
+        "Đồng ý lúc",
+    ])
+
+    regs = (
+        db.query(Registration, User)
+        .join(User, Registration.participant_id == User.id)
+        .filter(
+            Registration.event_id == event.id,
+            Registration.contact_consent == True,
+        )
+        .order_by(Registration.contact_consented_at.asc(), Registration.id.asc())
+        .all()
+    )
+
+    for reg, u in regs:
+        loai_tk = "Khách" if u.is_guest else "Tài khoản trường"
+        dong_y_luc = dinh_dang_gio_vn(reg.contact_consented_at)
+        writer.writerow([
+            sanitize_csv_cell(u.full_name),
+            sanitize_csv_cell(u.email),
+            sanitize_csv_cell(u.organization),
+            sanitize_csv_cell(loai_tk),
+            dong_y_luc,
         ])
 
     return "\ufeff" + output.getvalue()

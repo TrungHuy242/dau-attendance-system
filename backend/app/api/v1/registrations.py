@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_roles
 from app.db.session import get_db
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
-from app.schemas.registration import MyRegistration, RegistrationRow
+from app.schemas.registration import ContactConsentWithdrawRequest, MyRegistration, RegistrationRow
 from app.services import event_registration_service
 
 router = APIRouter(tags=["Đăng ký sự kiện"])
@@ -64,3 +64,27 @@ def get_event_registrations(
 ):
     """Xem danh sách đăng ký của một sự kiện (chỉ Organizer chủ hoặc Admin)."""
     return event_registration_service.get_event_registrations(db=db, event_id=id, user=user)
+
+
+# 5. DELETE /events/{id}/registrations/{registration_id}/contact-consent - Gỡ đồng ý nhận email
+@router.delete(
+    "/events/{id}/registrations/{registration_id}/contact-consent",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+)
+def withdraw_contact_consent(
+    id: str,
+    registration_id: str,
+    data: ContactConsentWithdrawRequest,
+    user: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Trưởng ban hoặc Nhóm Mời khách gỡ đồng ý nhận email của người tham gia."""
+    event_registration_service.withdraw_contact_consent(
+        db=db,
+        event_id=id,
+        registration_id=registration_id,
+        user=user,
+        reason=data.reason,
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
