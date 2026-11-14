@@ -39,8 +39,8 @@ Xong thì báo cáo đúng mẫu mục 5, kèm nguyên văn kết quả lệnh. 
 | **T1** | Backend: thành viên, tham số quyền, `myAccess`, đổi Trưởng ban, thu quyền | 16/11 | Xong `328e095`, chấm 6,5 → Claude sửa |
 | **T2** | Backend: khách mời, trạng thái tính ra, nhập danh sách | 18/11 | Xong `f5b1f94`, chấm 5 → Claude sửa |
 | **T3** | Backend: quà, xóa khách mời hết hạn | 20/11 | Xong `ba826b4`, chấm 8,5 (đạt) |
-| **T4** | Backend: đồng ý liên hệ, xuất có email, Danh sách liên hệ | 22/11 | Mục 4 dưới đây. Mốc cắt 25/11 |
-| T5 | Frontend + mock: `myAccess`, thẻ Ban tổ chức, ẩn nút theo quyền | 24/11 | |
+| **T4** | Backend: đồng ý liên hệ, xuất có email, Danh sách liên hệ | 22/11 | Xong `10aa52b`, chấm 8 (đạt) |
+| **T5** | Frontend + mock: `myAccess`, thẻ Ban tổ chức, ẩn nút theo quyền | 24/11 | Mục 4 dưới đây |
 | T6 | Frontend + mock: Khách mời, Quà, MH-21, MH-25, MH-08 | 26/11 | |
 | T7 | Seed 2 cán bộ giả, e2e `ban-to-chuc`, kịch bản test tay | 28/11 | |
 
@@ -374,8 +374,107 @@ Mô tả T2 trở đi Claude viết thêm vào file này **sau khi chấm việc
 **Ghi sẵn cho T6 (frontend):** biểu mẫu sửa sự kiện phải gửi kèm `hasGifts`, `giftQuantity`; thiếu thì máy chủ hiểu `hasGifts =
 false` (đã phát quà → 422, chưa phát → tắt quà không báo). `RegistrationRow` có thêm `contactConsent`.
 
-**Ghi sẵn cho T5 (frontend):** `registrationRowSchema.email` trong `frontend/src/shared/schemas/event.ts` đang là `z.email()`. Từ T1,
-OPERATIONS nhận `email: null` nên phải đổi sang cho phép `null`, bảng ẩn cột khi rỗng (docs/08 mục 6).
+### T5 · Frontend + mock: `myAccess`, thẻ Ban tổ chức, ẩn nút theo quyền
+
+**Bài học từ lần chấm T4 (8/10, đạt), giữ nguyên cách làm và thêm:**
+- **Mỗi đầu ra đề liệt kê phải có một khẳng định riêng.** T4 có gọi Danh sách liên hệ nhưng không kiểm nhật ký của nó, nên ghi sai
+  loại nhật ký vẫn xanh. Cũng vậy với **từng nhánh**: nhánh tài khoản trường đăng ký mới có tick không có test nào đi qua.
+- Không viết code chặn trùng với lớp đã chặn (T4 chặn Admin lần hai sau `require_roles`): dòng đó không bao giờ chạy tới.
+- Thêm trường vào phản hồi thì tìm test đang so **đúng tập trường** và ghi vào "Chỗ làm khác mô tả" như T4 đã làm (đúng).
+
+**Đây là việc frontend đầu tiên. Đọc kỹ `CLAUDE.md` mục 3, 4, 10, 11 và `frontend/src/shared/theme/design.md` trước khi viết.** Các luật
+hay bị quên: không `any`, không `@ts-ignore`, không mã màu hex, không px rời (lấy từ `tokens.ts` / `antdTheme.ts`); chuỗi tiếng Việt
+ở `constants/labels.ts`; enum ở `shared/constants`; mọi gọi API qua TanStack Query; mỗi màn hình đủ 4 trạng thái (Skeleton, ErrorState
+có nút thử lại, Empty, có dữ liệu); trạng thái không chỉ phân biệt bằng màu; component sửa mà quá 250 dòng thì tách; không import chéo
+giữa các feature.
+
+**Phạm vi:** chỉ `frontend/`. Không sửa backend, không thêm thư viện. Thẻ Khách mời, Quà, ô "Có quà tặng" ở MH-21, nút xuất ở MH-25,
+ô đồng ý ở MH-08 là **T6**, không làm ở đây.
+
+1. **Enum và schema hợp đồng** (khớp backend T1–T4 từng ký tự):
+   - `shared/constants/events.ts`: `EVENT_TEAM`, `EVENT_ACCESS` theo mẫu các enum có sẵn (đối tượng `as const` + kiểu), kèm
+     `EVENT_ACCESS_LABEL` (`Trưởng ban`, `Nhóm Quản lý sự kiện`, `Nhóm Mời khách`) và `EVENT_TEAM_LABEL`.
+   - `eventSchema` thêm `myAccess: z.enum(EVENT_ACCESS).nullable()`, `hasGifts: z.boolean()`, `giftQuantity` (số nguyên dương, `nullable`).
+     **Bắt buộc**, không `optional`: mock thiếu trường là test parse phải đỏ.
+   - `registrationRowSchema`: `email` cho phép `null` (OPERATIONS nhận `null` từ T1), thêm `contactConsent: z.boolean()`.
+   - File mới `shared/schemas/eventMember.ts`: thành viên `{ id, userId, fullName, organization, team, addedAt }`, ứng viên
+     `{ id, fullName, email, organization, studentCode | null }`, body thêm `{ userId, team }`, body đổi nhóm `{ team }`. Xuất qua `index.ts`.
+2. **Một chỗ duy nhất quyết định nút nào hiện** — `shared/utils/eventAccess.ts`, hàm thuần nhận `myAccess` trả về các cờ theo **đúng
+   bảng docs/08 mục 4**: sửa / công bố / xóa bản nháp, quản lý thành viên, mở / đóng phiên và check-in (cả thủ công), xác nhận đúng
+   người, xác nhận phiên và sửa kết quả. `null` (không thuộc ban tổ chức) thì mọi cờ `false`. Component đọc cờ, **không** tự so
+   `myAccess === 'LEAD'` rải rác. Chú thích đầu file: ẩn nút chỉ để gọn giao diện, máy chủ mới là nơi chặn (CLAUDE.md mục 6).
+3. **Mock** (bộ e2e chạy trên mock, nên mock phải chặn giống máy chủ thật):
+   - `MockDb.eventMembers` + seed ở `mocks/data/eventMembers.ts`, `resetDb` nạp lại. Thêm **2 tài khoản giả** vai trò
+     `{PARTICIPANT, ORGANIZER}`: `u-gv-04` là OPERATIONS của `ev-01`, `u-gv-05` là GUESTS của `ev-01` (email `@dau.edu.vn` như các
+     cán bộ mẫu khác, tên giả). Đưa vào danh sách tài khoản gợi ý với `chiCoTrongMock: true` (T7 seed backend xong mới đổi). **Không**
+     cho `u-gv-01`, `u-gv-02`, `u-gv-03` làm thành viên ở đâu: test cũ "chỉ sự kiện của mình" và trang rỗng MH-20 dựa vào điều đó.
+   - `guardEventScope(user, eventId, nhomDuocPhep = [])` và `guardSessionScope(...)` thêm tham số **mặc định rỗng**, giống hệt
+     `lay_su_kien_trong_pham_vi`. Thành viên sai nhóm → 403; người ngoài ban tổ chức giữ hành vi cũ (bản nháp 404). Sửa **từng** chỗ
+     gọi theo bảng docs/08 mục 6. Mock **không** import `eventAccess.ts`: nếu bảng quyền sai thì giao diện và mock sai cùng nhau, test
+     không thấy.
+   - `recognize` chỉ thêm OPERATIONS. `confirm`, `PATCH /attendance/:id`, sửa / công bố / xóa sự kiện không thêm nhóm nào.
+   - `GET /events/:id/registrations`: `email: null` với OPERATIONS; có `contactConsent` (seed mặc định `false`).
+   - `suKienRa(e, nguoiXem?)` tính `myAccess`: Trưởng ban → `LEAD`, thành viên → nhóm, còn lại (kể cả Admin và API công khai) → `null`.
+     `EventRecord` thêm `hasGifts` (seed `false`), `giftQuantity` (seed `null`); tạo mới đặt mặc định, sửa thì giữ nguyên.
+   - `GET /organizer/events` trả cả sự kiện mình là thành viên.
+   - 5 endpoint thành viên ở file mới `mocks/handlers/eventMembers.ts` (`organizer.ts` đã 600 dòng), cùng mã lỗi với backend:
+     không hợp lệ 422, đã có 409, sự kiện đã kết thúc 422, không phải Trưởng ban 403. Ứng viên tối đa 20, đúng BR-51, tìm theo họ tên,
+     email, đơn vị. Nhật ký `EVENT_MEMBER_ADD` / `UPDATE` / `REMOVE`, `targetType = "Event"`, `targetId` = id sự kiện.
+4. **Giao diện:**
+   - **MH-20** `MyEventsPage`: thêm cột "Tư cách" hiện `EVENT_ACCESS_LABEL` bằng chữ.
+   - **MH-22** `EventDetailPage`: chia thẻ AntD `Tabs` gồm **Tổng quan** (các thẻ hiện có) và **Ban tổ chức**. Khóa thẻ đặt cố định
+     (`overview`, `members`) để T6 thêm `invitations`, `gifts`; thẻ đang mở giữ trong query `?tab=` để F5 không mất. Tách `NutSuKien`
+     và phần Tổng quan ra component riêng để trang gọn.
+   - Ẩn theo cờ ở mục 2: nút Sửa / Xóa bản nháp / Công bố (chỉ Trưởng ban); `CheckinActions` (Mở phiên, Vào check-in chỉ Trưởng ban và
+     OPERATIONS; GUESTS chỉ còn "Kết quả" khi đã có phiên); bảng đăng ký **ẩn cột Email khi mọi dòng đều `null`**.
+   - **Thẻ Ban tổ chức** (`components/eventDetail/MembersTab.tsx`, form thêm tách riêng nếu dài): dòng "Trưởng ban: <tên>" ở trên, rồi bảng
+     Họ tên · Đơn vị · Nhóm (chữ) · Thêm lúc (JetBrains Mono). Trưởng ban có thêm: ô tìm tài khoản (Select tìm qua
+     `member-candidates?search=`, chờ người gõ xong rồi mới gọi), chọn nhóm, nút Thêm; đổi nhóm tại dòng; "Bỏ khỏi ban tổ chức" qua
+     `ConfirmDialog`. Sự kiện đã kết thúc: khóa các nút đó **kèm lý do bằng chữ** (BR-50). Người khác chỉ xem. Đủ 4 trạng thái, rỗng ghi rõ
+     "Chưa có thành viên". API ở `features/organizer/api/`, hook ở `hooks/`, khóa query ở `queryKeys.ts`; thao tác xong thì làm mới
+     danh sách thành viên và ứng viên.
+   - **MH-23** `RecognitionPage`: không có cờ check-in (GUESTS) thì hiện trang báo không có quyền kèm nút quay lại, **không** render
+     `CheckinView`, tức là không bật camera.
+   - **MH-24**: nút Đóng phiên và check-in thủ công ở `ClosedReview` theo cờ check-in; nút Xác nhận phiên (`ClosedReview`) và Sửa kết
+     quả (`ConfirmedReview`) chỉ Trưởng ban. GUESTS chỉ xem.
+   - `AUDIT_ACTION_LABEL` (`features/admin/constants/labels.ts`) thêm nhãn tiếng Việt cho đủ 7 hành động mới ở docs/08 mục 7.
+   - File trang mới hoặc sửa giữ stamp Hallmark đầu file như các trang có sẵn. Không chạy `hallmark audit`, Claude chạy lúc chấm.
+5. **Test:**
+   - Vitest `shared/utils/__tests__/eventAccess.test.ts`: 4 giá trị (`LEAD`, `OPERATIONS`, `GUESTS`, `null`) × mọi cờ, đối chiếu bảng
+     docs/08 mục 4.
+   - Vitest `mocks/__tests__/banToChuc.test.ts` theo khung `dungMayChu()`:
+     - **Ma trận** 5 tư cách (Trưởng ban, OPERATIONS, GUESTS, người quản lý khác, Admin) × mọi endpoint mock thuộc docs/08 mục 6 và 5
+       endpoint thành viên. Luật như backend: được → khác 403; không được → đúng 403 (người quản lý khác với bản nháp → 404).
+     - `myAccess` đúng với từng người xem, `null` ở API công khai và với Admin; OPERATIONS đọc đăng ký thấy `email` là `null`;
+       bỏ thành viên xong thì request kế tiếp của người đó 403; thành viên tự check-in thủ công cho mình → 403 (BR-53).
+     - **Đường màn hình** (CLAUDE.md mục 12): token OPERATIONS → `/organizer/events` → id **từ phản hồi** → `/events/:id` →
+       `/events/:id/members`; token Trưởng ban → `memberId` **từ phản hồi** → `PATCH` → `DELETE`.
+   - Bộ e2e mới `e2e/ban-to-chuc.mjs` (T7 mở rộng tiếp), thêm vào danh sách `BO` của `chay.mjs`. Đăng nhập lần lượt Trưởng ban,
+     OPERATIONS, GUESTS trên `ev-01`, chụp ảnh tiền tố `BTC_` vào `frontend/screenshots/`:
+     - MH-20 có cột Tư cách; MH-22 Tổng quan của cả 3 tư cách (nút khác nhau, OPERATIONS không có cột Email).
+     - Thẻ Ban tổ chức: Trưởng ban có form; OPERATIONS chỉ xem; **rỗng** (sự kiện không có thành viên); **đang tải**; **lỗi** (chặn
+       request `members` bằng `page.route`).
+     - GUESTS mở thẳng `/organizer/events/ev-01/checkin` → trang báo không có quyền, và **không có lần gọi `getUserMedia` nào** (đếm bằng
+       init script).
+     - MH-24 của GUESTS không có nút Xác nhận phiên. Console sạch ở mọi trang.
+   - **Kiểm đột biến**, khôi phục bằng bản sao file, ghi tên test đỏ:
+     - (a) mock `recognize` cho cả GUESTS → ma trận đỏ.
+     - (b) `eventAccess` cho GUESTS mở phiên → test Vitest đỏ.
+     - (c) mock trả `email` cho OPERATIONS → test đỏ.
+
+**Chạy dev server mock:** cổng 5173 đang là dev server của anh (backend thật), **không tắt nó**. Chạy `npm run dev:mock -- --port 5174`
+rồi `BASE=https://localhost:5174 npm run e2e`. Xong thì tắt đúng tiến trình mình bật.
+
+**Nghiệm thu T5:**
+- `npm run build`, `npm run lint`, `npx vitest run` sạch. Báo số test trước (**34 file, 435 test**) và sau.
+- `npm run e2e`: **13 bộ cũ** và `ban-to-chuc` đều `DAT`. Bộ cũ hỏng vì thêm 2 tài khoản giả (đếm tài khoản, phân trang) thì ghi vào "Chỗ
+  làm khác mô tả", không sửa ngầm.
+- Báo cáo liệt kê **từng** chỗ gọi `guardEventScope` / `guardSessionScope` đã sửa, kèm nhóm; và danh sách ảnh đã chụp.
+- Báo đúng câu "logic xong + ảnh đã chụp, chờ anh xem mắt", không báo "xong".
+
+**Ghi sẵn cho T6 (frontend):** nút gỡ đồng ý đặt ở bảng đăng ký MH-22 (cột "Nhận email" dùng `contactConsent`, nút chỉ hiện
+cho Trưởng ban và GUESTS, bắt buộc lý do); biểu mẫu sửa sự kiện gửi kèm `hasGifts`, `giftQuantity` (xem ghi chú cuối T4);
+mock thêm khách mời, quà, xuất có email, Danh sách liên hệ, ô đồng ý `/dk` theo đúng mã lỗi backend T2–T4.
 
 ## 5. Mẫu báo cáo sau mỗi việc
 
