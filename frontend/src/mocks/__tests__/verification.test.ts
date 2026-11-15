@@ -186,3 +186,46 @@ describe('BR-36 — xac minh giay to tai su kien', () => {
     expect(db.identityVerifications).toHaveLength(0);
   });
 });
+
+/**
+ * Hoi quy 15/11/2026 (e2e checkin-xac-minh chap chon): thu thach pha 1 phat ra khi ho so con "cho xac minh";
+ * nguoi quan ly bam "Khong dung nguoi" (ho so ve NOT_ENROLLED) TRUOC khi pha 2 xong. Pha 2 phai kiem lai ho
+ * so nhu backend _pha_2_thu_thach -> LIVENESS_FAILED, KHONG ghi nhan check-in cho nguoi vua bi tu choi.
+ */
+describe('Khong dung nguoi trong luc thu thach dang do', () => {
+  it('pha 2 tra LIVENESS_FAILED va nguoi bi tu choi khong vao danh sach check-in', async () => {
+    const { accessToken: tk } = await login(QL_CHINH);
+    const sid = await phienDangMo(tk);
+    setScenario('CHAIN_VERIFY');
+
+    // Luot 1: mot nguoi "cho xac minh" qua thu thach -> NEEDS_VERIFICATION, co luot cho.
+    const p1 = await nhanDien(tk, sid);
+    expect(p1.outcome).toBe('CHALLENGE_PENDING');
+    const ten = p1.challenge!.candidate.fullName;
+    const kq1 = await nhanDien(tk, sid, p1.challenge!.challengeId);
+    expect(kq1.outcome).toBe('NEEDS_VERIFICATION');
+    const pid = kq1.participant!.id;
+
+    // Luot 2: giu thu thach pha 1 cua CHINH nguoi do (nguoi khac thi cho di het hai pha).
+    let giu: string | null = null;
+    for (let lan = 0; lan < 40 && !giu; lan++) {
+      const p = await nhanDien(tk, sid);
+      if (p.challenge!.candidate.fullName === ten) giu = p.challenge!.challengeId;
+      else await nhanDien(tk, sid, p.challenge!.challengeId);
+    }
+    expect(giu).not.toBeNull();
+
+    // Nguoi quan ly bam "Khong dung nguoi" trong luc thu thach con do.
+    const khongKhop = await goi(tk, `/sessions/${sid}/verifications/${kq1.verificationId}/mismatch`, 'POST', {
+      reason: 'Ảnh trên thẻ không phải người này',
+    });
+    expect(khongKhop.status).toBe(200);
+
+    // Pha 2 cua thu thach cu: bi tu choi, khong ghi nhan.
+    const kq2 = await nhanDien(tk, sid, giu!);
+    expect(kq2.outcome).toBe('LIVENESS_FAILED');
+    const bg = await banGhiCua(tk, sid, pid);
+    expect(bg.source).toBeNull();
+    expect(bg.status).toBe('ABSENT');
+  });
+});

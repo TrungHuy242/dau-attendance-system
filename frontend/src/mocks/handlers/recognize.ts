@@ -186,6 +186,22 @@ export const recognizeHandlers = [
         );
       }
 
+      /**
+       * Khop backend _pha_2_thu_thach: kiem lai trang thai ho so o MOI khung, khong tin pha 1. Thieu dong nay,
+       * nguoi vua bi bam "Khong dung nguoi" (ho so ve NOT_ENROLLED) trong luc thu thach dang do se roi xuong
+       * nhanh ghi nhan va duoc check-in — lo ra o e2e checkin-xac-minh chap chon (15/11/2026).
+       */
+      const trangThaiHoSo = findFaceProfile(tt.participantId)?.status;
+      if (trangThaiHoSo !== FACE_PROFILE_STATUS.ACTIVE && trangThaiHoSo !== FACE_PROFILE_STATUS.PENDING_VERIFICATION) {
+        tt.usedAt = Date.now();
+        return HttpResponse.json(
+          phanHoi(RECOGNIZE_OUTCOME.LIVENESS_FAILED, batDau, {
+            livenessPassed: false,
+            message: 'Hồ sơ khuôn mặt không còn hiệu lực — gặp ban tổ chức.',
+          }),
+        );
+      }
+
       if (thay === CHALLENGE_PERCEPTION.SAME_WAITING) {
         // Khung hinh truoc luc nguoi tham gia chop mat / quay dau — van cho, cung thu thach.
         return HttpResponse.json(
