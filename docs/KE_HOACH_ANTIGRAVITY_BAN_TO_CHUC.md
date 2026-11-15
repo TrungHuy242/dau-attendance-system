@@ -43,7 +43,7 @@ Xong thì báo cáo đúng mẫu mục 5, kèm nguyên văn kết quả lệnh. 
 | **T5** | Frontend + mock: `myAccess`, thẻ Ban tổ chức, ẩn nút theo quyền | 24/11 | Chấm 3,5 — Claude sửa (xem bài học ở T6a) |
 | **T6a** | Frontend + mock: thẻ Khách mời, thẻ Quà | 26/11 | Chấm 2 — Claude sửa (bài học ở T6b) |
 | **T6b** | Frontend + mock: MH-21, MH-25, MH-08, nút gỡ đồng ý | 27/11 | Chấm 7 — Claude sửa nhỏ |
-| T7 | Seed 2 cán bộ giả, e2e `ban-to-chuc`, kịch bản test tay | 28/11 | |
+| T7 | Seed 2 cán bộ giả, e2e `ban-to-chuc`, kịch bản test tay | 28/11 | Claude làm thẳng (15/11): seed + `that-ban-to-chuc.mjs` trên CSDL test + phần K của KICH_BAN_TEST_TAY |
 
 Mô tả T2 trở đi Claude viết thêm vào file này **sau khi chấm việc trước**, để rút kinh nghiệm từ lần chấm.
 

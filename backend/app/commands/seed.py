@@ -27,6 +27,8 @@ from app.models.event import (
     VENUE_TYPE_OUTDOOR,
     Event,
 )
+from app.models.event_gift_receipt import EventGiftReceipt
+from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
 from app.models.registration import Registration
 from app.models.session import CheckinSession
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
@@ -55,6 +57,29 @@ MAU_USERS = [
         "is_active": True,
         "must_change_password": False,
     },
+    # Ban to chuc (docs/08, T7): hai can bo GIA lam thanh vien cua SK-<nam>-001 — xem MAU_THANH_VIEN.
+    {
+        "email": "quanly.vanhanh@dau.edu.vn",
+        "full_name": "Trần Văn Vận Hành",
+        "roles": [ROLE_PARTICIPANT, ROLE_ORGANIZER],
+        "organization": "Khoa Công nghệ thông tin",
+        "student_code": None,
+        "phone": None,
+        "email_verified": True,
+        "is_active": True,
+        "must_change_password": False,
+    },
+    {
+        "email": "quanly.moikhach@dau.edu.vn",
+        "full_name": "Lê Thị Mời Khách",
+        "roles": [ROLE_PARTICIPANT, ROLE_ORGANIZER],
+        "organization": "Phòng Công tác sinh viên",
+        "student_code": None,
+        "phone": None,
+        "email_verified": True,
+        "is_active": True,
+        "must_change_password": False,
+    },
     {
         "email": "sv.2100000001@dau.edu.vn",
         "full_name": "Trần Sinh Viên",
@@ -76,6 +101,9 @@ MAU_USERS = [
         "email_verified": True,
         "is_active": True,
         "must_change_password": False,
+        # Khach ngoai truong THAT su: bi khoa o su kien noi bo (BR-06), anh gui len luon "Cho xac minh" (GUEST),
+        # man Qua / Danh sach lien he ghi "Khach". Thieu co nay thi hien "Tai khoan truong" (T7, 15/11/2026).
+        "is_guest": True,
     },
     {
         "email": "khoa.taikhoan@dau.edu.vn",
@@ -144,6 +172,7 @@ def seed_data() -> None:
                     email_verified=item["email_verified"],
                     is_active=item["is_active"],
                     must_change_password=item["must_change_password"],
+                    is_guest=item.get("is_guest", False),
                     token_version=1,
                 )
                 db.add(user)
@@ -157,6 +186,7 @@ def seed_data() -> None:
                 user.email_verified = item["email_verified"]
                 user.is_active = item["is_active"]
                 user.must_change_password = item["must_change_password"]
+                user.is_guest = item.get("is_guest", False)
                 user.hashed_password = mat_khau
                 so_luong_cap_nhat += 1
 
@@ -186,6 +216,9 @@ def seed_data() -> None:
                 "capacity": 50,
                 "audience": AUDIENCE_PUBLIC,
                 "published_at": now - timedelta(days=1),
+                # Bat qua de demo ban qua (docs/07 muc 3, buoc 4). Su kien mau khac giu mac dinh khong qua.
+                "has_gifts": True,
+                "gift_quantity": 30,
             },
             {
                 "code": f"SK-{year}-002",
@@ -259,6 +292,8 @@ def seed_data() -> None:
                     audience=ev_data["audience"],
                     published_at=ev_data["published_at"],
                     organizer_id=organizer.id,
+                    has_gifts=ev_data.get("has_gifts", False),
+                    gift_quantity=ev_data.get("gift_quantity"),
                 )
                 db.add(event)
                 sk_moi += 1
@@ -274,6 +309,8 @@ def seed_data() -> None:
                 event.audience = ev_data["audience"]
                 event.published_at = ev_data["published_at"]
                 event.organizer_id = organizer.id
+                event.has_gifts = ev_data.get("has_gifts", False)
+                event.gift_quantity = ev_data.get("gift_quantity")
                 sk_cap_nhat += 1
 
         db.commit()
@@ -284,8 +321,34 @@ def seed_data() -> None:
         ma_mau = [ev["code"] for ev in mau_events]
         id_mau = select(Event.id).where(Event.code.in_(ma_mau))
         so_phien = db.execute(delete(CheckinSession).where(CheckinSession.event_id.in_(id_mau))).rowcount
+        # Bien nhan qua gan voi lan check-in vua xoa: giu lai thi demo ban qua bao "da nhan" cho nguoi chua den.
+        so_qua = db.execute(delete(EventGiftReceipt).where(EventGiftReceipt.event_id.in_(id_mau))).rowcount
         db.commit()
-        print(f"Đã xóa {so_phien} phiên check-in cũ của sự kiện mẫu.")
+        print(f"Đã xóa {so_phien} phiên check-in cũ và {so_qua} biên nhận quà của sự kiện mẫu.")
+
+        # Seed thanh vien ban to chuc cua SK-<nam>-001 (Truong ban la quanly.nguyen, khong co dong thanh vien).
+        mau_thanh_vien = [
+            ("quanly.vanhanh@dau.edu.vn", EVENT_TEAM_OPERATIONS),
+            ("quanly.moikhach@dau.edu.vn", EVENT_TEAM_GUESTS),
+        ]
+        sk_001 = db.query(Event).filter(Event.code == f"SK-{year}-001").first()
+        tv_moi = 0
+        for email_tv, nhom in mau_thanh_vien:
+            tv = db.query(User).filter(User.email == email_tv).first()
+            if not sk_001 or not tv:
+                continue
+            dong = (
+                db.query(EventMember)
+                .filter(EventMember.event_id == sk_001.id, EventMember.user_id == tv.id)
+                .first()
+            )
+            if dong:
+                dong.team = nhom
+            else:
+                db.add(EventMember(event_id=sk_001.id, user_id=tv.id, team=nhom, added_by_id=organizer.id, added_at=now))
+                tv_moi += 1
+        db.commit()
+        print(f"Seed ban tổ chức hoàn tất! Thêm mới: {tv_moi} thành viên cho SK-{year}-001.")
 
         # Seed Registrations (Chức năng 6)
         mau_registrations = [

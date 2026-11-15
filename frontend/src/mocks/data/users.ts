@@ -113,8 +113,9 @@ export const DEMO_ACCOUNTS = [
   // Seed cua backend (python -m app.commands.seed) KHONG co tai khoan nay: tat mock thi phai an di,
   // khong thi bam vao la dang nhap loi.
   { email: organizerUsers[2]!.email, label: 'Người quản lý chưa có sự kiện', chiCoTrongMock: true },
-  { email: organizerUsers[3]!.email, label: 'Ban tổ chức — Vận hành', chiCoTrongMock: true },
-  { email: organizerUsers[4]!.email, label: 'Ban tổ chức — Mời khách', chiCoTrongMock: true },
+  // Seed backend co tu T7 (quanly.vanhanh / quanly.moikhach la thanh vien SK-<nam>-001) nen hien ca khi tat mock.
+  { email: organizerUsers[3]!.email, label: 'Ban tổ chức — Vận hành', chiCoTrongMock: false },
+  { email: organizerUsers[4]!.email, label: 'Ban tổ chức — Mời khách', chiCoTrongMock: false },
   // Sinh vien CHI dang nhap bang MSSV (BR-47): o nay dien MSSV, khong dien email.
   { email: participantUsers[0]!.studentCode!, label: 'Người tham gia (sinh viên)', chiCoTrongMock: false },
   { email: participantUsers[80]!.email, label: 'Khách ngoài trường', chiCoTrongMock: false },

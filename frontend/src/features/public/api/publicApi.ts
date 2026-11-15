@@ -52,6 +52,8 @@ export async function createGuestRegistration(eventId: string, values: Registrat
     email: values.email,
     organization: values.organization,
     phone: values.phone || null,
+    // BR-56: thieu dong nay thi tick o dong y van luu false — chi lo ra khi chay backend that (T7, 15/11/2026).
+    contactConsent: values.contactConsent,
   });
   return guestRegistrationResultSchema.parse(res.data);
 }
