@@ -24,17 +24,24 @@ export const eventRecords: EventRecord[] = EVENT_SEEDS.map((e) => {
     organizerId: e.organizerId,
     organizerName: userById.get(e.organizerId)!.fullName,
     createdAt: moc.createdAt,
+    hasGifts: e.id === 'ev-01',
+    giftQuantity: e.id === 'ev-01' ? 20 : null,
   };
 });
 
 /** Dang ky truoc han, moi nguoi cach nhau vai phut — thu tu on dinh qua moi lan nap. */
 export const registrationRecords: RegistrationRecord[] = EVENT_SEEDS.flatMap((e) =>
-  registrantIdsOf(e).map((participantId, i) => ({
-    id: `reg-${e.id.slice(3)}-${String(i + 1).padStart(3, '0')}`,
-    eventId: e.id,
-    participantId,
-    registeredAt: addMinutes(mocCua(e).registrationDeadline, -24 * 60 - i * 7),
-  })),
+  registrantIdsOf(e).map((participantId, i) => {
+    const isConsentEv01 = e.id === 'ev-01' && (i === 0 || i === 44 || i === 45);
+    return {
+      id: `reg-${e.id.slice(3)}-${String(i + 1).padStart(3, '0')}`,
+      eventId: e.id,
+      participantId,
+      registeredAt: addMinutes(mocCua(e).registrationDeadline, -24 * 60 - i * 7),
+      contactConsent: isConsentEv01,
+      contactConsentedAt: isConsentEv01 ? addMinutes(mocCua(e).registrationDeadline, -24 * 60 - i * 7) : null,
+    };
+  }),
 );
 
 /**

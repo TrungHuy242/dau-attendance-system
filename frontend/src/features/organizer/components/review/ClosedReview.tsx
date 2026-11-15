@@ -10,6 +10,7 @@ import { DataTable } from '@/shared/components/DataTable';
 import { ATTENDANCE_STATUS } from '@/shared/constants/attendance';
 import type { AttendanceRecord, Session } from '@/shared/schemas';
 import { SPACE } from '@/shared/theme/tokens';
+import type { EventPermissions } from '@/shared/utils/eventAccess';
 import { organizerKeys } from '../../api/queryKeys';
 import { REVIEW_LABEL as L } from '../../constants/labels';
 import { useManualAttendance } from '../../hooks/useRecognitionSession';
@@ -21,6 +22,7 @@ import { baseColumns } from './reviewColumns';
 interface Props {
   session: Session;
   records: AttendanceRecord[];
+  permissions: EventPermissions;
 }
 
 /**
@@ -28,7 +30,7 @@ interface Props {
  * xac nhan danh sach. Trang thai + nguon la du lieu cua may chu, nam trong cache
  * Query — man hinh khong giu ban sao nao (CLAUDE.md muc 8).
  */
-export function ClosedReview({ session, records }: Props) {
+export function ClosedReview({ session, records, permissions }: Props) {
   const { message } = App.useApp();
   const selfId = useAuthStore((s) => s.user?.id);
   const [moXacNhan, setMoXacNhan] = useState(false);
@@ -41,44 +43,66 @@ export function ClosedReview({ session, records }: Props) {
   const moThuCong = (participantId: string | null) =>
     setThuCong((cu) => ({ lan: (cu?.lan ?? 0) + 1, participantId }));
 
-  const columns: ColumnsType<AttendanceRecord> = [
-    ...baseColumns(),
-    {
+  const columns: ColumnsType<AttendanceRecord> = [...baseColumns()];
+
+  if (permissions.canManageCheckin) {
+    columns.push({
       title: L.actions,
       key: 'actions',
       // BR-18: dong cua chinh nguoi quan ly khong co nut thu cong (may chu van chan).
       render: (_, r) =>
         r.status === ATTENDANCE_STATUS.ABSENT && r.source === null && r.participantId !== selfId ? (
-          <Button type="link" size="small" icon={<EditOutlined />} aria-label={`${L.manual} — ${r.fullName}`} onClick={() => moThuCong(r.participantId)}>
+          <Button
+            type="link"
+            size="small"
+            icon={<EditOutlined />}
+            aria-label={`${L.manual} — ${r.fullName}`}
+            onClick={() => moThuCong(r.participantId)}
+          >
             {L.manualShort}
           </Button>
         ) : null,
-    },
-  ];
+    });
+  }
+
+  const coNutThaoTac = permissions.canManageCheckin || permissions.canConfirmSession;
 
   return (
     <Flex vertical gap={SPACE.base}>
       <Alert type="info" showIcon message={L.closedTitle} />
 
       {loi ? (
-        <Alert type="error" showIcon closable message={L.confirmFailTitle} description={loi} onClose={() => setLoi(null)} />
+        <Alert
+          type="error"
+          showIcon
+          closable
+          message={L.confirmFailTitle}
+          description={loi}
+          onClose={() => setLoi(null)}
+        />
       ) : null}
 
-      <Flex justify="flex-end" gap={SPACE.sm} wrap>
-        <Button icon={<EditOutlined />} disabled={dangVang.length === 0} onClick={() => moThuCong(null)}>
-          {L.manual}
-        </Button>
-        <Button
-          type="primary"
-          icon={<CheckOutlined />}
-          onClick={() => {
-            setLoi(null);
-            setMoXacNhan(true);
-          }}
-        >
-          {L.confirm}
-        </Button>
-      </Flex>
+      {coNutThaoTac ? (
+        <Flex justify="flex-end" gap={SPACE.sm} wrap>
+          {permissions.canManageCheckin ? (
+            <Button icon={<EditOutlined />} disabled={dangVang.length === 0} onClick={() => moThuCong(null)}>
+              {L.manual}
+            </Button>
+          ) : null}
+          {permissions.canConfirmSession ? (
+            <Button
+              type="primary"
+              icon={<CheckOutlined />}
+              onClick={() => {
+                setLoi(null);
+                setMoXacNhan(true);
+              }}
+            >
+              {L.confirm}
+            </Button>
+          ) : null}
+        </Flex>
+      ) : null}
 
       <DataTable<AttendanceRecord> rowKey="id" columns={columns} dataSource={records} pageSize={false} />
 

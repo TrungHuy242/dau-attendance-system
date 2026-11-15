@@ -1,6 +1,7 @@
 import { HttpResponse, http } from 'msw';
 import { ATTENDANCE_SOURCE, ATTENDANCE_STATUS, FACE_PROFILE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
+import { EVENT_TEAM } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
 import {
   CHALLENGE_TYPE,
@@ -120,7 +121,8 @@ export const recognizeHandlers = [
     if (!g.ok) return g.response;
 
     const sessionId = String(params.id);
-    const scope = guardSessionScope(g.user, sessionId);
+    // docs/08 muc 6: nhan dien la thao tac GHI — chi OPERATIONS, KHONG cho GUESTS (du GUESTS doc duoc phien).
+    const scope = guardSessionScope(g.user, sessionId, [EVENT_TEAM.OPERATIONS]);
     if (scope) return scope;
 
     tuDongDongPhien(sessionId);
@@ -172,7 +174,7 @@ export const recognizeHandlers = [
       const nguoiDangThay =
         thay === CHALLENGE_PERCEPTION.OTHER_PERSON
           ? (db.attendance.find((r) => r.sessionId === sessionId && r.participantId !== tt.participantId)
-              ?.participantId ?? 'nguoi-la')
+            ?.participantId ?? 'nguoi-la')
           : tt.participantId;
       if (nguoiDangThay !== tt.participantId) {
         tt.usedAt = Date.now();

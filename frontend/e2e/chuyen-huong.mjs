@@ -52,7 +52,8 @@ console.log('Dot 2 — Admin: cot vai tro theo vai tro dai dien');
   await page.waitForFunction(() => document.querySelectorAll('.ant-table-row').length > 0 && document.querySelectorAll('.ant-table-row').length < 10, null, { timeout: 15000 });
   // Cot thu 4: Ho ten, Email, MSSV (docs/06), Vai tro.
   const vaiTro = await page.locator('.ant-table-row td:nth-child(4)').allInnerTexts();
-  khang(vaiTro.length === 3 && vaiTro.every((v) => v.trim() === 'Người quản lý sự kiện'), `loc vai tro: 3 nguoi quan ly (${vaiTro.join(' | ')})`);
+  // 5 = 3 can bo mau + 2 thanh vien ban to chuc gia (u-gv-04, u-gv-05) them o T5.
+  khang(vaiTro.length === 5 && vaiTro.every((v) => v.trim() === 'Người quản lý sự kiện'), `loc vai tro: 5 nguoi quan ly (${vaiTro.join(' | ')})`);
   await chup(page, 'DOT2_3_tai-khoan-vai-tro');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
   await ctx.close();

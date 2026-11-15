@@ -58,6 +58,9 @@ const suKienTuSeed = () =>
       status: eventStatusAt(e, Date.now()),
       registeredCount: registrationRecords.filter((r) => r.eventId === e.id).length,
       checkinSession: phien ? { id: phien.id, status: phien.status } : null,
+      myAccess: null,
+      hasGifts: e.hasGifts ?? false,
+      giftQuantity: e.giftQuantity ?? null,
     };
   });
 

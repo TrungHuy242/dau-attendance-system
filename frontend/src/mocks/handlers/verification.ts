@@ -1,6 +1,7 @@
 import { HttpResponse, http } from 'msw';
 import { ATTENDANCE_SOURCE, ATTENDANCE_STATUS, FACE_PROFILE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
+import { EVENT_TEAM } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
 import type { IdentityVerification } from '@/shared/schemas';
 import { primaryRole } from '@/shared/utils/roles';
@@ -34,7 +35,7 @@ export const verificationHandlers = [
     const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
     const sessionId = String(params.id);
-    const scope = guardSessionScope(g.user, sessionId);
+    const scope = guardSessionScope(g.user, sessionId, [EVENT_TEAM.OPERATIONS, EVENT_TEAM.GUESTS]);
     if (scope) return scope;
     // Khop backend (B10): nguoi da co ban ghi check-in (vd. thu cong trong luc cho) khong con nam trong khung.
     const daVao = (pid: string) => db.attendance.some((a) => a.sessionId === sessionId && a.participantId === pid && a.source !== null);
@@ -49,7 +50,7 @@ export const verificationHandlers = [
     const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
     const sessionId = String(params.id);
-    const scope = guardSessionScope(g.user, sessionId);
+    const scope = guardSessionScope(g.user, sessionId, [EVENT_TEAM.OPERATIONS]);
     if (scope) return scope;
 
     const quyetDinh = String(params.quyetDinh);

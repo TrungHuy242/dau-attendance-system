@@ -2,7 +2,14 @@ import { FACE_PROFILE_STATUS, type FaceProfileStatus } from '@/shared/constants/
 import type { FaceProfile } from '@/shared/schemas';
 import { participantSeeds } from './participants';
 import type { FaceVerificationRecord } from './types';
-import { ORGANIZER_EMPTY_ID, ORGANIZER_MAIN_ID, ORGANIZER_OTHER_ID, organizerUsers } from './users';
+import {
+  ORGANIZER_EMPTY_ID,
+  ORGANIZER_GUESTS_ID,
+  ORGANIZER_MAIN_ID,
+  ORGANIZER_OPS_ID,
+  ORGANIZER_OTHER_ID,
+  organizerUsers,
+} from './users';
 
 /**
  * Ho so khuon mat — CHI TRANG THAI. Khong anh, khong dac trung (BR-27). Moi nguoi tham
@@ -54,6 +61,8 @@ const KE_HOACH_QUAN_LY: Record<string, FaceProfileStatus> = {
   [ORGANIZER_MAIN_ID]: FACE_PROFILE_STATUS.NOT_ENROLLED,
   [ORGANIZER_OTHER_ID]: FACE_PROFILE_STATUS.ACTIVE,
   [ORGANIZER_EMPTY_ID]: FACE_PROFILE_STATUS.NOT_ENROLLED,
+  [ORGANIZER_OPS_ID]: FACE_PROFILE_STATUS.NOT_ENROLLED,
+  [ORGANIZER_GUESTS_ID]: FACE_PROFILE_STATUS.NOT_ENROLLED,
 };
 
 const cuaNguoiQuanLy: FaceProfile[] = organizerUsers.map((u, i) => {

@@ -15,6 +15,17 @@ export const organizerKeys = {
   event: (eventId: string) => scopedKey(['organizer', 'events', eventId]),
   /** MH-22 — danh sach dang ky kem trang thai ho so khuon mat. */
   registrations: (eventId: string) => scopedKey(['organizer', 'events', eventId, 'registrations']),
+  /** MH-22 — danh sach thanh vien ban to chuc su kien. */
+  eventMembers: (eventId: string) => scopedKey(['organizer', 'events', eventId, 'members']),
+  /** MH-22 — danh sach khach moi su kien (BR-54). */
+  invitations: (eventId: string) => scopedKey(['organizer', 'events', eventId, 'invitations']),
+  /** MH-22 — danh sach qua tang su kien (BR-55). */
+  gifts: (eventId: string) => scopedKey(['organizer', 'events', eventId, 'gifts']),
+  /** MH-22 — tien to ung vien: lam moi theo tien to nay thi moi o tim (moi chuoi search) deu duoc lam moi. */
+  memberCandidatesAll: (eventId: string) => scopedKey(['organizer', 'events', eventId, 'candidates']),
+  /** MH-22 — ung vien ban to chuc theo mot chuoi tim. */
+  memberCandidates: (eventId: string, search: string) =>
+    scopedKey(['organizer', 'events', eventId, 'candidates', search]),
 
   /** MH-23 — thong tin mot phien check-in. */
   session: (sessionId: string) => scopedKey(['organizer', 'sessions', sessionId]),

@@ -12,6 +12,7 @@ import { EVENT_STATUS } from '@/shared/constants/events';
 import type { Event } from '@/shared/schemas';
 import { SPACE } from '@/shared/theme/tokens';
 import { CHECKIN_WINDOW, checkinWindow } from '@/shared/utils/events';
+import type { EventPermissions } from '@/shared/utils/eventAccess';
 import { EVENT_DETAIL_LABEL as L } from '../../constants/labels';
 import { useOpenCheckin } from '../../hooks/useEvents';
 
@@ -21,7 +22,13 @@ import { useOpenCheckin } from '../../hooks/useEvents';
  * Su kien da ket thuc ma chua co phien: lap danh sach o trang thai da dong de check-in
  * thu cong. May chu van la noi chan — nut khoa chi de nguoi dung khoi bam vo ich.
  */
-export function CheckinActions({ event }: { event: Event }) {
+export function CheckinActions({
+  event,
+  permissions,
+}: {
+  event: Event;
+  permissions: EventPermissions;
+}) {
   const navigate = useNavigate();
   const { message } = App.useApp();
   // Nut "Mo phien" doi trang thai theo dong ho — tinh lai moi 30 giay la du.
@@ -40,13 +47,13 @@ export function CheckinActions({ event }: { event: Event }) {
   if (phien) {
     noiDung = (
       <Flex gap={SPACE.sm} wrap>
-        {phien.status === SESSION_STATUS.OPEN ? (
+        {phien.status === SESSION_STATUS.OPEN && permissions.canManageCheckin ? (
           <Button type="primary" icon={<CameraOutlined />} onClick={() => navigate(duongCheckin)}>
             {L.goCheckin}
           </Button>
         ) : null}
         <Button
-          type={phien.status === SESSION_STATUS.OPEN ? 'default' : 'primary'}
+          type={phien.status === SESSION_STATUS.OPEN && permissions.canManageCheckin ? 'default' : 'primary'}
           icon={<UnorderedListOutlined />}
           onClick={() => navigate(duongKetQua)}
         >
@@ -54,6 +61,8 @@ export function CheckinActions({ event }: { event: Event }) {
         </Button>
       </Flex>
     );
+  } else if (!permissions.canManageCheckin) {
+    noiDung = <Typography.Text type="secondary">{L.noSession}</Typography.Text>;
   } else {
     if (event.status === EVENT_STATUS.DRAFT) lyDoKhoa = L.draftLocked;
     else if (khung.state === CHECKIN_WINDOW.TOO_EARLY) lyDoKhoa = L.tooEarly(dayjs(khung.opensAt).format('HH:mm DD/MM/YYYY'));

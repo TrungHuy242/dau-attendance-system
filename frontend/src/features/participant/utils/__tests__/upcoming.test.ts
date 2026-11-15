@@ -71,6 +71,9 @@ describe('Danh sach "Sap toi"', () => {
         registeredCount: 1,
         checkinSession: null,
         createdAt: BAY_GIO.subtract(7, 'day').toISOString(),
+        myAccess: null,
+        hasGifts: false,
+        giftQuantity: null,
       },
     });
     const rows = [

@@ -59,3 +59,14 @@ export async function openCheckinSession(eventId: string): Promise<Session> {
   const res = await axiosClient.post(`/events/${eventId}/session`);
   return sessionSchema.parse(res.data);
 }
+
+/** DELETE /events/:id/registrations/:registrationId/contact-consent — Go dong y nhan email (chi Truong ban va GUESTS). */
+export async function withdrawContactConsent(
+  eventId: string,
+  registrationId: string,
+  reason: string,
+): Promise<void> {
+  await axiosClient.delete(`/events/${eventId}/registrations/${registrationId}/contact-consent`, {
+    data: { reason },
+  });
+}

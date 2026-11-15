@@ -4,17 +4,23 @@ import {
   attendanceChanges,
   attendanceRecords,
   auditLogs,
+  eventMemberSeeds,
   eventRecords,
   faceProfiles,
   faceVerificationSeeds,
+  giftReceiptSeeds,
+  invitationSeeds,
   registrationRecords,
   sessions,
   users,
   MOCK_PASSWORD,
+  type EventMemberRecord,
   type EventRecord,
   type FaceConsentRecord,
   type FaceVerificationRecord,
+  type GiftReceiptRecord,
   type IdentityVerificationRecord,
+  type InvitationRecord,
   type RegistrationRecord,
 } from './data';
 
@@ -31,6 +37,9 @@ export interface MockDb {
   sessions: Session[];
   attendance: AttendanceRecord[];
   attendanceChanges: AttendanceChange[];
+  eventMembers: EventMemberRecord[];
+  invitations: InvitationRecord[];
+  giftReceipts: GiftReceiptRecord[];
   auditLogs: AuditLog[];
   /**
    * Mat khau hien tai cua tung tai khoan, khoa la userId.
@@ -86,6 +95,9 @@ export function createDb(): MockDb {
     sessions: clone(sessions),
     attendance: clone(attendanceRecords),
     attendanceChanges: clone(attendanceChanges),
+    eventMembers: clone(eventMemberSeeds),
+    invitations: clone(invitationSeeds),
+    giftReceipts: clone(giftReceiptSeeds),
     auditLogs: clone(auditLogs),
     passwords: new Map(users.map((u) => [u.id, MOCK_PASSWORD])),
     tokenVersions: new Map(),
@@ -106,7 +118,7 @@ export function createDb(): MockDb {
  *
  * Map khong qua duoc JSON nen phai chuyen thanh mang khi luu va dung lai khi doc.
  */
-const KHOA_LUU = 'dau.mock.db.v8';
+const KHOA_LUU = 'dau.mock.db.v10';
 
 const CAC_MAP = ['passwords', 'tokenVersions', 'challenges', 'livenessTokens'] as const;
 

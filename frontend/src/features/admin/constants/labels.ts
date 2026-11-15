@@ -219,6 +219,13 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ATTENDANCE_MANUAL: 'Check-in thủ công',
   ATTENDANCE_UPDATE: 'Sửa kết quả check-in',
   REPORT_EXPORT: 'Xuất danh sách tham gia',
+  EVENT_MEMBER_ADD: 'Thêm thành viên ban tổ chức',
+  EVENT_MEMBER_UPDATE: 'Đổi nhóm thành viên ban tổ chức',
+  EVENT_MEMBER_REMOVE: 'Bỏ thành viên khỏi ban tổ chức',
+  GIFT_GIVE: 'Phát quà tặng',
+  GIFT_REVOKE: 'Thu hồi quà tặng',
+  CONTACT_EXPORT: 'Xuất danh sách liên hệ',
+  CONTACT_CONSENT_WITHDRAW: 'Gỡ đồng ý liên hệ',
 };
 
 export const TARGET_TYPE_LABEL: Record<string, string> = {

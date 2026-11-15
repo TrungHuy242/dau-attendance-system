@@ -1,4 +1,10 @@
-import { Alert, Card, Flex, Typography } from 'antd';
+/*
+ * Hallmark · design-system: src/shared/theme/design.md · theme: Cobalt
+ * genre: modern-minimal · surface: hairline, khong do bong
+ */
+import { useMemo, useState } from 'react';
+import { Alert, App, Button, Card, Flex, Tag, Typography } from 'antd';
+import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
@@ -6,11 +12,13 @@ import { DataTable } from '@/shared/components/DataTable';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { FaceProfileStatusTag } from '@/shared/components/FaceProfileStatusTag';
+import { ReasonModal } from '@/shared/components/ReasonModal';
 import type { RegistrationRow } from '@/shared/schemas';
 import { FACE_PROFILE_STATUS, FACE_PROFILE_STATUS_LABEL, type FaceProfileStatus } from '@/shared/constants/attendance';
 import { FONT, SPACE } from '@/shared/theme/tokens';
+import type { EventPermissions } from '@/shared/utils/eventAccess';
 import { EVENT_DETAIL_LABEL as L } from '../../constants/labels';
-import { useRegistrations } from '../../hooks/useEvents';
+import { useRegistrations, useWithdrawContactConsent } from '../../hooks/useEvents';
 
 const mono = (v: string) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 const gach = <Typography.Text type="secondary">—</Typography.Text>;
@@ -41,9 +49,57 @@ const columns: ColumnsType<RegistrationRow> = [
   },
 ];
 
+interface RegistrationTableProps {
+  eventId: string;
+  isDraft: boolean;
+  permissions?: EventPermissions;
+}
+
 /** Danh sach dang ky (MH-22). Ho so khuon mat chi hien trang thai. */
-export function RegistrationTable({ eventId, isDraft }: { eventId: string; isDraft: boolean }) {
+export function RegistrationTable({ eventId, isDraft, permissions }: RegistrationTableProps) {
+  const { message } = App.useApp();
   const ds = useRegistrations(eventId);
+  const withdraw = useWithdrawContactConsent(eventId);
+  const [selectedReg, setSelectedReg] = useState<RegistrationRow | null>(null);
+
+  const effectiveColumns = useMemo(() => {
+    let cols = columns;
+    if (ds.data && ds.data.length > 0 && ds.data.every((r) => r.email === null)) {
+      cols = cols.filter((c) => c.key !== 'email');
+    }
+    if (permissions?.canWithdrawContactConsent) {
+      const consentCol: ColumnsType<RegistrationRow>[number] = {
+        title: L.colContactConsent,
+        key: 'contactConsent',
+        render: (_, r) => (
+          <Flex align="center" gap={SPACE.xs}>
+            {r.contactConsent ? (
+              <>
+                <Tag color="success" icon={<CheckCircleOutlined />}>
+                  {L.consentYes}
+                </Tag>
+                <Button
+                  type="link"
+                  danger
+                  size="small"
+                  style={{ padding: 0 }}
+                  onClick={() => setSelectedReg(r)}
+                >
+                  {L.actionWithdrawConsent}
+                </Button>
+              </>
+            ) : (
+              <Tag icon={<CloseCircleOutlined />}>
+                {L.consentNo}
+              </Tag>
+            )}
+          </Flex>
+        ),
+      };
+      return [...cols, consentCol];
+    }
+    return cols;
+  }, [ds.data, permissions?.canWithdrawContactConsent]);
 
   let than;
   if (ds.isError) {
@@ -62,7 +118,7 @@ export function RegistrationTable({ eventId, isDraft }: { eventId: string; isDra
             description={choXacMinh.map((r) => r.fullName).join(', ')}
           />
         ) : null}
-        <DataTable<RegistrationRow> rowKey="id" columns={columns} dataSource={ds.data} isLoading={ds.isPending} pageSize={20} />
+        <DataTable<RegistrationRow> rowKey="id" columns={effectiveColumns} dataSource={ds.data} isLoading={ds.isPending} pageSize={20} />
       </Flex>
     );
   }
@@ -70,6 +126,29 @@ export function RegistrationTable({ eventId, isDraft }: { eventId: string; isDra
   return (
     <Card size="small" title={L.regTitle}>
       {than}
+      <ReasonModal
+        open={selectedReg !== null}
+        title={L.withdrawConsentModalTitle}
+        okText={L.withdrawConsentConfirm}
+        danger
+        confirmLoading={withdraw.isPending}
+        onCancel={() => setSelectedReg(null)}
+        onSubmit={({ reason }) => {
+          if (!selectedReg) return;
+          withdraw.mutate(
+            { registrationId: selectedReg.id, reason },
+            {
+              onSuccess: () => {
+                message.success(L.withdrawConsentSuccess);
+                setSelectedReg(null);
+              },
+              onError: (err) => {
+                message.error(apiErrorMessage(err));
+              },
+            },
+          );
+        }}
+      />
     </Card>
   );
 }

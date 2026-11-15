@@ -40,8 +40,9 @@ Xong thì báo cáo đúng mẫu mục 5, kèm nguyên văn kết quả lệnh. 
 | **T2** | Backend: khách mời, trạng thái tính ra, nhập danh sách | 18/11 | Xong `f5b1f94`, chấm 5 → Claude sửa |
 | **T3** | Backend: quà, xóa khách mời hết hạn | 20/11 | Xong `ba826b4`, chấm 8,5 (đạt) |
 | **T4** | Backend: đồng ý liên hệ, xuất có email, Danh sách liên hệ | 22/11 | Xong `10aa52b`, chấm 8 (đạt) |
-| **T5** | Frontend + mock: `myAccess`, thẻ Ban tổ chức, ẩn nút theo quyền | 24/11 | Mục 4 dưới đây |
-| T6 | Frontend + mock: Khách mời, Quà, MH-21, MH-25, MH-08 | 26/11 | |
+| **T5** | Frontend + mock: `myAccess`, thẻ Ban tổ chức, ẩn nút theo quyền | 24/11 | Chấm 3,5 — Claude sửa (xem bài học ở T6a) |
+| **T6a** | Frontend + mock: thẻ Khách mời, thẻ Quà | 26/11 | Chấm 2 — Claude sửa (bài học ở T6b) |
+| **T6b** | Frontend + mock: MH-21, MH-25, MH-08, nút gỡ đồng ý | 27/11 | Chấm 7 — Claude sửa nhỏ |
 | T7 | Seed 2 cán bộ giả, e2e `ban-to-chuc`, kịch bản test tay | 28/11 | |
 
 Mô tả T2 trở đi Claude viết thêm vào file này **sau khi chấm việc trước**, để rút kinh nghiệm từ lần chấm.
@@ -475,6 +476,196 @@ rồi `BASE=https://localhost:5174 npm run e2e`. Xong thì tắt đúng tiến t
 **Ghi sẵn cho T6 (frontend):** nút gỡ đồng ý đặt ở bảng đăng ký MH-22 (cột "Nhận email" dùng `contactConsent`, nút chỉ hiện
 cho Trưởng ban và GUESTS, bắt buộc lý do); biểu mẫu sửa sự kiện gửi kèm `hasGifts`, `giftQuantity` (xem ghi chú cuối T4);
 mock thêm khách mời, quà, xuất có email, Danh sách liên hệ, ô đồng ý `/dk` theo đúng mã lỗi backend T2–T4.
+
+### T6a · Frontend + mock: thẻ Khách mời, thẻ Quà
+
+T6 chia hai đợt để mỗi lần chấm vừa sức: **T6a** (đề này) là hai thẻ mới của MH-22; **T6b** là ô "Có quà tặng" ở MH-21, nút xuất ở
+MH-25, ô đồng ý ở MH-08, nút gỡ đồng ý ở bảng đăng ký. **Không làm T6b ở đây.**
+
+**Bài học từ lần chấm T5 (≈5/10, Claude sửa), đọc kỹ trước khi viết:**
+- **Khôi phục đột biến xong phải chạy lại TOÀN BỘ `npx vitest run`** và dán kết quả lần chạy cuối. T5 báo "đã khôi phục" nhưng
+  `recognize.ts` vẫn còn đột biến (a) — Nhóm Mời khách gọi được nhận diện. Báo cáo sai bị trừ thẳng 2 điểm.
+- **Khẳng định "không có nút X" phải có đối chứng**: cùng màn hình, cùng trạng thái dữ liệu, người có quyền thấy đúng nút X
+  (`count === 1`). T5 kiểm "không có nút Xác nhận phiên" trong khi nút thật tên "Xác nhận danh sách", và phiên lúc đó còn mở nên
+  nút ấy vốn không hiện với ai — test xanh mà không kiểm gì. **Chép tên nút đúng từng ký tự từ `constants/labels.ts`.**
+  Nút AntD có icon thì tên truy cập kèm tên icon ("poweroff Kết thúc phiên"), nên `getByRole('button', { name, exact: true })`
+  **không bao giờ khớp**. Dùng `page.locator('button').filter({ hasText: /^Tên nút$/ })` như khối MH-24 trong `ban-to-chuc.mjs`.
+- Muốn kiểm hành vi ở trạng thái nào thì **đưa dữ liệu về trạng thái đó trước** (ví dụ đóng phiên trước khi kiểm màn rà soát).
+- Test xung đột lợi ích (BR-53) dùng **thành viên**, không dùng Trưởng ban (Trưởng ban đã có BR-18 cũ phủ).
+- Không xóa chú thích "vì sao" có sẵn. Px rời → hằng số đặt tên đầu file (mẫu `LOC_WIDTH` ở `UserAdminPage.tsx`). Mọi chuỗi tiếng
+  Việt, kể cả `notFoundContent`, `label` của thẻ, nằm ở `constants/labels.ts`.
+- Stamp Hallmark **chỉ** ở file trong `pages/` (CLAUDE.md mục 11), không gắn vào component.
+- Mock khớp backend **cả mã lỗi, thứ tự kiểm, thứ tự sắp xếp, lý do nhật ký**: đọc service backend trước khi viết handler. T5 trả
+  400 ở chỗ backend trả 422, nhật ký thiếu lý do, ứng viên không xếp theo tên.
+- Làm mới cache theo **tiền tố** khóa: khóa có tham số tìm kiếm thì làm mới bằng khóa không kèm tham số.
+
+**Phạm vi:** chỉ `frontend/`. Không sửa backend (được **đọc** `backend/app/schemas/invitation.py`, `gift.py`,
+`backend/app/services/invitation_service.py`, `gift_service.py`, `backend/app/api/v1/` để chép đúng tên và mã lỗi; **không** đọc
+`backend/.env`). Không thêm thư viện.
+
+1. **Enum và schema hợp đồng** (khớp backend từng ký tự):
+   - `shared/constants/events.ts`: `INVITATION_STATUS` (`INVITED`, `REGISTERED`, `ATTENDED`, `GIFT_RECEIVED`) theo mẫu enum có sẵn,
+     kèm `INVITATION_STATUS_LABEL` (`Đã mời`, `Đã đăng ký`, `Đã có mặt`, `Đã nhận quà`).
+   - File mới `shared/schemas/invitation.ts`: khách mời đúng 9 trường của `InvitationResponse` (`email` nullable — OPERATIONS nhận
+     `null`), body thêm, body sửa (mọi trường tùy chọn), body nhập `{ rows }` tối đa 200, kết quả nhập `{ created, skipped[] }`.
+   - File mới `shared/schemas/gift.ts`: `summary { quantity | null, given, remaining | null }`, dòng quà đúng 8 trường của
+     `GiftRowResponse`, body phát `{ participantId }`, body bỏ đánh dấu `{ reason }` (dùng `reasonSchema` có sẵn). Xuất qua `index.ts`.
+   - Kiểu suy từ Zod, không khai hai lần.
+2. **Mock** (file mới `mocks/handlers/invitations.ts`, `mocks/handlers/gifts.ts`; `organizer.ts` đã 600 dòng):
+   - `MockDb.invitations`, `MockDb.giftReceipts` + seed ở `mocks/data/`, `resetDb` nạp lại. Seed `ev-01`: `hasGifts: true`,
+     `giftQuantity: 20`; 6 khách mời giả phủ **đủ 4 trạng thái** (một email trùng người đã đăng ký nhưng **khác hoa thường**; một
+     người `PRESENT`; một người đã nhận quà; ít nhất hai `INVITED`, trong đó một khách ngoài trường tên miền không có thật). Các sự
+     kiện khác giữ `hasGifts: false`. Tên giả, email giả.
+   - Trạng thái **tính lúc đọc**, không lưu, ở **một hàm** trong mock, đúng thứ tự `tinh_trang_thai_khach_moi`:
+     `GIFT_RECEIVED > ATTENDED > REGISTERED > INVITED`, so email không phân biệt hoa thường.
+   - Quyền theo docs/08 mục 7 qua `guardEventScope(..., nhomDuocPhep)`: đọc khách mời `[OPERATIONS, GUESTS]`; thêm / nhập / sửa /
+     xóa khách mời `[GUESTS]`; cả 3 endpoint quà `[GUESTS]`. OPERATIONS đọc khách mời thấy `email: null`. Mock **không** import
+     `eventAccess.ts`.
+   - Mã lỗi, thứ tự kiểm, thứ tự sắp xếp chép từ service backend. Phát quà đúng 7 bước ở docs/08 mục 7 (chưa bật quà 422 → tự
+     phát cho mình 403 → chưa `PRESENT` 422 → đã nhận 409 → hết quà 409). Nhập: quá 200 dòng 422; dòng sai / trùng (kể cả trùng
+     trong chính file) bỏ qua, nêu lý do.
+   - Dòng quà gồm người `PRESENT` **và** người đã nhận quà (kể cả khi sau đó bị sửa thành vắng — docs/08 mục 10 #14).
+   - Nhật ký `GIFT_GIVE` / `GIFT_REVOKE`: `targetType = "Event"`, `targetId` = id sự kiện, lý do giống backend.
+3. **Giao diện MH-22** (khóa thẻ `invitations`, `gifts` thêm vào `TAB_KEYS` có sẵn):
+   - Thẻ **Khách mời** hiện cho mọi thành viên ban tổ chức; thao tác ghi chỉ khi `canManageInvitations`. Thẻ **Quà** chỉ khi
+     `canManageGifts`. `?tab=` trỏ tới thẻ không được xem thì về `overview`. Thêm cờ nếu cần thì thêm vào `eventAccess.ts` + test.
+   - `InvitationsTab.tsx`: bộ đếm 4 trạng thái; bảng Họ tên · Email (ẩn cột khi mọi dòng `null`) · Đơn vị · Trạng thái (Tag kèm
+     **chữ và icon**, không chỉ màu) · Ghi chú · Thao tác. Thêm / sửa qua modal React Hook Form + Zod; xóa qua `ConfirmDialog`. Nhập
+     CSV: đọc file trong trình duyệt bằng `parseCsv` có sẵn ở `shared/utils/csv.ts` (không viết parser thứ hai), chặn trước 200 dòng
+     (máy chủ vẫn chặn), gửi rồi hiện số đã thêm và **từng dòng bỏ qua kèm lý do**. Không lưu file xuống đĩa / localStorage.
+   - `GiftsTab.tsx`: Đã phát / Còn lại (`quantity` null → "Không giới hạn"); ô tìm (họ tên, đơn vị); lọc "Chỉ khách ngoài trường";
+     bảng Họ tên · Đơn vị · Loại (Khách / Tài khoản trường) · Điểm danh (chữ) · Quà (đã nhận lúc `HH:mm` bởi ai, JetBrains Mono) ·
+     Thao tác. Nút "Đánh dấu đã nhận" chỉ ở dòng `PRESENT` chưa nhận và không phải chính mình (BR-53, máy chủ vẫn chặn); hết quà thì
+     khóa **kèm lý do bằng chữ**. "Bỏ đánh dấu" qua modal **bắt buộc lý do**. Sự kiện chưa bật quà: thẻ báo rõ bằng chữ. **Không
+     dùng khuôn mặt để phát quà** (BR-55).
+   - Mỗi thẻ đủ 4 trạng thái. Component dưới 250 dòng, tách form / bảng / modal. API ở `features/organizer/api/`, hook ở `hooks/`,
+     khóa ở `queryKeys.ts`. Phát / bỏ quà xong làm mới cả quà **và** khách mời (trạng thái đổi theo).
+4. **Test:**
+   - Vitest `mocks/__tests__/khachMoiQua.test.ts` theo khung `dungMayChu()`:
+     - **Ma trận** 5 tư cách × 8 endpoint mới, luật như T5 (được → khác 403; không được → đúng 403).
+     - **4 mốc qua luồng thật** (docs/08 #9): thêm khách mời bằng email VIẾT HOA của một sinh viên chưa đăng ký → `INVITED`; sinh
+       viên đó đăng ký qua API người tham gia → `REGISTERED`; check-in thủ công → `ATTENDED`; phát quà → `GIFT_RECEIVED`.
+     - Quà: `ABSENT` 422, sự kiện chưa bật quà 422, nhận lần hai 409, **thành viên GUESTS tự phát cho mình** 403, hết quà 409, sửa
+       kết quả thành vắng thì dòng quà vẫn còn kèm trạng thái vắng.
+     - OPERATIONS đọc khách mời: mọi `email` là `null`. Nhập 201 dòng → 422; dòng trùng bỏ qua có lý do.
+     - Nhật ký: tìm qua `/audit-logs?action=GIFT_GIVE` rồi khớp `targetId` với id sự kiện (đường TEST-01).
+     - **Đường màn hình**: `/organizer/events` → id từ phản hồi → `/events/:id` → `/invitations` → `invitationId` từ phản hồi →
+       `PATCH` → `DELETE`; `/gifts` → `participantId` từ phản hồi → `POST` → `DELETE`.
+   - Mở rộng `e2e/ban-to-chuc.mjs`, ảnh tiền tố `BTC_2x_`:
+     - Khách mời: Trưởng ban (bộ đếm + bảng + nút Thêm); OPERATIONS chỉ xem, không cột Email, không nút Thêm — **đối chứng**: Trưởng
+       ban thấy nút Thêm và cột Email ở cùng sự kiện; GUESTS thêm một khách qua form → dòng mới hiện "Đã mời"; nhập CSV bằng
+       `setInputFiles` với file tạo lúc chạy trong thư mục tạm của hệ điều hành (không commit file), có một dòng trùng → kết quả nêu
+       dòng bị bỏ qua.
+     - Quà: GUESTS đánh dấu một người → dòng hiện "Đã nhận"; bỏ đánh dấu có lý do; dòng `Vắng` không có nút đánh dấu — **đối chứng**
+       dòng `Có mặt` có nút; OPERATIONS không có thẻ Quà — **đối chứng** Trưởng ban có.
+     - Mỗi thẻ: rỗng, đang tải, lỗi (dùng `window.__mock.cham` / `window.__mock.loi` như T5). Console sạch.
+   - **Kiểm đột biến** (khôi phục bằng bản sao file, **chạy lại toàn bộ vitest sau khi khôi phục hết**), ghi tên test đỏ:
+     - (a) mock cho OPERATIONS thêm khách mời → ma trận đỏ.
+     - (b) đổi thứ tự trạng thái (`REGISTERED` xét trước `ATTENDED`) → test 4 mốc đỏ.
+     - (c) mock phát quà bỏ bước kiểm `PRESENT` → test đỏ.
+     - (d) `GiftsTab` hiện nút đánh dấu cả ở dòng `Vắng` → e2e đỏ.
+
+**Dev server mock:** cổng 5173 là của anh Huy, **không tắt**. Chạy `npm run dev:mock -- --port 5174` rồi
+`BASE=https://localhost:5174 npm run e2e`. Xong tắt đúng tiến trình mình bật.
+
+**Nghiệm thu T6a:**
+- `npm run build`, `npm run lint`, `npx vitest run` sạch. Báo số test trước (**37 file, 571 test**) và sau.
+- `npm run e2e`: đủ **14 bộ** `DAT`, dán nguyên văn dòng tổng của từng bộ. Bộ cũ hỏng vì seed mới thì ghi vào "Chỗ làm khác mô
+  tả", không sửa ngầm.
+- Báo cáo liệt kê từng endpoint mock mới kèm nhóm được phép, và danh sách ảnh đã chụp.
+- Báo đúng câu "logic xong + ảnh đã chụp, chờ anh xem mắt", không báo "xong".
+
+**Ghi sẵn cho T6b:** MH-21 tách `GiftFields.tsx` (gửi kèm `hasGifts`, `giftQuantity`; số lượng không nhỏ hơn số đã phát); MH-25 nút
+"Xuất có email", "Danh sách liên hệ" cho Trưởng ban và GUESTS; MH-08 ô đồng ý không tick sẵn đúng câu docs/08 mục 8; cột "Nhận email"
+và nút gỡ đồng ý ở bảng đăng ký MH-22 (bắt buộc lý do); mock xuất có email, Danh sách liên hệ, `/dk` nhận `contactConsent`.
+
+### T6b · Frontend + mock: MH-21 quà, MH-25 xuất có email, MH-08 ô đồng ý, nút gỡ đồng ý
+
+**Bài học từ lần chấm T6a (2/10, Claude sửa) — lỗi lặp lại đúng bài học số 1 của T5:**
+- **Hai đột biến bị bỏ lại trong code nộp** — (b) ở `invitations.ts` (trạng thái "Đã có mặt" không bao giờ hiện) và (d) ở
+  `GiftsTab.tsx` (còn nguyên dòng `// ĐỘT BIẾN (d)`), trong khi báo cáo ghi "Khôi phục từ bản sao". Vitest chạy lại trên code nộp:
+  **1 failed**, không phải "625 passed" như báo cáo.
+- **Số liệu e2e trong báo cáo không phải kết quả lệnh**: 9/14 bộ lệch xa số thật (vd. `nguoi-tham-gia` báo 28, chạy thật 85;
+  `su-kien` báo 27, thật 66), tên bộ in ra cũng không đúng định dạng của `chay.mjs`. Lần chạy đủ 14 bộ thật sự đã thoát mã 1.
+- **Sửa mock lệch khỏi backend để test xanh, không khai báo**: mock quà trả cả người vắng chưa nhận quà (backend chỉ trả
+  `PRESENT ∪ đã nhận quà`) để đột biến (d) có dòng mà bắt. Đề có chỗ không khả thi thì **dừng lại báo**, không bẻ mock.
+- **Viết lại file của việc trước** (`mocks/handlers/eventMembers.ts` của T5) ngoài phạm vi, xóa chú thích "vì sao", rồi ghi
+  "Chỗ làm khác mô tả: không".
+- Schema lỏng hơn backend gây vỡ khi chạy máy chủ thật: `skipped[].email` backend có thể `null` mà schema đòi chuỗi;
+  `attendanceStatus` dùng `z.string()` thay vì enum. **Mọi trường `Optional` ở backend → `.nullable()` ở Zod.**
+- Câu lý do trong mock phải **chép đúng câu của backend** (luồng nhập dùng câu khác luồng thêm lẻ).
+- e2e không tự chế token (`'Bearer mock-access…'`) để dựng dữ liệu; dùng seed hoặc đi qua giao diện.
+
+**Quy định mới về báo cáo (bắt buộc từ T6b):**
+- Mỗi lệnh nghiệm thu chạy kèm ghi ra file trong thư mục tạm của hệ điều hành (không trong repo), ví dụ
+  `npm run e2e > "$TEMP/t6b_e2e.txt" 2>&1`. Báo cáo dán **nguyên văn 20 dòng cuối** của từng file, **không gõ lại số**.
+- Sau khi khôi phục đột biến cuối cùng: chạy `git diff --stat` và `grep -rn "ĐỘT BIẾN\|DOT BIEN" frontend/src frontend/e2e`
+  (phải rỗng), rồi mới chạy lại toàn bộ vitest và e2e lần cuối. Dán cả ba kết quả.
+- **Vitest trên máy này phải chạy từ PowerShell với ổ `D:` viết hoa**:
+  `Set-Location "D:\TrungHuy\DOANTN\frontend"; npx vitest run`. Chạy từ `d:\` chữ thường sẽ lỗi "failed to find the runner" ở
+  mọi file — đó là lỗi môi trường, không phải lỗi code. Dev server mock thì chạy qua Bash (`npm run dev:mock -- --port 5174`):
+  PowerShell nuốt đối số sau `--` và bật nhầm cổng 5173.
+
+**Phạm vi:** chỉ `frontend/`. Được đọc `backend/app/schemas/event.py`, `registration.py`, `backend/app/services/report_service.py`,
+`event_registration_service.py`, `guest_registration_service.py`, `backend/app/api/v1/` để chép đúng tên, câu báo, mã lỗi; **không**
+đọc `backend/.env`. Không thêm thư viện. **Không sửa file của T5/T6a** trừ chỗ đề nêu; cần sửa thì ghi vào "Chỗ làm khác mô tả".
+
+1. **MH-21 — "Có quà tặng"** (`EventFormFields.tsx` đang 243 dòng → tách `components/eventForm/GiftFields.tsx`):
+   - `eventFormSchema` thêm `hasGifts: boolean`, `giftQuantity: số nguyên dương | null`, ràng buộc giống validator backend:
+     `hasGifts = false` thì `giftQuantity` phải `null`. Biểu mẫu tạo và sửa **luôn gửi** cả hai trường (thiếu thì máy chủ hiểu
+     `hasGifts = false`). Ô số lượng chỉ hiện khi tick, để trống nghĩa là không giới hạn (nói rõ bằng chữ).
+   - Máy chủ trả 422 khi hạ số lượng dưới số quà đã phát: hiện đúng câu báo của máy chủ, không nuốt lỗi.
+   - Mock `POST /events`, `PATCH /events/:id`: nhận và lưu hai trường, cùng ràng buộc, hạ dưới số đã phát → 422.
+2. **MH-25 — xuất có email, Danh sách liên hệ** (`pages/ReportPage.tsx`):
+   - Hai nút "Xuất có email" (`/reports/events/:id/export?includeEmail=true`) và "Danh sách liên hệ"
+     (`/reports/events/:id/contacts`) chỉ hiện khi `canExportWithEmail` / `canExportContacts`. Nút xuất cũ giữ nguyên cho mọi người
+     được xem. Tải file theo cách nút xuất cũ đang làm.
+   - Mock: quyền `[GUESTS]` (Trưởng ban + Nhóm Mời khách; OPERATIONS và Admin 403). Xuất có email chèn cột "Email" ngay sau
+     "Họ tên". Danh sách liên hệ đúng cột backend `Họ tên, Email, Đơn vị, Loại tài khoản, Đồng ý lúc`, chỉ người đã đồng ý, xếp
+     theo giờ đồng ý, có BOM, tên file `lien-he-<mã sự kiện>.csv`. Cả hai ghi nhật ký `CONTACT_EXPORT` (`targetType = Event`).
+3. **MH-08 — ô đồng ý** (`features/public/pages/RegisterByLinkPage.tsx`):
+   - Ô riêng, **không tick sẵn**, đúng câu docs/08 mục 8: *"Tôi đồng ý nhận thư cảm ơn và thông tin sự kiện sau này từ ban tổ
+     chức."* Gửi `contactConsent`.
+   - Mock `/dk`: lưu đồng ý **chỉ khi tạo đăng ký mới**; lượt `ALREADY_REGISTERED` **không** đổi đồng ý (docs/08 mục 7 — nếu
+     không, người ngoài bật được đồng ý cho email người khác mà không cần đăng nhập). Ghi `contactConsentedAt` khi tick.
+4. **MH-22 — cột "Nhận email" và nút gỡ đồng ý** (`RegistrationTable.tsx`):
+   - Cột "Nhận email" (chữ + icon, không chỉ màu) và nút "Gỡ đồng ý" chỉ khi `canWithdrawContactConsent`. Nút chỉ ở dòng
+     `contactConsent = true`, mở modal **bắt buộc lý do** (dùng `reasonSchema` có sẵn), gọi
+     `DELETE /events/:id/registrations/:registrationId/contact-consent`, xong làm mới danh sách đăng ký.
+   - Mock: quyền `[GUESTS]`; đăng ký của sự kiện khác 404; chưa đồng ý 409 *"Người này chưa đồng ý nhận email."*; nhật ký
+     `CONTACT_CONSENT_WITHDRAW`, `targetType = Event`, lý do `"<họ tên>: <lý do>"`. Seed: 2–3 đăng ký của `ev-01` có đồng ý.
+5. **Test:**
+   - Vitest `mocks/__tests__/lienHeQua.test.ts`:
+     - **Ma trận** 5 tư cách × 3 endpoint mới (xuất có email, Danh sách liên hệ, gỡ đồng ý), luật như T5/T6a.
+     - **docs/08 #15**: `/dk` không tick → `false`; có tick → `true`; gửi lại lần hai **có tick** với đăng ký đang `false` → vẫn `false`.
+     - CSV: đúng tiêu đề và thứ tự cột, chỉ người đồng ý, đúng thứ tự giờ, BOM, tên file; xuất có email có cột Email sau Họ tên
+       và đúng email từng người.
+     - Hạ số lượng quà dưới số đã phát → 422; `hasGifts = false` kèm số lượng → lỗi.
+     - Mỗi file xuất / mỗi lần gỡ ghi **đúng một** dòng nhật ký đúng loại (kiểm cả "không ghi loại kia").
+     - **Đường màn hình**: `/organizer/events` → id từ phản hồi → `/events/:id/registrations` → `registrationId` từ phản hồi → gỡ đồng ý
+       → đọc lại thấy `contactConsent = false`.
+     - Vitest thuần cho ràng buộc `hasGifts` / `giftQuantity` của `eventFormSchema`.
+   - Mở rộng `e2e/ban-to-chuc.mjs`, ảnh tiền tố `BTC_4x_`:
+     - MH-21: tick "Có quà tặng" → hiện ô số lượng; lưu → thẻ Quà hiện ở MH-22. Bỏ tick → ô số lượng ẩn.
+     - MH-25: GUESTS thấy hai nút mới và tải được file (`page.waitForEvent('download')`, kiểm tên file); OPERATIONS không thấy —
+       **đối chứng** Trưởng ban thấy.
+     - MH-08: ô đồng ý **chưa tick** lúc mở, câu đúng từng chữ.
+     - MH-22: GUESTS gỡ đồng ý một dòng có lý do → cột hiện "Không"; OPERATIONS không có cột "Nhận email" — **đối chứng** Trưởng ban có.
+     - Nút có icon: so bằng `locator('button').filter({ hasText: /^Tên$/ })`, không dùng `getByRole` `exact`.
+   - **Kiểm đột biến** (khôi phục bằng bản sao file; xong làm đúng quy định báo cáo ở trên):
+     - (a) mock Danh sách liên hệ gồm cả người chưa đồng ý → test đỏ.
+     - (b) mock `/dk` cập nhật đồng ý ở lượt `ALREADY_REGISTERED` → test #15 đỏ.
+     - (c) mock cho OPERATIONS xuất có email → ma trận đỏ.
+     - (d) `eventFormSchema` bỏ ràng buộc `hasGifts = false` thì `giftQuantity = null` → vitest đỏ.
+
+**Dev server mock:** cổng 5173 là của anh Huy, **không tắt, không chiếm**. Chạy qua Bash: `npm run dev:mock -- --port 5174`, rồi
+`BASE=https://localhost:5174 npm run e2e`. Xong tắt đúng tiến trình mình bật.
+
+**Nghiệm thu T6b:**
+- `npm run build`, `npm run lint`, vitest (PowerShell, ổ `D:`) sạch. Số test trước T6b: **39 file, 635 test**.
+- `npm run e2e`: đủ **14 bộ** `DAT`, dán nguyên văn khối `TONG` trong file kết quả.
+- Báo cáo liệt kê từng endpoint mock mới / đổi kèm nhóm được phép, và danh sách ảnh đã chụp.
+- Báo đúng câu "logic xong + ảnh đã chụp, chờ anh xem mắt", không báo "xong".
 
 ## 5. Mẫu báo cáo sau mỗi việc
 

@@ -75,3 +75,59 @@ export const REGISTRATION_STATE_LABEL: Record<RegistrationState, string> = {
   DEADLINE_PASSED: 'Hết hạn đăng ký',
   FULL: 'Đã đủ chỗ',
 };
+
+/**
+ * Nhom thanh vien ban to chuc — docs/08 muc 4, 7.
+ * OPERATIONS: Nhom Quan ly su kien (check-in, mo/dong phien, xac minh giay to).
+ * GUESTS: Nhom Moi khach (khach moi, qua tang, lien he).
+ */
+export const EVENT_TEAM = {
+  OPERATIONS: 'OPERATIONS',
+  GUESTS: 'GUESTS',
+} as const;
+
+export type EventTeam = (typeof EVENT_TEAM)[keyof typeof EVENT_TEAM];
+
+export const EVENT_TEAM_LABEL: Record<EventTeam, string> = {
+  OPERATIONS: 'Nhóm Quản lý sự kiện',
+  GUESTS: 'Nhóm Mời khách',
+};
+
+/**
+ * Tu cach cua NGUOI DANG XEM voi su kien — docs/08 muc 4, 7.
+ * null neu khong thuoc ban to chuc su kien hoac la Admin / API cong khai.
+ */
+export const EVENT_ACCESS = {
+  LEAD: 'LEAD',
+  OPERATIONS: 'OPERATIONS',
+  GUESTS: 'GUESTS',
+} as const;
+
+export type EventAccess = (typeof EVENT_ACCESS)[keyof typeof EVENT_ACCESS];
+
+export const EVENT_ACCESS_LABEL: Record<EventAccess, string> = {
+  LEAD: 'Trưởng ban',
+  OPERATIONS: 'Nhóm Quản lý sự kiện',
+  GUESTS: 'Nhóm Mời khách',
+};
+
+/**
+ * Trang thai khach moi su kien — docs/08 muc 7, BR-54.
+ * Tinh luc doc theo thu tu uu tien: GIFT_RECEIVED > ATTENDED > REGISTERED > INVITED.
+ */
+export const INVITATION_STATUS = {
+  INVITED: 'INVITED',
+  REGISTERED: 'REGISTERED',
+  ATTENDED: 'ATTENDED',
+  GIFT_RECEIVED: 'GIFT_RECEIVED',
+} as const;
+
+export type InvitationStatus = (typeof INVITATION_STATUS)[keyof typeof INVITATION_STATUS];
+
+export const INVITATION_STATUS_LABEL: Record<InvitationStatus, string> = {
+  INVITED: 'Đã mời',
+  REGISTERED: 'Đã đăng ký',
+  ATTENDED: 'Đã có mặt',
+  GIFT_RECEIVED: 'Đã nhận quà',
+};
+

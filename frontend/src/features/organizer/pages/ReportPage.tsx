@@ -20,10 +20,11 @@ import { SourceTag } from '@/shared/components/SourceTag';
 import { EVENT_STATUS } from '@/shared/constants/events';
 import type { EventReportRow } from '@/shared/schemas';
 import { FONT, SPACE } from '@/shared/theme/tokens';
+import { getEventPermissions } from '@/shared/utils/eventAccess';
 import { ReportSummary } from '../components/report/ReportSummary';
 import { REPORT_LABEL as L } from '../constants/labels';
 import { useMyEvents } from '../hooks/useEvents';
-import { useEventReport, useExportReport } from '../hooks/useReport';
+import { useEventReport, useExportContacts, useExportReport, useExportReportWithEmail } from '../hooks/useReport';
 
 const mono = (v: string | number) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 const gach = <Typography.Text type="secondary">—</Typography.Text>;
@@ -45,8 +46,12 @@ export function ReportPage() {
   const cacSuKien = useMyEvents();
   const bc = useEventReport(suKienId);
   const xuat = useExportReport();
+  const xuatEmail = useExportReportWithEmail();
+  const xuatLienHe = useExportContacts();
   // Ban nhap chua co ai dang ky — khong co gi de thong ke.
   const chonDuoc = (cacSuKien.data ?? []).filter((e) => e.status !== EVENT_STATUS.DRAFT);
+  const suKienHienTai = (cacSuKien.data ?? []).find((e) => e.id === suKienId);
+  const permissions = getEventPermissions(suKienHienTai?.myAccess ?? null);
 
   let than;
   if (cacSuKien.isError) {
@@ -82,19 +87,50 @@ export function ReportPage() {
         title={L.pageTitle}
         extra={
           suKienId ? (
-            <Button
-              icon={<DownloadOutlined />}
-              loading={xuat.isPending}
-              disabled={!bc.data || bc.data.summary.sessionStatus === null}
-              onClick={() =>
-                xuat.mutate(
-                  { eventId: suKienId, fileName: `danh-sach-${bc.data?.summary.eventCode ?? suKienId}.csv` },
-                  { onError: (e) => message.error(apiErrorMessage(e, L.exportFailed)) },
-                )
-              }
-            >
-              {L.export}
-            </Button>
+            <Flex gap={SPACE.sm} wrap="wrap">
+              <Button
+                icon={<DownloadOutlined />}
+                loading={xuat.isPending}
+                disabled={!bc.data || bc.data.summary.sessionStatus === null}
+                onClick={() =>
+                  xuat.mutate(
+                    { eventId: suKienId, fileName: `danh-sach-${bc.data?.summary.eventCode ?? suKienId}.csv` },
+                    { onError: (e) => message.error(apiErrorMessage(e, L.exportFailed)) },
+                  )
+                }
+              >
+                {L.export}
+              </Button>
+              {permissions.canExportWithEmail ? (
+                <Button
+                  icon={<DownloadOutlined />}
+                  loading={xuatEmail.isPending}
+                  disabled={!bc.data || bc.data.summary.sessionStatus === null}
+                  onClick={() =>
+                    xuatEmail.mutate(
+                      { eventId: suKienId, fileName: `danh-sach-${bc.data?.summary.eventCode ?? suKienId}.csv` },
+                      { onError: (e) => message.error(apiErrorMessage(e, L.exportFailed)) },
+                    )
+                  }
+                >
+                  {L.exportWithEmail}
+                </Button>
+              ) : null}
+              {permissions.canExportContacts ? (
+                <Button
+                  icon={<DownloadOutlined />}
+                  loading={xuatLienHe.isPending}
+                  onClick={() =>
+                    xuatLienHe.mutate(
+                      { eventId: suKienId, fileName: `lien-he-${suKienHienTai?.code ?? suKienId}.csv` },
+                      { onError: (e) => message.error(apiErrorMessage(e, L.exportFailed)) },
+                    )
+                  }
+                >
+                  {L.exportContacts}
+                </Button>
+              ) : null}
+            </Flex>
           ) : null
         }
       />

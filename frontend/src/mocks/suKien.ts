@@ -1,5 +1,7 @@
 import { SESSION_STATUS } from '@/shared/constants/attendance';
-import type { Event } from '@/shared/schemas';
+import { EVENT_ACCESS } from '@/shared/constants/events';
+import { ROLE } from '@/shared/constants/roles';
+import type { Event, User } from '@/shared/schemas';
 import { checkinWindow, eventStatusAt, CHECKIN_WINDOW } from '@/shared/utils/events';
 import type { EventRecord } from './data';
 import { db, findEvent, registrationsOf, sessionOfEvent } from './db';
@@ -23,14 +25,30 @@ export function tuDongDongPhien(sessionId: string): void {
 }
 
 /** Su kien nhu may chu TRA VE: trang thai, so dang ky, tom tat phien tinh luc doc. */
-export function suKienRa(e: EventRecord): Event {
+export function suKienRa(e: EventRecord, nguoiXem?: User): Event {
   const phien = sessionOfEvent(e.id);
   if (phien) tuDongDongPhien(phien.id);
+
+  let myAccess: Event['myAccess'] = null;
+  if (nguoiXem && !nguoiXem.roles.includes(ROLE.ADMIN)) {
+    if (e.organizerId === nguoiXem.id) {
+      myAccess = EVENT_ACCESS.LEAD;
+    } else {
+      const member = db.eventMembers.find((m) => m.eventId === e.id && m.userId === nguoiXem.id);
+      if (member) {
+        myAccess = member.team;
+      }
+    }
+  }
+
   return {
     ...e,
     status: eventStatusAt(e, Date.now()),
     registeredCount: registrationsOf(e.id).length,
     checkinSession: phien ? { id: phien.id, status: phien.status } : null,
+    myAccess,
+    hasGifts: e.hasGifts ?? false,
+    giftQuantity: e.giftQuantity ?? null,
   };
 }
 

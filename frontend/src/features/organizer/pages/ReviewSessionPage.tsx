@@ -26,6 +26,7 @@ import { SessionStatusTag } from '@/shared/components/SessionStatusTag';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
 import type { AttendanceRecord, Session } from '@/shared/schemas';
 import { FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { getEventPermissions, type EventPermissions } from '@/shared/utils/eventAccess';
 import { ClosedReview } from '../components/review/ClosedReview';
 import { ConfirmedReview } from '../components/review/ConfirmedReview';
 import { baseColumns, mono } from '../components/review/reviewColumns';
@@ -61,7 +62,15 @@ function DongPhu({ session, records }: { session: Session; records: AttendanceRe
 }
 
 /** Phien con MO: chua xac nhan duoc. Hai loi ra — quay lai check-in, hoac ket thuc tai day. */
-function OpenReview({ session, records }: { session: Session; records: AttendanceRecord[] }) {
+function OpenReview({
+  session,
+  records,
+  permissions,
+}: {
+  session: Session;
+  records: AttendanceRecord[];
+  permissions: EventPermissions;
+}) {
   const navigate = useNavigate();
   const { message } = App.useApp();
   const [hoi, setHoi] = useState(false);
@@ -76,14 +85,16 @@ function OpenReview({ session, records }: { session: Session; records: Attendanc
         message={L.openTitle}
         description={L.openDesc}
         action={
-          <Flex gap={SPACE.sm}>
-            <Button icon={<PlayCircleOutlined />} onClick={() => navigate(`/organizer/events/${session.eventId}/checkin`)}>
-              {L.goRecognition}
-            </Button>
-            <Button type="primary" icon={<PoweroffOutlined />} onClick={() => setHoi(true)}>
-              {L.end}
-            </Button>
-          </Flex>
+          permissions.canManageCheckin ? (
+            <Flex gap={SPACE.sm}>
+              <Button icon={<PlayCircleOutlined />} onClick={() => navigate(`/organizer/events/${session.eventId}/checkin`)}>
+                {L.goRecognition}
+              </Button>
+              <Button type="primary" icon={<PoweroffOutlined />} onClick={() => setHoi(true)}>
+                {L.end}
+              </Button>
+            </Flex>
+          ) : null
         }
       />
       <DataTable<AttendanceRecord> rowKey="id" columns={baseColumns()} dataSource={records} pageSize={false} />
@@ -112,7 +123,13 @@ function OpenReview({ session, records }: { session: Session; records: Attendanc
   );
 }
 
-function ResultsView({ sessionId }: { sessionId: string }) {
+function ResultsView({
+  sessionId,
+  permissions,
+}: {
+  sessionId: string;
+  permissions: EventPermissions;
+}) {
   const buoi = useSession(sessionId);
   const bang = useSessionAttendance(sessionId);
 
@@ -150,11 +167,11 @@ function ResultsView({ sessionId }: { sessionId: string }) {
           <EmptyState description={L.empty} />
         </Flex>
       ) : session.status === SESSION_STATUS.OPEN ? (
-        <OpenReview session={session} records={records} />
+        <OpenReview session={session} records={records} permissions={permissions} />
       ) : session.status === SESSION_STATUS.CLOSED ? (
-        <ClosedReview key={session.id} session={session} records={records} />
+        <ClosedReview key={session.id} session={session} records={records} permissions={permissions} />
       ) : (
-        <ConfirmedReview session={session} records={records} />
+        <ConfirmedReview session={session} records={records} permissions={permissions} />
       )}
     </>
   );
@@ -188,11 +205,12 @@ export function ReviewSessionPage() {
     );
   }
   const phien = suKien.data.checkinSession;
+  const permissions = getEventPermissions(suKien.data.myAccess);
   return (
     <>
       {quayLai}
       {phien ? (
-        <ResultsView key={phien.id} sessionId={phien.id} />
+        <ResultsView key={phien.id} sessionId={phien.id} permissions={permissions} />
       ) : (
         <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
           <EmptyState description={L.noSessionTitle} />

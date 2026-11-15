@@ -10,6 +10,7 @@ import {
   openCheckinSession,
   publishEvent,
   updateEvent,
+  withdrawContactConsent,
 } from '../api/eventApi';
 
 export function useMyEvents() {
@@ -65,5 +66,12 @@ export function useOpenCheckin(eventId: string) {
   return useScopedMutation<Session, unknown, void>({
     mutationFn: () => openCheckinSession(eventId),
     onSuccess: () => invalidateScoped(organizerKeys.event(eventId), organizerKeys.myEvents()),
+  });
+}
+
+export function useWithdrawContactConsent(eventId: string) {
+  return useScopedMutation<void, unknown, { registrationId: string; reason: string }>({
+    mutationFn: ({ registrationId, reason }) => withdrawContactConsent(eventId, registrationId, reason),
+    onSuccess: () => invalidateScoped(organizerKeys.registrations(eventId)),
   });
 }

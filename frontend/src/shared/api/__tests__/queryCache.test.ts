@@ -71,6 +71,9 @@ const SK_CUA_A = [
     registeredCount: 45,
     checkinSession: { id: 'ses-01', status: 'OPEN' },
     createdAt: '2026-09-15T08:00:00+07:00',
+    myAccess: 'LEAD',
+    hasGifts: false,
+    giftQuantity: null,
   },
 ] satisfies Event[];
 

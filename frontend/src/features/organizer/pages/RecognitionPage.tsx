@@ -10,11 +10,13 @@
  * trang lay phien tu su kien roi moi chay vong nhan dien (`CheckinView`). Tren dien thoai
  * `CheckinView` tu doi sang bo cuc doc: camera tren, banner duoi, danh sach ben canh an.
  */
-import { Button, Flex, Skeleton, Typography } from 'antd';
+import { Button, Flex, Result, Skeleton, Typography } from 'antd';
+import { LockOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { SPACE } from '@/shared/theme/tokens';
+import { FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { getEventPermissions } from '@/shared/utils/eventAccess';
 import { CheckinView } from '../components/recognition/CheckinView';
 import { RECOGNITION_LABEL as L } from '../constants/labels';
 import { useEvent } from '../hooks/useEvents';
@@ -29,7 +31,24 @@ export function RecognitionPage() {
   }
   if (suKien.isPending) return <Skeleton active paragraph={{ rows: 10 }} />;
 
-  const phien = suKien.data.checkinSession;
+  const e = suKien.data;
+  const permissions = getEventPermissions(e.myAccess);
+
+  // Chan TRUOC khi render CheckinView: CheckinView bat camera ngay luc mount, Nhom Moi khach khong duoc
+  // bat camera du chi mot khung. May chu van chan recognize rieng (docs/08 muc 6) — day chi la giao dien.
+  if (!permissions.canManageCheckin) {
+    return (
+      <Result
+        // Icon mot mau thay hinh minh hoa 403 cua AntD (nhieu mau trang tri, trai design.md muc 11).
+        icon={<LockOutlined style={{ fontSize: FONT_SIZE.xxl * 2, color: PALETTE.textTertiary }} />}
+        title={L.forbiddenCheckinTitle}
+        subTitle={L.forbiddenCheckinDesc}
+        extra={<Button onClick={() => navigate(`/organizer/events/${eventId}`)}>{L.backToEvent}</Button>}
+      />
+    );
+  }
+
+  const phien = e.checkinSession;
   if (!phien) {
     return (
       <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>

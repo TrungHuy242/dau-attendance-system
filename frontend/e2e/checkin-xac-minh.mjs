@@ -85,9 +85,11 @@ console.log('MH-23 man rong — ho so cho xac minh: banner, khung cho, vong chay
   await hopLyDo.getByRole('button', { name: /Không đúng người/ }).click();
   await page.getByText('Đã ghi "Không đúng người" — không ghi nhận check-in').waitFor({ timeout: 15000 });
   await khung(page).getByText('Chờ xác minh (0)').waitFor({ timeout: 15000 });
+  const soTen2 = await daCheckIn(page).getByText(ten2).count();
+  const soSau = await soDaCheckIn(page);
   khang(
-    (await daCheckIn(page).getByText(ten2).count()) === 0 && (await soDaCheckIn(page)) === soCheckInTruoc + 1,
-    `"Khong khop" -> ${ten2} KHONG vao danh sach Da check-in`,
+    soTen2 === 0 && soSau === soCheckInTruoc + 1,
+    `"Khong khop" -> ${ten2} KHONG vao danh sach Da check-in (ten2 hien ${soTen2} lan; dem ${soSau}, mong ${soCheckInTruoc + 1})`,
   );
   khang((await chu(page)).includes('Chưa có ai chờ xác minh giấy tờ.'), 'khung rong: "Chua co ai cho xac minh giay to."');
   sach(loi);

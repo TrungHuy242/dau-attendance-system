@@ -1,10 +1,18 @@
 import { HttpResponse, http } from 'msw';
-import { SESSION_STATUS } from '@/shared/constants/attendance';
+import { ATTENDANCE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { EVENT_AUDIENCE, REGISTRATION_STATE } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
 import { eventStatusAt, registrationState } from '@/shared/utils/events';
-import { db, findEvent, findFaceProfile, findSession, registrationsOf, sessionOfEvent } from '../db';
+import {
+  db,
+  findEvent,
+  findFaceProfile,
+  findSession,
+  recomputeSessionStats,
+  registrationsOf,
+  sessionOfEvent,
+} from '../db';
 import { guard } from '../session';
 import { bayGio, suKienRa } from '../suKien';
 import { businessRuleViolation, errorResponse, mockDelay, notFound } from '../utils';
@@ -118,9 +126,35 @@ export const participantHandlers = [
       eventId: e.id,
       participantId: g.user.id,
       registeredAt: bayGio(),
+      contactConsent: false,
+      contactConsentedAt: null,
     };
     db.registrations.push(reg);
-    return HttpResponse.json({ registrationId: reg.id, registeredAt: reg.registeredAt, event: suKienRa(e) }, { status: 201 });
+
+    // Khop backend register_event: da co phien va phien CHUA xac nhan thi tao kem ban ghi ABSENT.
+    const phien = sessionOfEvent(e.id);
+    if (phien && phien.status !== SESSION_STATUS.CONFIRMED) {
+      db.attendance.push({
+        id: `att-${phien.id.slice(4)}-${Date.now().toString(36)}`,
+        sessionId: phien.id,
+        participantId: g.user.id,
+        fullName: g.user.fullName,
+        organization: g.user.organization,
+        studentCode: g.user.studentCode,
+        status: ATTENDANCE_STATUS.ABSENT,
+        source: null,
+        manualReason: null,
+        reasonNote: null,
+        similarityScore: null,
+        livenessPassed: null,
+        recordedAt: null,
+        hasCorrections: false,
+        identityVerified: false,
+      });
+      recomputeSessionStats(phien.id);
+    }
+
+    return HttpResponse.json({ registrationId: reg.id, registeredAt: reg.registeredAt, event: suKienRa(e, g.user) }, { status: 201 });
   }),
 
   /**

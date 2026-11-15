@@ -9,7 +9,7 @@ import {
   type ManualReason,
 } from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
-import { EVENT_STATUS } from '@/shared/constants/events';
+import { EVENT_STATUS, EVENT_TEAM } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
 import { eventFormSchema, type AttendanceRecord, type EventForm, type RegistrationRow, type Session, type User } from '@/shared/schemas';
 import { CHECKIN_WINDOW, checkinWindow, eventStatusAt } from '@/shared/utils/events';
@@ -78,11 +78,14 @@ export const organizerHandlers = [
     await mockDelay();
     const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
+    const memberEventIds = new Set(
+      db.eventMembers.filter((m) => m.userId === g.user.id).map((m) => m.eventId),
+    );
     const rows = db.events
-      .filter((e) => e.organizerId === g.user.id)
+      .filter((e) => e.organizerId === g.user.id || memberEventIds.has(e.id))
       .slice()
       .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
-      .map(suKienRa);
+      .map((e) => suKienRa(e, g.user));
     return HttpResponse.json(rows);
   }),
 
@@ -106,19 +109,21 @@ export const organizerHandlers = [
       organizerId: g.user.id,
       organizerName: g.user.fullName,
       createdAt: bayGio(),
+      hasGifts: f.values.hasGifts ?? false,
+      giftQuantity: f.values.hasGifts ? (f.values.giftQuantity ?? null) : null,
     };
     db.events.push(e);
     audit(g.user, 'EVENT_CREATE', 'Event', e.id, nhan(e), null);
-    return HttpResponse.json(suKienRa(e), { status: 201 });
+    return HttpResponse.json(suKienRa(e, g.user), { status: 201 });
   }),
 
   http.get('*/api/events/:id', async ({ request, params }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ORGANIZER, ROLE.ADMIN]);
     if (!g.ok) return g.response;
-    const scope = guardEventScope(g.user, String(params.id));
+    const scope = guardEventScope(g.user, String(params.id), [EVENT_TEAM.OPERATIONS, EVENT_TEAM.GUESTS]);
     if (scope) return scope;
-    return HttpResponse.json(suKienRa(findEvent(String(params.id))!));
+    return HttpResponse.json(suKienRa(findEvent(String(params.id))!, g.user));
   }),
 
   /**
@@ -146,6 +151,16 @@ export const organizerHandlers = [
       return errorResponse(API_ERROR_CODE.CONFLICT, `Đã có ${soDangKy} người đăng ký, không hạ số chỗ thấp hơn.`, {
         capacity: `Tối thiểu ${soDangKy}`,
       });
+    }
+
+    const daPhat = (db.giftReceipts ?? []).filter((r) => r.eventId === e.id).length;
+    if (e.hasGifts && !v.hasGifts && daPhat > 0) {
+      return businessRuleViolation('Đã phát quà, không tắt được.');
+    }
+    if (v.giftQuantity !== null && v.giftQuantity !== undefined && v.giftQuantity < daPhat) {
+      return businessRuleViolation(
+        `Số lượng quà mới (${v.giftQuantity}) không được nhỏ hơn số quà đã phát (${daPhat}).`,
+      );
     }
 
     // Khop backend (B10): da mo phien thi gio bat dau khoa, gio ket thuc chi duoc keo dai.
@@ -176,9 +191,11 @@ export const organizerHandlers = [
       startsAt: moc(v.startsAt),
       endsAt: moc(v.endsAt),
       registrationDeadline: moc(v.registrationDeadline),
+      hasGifts: v.hasGifts,
+      giftQuantity: v.hasGifts ? (v.giftQuantity ?? null) : null,
     });
     audit(g.user, 'EVENT_UPDATE', 'Event', e.id, nhan(e), e.publishedAt && doiGioHoacNoi ? lyDo : null);
-    return HttpResponse.json(suKienRa(e));
+    return HttpResponse.json(suKienRa(e, g.user));
   }),
 
   /** DELETE /events/:id — CHI ban nhap, CHI chu su kien (docs/04 muc 5.1). */
@@ -212,7 +229,7 @@ export const organizerHandlers = [
     }
     e.publishedAt = bayGio();
     audit(g.user, 'EVENT_PUBLISH', 'Event', e.id, nhan(e), null);
-    return HttpResponse.json(suKienRa(e));
+    return HttpResponse.json(suKienRa(e, g.user));
   }),
 
   /**
@@ -223,8 +240,12 @@ export const organizerHandlers = [
     await mockDelay();
     const g = guard(request, [ROLE.ORGANIZER, ROLE.ADMIN]);
     if (!g.ok) return g.response;
-    const scope = guardEventScope(g.user, String(params.id));
+    const scope = guardEventScope(g.user, String(params.id), [EVENT_TEAM.OPERATIONS, EVENT_TEAM.GUESTS]);
     if (scope) return scope;
+
+    const isOps = db.eventMembers.some(
+      (m) => m.eventId === String(params.id) && m.userId === g.user.id && m.team === EVENT_TEAM.OPERATIONS,
+    );
 
     const rows: RegistrationRow[] = registrationsOf(String(params.id)).map((r) => {
       const u = findUser(r.participantId)!;
@@ -233,14 +254,66 @@ export const organizerHandlers = [
         eventId: r.eventId,
         participantId: u.id,
         fullName: u.fullName,
-        email: u.email,
+        email: isOps ? null : u.email,
         organization: u.organization,
         studentCode: u.studentCode,
         registeredAt: r.registeredAt,
         faceProfileStatus: findFaceProfile(u.id)?.status ?? 'NOT_ENROLLED',
+        contactConsent: r.contactConsent ?? false,
       };
     });
     return HttpResponse.json(rows);
+  }),
+
+  /**
+   * DELETE /events/:id/registrations/:registrationId/contact-consent — Go dong y nhan email (chi Truong ban va GUESTS).
+   */
+  http.delete('*/api/events/:id/registrations/:registrationId/contact-consent', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ORGANIZER]);
+    if (!g.ok) return g.response;
+    const scope = guardEventScope(g.user, String(params.id), [EVENT_TEAM.GUESTS]);
+    if (scope) return scope;
+
+    const e = findEvent(String(params.id))!;
+    const body = await readJson<{ reason?: string }>(request);
+    const reason = body?.reason?.trim() ?? '';
+    // Backend: ContactConsentWithdrawRequest.reason max_length = MAX_TEXT_LENGTH (255) va toi thieu 5 ky tu -> 400.
+    if (reason.length > 255) {
+      return validationError('Lý do tối đa 255 ký tự.', { reason: 'Tối đa 255 ký tự' });
+    }
+    if (reason.length < MIN_REASON) {
+      return validationError('Lý do gỡ đồng ý tối thiểu 5 ký tự.', {
+        reason: `Nhập lý do, tối thiểu ${MIN_REASON} ký tự`,
+      });
+    }
+
+    const reg = db.registrations.find(
+      (r) => r.id === String(params.registrationId) && r.eventId === e.id,
+    );
+    if (!reg) {
+      return notFound('Không tìm thấy bản ghi đăng ký.');
+    }
+    if (!reg.contactConsent) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, 'Người này chưa đồng ý nhận email.');
+    }
+
+    reg.contactConsent = false;
+    reg.contactConsentedAt = null;
+
+    const u = findUser(reg.participantId);
+    const tenNguoi = u?.fullName ?? 'Người tham gia';
+    appendAuditLog({
+      actorName: g.user.fullName,
+      actorRole: primaryRole(g.user.roles),
+      action: 'CONTACT_CONSENT_WITHDRAW',
+      targetType: 'Event',
+      targetId: e.id,
+      targetLabel: `${e.code} · ${e.name}`,
+      reason: `${tenNguoi}: ${reason}`,
+    });
+
+    return new HttpResponse(null, { status: 204 });
   }),
 
   /**
@@ -253,7 +326,7 @@ export const organizerHandlers = [
     await mockDelay();
     const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
-    const scope = guardEventScope(g.user, String(params.id));
+    const scope = guardEventScope(g.user, String(params.id), [EVENT_TEAM.OPERATIONS]);
     if (scope) return scope;
 
     const e = findEvent(String(params.id))!;
@@ -316,7 +389,7 @@ export const organizerHandlers = [
     await mockDelay();
     const g = guard(request, [ROLE.ORGANIZER, ROLE.ADMIN]);
     if (!g.ok) return g.response;
-    const scope = guardSessionScope(g.user, String(params.id));
+    const scope = guardSessionScope(g.user, String(params.id), [EVENT_TEAM.OPERATIONS, EVENT_TEAM.GUESTS]);
     if (scope) return scope;
     tuDongDongPhien(String(params.id));
     return HttpResponse.json(findSession(String(params.id)));
@@ -326,7 +399,7 @@ export const organizerHandlers = [
     await mockDelay();
     const g = guard(request, [ROLE.ORGANIZER, ROLE.ADMIN]);
     if (!g.ok) return g.response;
-    const scope = guardSessionScope(g.user, String(params.id));
+    const scope = guardSessionScope(g.user, String(params.id), [EVENT_TEAM.OPERATIONS, EVENT_TEAM.GUESTS]);
     if (scope) return scope;
     return HttpResponse.json(db.attendance.filter((r) => r.sessionId === String(params.id)));
   }),
@@ -338,7 +411,7 @@ export const organizerHandlers = [
     if (!g.ok) return g.response;
 
     const sessionId = String(params.id);
-    const scope = guardSessionScope(g.user, sessionId);
+    const scope = guardSessionScope(g.user, sessionId, [EVENT_TEAM.OPERATIONS]);
     if (scope) return scope;
 
     tuDongDongPhien(sessionId);
@@ -406,7 +479,7 @@ export const organizerHandlers = [
     await mockDelay();
     const g = guard(request, [ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
-    const scope = guardSessionScope(g.user, String(params.id));
+    const scope = guardSessionScope(g.user, String(params.id), [EVENT_TEAM.OPERATIONS]);
     if (scope) return scope;
 
     const session = findSession(String(params.id))!;
@@ -591,7 +664,7 @@ export const organizerHandlers = [
 
     const record = db.attendance.find((r) => r.id === String(params.recordId));
     if (!record) return notFound('Không tìm thấy kết quả check-in.');
-    const scope = guardSessionScope(g.user, record.sessionId);
+    const scope = guardSessionScope(g.user, record.sessionId, [EVENT_TEAM.OPERATIONS, EVENT_TEAM.GUESTS]);
     if (scope) return scope;
 
     return HttpResponse.json(db.attendanceChanges.filter((c) => c.recordId === record.id));

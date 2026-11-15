@@ -428,7 +428,7 @@ export const adminHandlers = [
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN]);
     if (!g.ok) return g.response;
-    const rows = db.events.slice().sort((a, b) => b.startsAt.localeCompare(a.startsAt)).map(suKienRa);
+    const rows = db.events.slice().sort((a, b) => b.startsAt.localeCompare(a.startsAt)).map((e) => suKienRa(e, g.user));
     return HttpResponse.json(
       paginate(rows, readListParams(request), {
         searchable: (e) => [e.code, e.name, e.organizerName, e.venueName],

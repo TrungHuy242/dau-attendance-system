@@ -14,6 +14,8 @@ export const ORGANIZER_OTHER_ID = 'u-gv-02';
  * Khong gan su kien nao cho tai khoan nay.
  */
 export const ORGANIZER_EMPTY_ID = 'u-gv-03';
+export const ORGANIZER_OPS_ID = 'u-gv-04';
+export const ORGANIZER_GUESTS_ID = 'u-gv-05';
 
 export const admin: User = {
   id: ADMIN_ID,
@@ -52,6 +54,20 @@ export const organizerUsers: User[] = [
     email: 'quanly.moi@dau.edu.vn',
     organization: 'Khoa Kiến trúc, ĐH Kiến trúc Đà Nẵng',
     createdAt: '2026-09-15T08:00:00+07:00',
+  },
+  {
+    id: ORGANIZER_OPS_ID,
+    fullName: 'Trần Văn Vận Hành',
+    email: 'quanly.vanhanh@dau.edu.vn',
+    organization: 'Khoa Công nghệ thông tin, ĐH Kiến trúc Đà Nẵng',
+    createdAt: '2026-09-20T08:00:00+07:00',
+  },
+  {
+    id: ORGANIZER_GUESTS_ID,
+    fullName: 'Lê Thị Mời Khách',
+    email: 'quanly.moikhach@dau.edu.vn',
+    organization: 'Phòng Công tác sinh viên, ĐH Kiến trúc Đà Nẵng',
+    createdAt: '2026-09-20T08:05:00+07:00',
   },
 ].map((u) => ({
   ...u,
@@ -97,6 +113,8 @@ export const DEMO_ACCOUNTS = [
   // Seed cua backend (python -m app.commands.seed) KHONG co tai khoan nay: tat mock thi phai an di,
   // khong thi bam vao la dang nhap loi.
   { email: organizerUsers[2]!.email, label: 'Người quản lý chưa có sự kiện', chiCoTrongMock: true },
+  { email: organizerUsers[3]!.email, label: 'Ban tổ chức — Vận hành', chiCoTrongMock: true },
+  { email: organizerUsers[4]!.email, label: 'Ban tổ chức — Mời khách', chiCoTrongMock: true },
   // Sinh vien CHI dang nhap bang MSSV (BR-47): o nay dien MSSV, khong dien email.
   { email: participantUsers[0]!.studentCode!, label: 'Người tham gia (sinh viên)', chiCoTrongMock: false },
   { email: participantUsers[80]!.email, label: 'Khách ngoài trường', chiCoTrongMock: false },

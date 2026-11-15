@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Alert, Button, Form, Input } from 'antd';
+import { Alert, Button, Checkbox, Form, Input } from 'antd';
 import { SendOutlined } from '@ant-design/icons';
 import { Controller, useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,7 +9,8 @@ import { SPACE } from '@/shared/theme/tokens';
 import { REGISTER_LINK_LABEL as L } from '../../constants/labels';
 import { useGuestRegistration } from '../../hooks/usePublicEvents';
 
-type O = { name: FieldPath<RegistrationForm>; label: string; placeholder?: string; type?: 'email' | 'tel'; required?: boolean; auto?: string };
+type OText = 'fullName' | 'email' | 'organization' | 'phone';
+type O = { name: OText; label: string; placeholder?: string; type?: 'email' | 'tel'; required?: boolean; auto?: string };
 
 const CAC_O: O[] = [
   { name: 'fullName', label: L.fullName, placeholder: L.fullNamePlaceholder, required: true, auto: 'name' },
@@ -18,7 +19,7 @@ const CAC_O: O[] = [
   { name: 'phone', label: L.phone, type: 'tel', auto: 'tel' },
 ];
 
-const RONG: RegistrationForm = { fullName: '', email: '', organization: '', phone: '' };
+const RONG: RegistrationForm = { fullName: '', email: '', organization: '', phone: '', contactConsent: false };
 
 interface Props {
   eventId: string;
@@ -72,6 +73,21 @@ export function InfoStep({ eventId, onDone }: Props) {
             )}
           />
         ))}
+        <Controller
+          control={control}
+          name="contactConsent"
+          render={({ field }) => (
+            <Form.Item style={{ marginBottom: SPACE.base }}>
+              <Checkbox
+                id="dkl-contactConsent"
+                checked={field.value}
+                onChange={(e) => field.onChange(e.target.checked)}
+              >
+                {L.contactConsent}
+              </Checkbox>
+            </Form.Item>
+          )}
+        />
         <Button type="primary" htmlType="submit" block size="large" icon={<SendOutlined />} loading={gui.isPending}>
           {L.submit}
         </Button>

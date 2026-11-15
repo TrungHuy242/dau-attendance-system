@@ -70,6 +70,7 @@ export const REGISTER_LINK_LABEL = {
   organization: 'Đơn vị',
   organizationPlaceholder: 'Trường, công ty hoặc cơ quan',
   phone: 'Số điện thoại (không bắt buộc)',
+  contactConsent: 'Tôi đồng ý nhận thư cảm ơn và thông tin sự kiện sau này từ ban tổ chức.',
   submit: 'Gửi đăng ký',
 
   doneTitle: 'Đã đăng ký thành công',

@@ -8,6 +8,7 @@ import { DataTable } from '@/shared/components/DataTable';
 import { useAuthStore } from '@/shared/stores/authStore';
 import type { AttendanceRecord, Session } from '@/shared/schemas';
 import { PALETTE, SPACE } from '@/shared/theme/tokens';
+import type { EventPermissions } from '@/shared/utils/eventAccess';
 import { REVIEW_LABEL as L } from '../../constants/labels';
 import { useUpdateAttendance } from '../../hooks/useReviewSession';
 import { ChangeHistoryDrawer } from './ChangeHistoryDrawer';
@@ -17,6 +18,7 @@ import { baseColumns } from './reviewColumns';
 interface Props {
   session: Session;
   records: AttendanceRecord[];
+  permissions: EventPermissions;
 }
 
 /**
@@ -24,7 +26,7 @@ interface Props {
  * lai dau vet o "Lich su". BR-18: ban ghi cua chinh nguoi quan ly khong co nut Sua — may chu
  * van chan, day chi la giao dien.
  */
-export function ConfirmedReview({ session, records }: Props) {
+export function ConfirmedReview({ session, records, permissions }: Props) {
   const { message } = App.useApp();
   const selfId = useAuthStore((s) => s.user?.id);
   const [dangSua, setDangSua] = useState<AttendanceRecord | null>(null);
@@ -38,17 +40,19 @@ export function ConfirmedReview({ session, records }: Props) {
       key: 'actions',
       render: (_, r) => (
         <Flex gap={SPACE.xs} wrap={false}>
-          {r.participantId === selfId ? (
-            <Tooltip title={L.selfLocked}>
-              <Button type="link" size="small" icon={<LockOutlined />} disabled aria-label={L.selfLocked}>
+          {permissions.canEditAttendance ? (
+            r.participantId === selfId ? (
+              <Tooltip title={L.selfLocked}>
+                <Button type="link" size="small" icon={<LockOutlined />} disabled aria-label={L.selfLocked}>
+                  {L.edit}
+                </Button>
+              </Tooltip>
+            ) : (
+              <Button type="link" size="small" icon={<EditOutlined />} onClick={() => setDangSua(r)}>
                 {L.edit}
               </Button>
-            </Tooltip>
-          ) : (
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => setDangSua(r)}>
-              {L.edit}
-            </Button>
-          )}
+            )
+          ) : null}
           {/* Chi hien khi DA co lan sua — nut mo ra mot lich su rong la nut thua. */}
           {r.hasCorrections ? (
             <Button type="link" size="small" icon={<HistoryOutlined />} onClick={() => setXemLichSu(r)}>

@@ -20,6 +20,8 @@ const formMoi = (them: Partial<EventForm> = {}): EventForm => ({
   capacity: 100,
   registrationDeadline: gio(2 * 24 * 60),
   audience: 'PUBLIC',
+  hasGifts: false,
+  giftQuantity: null,
   ...them,
 });
 
@@ -34,6 +36,8 @@ const formTu = (e: z.infer<typeof eventSchema>): EventForm => ({
   capacity: e.capacity,
   registrationDeadline: e.registrationDeadline,
   audience: e.audience,
+  hasGifts: e.hasGifts ?? false,
+  giftQuantity: e.giftQuantity ?? null,
 });
 
 describe('MH-20 — GET /organizer/events', () => {

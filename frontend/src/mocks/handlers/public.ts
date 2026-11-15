@@ -16,7 +16,7 @@ export const publicHandlers = [
     const sapToi = queryParam(request, 'upcoming') === 'true';
     const loai = queryParam(request, 'venueType') as EventVenueType | null;
 
-    let rows: Event[] = db.events.filter((e) => e.publishedAt !== null).map(suKienRa);
+    let rows: Event[] = db.events.filter((e) => e.publishedAt !== null).map((e) => suKienRa(e));
     if (sapToi) rows = rows.filter((e) => e.status === EVENT_STATUS.PUBLISHED);
     if (loai) rows = rows.filter((e) => e.venueType === loai);
     // Chua ket thuc len truoc, gan nhat truoc; da ket thuc xuong cuoi, moi nhat truoc.

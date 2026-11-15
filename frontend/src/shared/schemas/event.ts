@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { FACE_PROFILE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
-import { EVENT_AUDIENCE, EVENT_CAPACITY_MAX, EVENT_STATUS, EVENT_VENUE_TYPE } from '@/shared/constants/events';
+import { EVENT_ACCESS, EVENT_AUDIENCE, EVENT_CAPACITY_MAX, EVENT_STATUS, EVENT_VENUE_TYPE } from '@/shared/constants/events';
 import { idSchema, isoDateTimeSchema, reasonSchema } from './common';
 
 /**
@@ -33,6 +33,9 @@ export const eventSchema = z.object({
     })
     .nullable(),
   createdAt: isoDateTimeSchema,
+  myAccess: z.enum(EVENT_ACCESS).nullable(),
+  hasGifts: z.boolean(),
+  giftQuantity: z.number().int().positive().nullable(),
 });
 
 export type Event = z.infer<typeof eventSchema>;
@@ -58,6 +61,13 @@ export const eventFormSchema = z
       .nullable(),
     registrationDeadline: isoDateTimeSchema,
     audience: z.enum(EVENT_AUDIENCE),
+    hasGifts: z.boolean(),
+    giftQuantity: z
+      .number({ error: 'Nhập số lượng quà hoặc để trống nếu không giới hạn' })
+      .int('Số lượng quà phải là số nguyên')
+      .positive('Số lượng quà phải lớn hơn 0')
+      .max(EVENT_CAPACITY_MAX, `Tối đa ${EVENT_CAPACITY_MAX.toLocaleString('vi-VN')} phần quà`)
+      .nullable(),
   })
   .refine((v) => Date.parse(v.endsAt) > Date.parse(v.startsAt), {
     message: 'Giờ kết thúc phải sau giờ bắt đầu',
@@ -66,6 +76,10 @@ export const eventFormSchema = z
   .refine((v) => Date.parse(v.registrationDeadline) <= Date.parse(v.endsAt), {
     message: 'Hạn đăng ký không được sau giờ kết thúc',
     path: ['registrationDeadline'],
+  })
+  .refine((v) => !(!v.hasGifts && v.giftQuantity !== null && v.giftQuantity !== undefined), {
+    message: 'Không được nhập số lượng quà khi không bật tính năng quà tặng',
+    path: ['giftQuantity'],
   });
 
 export type EventForm = z.infer<typeof eventFormSchema>;
@@ -90,11 +104,12 @@ export const registrationRowSchema = z.object({
   eventId: idSchema,
   participantId: idSchema,
   fullName: z.string().min(1),
-  email: z.email(),
+  email: z.email().nullable(),
   organization: z.string().min(1),
   studentCode: z.string().min(1).nullable(),
   registeredAt: isoDateTimeSchema,
   faceProfileStatus: z.enum(FACE_PROFILE_STATUS),
+  contactConsent: z.boolean(),
 });
 
 export type RegistrationRow = z.infer<typeof registrationRowSchema>;

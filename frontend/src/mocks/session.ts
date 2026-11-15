@@ -1,4 +1,5 @@
 import { API_ERROR_CODE } from '@/shared/constants/errors';
+import type { EventTeam } from '@/shared/constants/events';
 import { ROLE, type Role } from '@/shared/constants/roles';
 import type { User } from '@/shared/schemas';
 import { db, findEvent, findUser } from './db';
@@ -173,20 +174,35 @@ export function guard(request: Request, allow?: Role[]): Guard {
  *
  * Su kien khong ton tai -> 404. Ban nhap cua nguoi khac cung 404 (khong lo ban nhap ton tai).
  */
-export function guardEventScope(user: User, eventId: string): Response | null {
+export function guardEventScope(
+  user: User,
+  eventId: string,
+  nhomDuocPhep: EventTeam[] = [],
+): Response | null {
   const e = findEvent(eventId);
   if (!e) return notFound('Không tìm thấy sự kiện.');
   if (hasRole(user, ROLE.ADMIN)) return null;
   if (hasRole(user, ROLE.ORGANIZER)) {
     if (e.organizerId === user.id) return null;
+
+    const member = db.eventMembers.find((m) => m.eventId === e.id && m.userId === user.id);
+    if (member) {
+      if (nhomDuocPhep.includes(member.team)) return null;
+      return forbidden('Bạn không có quyền thực hiện thao tác này.');
+    }
+
     return e.publishedAt ? forbidden('Bạn không quản lý sự kiện này.') : notFound('Không tìm thấy sự kiện.');
   }
   return forbidden();
 }
 
 /** Pham vi theo phien check-in: lay su kien cua phien roi kiem tiep. */
-export function guardSessionScope(user: User, sessionId: string): Response | null {
+export function guardSessionScope(
+  user: User,
+  sessionId: string,
+  nhomDuocPhep: EventTeam[] = [],
+): Response | null {
   const session = db.sessions.find((s) => s.id === sessionId);
   if (!session) return notFound('Không tìm thấy phiên check-in.');
-  return guardEventScope(user, session.eventId);
+  return guardEventScope(user, session.eventId, nhomDuocPhep);
 }

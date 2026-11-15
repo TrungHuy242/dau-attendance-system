@@ -15,6 +15,7 @@ export const registrationFormSchema = z.object({
     .string()
     .trim()
     .regex(/^$|^[0-9+ ]{8,15}$/, 'Số điện thoại chỉ gồm chữ số, 8–15 ký tự'),
+  contactConsent: z.boolean(),
 });
 
 export type RegistrationForm = z.infer<typeof registrationFormSchema>;

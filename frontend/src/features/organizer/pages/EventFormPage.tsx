@@ -42,6 +42,8 @@ function macDinh(): EventForm {
     capacity: SO_NGUOI_CHUA_CHON,
     registrationDeadline: bd.format(),
     audience: EVENT_AUDIENCE.PUBLIC,
+    hasGifts: false,
+    giftQuantity: null,
   };
 }
 
@@ -55,6 +57,8 @@ const tuSuKien = (e: Event): EventForm => ({
   capacity: e.capacity,
   registrationDeadline: dayjs(e.registrationDeadline).format(),
   audience: e.audience,
+  hasGifts: e.hasGifts ?? false,
+  giftQuantity: e.giftQuantity ?? null,
 });
 
 function FormSuKien({ event }: { event: Event | null }) {
@@ -64,7 +68,7 @@ function FormSuKien({ event }: { event: Event | null }) {
   const [choLyDo, setChoLyDo] = useState<EventForm | null>(null);
   const daKetThuc = event?.status === EVENT_STATUS.ENDED;
 
-  const { control, handleSubmit, setError } = useForm<EventForm>({
+  const { control, handleSubmit, setError, setValue } = useForm<EventForm>({
     resolver: zodResolver(eventFormSchema),
     defaultValues: event ? tuSuKien(event) : macDinh(),
   });
@@ -105,7 +109,7 @@ function FormSuKien({ event }: { event: Event | null }) {
         <Alert type="error" showIcon message={L.saveFailTitle} description={apiErrorMessage(luu.error)} style={{ marginBottom: SPACE.base }} />
       ) : null}
       <Form layout="vertical" onFinish={handleSubmit((v) => gui(v))}>
-        <EventFormFields control={control} disabled={daKetThuc} khoaBatDau={event?.checkinSession != null} />
+        <EventFormFields control={control} disabled={daKetThuc} khoaBatDau={event?.checkinSession != null} setValue={setValue} />
         <Flex gap={SPACE.sm} justify="flex-end">
           <Button onClick={() => navigate(quayVe)}>{L.cancel}</Button>
           <Button type="primary" htmlType="submit" loading={luu.isPending && !choLyDo} disabled={daKetThuc}>

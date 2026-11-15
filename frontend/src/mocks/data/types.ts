@@ -1,5 +1,5 @@
 import type { FaceEnrollMethod, FaceVerificationReason } from '@/shared/constants/face';
-import type { EventAudience, EventVenueType } from '@/shared/constants/events';
+import type { EventAudience, EventTeam, EventVenueType } from '@/shared/constants/events';
 
 /**
  * Su kien nhu MAY CHU luu. `status`, `registeredCount`, `checkinSession` KHONG luu:
@@ -21,6 +21,8 @@ export interface EventRecord {
   organizerId: string;
   organizerName: string;
   createdAt: string;
+  hasGifts: boolean;
+  giftQuantity: number | null;
 }
 
 export interface RegistrationRecord {
@@ -28,6 +30,18 @@ export interface RegistrationRecord {
   eventId: string;
   participantId: string;
   registeredAt: string;
+  contactConsent: boolean;
+  contactConsentedAt: string | null;
+}
+
+/** Thành viên ban tổ chức sự kiện (docs/08 mục 5). */
+export interface EventMemberRecord {
+  id: string;
+  eventId: string;
+  userId: string;
+  team: EventTeam;
+  addedById: string;
+  addedAt: string;
 }
 
 /** BR-23 — ban ghi dong y gui khuon mat. Luu de chung minh nguoi dung DA dong y, luc nao, ban nao. */
@@ -69,3 +83,26 @@ export interface IdentityVerificationRecord {
   decidedById: string | null;
   reason: string | null;
 }
+
+/** Khach moi su kien nhu MAY CHU luu (docs/08 muc 5, 7, BR-54). status tinh luc doc. */
+export interface InvitationRecord {
+  id: string;
+  eventId: string;
+  fullName: string;
+  email: string;
+  organization: string;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Ban ghi da phat qua su kien nhu MAY CHU luu (docs/08 muc 5, 7, BR-55). */
+export interface GiftReceiptRecord {
+  id: string;
+  eventId: string;
+  participantId: string;
+  givenById: string;
+  givenByName: string;
+  givenAt: string;
+}
+

@@ -21,12 +21,8 @@ export async function withUtf8Bom(blob: Blob): Promise<Blob> {
   return daCo ? blob : new Blob([BOM, blob], { type: blob.type || 'text/csv;charset=utf-8' });
 }
 
-/**
- * GET /reports/events/:id/export — tai file ve may. Object URL thu hoi NGAY sau khi bam
- * tai: khong giu du lieu nguoi tham gia trong bo nho lau hon can thiet.
- */
-export async function downloadEventReport(eventId: string, fileName: string): Promise<void> {
-  const res = await axiosClient.get<Blob>(`/reports/events/${eventId}/export`, { responseType: 'blob' });
+async function taiBlob(path: string, fileName: string): Promise<void> {
+  const res = await axiosClient.get<Blob>(path, { responseType: 'blob' });
   const url = URL.createObjectURL(await withUtf8Bom(res.data));
   try {
     const a = document.createElement('a');
@@ -36,4 +32,26 @@ export async function downloadEventReport(eventId: string, fileName: string): Pr
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/**
+ * GET /reports/events/:id/export — tai file ve may. Object URL thu hoi NGAY sau khi bam
+ * tai: khong giu du lieu nguoi tham gia trong bo nho lau hon can thiet.
+ */
+export async function downloadEventReport(eventId: string, fileName: string): Promise<void> {
+  return taiBlob(`/reports/events/${eventId}/export`, fileName);
+}
+
+/**
+ * GET /reports/events/:id/export?includeEmail=true — xuat bao cao co cot email (chi Truong ban va GUESTS).
+ */
+export async function downloadEventReportWithEmail(eventId: string, fileName: string): Promise<void> {
+  return taiBlob(`/reports/events/${eventId}/export?includeEmail=true`, fileName);
+}
+
+/**
+ * GET /reports/events/:id/contacts — xuat danh sach lien he nguoi dong y (chi Truong ban va GUESTS).
+ */
+export async function downloadEventContacts(eventId: string, fileName: string): Promise<void> {
+  return taiBlob(`/reports/events/${eventId}/contacts`, fileName);
 }

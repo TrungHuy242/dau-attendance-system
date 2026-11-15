@@ -1,6 +1,6 @@
 import { Checkbox, DatePicker, Flex, Form, Input, InputNumber, Radio } from 'antd';
 import dayjs from 'dayjs';
-import { Controller, type Control, type FieldPath } from 'react-hook-form';
+import { Controller, type Control, type FieldPath, type UseFormSetValue } from 'react-hook-form';
 import {
   EVENT_AUDIENCE_LABEL,
   EVENT_CAPACITY_MAX,
@@ -11,23 +11,14 @@ import {
 import type { EventForm } from '@/shared/schemas';
 import { SPACE } from '@/shared/theme/tokens';
 import { EVENT_FORM_LABEL as L } from '../../constants/labels';
+import { GiftFields } from './GiftFields';
 
 const DINH_DANG = 'HH:mm DD/MM/YYYY';
-/** Bề rộng tối thiểu trước khi xuống dòng — hai ô ngày giờ đứng cạnh nhau từ màn hình vừa trở lên. */
-const NGAY_MIN = 220;
-const DIA_DIEM_MIN = 260;
-const LOAI_MIN = 200;
-const O_NGAY = `1 1 ${NGAY_MIN}px`;
-const O_DIA_DIEM = `2 1 ${DIA_DIEM_MIN}px`;
-const O_LOAI = `1 1 ${LOAI_MIN}px`;
-/** O so nguoi du rong de doc ro so 6 chu so kem don vi "nguoi". */
+const O_NGAY = '1 1 220px';
+const O_DIA_DIEM = '2 1 260px';
+const O_LOAI = '1 1 200px';
 const SO_NGUOI_WIDTH = 200;
 
-/**
- * So nguoi "chua chon" (chua nhap so, chua tick Khong gioi han). Dung NaN chu KHONG dung undefined: React Hook
- * Form gap undefined thi tra lai gia tri ban dau — su kien dang Khong gioi han (null) se khong bo tick duoc.
- * Schema bao NaN bang cung cau "Nhap so nguoi toi da hoac chon Khong gioi han".
- */
 export const SO_NGUOI_CHUA_CHON = Number.NaN;
 
 const luaChon = <K extends string>(nhan: Record<K, string>) =>
@@ -36,11 +27,10 @@ const luaChon = <K extends string>(nhan: Record<K, string>) =>
 interface Props {
   control: Control<EventForm>;
   disabled: boolean;
-  /** B10 — su kien da mo phien check-in: khoa gio bat dau (may chu cung chan, day chi la noi truoc). */
   khoaBatDau?: boolean;
+  setValue?: UseFormSetValue<EventForm>;
 }
 
-/** Ô ngày giờ: lưu chuỗi ISO có múi giờ (hợp đồng), hiện Day.js. Giây về 0. */
 function ONgayGio({
   control,
   name,
@@ -80,11 +70,9 @@ function ONgayGio({
 }
 
 /**
- * Các ô của form sự kiện (MH-21). Ràng buộc thời gian lấy từ `eventFormSchema` — cùng
- * schema máy chủ dùng, nên lỗi hiện dưới đúng ô trước khi gửi.
- * Gắn nhãn htmlFor với id tương ứng (Đợt A - A4).
+ * Các ô của form sự kiện (MH-21).
  */
-export function EventFormFields({ control, disabled, khoaBatDau = false }: Props) {
+export function EventFormFields({ control, disabled, khoaBatDau = false, setValue }: Props) {
   return (
     <>
       <Controller
@@ -182,8 +170,6 @@ export function EventFormFields({ control, disabled, khoaBatDau = false }: Props
         control={control}
         name="capacity"
         render={({ field, fieldState }) => (
-          // Bat buoc chon mot trong hai: nhap so nguoi HOAC tick "Khong gioi han" — khong tick san, de nguoi tao
-          // khong bo sot o nay. Gia tri: so = gioi han, null = khong gioi han, NaN = chua chon (schema bao loi).
           <Form.Item
             htmlFor="sk-capacity"
             label={L.capacity}
@@ -238,6 +224,7 @@ export function EventFormFields({ control, disabled, khoaBatDau = false }: Props
           </Form.Item>
         )}
       />
+      <GiftFields control={control} disabled={disabled} setValue={setValue} />
     </>
   );
 }

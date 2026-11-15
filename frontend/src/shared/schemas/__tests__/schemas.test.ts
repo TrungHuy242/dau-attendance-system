@@ -221,6 +221,8 @@ describe('MH-21 — rang buoc thoi gian cua form su kien', () => {
     capacity: null,
     registrationDeadline: '2026-10-10T08:00:00+07:00',
     audience: 'PUBLIC',
+    hasGifts: false,
+    giftQuantity: null,
   };
 
   it('cho qua su kien hop le (so cho null = khong gioi han)', () => {

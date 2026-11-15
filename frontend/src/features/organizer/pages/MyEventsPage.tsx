@@ -16,7 +16,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { EventStatusTag } from '@/shared/components/EventStatusTag';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { SessionStatusTag } from '@/shared/components/SessionStatusTag';
-import { EVENT_VENUE_TYPE_LABEL } from '@/shared/constants/events';
+import { EVENT_ACCESS_LABEL, EVENT_VENUE_TYPE_LABEL } from '@/shared/constants/events';
 import type { Event } from '@/shared/schemas';
 import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { RegistrationStateTag } from '@/shared/components/RegistrationStateTag';
@@ -49,6 +49,11 @@ export function MyEventsPage() {
           {phu(`${e.venueName} · ${EVENT_VENUE_TYPE_LABEL[e.venueType]}`)}
         </Flex>
       ),
+    },
+    {
+      title: L.access,
+      key: 'access',
+      render: (_, e) => (e.myAccess ? EVENT_ACCESS_LABEL[e.myAccess] : '—'),
     },
     { title: L.time, key: 'time', render: (_, e) => mono(khoangGio(e)) },
     {

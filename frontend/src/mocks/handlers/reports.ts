@@ -9,12 +9,14 @@ import {
   MANUAL_REASON_LABEL,
   type ManualReason,
 } from '@/shared/constants/attendance';
+import { EVENT_TEAM } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
 import type { EventReportResponse } from '@/shared/schemas';
-import { db, findEvent, sessionOfEvent } from '../db';
+import { hasRole, primaryRole } from '@/shared/utils/roles';
+import { appendAuditLog, db, findEvent, sessionOfEvent } from '../db';
 import { guard, guardEventScope } from '../session';
 import { bayGio, tuDongDongPhien } from '../suKien';
-import { mockDelay } from '../utils';
+import { forbidden, mockDelay } from '../utils';
 
 /**
  * Thong ke MOT su kien — UC-18. Mot cong thuc duy nhat, dung chung cho man hinh, file
@@ -77,8 +79,29 @@ export function buildEventReport(eventId: string): EventReportResponse {
   };
 }
 
-/** Bao quanh mot o CSV: dau ngoac kep trong noi dung nhan doi. */
-const o = (v: string) => `"${v.replace(/"/g, '""')}"`;
+/** Bao quanh mot o CSV va chong CSV injection theo backend sanitize_csv_cell. */
+const sanitizeCsv = (v: string | null | undefined): string => {
+  if (!v) return '""';
+  let s = v;
+  if (['=', '+', '-', '@', '\t', '\r'].includes(s[0] ?? '')) {
+    s = `'${s}`;
+  }
+  return `"${s.replace(/"/g, '""')}"`;
+};
+
+/** Dinh dang thoi gian theo gio Viet Nam (UTC+7): dd/MM/yyyy HH:mm. */
+function dinhDangGioVn(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(Date.parse(iso));
+  const vnTime = new Date(d.getTime() + 7 * 3600 * 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dd = pad(vnTime.getUTCDate());
+  const mm = pad(vnTime.getUTCMonth() + 1);
+  const yyyy = vnTime.getUTCFullYear();
+  const hh = pad(vnTime.getUTCHours());
+  const min = pad(vnTime.getUTCMinutes());
+  return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+}
 
 /** Thong ke dung chung cho nguoi quan ly (su kien cua minh) va Admin (moi su kien). */
 export const reportHandlers = [
@@ -86,25 +109,57 @@ export const reportHandlers = [
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN, ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
-    const scope = guardEventScope(g.user, String(params.id));
+
+    const url = new URL(request.url);
+    const includeEmail = url.searchParams.get('includeEmail') === 'true';
+
+    if (includeEmail && hasRole(g.user, ROLE.ADMIN)) {
+      return forbidden('Quản trị viên không có quyền xuất dữ liệu liên hệ.');
+    }
+
+    const nhomDuocPhep = includeEmail ? [EVENT_TEAM.GUESTS] : [EVENT_TEAM.OPERATIONS, EVENT_TEAM.GUESTS];
+    const scope = guardEventScope(g.user, String(params.id), nhomDuocPhep);
     if (scope) return scope;
 
-    const bc = buildEventReport(String(params.id));
+    const e = findEvent(String(params.id))!;
+    const bc = buildEventReport(e.id);
+
+    const userMap = new Map(db.users.map((u) => [u.id, u]));
+
     // Mock xuat CSV thay vi Excel that. Co BOM nen tieu de viet CO DAU duoc — Excel doc dung UTF-8.
-    const header = 'Họ tên,Đơn vị,MSSV,Trạng thái,Nguồn,Nguyên nhân thủ công,Ghi nhận lúc';
-    const lines = bc.rows.map((r) =>
-      [
-        o(r.fullName),
-        o(r.organization),
+    const header = includeEmail
+      ? 'Họ tên,Email,Đơn vị,MSSV,Trạng thái,Nguồn,Nguyên nhân thủ công,Ghi nhận lúc'
+      : 'Họ tên,Đơn vị,MSSV,Trạng thái,Nguồn,Nguyên nhân thủ công,Ghi nhận lúc';
+
+    const lines = bc.rows.map((r) => {
+      const u = userMap.get(r.participantId);
+      const cols = [sanitizeCsv(r.fullName)];
+      if (includeEmail) {
+        cols.push(sanitizeCsv(u?.email ?? ''));
+      }
+      cols.push(
+        sanitizeCsv(r.organization),
         // ="..." de Excel giu MSSV la CHUOI: de tran thi 2100000001 hien thanh 2.1E+09.
         r.studentCode ? `="${r.studentCode}"` : '',
         ATTENDANCE_STATUS_LABEL[r.status],
         r.source ? ATTENDANCE_SOURCE_LABEL[r.source] : '',
-        r.manualReason ? o(MANUAL_REASON_LABEL[r.manualReason]) : '',
-        r.recordedAt ?? '',
-      ].join(','),
-    );
-    const csv = `﻿${header}\n${lines.join('\n')}\n`;
+        r.manualReason ? sanitizeCsv(MANUAL_REASON_LABEL[r.manualReason]) : '',
+        r.recordedAt ? dinhDangGioVn(r.recordedAt) : '',
+      );
+      return cols.join(',');
+    });
+
+    appendAuditLog({
+      actorName: g.user.fullName,
+      actorRole: primaryRole(g.user.roles),
+      action: includeEmail ? 'CONTACT_EXPORT' : 'REPORT_EXPORT', // khop ACTION_*_EXPORT cua backend
+      targetType: 'Event',
+      targetId: e.id,
+      targetLabel: `${e.code} · ${e.name}`,
+      reason: null,
+    });
+
+    const csv = `\ufeff${header}\n${lines.join('\n')}${lines.length ? '\n' : ''}`;
     return new HttpResponse(csv, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
@@ -113,11 +168,66 @@ export const reportHandlers = [
     });
   }),
 
+  /** GET /reports/events/:id/contacts — Danh sach lien he (chi nguoi da dong y contactConsent = true). */
+  http.get('*/api/reports/events/:id/contacts', async ({ request, params }) => {
+    await mockDelay();
+    // Route chi ORGANIZER nen Admin da bi `guard` chan — khong chan lan hai (bai hoc T4).
+    const g = guard(request, [ROLE.ORGANIZER]);
+    if (!g.ok) return g.response;
+    const scope = guardEventScope(g.user, String(params.id), [EVENT_TEAM.GUESTS]);
+    if (scope) return scope;
+
+    const e = findEvent(String(params.id))!;
+    const regs = db.registrations
+      .filter((r) => r.eventId === e.id && r.contactConsent === true)
+      .slice()
+      .sort(
+        (a, b) =>
+          (a.contactConsentedAt ?? '').localeCompare(b.contactConsentedAt ?? '') || a.id.localeCompare(b.id),
+      );
+
+    const userMap = new Map(db.users.map((u) => [u.id, u]));
+    const header = 'Họ tên,Email,Đơn vị,Loại tài khoản,Đồng ý lúc';
+    const lines = regs.map((reg) => {
+      const u = userMap.get(reg.participantId);
+      const fullName = u?.fullName ?? 'Người tham gia';
+      const email = u?.email ?? '';
+      const organization = u?.organization ?? '';
+      const loaiTk = u?.isGuest ? 'Khách' : 'Tài khoản trường';
+      const dongYLuc = dinhDangGioVn(reg.contactConsentedAt);
+      return [
+        sanitizeCsv(fullName),
+        sanitizeCsv(email),
+        sanitizeCsv(organization),
+        sanitizeCsv(loaiTk),
+        dongYLuc,
+      ].join(',');
+    });
+
+    appendAuditLog({
+      actorName: g.user.fullName,
+      actorRole: primaryRole(g.user.roles),
+      action: 'CONTACT_EXPORT',
+      targetType: 'Event',
+      targetId: e.id,
+      targetLabel: `${e.code} · ${e.name}`,
+      reason: null,
+    });
+
+    const csv = `\ufeff${header}\n${lines.join('\n')}${lines.length ? '\n' : ''}`;
+    return new HttpResponse(csv, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="lien-he-${e.code}.csv"`,
+      },
+    });
+  }),
+
   http.get('*/api/reports/events/:id', async ({ request, params }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ADMIN, ROLE.ORGANIZER]);
     if (!g.ok) return g.response;
-    const scope = guardEventScope(g.user, String(params.id));
+    const scope = guardEventScope(g.user, String(params.id), [EVENT_TEAM.OPERATIONS, EVENT_TEAM.GUESTS]);
     if (scope) return scope;
     return HttpResponse.json(buildEventReport(String(params.id)));
   }),

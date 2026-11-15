@@ -35,7 +35,13 @@ export const guestRegistrationHandlers = [
     if (tt === null) return businessRuleViolation('Sự kiện không còn nhận đăng ký.');
     if (tt === REGISTRATION_STATE.DEADLINE_PASSED) return businessRuleViolation('Đã quá hạn đăng ký.');
 
-    const body = await readJson<{ fullName?: string; email?: string; organization?: string; phone?: string | null }>(request);
+    const body = await readJson<{
+      fullName?: string;
+      email?: string;
+      organization?: string;
+      phone?: string | null;
+      contactConsent?: boolean;
+    }>(request);
     const email = body?.email?.trim().toLowerCase() ?? '';
     const details: Record<string, string> = {};
     if (!body?.fullName?.trim()) details.fullName = 'Nhập họ tên';
@@ -62,7 +68,16 @@ export const guestRegistrationHandlers = [
         if (tt === REGISTRATION_STATE.FULL) return errorResponse(API_ERROR_CODE.CONFLICT, 'Sự kiện đã đủ chỗ.');
       }
       const luc = cu?.registeredAt ?? bayGio();
-      if (!cu) db.registrations.push({ id: `reg-${e.id.slice(3)}-${Date.now().toString(36)}`, eventId: e.id, participantId: tk.id, registeredAt: luc });
+      if (!cu) {
+        db.registrations.push({
+          id: `reg-${e.id.slice(3)}-${Date.now().toString(36)}`,
+          eventId: e.id,
+          participantId: tk.id,
+          registeredAt: luc,
+          contactConsent: Boolean(body?.contactConsent),
+          contactConsentedAt: body?.contactConsent ? bayGio() : null,
+        });
+      }
       const kq: GuestRegistrationResult = {
         outcome: cu ? REGISTRATION_OUTCOME.ALREADY_REGISTERED : REGISTRATION_OUTCOME.REGISTERED,
         eventId: e.id,
@@ -116,7 +131,15 @@ export const guestRegistrationHandlers = [
 
     const registeredAt = daCo?.registeredAt ?? bayGio();
     if (!daCo) {
-      db.registrations.push({ id: `reg-${e.id.slice(3)}-${Date.now().toString(36)}`, eventId: e.id, participantId: user.id, registeredAt });
+      const consent = Boolean(body?.contactConsent);
+      db.registrations.push({
+        id: `reg-${e.id.slice(3)}-${Date.now().toString(36)}`,
+        eventId: e.id,
+        participantId: user.id,
+        registeredAt,
+        contactConsent: consent,
+        contactConsentedAt: consent ? bayGio() : null,
+      });
     }
 
     // Nguyen tac 2: chi tai khoan vua tao moi duoc cap phien.
