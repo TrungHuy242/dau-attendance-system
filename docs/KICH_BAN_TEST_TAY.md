@@ -578,7 +578,10 @@ QL → chi tiết **E2**.
 
 ### TC-108 · Bật quà ở biểu mẫu sự kiện (MH-21)
 - [ ] QL sửa một sự kiện chưa có quà: tick "Có quà tặng" → hiện ô số lượng; bỏ tick → ô ẩn.
-- [ ] Hạ số lượng quà của SK-<năm>-001 xuống dưới số đã phát → máy chủ báo lỗi, không lưu.
+- [ ] Phát quà cho **ít nhất 2 người** ở SK-<năm>-001 (ô số lượng không nhận số dưới 1, nên mới phát 1 phần thì không
+      hạ "dưới số đã phát" được). Sửa sự kiện, hạ số lượng về **1** → máy chủ báo *"Số lượng quà mới (1) không được nhỏ hơn
+      số quà đã phát (2)."*, không lưu.
+- [ ] Bỏ tick "Có quà tặng" khi đã phát → *"Đã phát quà, không tắt được."*, không lưu (luật riêng, khác ý trên).
 
 ### TC-109 · Nhật ký (MH-14)
 - [ ] AD lọc nhật ký: có "Thêm / Đổi nhóm / Bỏ thành viên ban tổ chức", "Phát quà tặng", "Xuất danh sách liên hệ",

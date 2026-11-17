@@ -332,6 +332,18 @@ export const adminHandlers = [
           `Người này còn quản lý ${conQuanLy.length} sự kiện chưa kết thúc. Đổi người quản lý các sự kiện đó trước.`,
         );
       }
+      // docs/08 muc 6, khop user_admin_service: con la thanh vien ban to chuc su kien chua ket thuc -> 422.
+      const conLaThanhVien = db.eventMembers.some((m) => {
+        if (m.userId !== user.id) return false;
+        const ev = findEvent(m.eventId);
+        return ev !== undefined && eventStatusAt(ev, Date.now()) !== EVENT_STATUS.ENDED;
+      });
+      if (conLaThanhVien) {
+        return errorResponse(
+          API_ERROR_CODE.BUSINESS_RULE_VIOLATION,
+          'Người này đang là thành viên ban tổ chức sự kiện chưa kết thúc. Rút khỏi ban tổ chức trước khi thu quyền.',
+        );
+      }
     }
     user.roles = body.grant ? [ROLE.PARTICIPANT, ROLE.ORGANIZER] : [ROLE.PARTICIPANT];
     auditAs(g.user, body.grant ? 'USER_GRANT_ORGANIZER' : 'USER_REVOKE_ORGANIZER', 'User', user.id, user.email, body.reason.trim());
@@ -467,6 +479,9 @@ export const adminHandlers = [
     }
     e.organizerId = moi.id;
     e.organizerName = moi.fullName;
+    // docs/08 muc 6, khop event_service: nguoi duoc chon dang la thanh vien thi bo dong thanh vien (Truong ban khong
+    // co dong trong event_members) — giu lai thi mot nguoi vua LEAD vua thanh vien.
+    db.eventMembers = db.eventMembers.filter((m) => !(m.eventId === e.id && m.userId === moi.id));
     auditAs(g.user, 'EVENT_ORGANIZER_CHANGE', 'Event', e.id, `${e.code} · ${e.name}`, body.reason.trim());
     return HttpResponse.json(suKienRa(e));
   }),

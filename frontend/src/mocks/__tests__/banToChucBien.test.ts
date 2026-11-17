@@ -211,3 +211,34 @@ describe('Nhat ky: moi hanh dong mot dong, dung dich', () => {
     }
   });
 });
+
+describe('Admin: doi Truong ban va thu quyen voi thanh vien ban to chuc (docs/08 muc 6)', () => {
+  it('doi Truong ban sang mot thanh vien -> nguoi do thanh LEAD, khong con dong thanh vien', async () => {
+    const lead = await tok(QL_CHINH);
+    expect((await goi(lead, `/events/${EVENT_SOON_ID}/members`, 'POST', { userId: idCua(QL_MOI), team: EVENT_TEAM.OPERATIONS })).status).toBe(201);
+    const admin = await tok(ADMIN);
+    const doi = await goi(admin, `/events/${EVENT_SOON_ID}/organizer`, 'PUT', { organizerId: idCua(QL_MOI), reason: 'Phân công lại theo khoa' });
+    expect(doi.status).toBe(200);
+
+    const moi = await tok(QL_MOI);
+    const ev = eventSchema.parse(await (await goi(moi, `/events/${EVENT_SOON_ID}`)).json());
+    expect(ev.myAccess).toBe(EVENT_ACCESS.LEAD);
+    const ds = z.array(eventMemberSchema).parse(await (await goi(moi, `/events/${EVENT_SOON_ID}/members`)).json());
+    expect(ds.some((m) => m.userId === idCua(QL_MOI))).toBe(false);
+    expect(db.eventMembers.some((m) => m.eventId === EVENT_SOON_ID && m.userId === idCua(QL_MOI))).toBe(false);
+  });
+
+  it('thu quyen nguoi con la thanh vien su kien chua ket thuc -> 422; rut khoi ban to chuc roi thi thu duoc', async () => {
+    const admin = await tok(ADMIN);
+    const thu = () => goi(admin, `/users/${idCua(QL_OPS)}/organizer`, 'POST', { grant: false, reason: 'Hết nhiệm kỳ cán bộ' });
+    const r1 = await thu();
+    expect(r1.status).toBe(422);
+    expect(((await r1.json()) as { message: string }).message).toContain('thành viên ban tổ chức sự kiện chưa kết thúc');
+
+    const lead = await tok(QL_CHINH);
+    const ds = z.array(eventMemberSchema).parse(await (await goi(lead, `/events/${EVENT_ONGOING_ID}/members`)).json());
+    const m = ds.find((x) => x.userId === idCua(QL_OPS))!;
+    expect((await goi(lead, `/events/${EVENT_ONGOING_ID}/members/${m.id}`, 'DELETE')).status).toBe(204);
+    expect((await thu()).status).toBe(200);
+  });
+});
