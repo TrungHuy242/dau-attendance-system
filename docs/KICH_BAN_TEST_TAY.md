@@ -532,59 +532,69 @@ QL → chi tiết **E2**.
 > **Đã tự động hóa** TC-100 → TC-107 bằng `frontend/e2e/that-ban-to-chuc.mjs` (chạy trên CSDL test, cách chạy ở đầu file),
 > trừ phần **camera thật** ở TC-104. Phần K làm tay để anh nhìn tận mắt và để thử camera, xác minh giấy tờ.
 > Ba cửa sổ ẩn danh cùng lúc: QL, VH, MK.
+>
+> **Kết quả làm tay 17–19/11/2026** (CSDL test, backend 8001, giao diện 5175): **đạt cả TC-100 → TC-109, trừ một ý**
+> ở TC-104 — "Chờ xác minh → Không đúng người" **chưa kiểm tay trên camera thật** (để trống ô bên dưới); ý này chỉ có test
+> tự động phủ: pytest dịch vụ xác minh và bộ e2e `checkin-xac-minh` (mock). Mỗi ý anh báo "đúng" được đối chiếu với log
+> máy chủ và nhật ký trong CSDL; TC-107 (từ ý Danh sách liên hệ trở đi) và TC-109 do Claude chạy lại bằng Playwright trên
+> giao diện thật (16/16 và 46/46 kiểm tra đạt) vì lần làm tay đầu không có yêu cầu nào tới máy chủ.
+> Mẹo: phần đăng ký qua `/dk` (TC-103) mở bằng **trình duyệt khác** — các cửa sổ ẩn danh Chrome dùng chung cookie, đăng ký
+> bằng email mới tạo tài khoản khách và đăng nhập luôn, đè lên phiên của VH / MK.
 
 ### TC-100 · Trưởng ban xem ban tổ chức (MH-20, MH-22)
-- [ ] QL mở MH-20: SK-<năm>-001 có cột **Tư cách** = "Trưởng ban".
-- [ ] MH-22 → thẻ **Ban tổ chức**: dòng "Trưởng ban: …", bảng có VH (Nhóm Quản lý sự kiện) và MK (Nhóm Mời khách).
-- [ ] Đổi nhóm của VH sang Nhóm Mời khách rồi đổi lại; "Bỏ khỏi ban tổ chức" hỏi lại trước khi bỏ (bấm Hủy).
+- [x] QL mở MH-20: SK-<năm>-001 có cột **Tư cách** = "Trưởng ban".
+- [x] MH-22 → thẻ **Ban tổ chức**: dòng "Trưởng ban: …", bảng có VH (Nhóm Quản lý sự kiện) và MK (Nhóm Mời khách).
+- [x] Đổi nhóm của VH sang Nhóm Mời khách rồi đổi lại; "Bỏ khỏi ban tổ chức" hỏi lại trước khi bỏ (bấm Hủy).
 
 ### TC-101 · Mỗi tư cách thấy đúng phần của mình
-- [ ] VH mở SK-<năm>-001: **không** có nút Sửa; có "Mở phiên check-in"; bảng đăng ký **không** có cột Email.
-- [ ] MK mở SK-<năm>-001: không có nút Sửa, **không** có nút mở phiên; có thẻ **Khách mời** và **Quà tặng**.
-- [ ] MK gõ thẳng đường dẫn `/organizer/events/<id>/checkin`: trang báo **không có quyền**, đèn camera **không** sáng.
+- [x] VH mở SK-<năm>-001: **không** có nút Sửa; có "Mở phiên check-in"; bảng đăng ký **không** có cột Email.
+- [x] MK mở SK-<năm>-001: không có nút Sửa, **không** có nút mở phiên; có thẻ **Khách mời** và **Quà tặng**.
+- [x] MK gõ thẳng đường dẫn `/organizer/events/<id>/checkin`: trang báo **không có quyền**, đèn camera **không** sáng.
 
 ### TC-102 · Nhóm Mời khách lập danh sách khách mời (MH-22 thẻ Khách mời)
-- [ ] MK thêm KH (`khach01@truong-ngoai.test`, đã đăng ký sẵn) → trạng thái **Đã đăng ký**.
-- [ ] MK thêm một email chưa có (ví dụ `dai.bieu@co-quan-gia.test`) → **Đã mời**.
-- [ ] Nhập CSV có một dòng trùng email: kết quả báo số dòng đã thêm và **dòng bị bỏ qua kèm lý do**.
-- [ ] VH xem thẻ Khách mời: chỉ xem, **không** có cột Email, không có nút Thêm.
+- [x] MK thêm KH (`khach01@truong-ngoai.test`, đã đăng ký sẵn) → trạng thái **Đã đăng ký**.
+- [x] MK thêm một email chưa có (ví dụ `dai.bieu@co-quan-gia.test`) → **Đã mời**.
+- [x] Nhập CSV có một dòng trùng email: kết quả báo số dòng đã thêm và **dòng bị bỏ qua kèm lý do**.
+- [x] VH xem thẻ Khách mời: chỉ xem, **không** có cột Email, không có nút Thêm.
 
 ### TC-103 · Đại biểu tự đăng ký qua link, tick đồng ý nhận email (MH-08)
-- [ ] Cửa sổ ẩn danh mở `/dk/<id>`: ô "Tôi đồng ý nhận thư cảm ơn…" **chưa tick sẵn**.
-- [ ] Điền email `dai.bieu@co-quan-gia.test`, **tick** ô đồng ý, gửi → "Đã đăng ký thành công".
-- [ ] MK xem thẻ Khách mời: dòng đó chuyển từ "Đã mời" sang **Đã đăng ký**.
+- [x] Cửa sổ ẩn danh mở `/dk/<id>`: ô "Tôi đồng ý nhận thư cảm ơn…" **chưa tick sẵn**.
+- [x] Điền email `dai.bieu@co-quan-gia.test`, **tick** ô đồng ý, gửi → "Đã đăng ký thành công".
+- [x] MK xem thẻ Khách mời: dòng đó chuyển từ "Đã mời" sang **Đã đăng ký**.
 
 ### TC-104 · Nhóm Quản lý mở phiên, đứng camera (MH-23) — **phần chỉ làm tay được**
-- [ ] VH mở phiên check-in → vào màn hình check-in, camera chạy.
-- [ ] **ANH** (có khuôn mặt) đứng trước camera → banner họ tên + đơn vị, **không** email / MSSV (BR-58).
+- [x] VH mở phiên check-in → vào màn hình check-in, camera chạy.
+- [x] **ANH** (có khuôn mặt) đứng trước camera → banner họ tên + đơn vị, **không** email / MSSV (BR-58).
 - [ ] Nếu hồ sơ của ai đó "Chờ xác minh": banner *"Chào … — mời gặp ban tổ chức để xác nhận"*; VH bấm "Không đúng người"
       (nhập lý do) → người đó **không** vào danh sách Đã check-in (lỗi này từng chập chờn ở mock, đã sửa 15/11).
-- [ ] VH check-in thủ công cho KH (chọn nguyên nhân + lý do) → nguồn **Thủ công**.
+      *Chưa kiểm tay trên camera thật (19/11) — chỉ có test tự động.* Muốn làm: SV gửi hồ sơ bằng **Tải ảnh lên** và
+      **không** chụp trực tiếp trước khi mở phiên, nếu không hồ sơ đã "Hợp lệ" và không bao giờ vào khung Chờ xác minh.
+- [x] VH check-in thủ công cho KH (chọn nguyên nhân + lý do) → nguồn **Thủ công**.
 
 ### TC-105 · Bàn quà (MH-22 thẻ Quà tặng)
-- [ ] MK tìm KH → dòng "Có mặt" có nút **Đánh dấu đã nhận** → bấm → "Đã nhận lúc HH:mm bởi …", Đã phát tăng 1.
-- [ ] Người **vắng** không có trong danh sách quà (trừ người đã nhận quà rồi bị sửa thành vắng).
-- [ ] "Bỏ đánh dấu" bắt buộc lý do. Thẻ Khách mời: KH chuyển sang **Đã nhận quà**.
-- [ ] VH **không** có thẻ Quà tặng. Không có bước nào dùng khuôn mặt để phát quà (BR-55).
+- [x] MK tìm KH → dòng "Có mặt" có nút **Đánh dấu đã nhận** → bấm → "Đã nhận lúc HH:mm bởi …", Đã phát tăng 1.
+- [x] Người **vắng** không có trong danh sách quà (trừ người đã nhận quà rồi bị sửa thành vắng).
+- [x] "Bỏ đánh dấu" bắt buộc lý do. Thẻ Khách mời: KH chuyển sang **Đã nhận quà**.
+- [x] VH **không** có thẻ Quà tặng. Không có bước nào dùng khuôn mặt để phát quà (BR-55).
 
 ### TC-106 · Chốt danh sách
-- [ ] VH kết thúc phiên: **không** có nút "Xác nhận danh sách" (chỉ Trưởng ban).
-- [ ] QL bấm "Xác nhận danh sách" → "Danh sách đã được xác nhận lúc …".
+- [x] VH kết thúc phiên: **không** có nút "Xác nhận danh sách" (chỉ Trưởng ban).
+- [x] QL bấm "Xác nhận danh sách" → "Danh sách đã được xác nhận lúc …".
 
 ### TC-107 · Xuất danh sách (MH-25)
-- [ ] MK: có thêm **Xuất có email** (cột Email ngay sau Họ tên) và **Danh sách liên hệ** — chỉ có người đã tick đồng ý ở TC-103.
-- [ ] VH: chỉ có "Xuất danh sách" cũ, **không** có hai nút trên.
-- [ ] MK gỡ đồng ý của đại biểu ở bảng đăng ký MH-22 (bắt buộc lý do) → tải lại Danh sách liên hệ: người đó **không còn**.
+- [x] MK: có thêm **Xuất có email** (cột Email ngay sau Họ tên) và **Danh sách liên hệ** — chỉ có người đã tick đồng ý ở TC-103.
+- [x] VH: chỉ có "Xuất danh sách" cũ, **không** có hai nút trên.
+- [x] MK gỡ đồng ý của đại biểu ở bảng đăng ký MH-22 (bắt buộc lý do) → tải lại Danh sách liên hệ: người đó **không còn**.
 
 ### TC-108 · Bật quà ở biểu mẫu sự kiện (MH-21)
-- [ ] QL sửa một sự kiện chưa có quà: tick "Có quà tặng" → hiện ô số lượng; bỏ tick → ô ẩn.
-- [ ] Phát quà cho **ít nhất 2 người** ở SK-<năm>-001 (ô số lượng không nhận số dưới 1, nên mới phát 1 phần thì không
+- [x] QL sửa một sự kiện chưa có quà: tick "Có quà tặng" → hiện ô số lượng; bỏ tick → ô ẩn.
+- [x] Phát quà cho **ít nhất 2 người** ở SK-<năm>-001 (ô số lượng không nhận số dưới 1, nên mới phát 1 phần thì không
       hạ "dưới số đã phát" được). Sửa sự kiện, hạ số lượng về **1** → máy chủ báo *"Số lượng quà mới (1) không được nhỏ hơn
       số quà đã phát (2)."*, không lưu.
-- [ ] Bỏ tick "Có quà tặng" khi đã phát → *"Đã phát quà, không tắt được."*, không lưu (luật riêng, khác ý trên).
+- [x] Bỏ tick "Có quà tặng" khi đã phát → *"Đã phát quà, không tắt được."*, không lưu (luật riêng, khác ý trên).
 
 ### TC-109 · Nhật ký (MH-14)
-- [ ] AD lọc nhật ký: có "Thêm / Đổi nhóm / Bỏ thành viên ban tổ chức", "Phát quà tặng", "Xuất danh sách liên hệ",
+- [x] AD lọc nhật ký: có "Thêm / Đổi nhóm / Bỏ thành viên ban tổ chức", "Phát quà tặng", "Xuất danh sách liên hệ",
       "Gỡ đồng ý liên hệ" — đối tượng là **sự kiện**, bấm vào không lỗi 404.
 
 ---
