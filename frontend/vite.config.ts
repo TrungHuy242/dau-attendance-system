@@ -19,5 +19,12 @@ export default defineConfig({
   },
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
+    dedupe: ['react', 'react-dom'],
+  },
+  // Vite 8 (Rolldown) dung lai bo dem thu vien thi dong goi React thanh HAI ban (deps/react.js rieng + chunk dung chung
+  // cho antd / react-dom / TanStack) -> trang trang "Invalid hook call". Khai React san o day thi chi con mot ban.
+  // Phat hien 23/11/2026, lap lai 100% voi cau hinh cu; xoa node_modules/.vite khong het.
+  optimizeDeps: {
+    include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
   },
 });
