@@ -153,8 +153,9 @@ export function EventFormFields({ control, disabled, khoaBatDau = false, setValu
             control={control}
             name="venueType"
             render={({ field }) => (
-              <Form.Item label={L.venueType} required>
+              <Form.Item htmlFor="sk-venueType" label={L.venueType} required>
                 <Radio.Group
+                  id="sk-venueType"
                   optionType="button"
                   value={field.value}
                   disabled={disabled}
@@ -213,8 +214,9 @@ export function EventFormFields({ control, disabled, khoaBatDau = false, setValu
         control={control}
         name="audience"
         render={({ field }) => (
-          <Form.Item label={L.audience} required>
+          <Form.Item htmlFor="sk-audience" label={L.audience} required>
             <Radio.Group
+              id="sk-audience"
               optionType="button"
               value={field.value}
               disabled={disabled}

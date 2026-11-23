@@ -67,8 +67,9 @@ export function ManualAttendanceModal({
         onSubmit({ participantId, manualReason: v.category as ManualReason, reasonNote: v.reason });
       }}
       extra={
-        <Form.Item label={L.manualParticipant} required>
+        <Form.Item htmlFor="tc-participant" label={L.manualParticipant} required>
           <Select
+            id="tc-participant"
             showSearch
             value={participantId ?? undefined}
             placeholder={participantPlaceholder}

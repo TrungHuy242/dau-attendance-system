@@ -49,6 +49,7 @@ export function RevokeGiftModal({
     >
       <Form layout="vertical">
         <Form.Item
+          htmlFor="qua-reason"
           label={L.revokeReasonLabel}
           required
           validateStatus={errors.reason ? 'error' : ''}
@@ -58,7 +59,7 @@ export function RevokeGiftModal({
             name="reason"
             control={control}
             render={({ field }) => (
-              <Input.TextArea {...field} rows={3} placeholder={L.revokeReasonPlaceholder} />
+              <Input.TextArea id="qua-reason" {...field} rows={3} placeholder={L.revokeReasonPlaceholder} />
             )}
           />
         </Form.Item>

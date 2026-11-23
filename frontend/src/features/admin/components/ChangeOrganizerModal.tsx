@@ -41,8 +41,9 @@ export function ChangeOrganizerModal({ event, onDone, onCancel }: Props) {
       onCancel={dong}
       extra={
         <>
-          <Form.Item label={L.newOrganizer} required extra={event ? L.currentOrganizer(event.organizerName) : undefined}>
+          <Form.Item htmlFor="doiql-organizer" label={L.newOrganizer} required extra={event ? L.currentOrganizer(event.organizerName) : undefined}>
             <Select
+              id="doiql-organizer"
               showSearch
               optionFilterProp="label"
               value={chon ?? undefined}
