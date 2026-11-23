@@ -1,0 +1,14 @@
+# Caddy tự xin chứng chỉ Let's Encrypt cho {$DOMAIN} và chuyển HTTP -> HTTPS.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+	header {
+		# Trang không được nhúng vào khung của trang khác (chống clickjacking màn check-in).
+		X-Frame-Options DENY
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# Chỉ trang này được dùng camera.
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		-Server
+	}
+}

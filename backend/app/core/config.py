@@ -158,6 +158,17 @@ class Settings(BaseSettings):
     # Thư mục lưu file log đo số liệu thực địa (CSV). Mặc định rỗng là tắt ghi đo (Giai đoạn 2.2).
     MEASURE_LOG_DIR: str = ""
 
+    # Bản deploy (C1, 23/11/2026): một container phục vụ CẢ trang React đã build lẫn /api trên CÙNG tên miền — frontend
+    # gọi `/api` tương đối và cookie refresh là SameSite=lax, tách hai tên miền thì đăng nhập gãy. Rỗng = tắt
+    # (máy dev vẫn chạy frontend bằng Vite như cũ).
+    FRONTEND_DIST_DIR: str = ""
+    # Trang Swagger /api/docs: bật khi phát triển, tắt trên bản công khai để không phơi toàn bộ danh sách API.
+    API_DOCS_ENABLED: bool = True
+    # Bản demo công khai (C2): cho phép chạy seed DỮ LIỆU GIẢ khi ENVIRONMENT=production — nhưng chỉ khi có
+    # SEED_ADMIN_PASSWORD đủ mạnh, để không ai vào được tài khoản Admin bằng mật khẩu chung "123456".
+    DEMO_DEPLOY: bool = False
+    SEED_ADMIN_PASSWORD: Optional[str] = None
+
     @field_validator("FACE_MODEL_DIR", mode="before")
     @classmethod
     def _chuan_hoa_model_dir(cls, v: str | None) -> str:
