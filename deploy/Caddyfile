@@ -1,4 +1,12 @@
 # Caddy tự xin chứng chỉ Let's Encrypt cho {$DOMAIN} và chuyển HTTP -> HTTPS.
+{
+	servers {
+		# Chỉ tin X-Forwarded-For từ bộ chuyển tiếp đã biết (vd. tên miền ZCloudViet chuyển về VPS) — để backend thấy IP
+		# thật của người dùng (giới hạn đăng ký khách theo IP, docs/05). Người vào thẳng thì không giả được IP.
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+	}
+}
+
 {$DOMAIN} {
 	encode zstd gzip
 	reverse_proxy app:8080

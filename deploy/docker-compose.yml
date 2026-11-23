@@ -26,6 +26,8 @@ services:
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN:?Đặt DOMAIN, vd. DOMAIN=1-2-3-4.sslip.io}
+      # IP của bộ chuyển tiếp được tin (cách nhau dấu cách). Bỏ trống = không tin ai ngoài chính máy.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

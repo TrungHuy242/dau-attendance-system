@@ -44,3 +44,14 @@ Tạo xong, **gửi Claude địa chỉ IP** của máy (IP không phải bí m�
 3. `DOMAIN=<ip-gạch-nối>.sslip.io docker compose -f deploy/docker-compose.yml up -d --build` — tên miền miễn phí dựa
    trên IP, Caddy tự xin chứng chỉ HTTPS.
 4. Nạp dữ liệu demo (giả), kiểm bằng Playwright trên link thật, báo anh link để thử trên điện thoại.
+
+## Tên miền ZCloudViet chuyển về VPS (23/11/2026)
+
+`https://daucheckin.zcloudviet.xyz` là tên miền con ZCloudViet cấp — không trỏ DNS được, nên app `web` trên ZCloudViet chỉ
+chạy **bộ chuyển tiếp** `deploy/zcloudviet/` (Caddy) về `https://103-68-84-204.sslip.io`. Mọi xử lý vẫn ở VPS.
+
+- Đưa lên: build_type `dockerfile`, zip đúng hai tệp `deploy/zcloudviet/Dockerfile` + `Caddyfile` rồi `deploy_upload`.
+- IP thật của người dùng: bộ chuyển tiếp gửi `CF-Connecting-IP` trong `X-Forwarded-For`; Caddy trên VPS chỉ tin IP ra của
+  ZCloudViet, đặt ở `TRUSTED_PROXIES=<ip>/32` trong `/opt/dau/deploy/.env`. ZCloudViet đổi IP ra thì backend thấy IP
+  của ZCloudViet (giới hạn đăng ký khách theo IP gộp chung) — xem log app rồi cập nhật biến này.
+- Dự phòng khi VPS hỏng: `rollback` app ZCloudViet về release 974 (bản app đầy đủ, biến môi trường vẫn còn, cùng CSDL Neon).

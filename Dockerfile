@@ -55,4 +55,5 @@ EXPOSE 8080
 
 # Nâng CSDL lên bản mới nhất rồi mới nhận yêu cầu. --proxy-headers: chạy sau Caddy / Cloudflare thì lấy IP thật của
 # người dùng từ X-Forwarded-For (giới hạn đăng ký khách theo IP, docs/05) và biết yêu cầu gốc là HTTPS.
-CMD ["sh", "-c", "python -m alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8080 --proxy-headers --forwarded-allow-ips='*'"]
+# Cổng đọc từ $PORT: nền tảng PaaS (ZCloudViet đặt PORT=3000) ghi đè; VPS + Caddy giữ mặc định 8080 ở ENV trên.
+CMD ["sh", "-c", "python -m alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --proxy-headers --forwarded-allow-ips='*'"]
