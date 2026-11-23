@@ -81,3 +81,98 @@ AG2 — báo cáo
 - Lệnh đã chạy và kết quả: build / vitest (trước X, sau Y) / e2e (n/14, bộ nào chập chờn)
 - Chưa làm được / cần sửa tệp ngoài danh sách: <ghi rõ, hoặc "không có">
 ```
+
+---
+
+## AG1 — README cho người chấm đồ án (viết 23/11, sau khi AG2 đạt 9,5/10)
+
+### Người đọc
+
+Giảng viên hướng dẫn và hội đồng chấm: mở GitHub hoặc tệp nén, muốn trong **5 phút** biết hệ thống làm gì, thử ở
+đâu, chạy lên máy mình thế nào. Không phải lập trình viên của dự án. Viết tiếng Việt **có dấu**, câu ngắn.
+
+### Tệp được sửa (và chỉ những tệp này)
+
+| Tệp | Việc |
+|---|---|
+| `README.md` (gốc repo, **tạo mới**) | Trang đầu của đồ án — nội dung ở mục dưới |
+| `frontend/README.md` | Chỉ sửa phần **đầu** (dòng 1–5: bỏ câu "chưa triển khai thực tế", thay bằng link bản chạy thật) và phần **cách chạy**. Không viết lại phần khác |
+| `backend/README.md` | Chỉ sửa mục 1–8 (cài đặt → seed) nếu có lệnh sai; thêm một dòng trỏ sang mục Docker của README gốc. **Không** đụng mục 9 trở đi (781 dòng — đã đúng) |
+
+### README gốc phải có (theo thứ tự)
+
+1. **Tên đồ án + một đoạn 3–4 câu**: hệ thống làm gì, cho ai (Trường ĐH Kiến trúc Đà Nẵng), vấn đề giải quyết.
+2. **Thử ngay** — link `https://daucheckin.zcloudviet.xyz` và bảng tài khoản demo:
+   | Vai trò | Đăng nhập | Mật khẩu |
+   |---|---|---|
+   | Người quản lý sự kiện (Trưởng ban) | `quanly.nguyen@dau.edu.vn` | `123456` |
+   | Người tham gia (sinh viên) | `2100000001` (MSSV — sinh viên **chỉ** đăng nhập bằng MSSV) | `123456` |
+   | Quản trị viên | `admin@dau.edu.vn` | *cung cấp riêng cho hội đồng* — **KHÔNG ghi mật khẩu Admin vào README** |
+   Thêm một dòng: dữ liệu trên bản demo là **dữ liệu giả**; camera chỉ chạy trên HTTPS (link trên đã có).
+3. **Tính năng chính** — gạch đầu dòng theo 3 vai trò (lấy từ bảng vai trò trong `frontend/README.md` + Ban tổ chức /
+   khách mời / quà tặng ở `docs/08_DacTa_BanToChuc.md`). Không quá 15 dòng.
+4. **Kiến trúc** — sơ đồ chữ (ASCII hoặc mermaid) một container: trình duyệt → HTTPS (Caddy) → FastAPI (phục vụ cả
+   trang React và `/api`) → PostgreSQL; mô hình AI (OpenCV YuNet + SFace, MediaPipe) chạy trong backend. Lý do một
+   container: 2–3 câu (cookie refresh `SameSite=lax`, frontend gọi `/api` tương đối).
+5. **Công nghệ** — bảng ngắn frontend / backend / AI / triển khai (lấy đúng từ `CLAUDE.md` mục 2 và
+   `backend/requirements.txt`; **không** liệt kê thư viện không có trong repo).
+6. **Chạy trên máy** — hai cách:
+   - **Cách A — Docker (nhanh nhất):** `docker compose -f deploy/docker-compose.local.yml up --build`, mở
+     `http://localhost:8080`, nạp dữ liệu mẫu bằng `docker compose -f deploy/docker-compose.local.yml exec app python -m app.commands.seed`.
+   - **Cách B — từng phần (để phát triển):** backend (venv, `pip install`, `.env` từ `.env.example`, tạo 2 database,
+     `alembic upgrade head`, `python -m app.commands.tai_mo_hinh`, `python -m app.commands.seed`, `uvicorn`) rồi
+     frontend (`npm ci`, `npm run dev`, mở `https://localhost:5173`). Trỏ sang `backend/README.md` / `frontend/README.md`
+     cho chi tiết, không chép lại hết.
+   - Lệnh viết cho **Windows PowerShell** (máy hội đồng thường là Windows); chỗ nào khác trên macOS/Linux thì ghi một dòng.
+7. **Kiểm thử** — lệnh chạy: `pytest` (backend), `npx vitest run`, e2e (`npm run dev:mock` rồi `npm run e2e`). Số
+   lượng test: **chỉ ghi số có nguồn**. Số đã có: backend `600 passed` (Claude chạy 23/11/2026, nhánh `trien-khai`);
+   vitest `668 passed / 41 tệp` và e2e `14/14 bộ` (Claude chạy lại khi chấm AG2, 23/11/2026). Không bịa số khác.
+8. **Bảo mật & quyền riêng tư** — 4–6 gạch đầu dòng, lấy từ `CLAUDE.md` mục 6–8 (token trong bộ nhớ, ảnh không lưu ở
+   trình duyệt, màn check-in không hiện email/SĐT/MSSV, phân quyền ở backend, ảnh tải lên luôn chờ xác minh…).
+9. **Tài liệu** — danh sách link tới `docs/04`, `docs/05`, `docs/06`, `docs/08`, `docs/QUYET_DINH_THIET_KE.md`,
+   `docs/GIOI_HAN_DA_BIET.md`, `deploy/HUONG_DAN_VPS.md`.
+10. **Tác giả** — dòng "Đồ án tốt nghiệp — Khoa Công nghệ Thông tin, Trường Đại học Kiến trúc Đà Nẵng, 2026" và
+    chỗ trống `<Họ tên sinh viên — MSSV>` / `<Giảng viên hướng dẫn>` để anh tự điền. **Không tự điền tên thật.**
+
+### Các tệp triển khai nằm ở nhánh khác — đọc bằng `git show`, KHÔNG checkout
+
+`Dockerfile`, `.dockerignore`, `deploy/*` đang ở nhánh `trien-khai` (sẽ gộp vào `main` lúc khóa code). Đọc chúng mà
+không đổi nhánh, không mở thư mục `DOANTN-trien-khai`:
+
+```
+git show trien-khai:Dockerfile
+git show trien-khai:deploy/docker-compose.local.yml
+git show trien-khai:deploy/docker-compose.yml
+git show trien-khai:deploy/HUONG_DAN_VPS.md
+git show trien-khai:deploy/env.production.example
+```
+
+Link trong README trỏ tới `deploy/...` như thể đã gộp — đúng với bản nộp cuối.
+
+### Không được làm
+
+- **Không chạy bất kỳ lệnh nào lên CSDL** (không `seed`, không `alembic`, không `pytest` — pytest xóa sạch DB test).
+  Không chạy `docker`. Không đọc `backend/.env` hay `deploy/.env.production`. Chỉ đọc `*.env.example`.
+- Không ghi mật khẩu Admin, IP máy chủ, chuỗi kết nối, token vào README.
+- Không thêm huy hiệu (badge) giả, ảnh chụp không có thật, số liệu không có nguồn.
+- Không sửa code, không sửa tệp ngoài 3 tệp trên. Không commit.
+
+### Tiêu chí đạt (Claude chấm bằng đúng các bước này)
+
+1. `git diff --stat` + `git status` chỉ có 3 tệp trên.
+2. Claude **làm theo từng lệnh** của README gốc (Cách A trên Docker, Cách B trên một bản sao repo sạch với CSDL thử).
+   **Mỗi lệnh sai / thiếu bước / sai đường dẫn: −1 điểm.**
+3. Mọi link tương đối trong 3 README trỏ tới tệp có thật (sau khi gộp `trien-khai`). Link chết: −0,5 mỗi link.
+4. Mọi con số có nguồn (tệp + dòng) hoặc ghi rõ "chạy ngày …". Số không nguồn: −1.
+5. Không có mật khẩu Admin, IP, chuỗi kết nối, token. Có: **0 điểm** cả bài.
+6. Đọc lên trôi chảy với người không phải lập trình viên: phần 1–3 hiểu được mà không cần biết code.
+
+### Báo cáo nộp
+
+```
+AG1 — báo cáo
+- Tệp đã sửa/tạo: <3 tệp + số dòng thêm/bớt>
+- Nguồn từng con số trong README: <số → tệp:dòng>
+- Lệnh trong README mà bạn KHÔNG tự chạy được (vì luật cấm chạy DB/docker): <liệt kê — Claude sẽ chạy>
+- Chỗ cần anh tự điền: <liệt kê>
+```
