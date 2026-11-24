@@ -1,8 +1,6 @@
 /** Chuoi tieng Viet cua khoi Xac thuc. Khong lam da ngon ngu (CLAUDE.md muc 4). */
 
 export const LOGIN_LABEL = {
-  appName: 'Điểm danh DAU',
-  appTagline: 'Điểm danh sự kiện bằng nhận diện khuôn mặt',
   /** BR-47 — sinh vien CHI dang nhap bang MSSV; can bo, khach (khong co MSSV) dung email. */
   identifier: 'Tên đăng nhập',
   identifierPlaceholder: 'MSSV (giảng viên, cán bộ: email)',
@@ -10,8 +8,8 @@ export const LOGIN_LABEL = {
   passwordPlaceholder: 'Nhập mật khẩu',
   submit: 'Đăng nhập',
   /** BR-46 — tai khoan truong cap: mat khau ban dau la MSSV, dang nhap xong bi bat doi. */
-  firstLogin: 'Sinh viên đăng nhập bằng MSSV, lần đầu mật khẩu cũng là MSSV.',
-  forgot: 'Quên mật khẩu? Liên hệ quản trị viên để được cấp lại.',
+  firstLogin: 'Sinh viên đăng nhập lần đầu: mật khẩu là MSSV.',
+  forgot: 'Quên mật khẩu? Liên hệ quản trị viên.',
   failed: 'Đăng nhập không thành công.',
   /** Hien sau khi doi mat khau thanh cong va bi buoc dang nhap lai. */
   passwordChanged: 'Mật khẩu đã được đổi, vui lòng đăng nhập lại',
@@ -48,7 +46,7 @@ export const CHANGE_PASSWORD_LABEL = {
 
 /** Duong dan chung giua cac man xac thuc. */
 export const AUTH_LINK_LABEL = {
-  publicEvents: 'Xem các sự kiện đang mở',
+  publicEvents: 'Sự kiện đang mở',
 } as const;
 
 /** MH-04 (bien the) — dat mat khau lan dau cho tai khoan tao qua link / QR (BR-40). */

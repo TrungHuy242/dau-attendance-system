@@ -16,7 +16,6 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { apiErrorMessage, axiosClient } from '@/shared/api/axiosClient';
 import { authResponseSchema, loginRequestSchema, type LoginRequest } from '@/shared/schemas';
 import { useAuthStore } from '@/shared/stores/authStore';
-import { APP_NAME } from '@/shared/constants/brand';
 import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { AuthShell } from '../components/AuthShell';
 import { LOGIN_LABEL as L } from '../constants/labels';
@@ -64,7 +63,7 @@ export function LoginPage() {
   const onSubmit = handleSubmit((values) => login.mutate(values));
 
   return (
-    <AuthShell title={L.submit} subtitle={APP_NAME}>
+    <AuthShell title={L.submit}>
       {notice && !login.isError ? <Alert type="success" showIcon message={notice} style={{ marginBottom: SPACE.base }} /> : null}
       {login.isError ? (
         <Alert type="error" showIcon message={apiErrorMessage(login.error, L.failed)} style={{ marginBottom: SPACE.base }} />
@@ -95,9 +94,7 @@ export function LoginPage() {
       </Form>
 
       <Typography.Paragraph type="secondary" style={{ marginTop: SPACE.base, marginBottom: 0, fontSize: FONT_SIZE.xs }}>
-        {L.firstLogin}
-        <br />
-        {L.forgot}
+        {L.firstLogin} {L.forgot}
       </Typography.Paragraph>
 
       {DevAccountHint ? (
