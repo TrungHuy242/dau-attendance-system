@@ -8,6 +8,7 @@ import {
   type ManualReason,
 } from '@/shared/constants/attendance';
 import type { AttendanceChange, AttendanceRecord, PatchAttendanceRequest } from '@/shared/schemas';
+import { boDau } from '@/shared/utils/text';
 
 /**
  * Logic thuan cua MH-24 — test bang Vitest. Component chi ve.
@@ -25,19 +26,15 @@ export interface ReviewSummary {
 export const REVIEW_FILTER = { ALL: 'ALL', PRESENT: 'PRESENT', ABSENT: 'ABSENT', MANUAL: 'MANUAL' } as const;
 export type ReviewFilter = (typeof REVIEW_FILTER)[keyof typeof REVIEW_FILTER];
 
-/** Bo dau tieng Viet + chu thuong de go "nguyen" van tim ra "Nguyễn". */
-const chuanHoa = (s: string) =>
-  s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
-
 /** Loc bang ket qua theo nut loc nhanh + o tim (ho ten hoac MSSV). Khong doi thu tu. */
 export function locKetQua(records: readonly AttendanceRecord[], loc: ReviewFilter, tim: string): AttendanceRecord[] {
-  const q = chuanHoa(tim.trim());
+  const q = boDau(tim.trim());
   return records.filter((r) => {
     if (loc === REVIEW_FILTER.PRESENT && r.status !== ATTENDANCE_STATUS.PRESENT) return false;
     if (loc === REVIEW_FILTER.ABSENT && r.status !== ATTENDANCE_STATUS.ABSENT) return false;
     if (loc === REVIEW_FILTER.MANUAL && r.source !== ATTENDANCE_SOURCE.MANUAL) return false;
     if (!q) return true;
-    return chuanHoa(r.fullName).includes(q) || (r.studentCode ?? '').includes(q);
+    return boDau(r.fullName).includes(q) || (r.studentCode ?? '').includes(q);
   });
 }
 

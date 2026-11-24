@@ -50,7 +50,7 @@ export function UpcomingList() {
       <Card size="small">
         <EmptyState description={L.upcomingEmpty} />
         <Flex justify="center">
-          <Button icon={<SearchOutlined />} onClick={() => navigate('/events?upcoming=true')}>
+          <Button icon={<SearchOutlined />} onClick={() => navigate('/events')}>
             {L.findEvents}
           </Button>
         </Flex>

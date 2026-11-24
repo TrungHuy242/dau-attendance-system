@@ -20,10 +20,14 @@ import { useOverview } from '../hooks/useOverview';
 const SO_LIEU_SIZE = 32;
 const THE_WIDTH = 260;
 
+/** Ty le hien so nguyen: "18.07%" thua so le (ra soat 24/11/2026). Mau canh bao van so tren gia tri goc. */
+const phanTram = (v: number) => `${Math.round(v)}%`;
+
 interface TheProps {
   nhan: string;
   gia_tri: string;
-  phu: string;
+  /** Dong phu chi khi mang thong tin — "Xem chi tiet" thi mui ten tren the da noi roi. */
+  phu?: string;
   mau?: string;
   den: string;
 }
@@ -58,9 +62,11 @@ function The({ nhan, gia_tri, phu, mau, den }: TheProps) {
         {gia_tri}
       </div>
 
-      <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
-        {phu}
-      </Typography.Text>
+      {phu ? (
+        <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
+          {phu}
+        </Typography.Text>
+      ) : null}
     </Card>
   );
 }
@@ -109,10 +115,10 @@ export function OverviewPage() {
 
       <Flex gap={SPACE.base} wrap>
         <The nhan={L.events} gia_tri={String(data.eventCount)} phu={L.eventSub(data.upcomingEventCount)} den="/admin/events" />
-        <The nhan={L.participants} gia_tri={String(data.participantCount)} phu={L.goDetail} den="/admin/accounts" />
+        <The nhan={L.participants} gia_tri={String(data.participantCount)} den="/admin/accounts" />
         <The
           nhan={L.faceProfiles}
-          gia_tri={`${data.faceProfileActivePercent}%`}
+          gia_tri={phanTram(data.faceProfileActivePercent)}
           phu={L.faceProfileSub(data.faceProfileActiveCount, data.participantCount)}
           den="/admin/face-profiles"
         />
@@ -126,7 +132,7 @@ export function OverviewPage() {
         <The nhan={L.openSessions} gia_tri={String(data.openSessionCount)} phu={L.openSessionSub} den="/admin/events" />
         <The
           nhan={L.manualRate}
-          gia_tri={`${data.manualRatePercent}%`}
+          gia_tri={phanTram(data.manualRatePercent)}
           phu={L.manualRateSub(data.manualParticipations, data.totalParticipations)}
           mau={mauTyLe}
           den="/admin/audit-log"

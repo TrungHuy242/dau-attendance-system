@@ -21,7 +21,7 @@ import {
   EVENT_STATUS,
   EVENT_VENUE_TYPE_LABEL,
 } from '@/shared/constants/events';
-import { FONT, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { FONT, PALETTE, SPACE, STROKE } from '@/shared/theme/tokens';
 import { RegistrationBox } from '../components/RegistrationBox';
 import { PUBLIC_DETAIL_LABEL as L } from '../constants/labels';
 import { useMyRegistrations, usePublicEvent } from '../hooks/usePublicEvents';
@@ -104,8 +104,15 @@ export function PublicEventDetailPage() {
               <Descriptions.Item label={L.deadline}>{mono(dayjs(e.registrationDeadline).format(NGAY_GIO))}</Descriptions.Item>
               <Descriptions.Item label={L.organizer}>{e.organizerName}</Descriptions.Item>
             </Descriptions>
+            {/* Mo ta la mot doan rieng co tieu de nho, tach khoi bang thong tin bang mot duong hairline — truoc day dinh
+                sat dong "Nguoi quan ly" nhu mot dong cua bang (ra soat 24/11/2026). */}
             {e.description ? (
-              <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-line' }}>{e.description}</Typography.Paragraph>
+              <section style={{ marginTop: SPACE.base, paddingTop: SPACE.base, borderTop: `${STROKE.hairline}px solid ${PALETTE.border}` }}>
+                <Typography.Title level={5} style={{ marginTop: 0 }}>
+                  {L.about}
+                </Typography.Title>
+                <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-line' }}>{e.description}</Typography.Paragraph>
+              </section>
             ) : null}
             {e.audience === EVENT_AUDIENCE.INTERNAL ? (
               <Typography.Paragraph type="secondary" style={{ marginTop: SPACE.sm, marginBottom: 0 }}>

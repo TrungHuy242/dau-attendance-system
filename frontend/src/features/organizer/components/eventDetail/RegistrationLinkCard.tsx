@@ -15,6 +15,11 @@ const QR_TAI_VE_SIZE = QR_SIZE * 4;
  * ma in sat mep giay / slide. 4 o module la muc toi thieu chuan QR khuyen dung; o day lay ~8% canh.
  */
 const VIEN_TI_LE = 0.08;
+/**
+ * Be ngang nen cua cot link + nut: hep hon thi cot XUONG DUOI ma QR. Thieu muc nay cot bi bop con ~70px o man 320,
+ * nut "Sao chep link" loi ra ngoai the (ra soat 25/11/2026).
+ */
+const COT_LINK_BASIS = 220;
 
 /**
  * MH-22 — link + ma QR dang ky cua su kien (docs/05, BR-37). Chi hien khi su kien da cong bo va chua ket
@@ -71,7 +76,7 @@ export function RegistrationLinkCard({ event }: { event: Event }) {
             bordered={false}
           />
         </div>
-        <Flex vertical gap={SPACE.sm} style={{ flex: 1, minWidth: 0 }}>
+        <Flex vertical gap={SPACE.sm} style={{ flex: `1 1 ${COT_LINK_BASIS}px`, minWidth: 0 }}>
           <Input value={link} readOnly aria-label={L.title} style={{ fontFamily: FONT.mono }} onFocus={(e) => e.target.select()} />
           <Flex gap={SPACE.sm} wrap>
             <Button type="primary" icon={<CopyOutlined />} onClick={() => void saoChep()}>

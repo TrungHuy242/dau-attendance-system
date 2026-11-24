@@ -8,7 +8,7 @@
  * co endpoint nhu vay.
  */
 import { useState } from 'react';
-import { DatePicker, Flex, Input, Select, Tag, Typography } from 'antd';
+import { DatePicker, Flex, Input, Select, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
 import { DataTable } from '@/shared/components/DataTable';
@@ -17,7 +17,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { ROLE, ROLE_LABEL } from '@/shared/constants/roles';
 import type { AuditLog } from '@/shared/schemas';
-import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { AuditLogDrawer } from '../components/AuditLogDrawer';
 import {
   AUDIT_ACTION_LABEL,
@@ -30,6 +30,12 @@ const mono = (v: string) => (
   <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>
 );
 
+/**
+ * Be rong co dinh cho 2 cot chu dai: khong co thi cot Doi tuong gian het co, day cot Ly do ra khoi khung o man 1440
+ * (ra soat 24/11/2026).
+ */
+const DOI_TUONG_WIDTH = 240;
+const LY_DO_WIDTH = 280;
 const TRANG_DAU = 1;
 const CO_TRANG = 20;
 
@@ -87,6 +93,7 @@ export function AuditLogPage() {
     {
       title: L.target,
       key: 'target',
+      width: DOI_TUONG_WIDTH,
       render: (_, row) => (
         <Flex vertical>
           <span>{row.targetLabel}</span>
@@ -100,20 +107,18 @@ export function AuditLogPage() {
       title: L.reason,
       dataIndex: 'reason',
       key: 'reason',
+      width: LY_DO_WIDTH,
+      // Ly do dai cat con 2 dong; bam dong mo ngan chi tiet doc du (ra soat 24/11/2026: truoc day chu bi cat, khong doc het).
+      // Khong co ly do khong phai thieu sot — nhieu thao tac khong bat buoc ly do; ghi "—" thay vi lap mot nhan moi dong.
       render: (v: string | null) =>
-        v ?? (
-          // Khong co ly do khong phai thieu sot — nhieu thao tac khong mang
-          // nhan 📝. Noi ro de nguoi doc khong di tim mot thu khong ton tai.
-          <Tag
-            style={{
-              color: PALETTE.slate,
-              background: PALETTE.slateBg,
-              borderColor: PALETTE.slateBorder,
-              marginInlineEnd: 0,
-            }}
-          >
-            {L.noReason}
-          </Tag>
+        v ? (
+          <Typography.Paragraph ellipsis={{ rows: 2 }} style={{ marginBottom: 0 }}>
+            {v}
+          </Typography.Paragraph>
+        ) : (
+          <Typography.Text type="secondary" aria-label={L.noReason}>
+            —
+          </Typography.Text>
         ),
     },
   ];
@@ -183,6 +188,12 @@ export function AuditLogPage() {
           }}
         />
       </Flex>
+
+      {rong ? null : (
+        <Typography.Paragraph type="secondary" style={{ fontSize: FONT_SIZE.sm, marginBottom: SPACE.sm }}>
+          {L.rowHint}
+        </Typography.Paragraph>
+      )}
 
       {rong ? (
         <EmptyState description={coLoc ? L.emptyFilter : L.empty} />

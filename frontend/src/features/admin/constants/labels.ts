@@ -70,6 +70,7 @@ export const USER_ADMIN_LABEL = {
   lock: 'Khóa',
   unlock: 'Mở khóa',
   reset: 'Cấp lại mật khẩu',
+  rowActions: (ten: string) => `Thao tác với tài khoản ${ten}`,
   searchPlaceholder: 'Tìm theo họ tên, email hoặc MSSV',
   allRoles: 'Tất cả vai trò',
   onlyMustChange: 'Chưa đổi mật khẩu lần đầu',
@@ -81,7 +82,7 @@ export const USER_ADMIN_LABEL = {
   modalResetTitle: 'Cấp lại mật khẩu',
 
   resetHint:
-    'Sinh viên: mật khẩu về MSSV. Tài khoản không có MSSV: mật khẩu tạm ngẫu nhiên. Người dùng bị đăng xuất khỏi mọi thiết bị và phải đổi mật khẩu ở lần đăng nhập kế tiếp. Thao tác được ghi vào Audit Log.',
+    'Sinh viên: mật khẩu về MSSV. Tài khoản không có MSSV: mật khẩu tạm ngẫu nhiên. Người dùng bị đăng xuất khỏi mọi thiết bị và phải đổi mật khẩu ở lần đăng nhập kế tiếp. Thao tác được ghi vào Nhật ký thao tác.',
   resetToStudentCode: (mssv: string) => `Đã cấp lại — mật khẩu về MSSV ${mssv}, đổi ở lần đăng nhập kế tiếp.`,
 
   tempPasswordTitle: 'Mật khẩu tạm',
@@ -174,10 +175,10 @@ export const FACE_PROFILE_ADMIN_LABEL = {
   modalDeleteTitle: 'Xóa dữ liệu khuôn mặt',
 
   disableHint:
-    'Hồ sơ bị vô hiệu hóa sẽ không dùng để nhận diện nữa; người tham gia phải được check-in thủ công cho tới khi gửi khuôn mặt lại. Thao tác được ghi vào Audit Log.',
+    'Hồ sơ bị vô hiệu hóa sẽ không dùng để nhận diện nữa; người tham gia phải được check-in thủ công cho tới khi gửi khuôn mặt lại. Thao tác được ghi vào Nhật ký thao tác.',
   /** Xoa la khong dao nguoc duoc — cau chu phai noi that ro dieu do. */
   deleteHint:
-    'Thao tác này xóa vĩnh viễn dữ liệu khuôn mặt của người này và KHÔNG khôi phục được. Trạng thái hồ sơ sẽ về "Chưa có hồ sơ" và họ phải gửi khuôn mặt lại từ đầu. Thao tác được ghi vào Audit Log.',
+    'Thao tác này xóa vĩnh viễn dữ liệu khuôn mặt của người này và KHÔNG khôi phục được. Trạng thái hồ sơ sẽ về "Chưa có hồ sơ" và họ phải gửi khuôn mặt lại từ đầu. Thao tác được ghi vào Nhật ký thao tác.',
   deleteConfirmLabel: 'Gõ lại email để xác nhận',
   deleteConfirmWrong: 'Email chưa khớp',
 
@@ -191,7 +192,7 @@ export const FACE_PROFILE_ADMIN_LABEL = {
   emptyFilter: 'Không có hồ sơ nào khớp với bộ lọc.',
 } as const;
 
-/** Nhan tieng Viet cua tung hanh dong trong Audit Log. */
+/** Nhan tieng Viet cua tung hanh dong trong Nhat ky thao tac (Audit Log). */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
   USER_CREATE: 'Tạo tài khoản',
   USER_UPDATE: 'Sửa tài khoản',
@@ -237,7 +238,7 @@ export const TARGET_TYPE_LABEL: Record<string, string> = {
 };
 
 export const AUDIT_LABEL = {
-  pageTitle: 'Audit Log',
+  pageTitle: 'Nhật ký thao tác',
 
   time: 'Thời gian',
   actor: 'Người thao tác',
@@ -251,7 +252,8 @@ export const AUDIT_LABEL = {
   dateRange: 'Khoảng thời gian',
   searchPlaceholder: 'Tìm theo người thao tác, đối tượng hoặc lý do',
 
-  noReason: 'Không bắt buộc lý do',
+  noReason: 'Thao tác này không bắt buộc lý do',
+  rowHint: 'Bấm vào một dòng để xem đầy đủ lý do và giá trị thay đổi.',
   detailTitle: 'Chi tiết thao tác',
   changeTitle: 'Giá trị thay đổi',
   changeField: 'Trường',
@@ -286,7 +288,6 @@ export const OVERVIEW_LABEL = {
 
 
   generatedAt: 'Số liệu tính lúc',
-  goDetail: 'Xem chi tiết',
 
   errorTitle: 'Không tải được số liệu tổng quan',
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',

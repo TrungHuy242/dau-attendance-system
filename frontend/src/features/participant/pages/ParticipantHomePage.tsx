@@ -119,7 +119,7 @@ function SapToi() {
             {L.seeAll} ({tatCa.length}) <RightOutlined />
           </Button>
         ) : null}
-        <Button type="link" icon={<SearchOutlined />} onClick={() => navigate('/events?upcoming=true')}>
+        <Button type="link" icon={<SearchOutlined />} onClick={() => navigate('/events')}>
           {L.findEvents}
         </Button>
       </Flex>

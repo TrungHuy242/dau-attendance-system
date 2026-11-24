@@ -8,7 +8,7 @@ export function AdminLayout() {
         { key: '/admin/accounts', label: 'Tài khoản' },
         { key: '/admin/events', label: 'Tất cả sự kiện' },
         { key: '/admin/face-profiles', label: 'Hồ sơ khuôn mặt' },
-        { key: '/admin/audit-log', label: 'Audit Log' },
+        { key: '/admin/audit-log', label: 'Nhật ký thao tác' },
       ]}
     />
   );

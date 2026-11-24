@@ -19,12 +19,22 @@ async function timTaiKhoan(page, email) {
   return page.locator('tr.ant-table-row').filter({ hasText: email });
 }
 
+/** Thao tac moi dong nam trong nut "⋯" (ra soat 24/11/2026) — mo menu, tra ve muc can bam. */
+async function mucThaoTac(page, dong, ten) {
+  await dong.getByRole('button', { name: /^Thao tác với tài khoản/ }).click();
+  const muc = page.locator('.ant-dropdown:not(.ant-dropdown-hidden)').getByRole('menuitem', { name: ten });
+  await muc.waitFor();
+  return muc;
+}
+/** Menu co muc `ten` hien ra (cho toi 15 giay) — khong hoi isVisible() sau do: bang ve lai co the dong menu. */
+const coMuc = (page, dong, ten) => mucThaoTac(page, dong, ten).then(() => true, () => false);
+
 console.log('MH-11 Cap / thu quyen Nguoi quan ly su kien');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: ADMIN, vao: '/admin/accounts' });
   await page.locator('tr.ant-table-row').first().waitFor({ timeout: 20000 });
   const dong = await timTaiKhoan(page, SV_2);
-  await dong.getByRole('button', { name: 'Cấp quyền quản lý' }).click();
+  await (await mucThaoTac(page, dong, 'Cấp quyền quản lý')).click();
   const hop = page.locator('.ant-modal').filter({ hasText: 'Cấp quyền người quản lý sự kiện' });
   await hop.waitFor();
   khang(await hop.getByRole('button', { name: 'Cấp quyền quản lý' }).isDisabled(), 'BR-01: chua nhap ly do -> nut xac nhan bi khoa');
@@ -32,22 +42,26 @@ console.log('MH-11 Cap / thu quyen Nguoi quan ly su kien');
   await chup(page, 'DOT6_01_MH-11-cap-quyen');
   await hop.getByRole('button', { name: 'Cấp quyền quản lý' }).click();
   await page.getByText('Đã cập nhật quyền người quản lý').waitFor({ timeout: 15000 });
-  await dong.getByRole('button', { name: 'Thu quyền quản lý' }).waitFor({ timeout: 15000 });
-  khang((await dong.innerText()).includes('Người quản lý'), 'cap xong: vai tro thanh "Nguoi quan ly", nut doi thanh "Thu quyen quan ly"');
+  await dong.filter({ hasText: 'Người quản lý' }).waitFor({ timeout: 15000 });
+  await page.waitForTimeout(400);
+  khang(await coMuc(page, dong, 'Thu quyền quản lý'), 'cap xong: vai tro thanh "Nguoi quan ly", menu doi thanh "Thu quyen quan ly"');
+  await page.keyboard.press('Escape');
 
-  await dong.getByRole('button', { name: 'Thu quyền quản lý' }).click();
+  await (await mucThaoTac(page, dong, 'Thu quyền quản lý')).click();
   const hopThu = page.locator('.ant-modal').filter({ hasText: 'Thu quyền người quản lý sự kiện' });
   await hopThu.waitFor();
   khang((await hopThu.locator('textarea').inputValue()) === '', 'cap quyen THANH CONG roi mo hop khac -> o ly do trong');
   khang((await hopThu.innerText()).includes('không còn quản lý sự kiện nào chưa kết thúc'), 'hop thu quyen noi ro dieu kien');
   await hopThu.locator('textarea').fill('Gán nhầm, thu lại quyền');
   await hopThu.getByRole('button', { name: 'Thu quyền quản lý' }).click();
-  await dong.getByRole('button', { name: 'Cấp quyền quản lý' }).waitFor({ timeout: 15000 });
-  khang(true, 'thu quyen xong: nut quay ve "Cap quyen quan ly"');
+  await dong.filter({ hasText: 'Người tham gia' }).waitFor({ timeout: 15000 });
+  await page.waitForTimeout(400);
+  khang(await coMuc(page, dong, 'Cấp quyền quản lý'), 'thu quyen xong: menu quay ve "Cap quyen quan ly"');
+  await page.keyboard.press('Escape');
 
   // Kiem nguoc: nguoi con quan ly su kien dang dien ra -> may chu tu choi, ghi ro ly do.
   const dongQl = await timTaiKhoan(page, QL);
-  await dongQl.getByRole('button', { name: 'Thu quyền quản lý' }).click();
+  await (await mucThaoTac(page, dongQl, 'Thu quyền quản lý')).click();
   const hopQl = page.locator('.ant-modal').filter({ hasText: 'Thu quyền người quản lý sự kiện' });
   await hopQl.locator('textarea').fill('Thử thu quyền khi còn sự kiện');
   await hopQl.getByRole('button', { name: 'Thu quyền quản lý' }).click();
@@ -62,13 +76,17 @@ console.log('MH-11 Cap / thu quyen Nguoi quan ly su kien');
   await hopQl.getByRole('button', { name: /Hủy/ }).click();
   await hopQl.waitFor({ state: 'hidden' });
   await page.waitForTimeout(400);
-  await dongQl.getByRole('button', { name: 'Thu quyền quản lý' }).click();
+  await (await mucThaoTac(page, dongQl, 'Thu quyền quản lý')).click();
   await hopQl.waitFor();
   khang((await hopQl.locator('textarea').inputValue()) === '', 'bam Huy roi mo lai -> o ly do trong');
   await hopQl.getByRole('button', { name: /Hủy/ }).click();
 
   const dongAdmin = await timTaiKhoan(page, ADMIN);
-  khang(await dongAdmin.getByRole('button', { name: 'Cấp quyền quản lý' }).isDisabled(), 'tai khoan quan tri: nut cap quyen bi khoa');
+  const mucAdmin = await mucThaoTac(page, dongAdmin, 'Cấp quyền quản lý');
+  khang((await mucAdmin.getAttribute('aria-disabled')) === 'true', 'tai khoan quan tri: muc cap quyen bi khoa');
+  khang((await mucAdmin.innerText()).includes('không kiêm vai trò khác'), 'muc bi khoa kem ly do bang chu');
+  await chup(page, 'RS_01_MH-11-menu-thao-tac');
+  await page.keyboard.press('Escape');
   sach(loi);
   await ctx.close();
 }
@@ -194,7 +212,7 @@ console.log('MH-11 Tai khoan truong cap — nhap CSV, tao le co MSSV, dang nhap 
 
   // Cap lai mat khau sinh vien: ve MSSV, khong hien hop "mat khau tam" (BR-46, sua 06/11/2026).
   const dongCapLai = await timTaiKhoan(page, '2251229001');
-  await dongCapLai.getByRole('button', { name: 'Cấp lại mật khẩu' }).click();
+  await (await mucThaoTac(page, dongCapLai, 'Cấp lại mật khẩu')).click();
   const hopCapLai = page.locator('.ant-modal').filter({ hasText: 'Cấp lại mật khẩu' });
   await hopCapLai.locator('textarea').fill('Sinh viên quên mật khẩu');
   await hopCapLai.locator('.ant-modal-footer .ant-btn-primary, .ant-modal-footer .ant-btn-dangerous').last().click();
@@ -236,11 +254,13 @@ console.log('MH-11 Tai khoan truong cap — nhap CSV, tao le co MSSV, dang nhap 
 }
 
 // Test tay chuc nang 13 (12/11/2026): ngan chi tiet hien tho "status · PRESENT -> ABSENT"; nhat ky mock sai thu tu.
-console.log('MH-14 Audit Log — moi nhat truoc, ngan chi tiet dich sang tieng Viet');
+console.log('MH-14 Nhat ky thao tac — moi nhat truoc, ngan chi tiet dich sang tieng Viet');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: ADMIN, vao: '/admin/audit-log' });
   await page.locator('tr.ant-table-row').first().waitFor({ timeout: 20000 });
   await choXong(page);
+  khang((await chu(page)).includes('Nhật ký thao tác') && !(await chu(page)).includes('Audit Log'), 'menu + tieu de: "Nhat ky thao tac", khong con "Audit Log"');
+  khang(!(await chu(page)).includes('Không bắt buộc lý do'), 'dong khong co ly do: ghi "—", khong lap nhan moi dong');
   const gio = await page.locator('tr.ant-table-row td:first-child').allInnerTexts();
   const ms = gio.map((g) => { const [d, t] = g.trim().split(' '); const [dd, mm, yy] = d.split('/'); return Date.parse(`${yy}-${mm}-${dd}T${t}`); });
   khang(ms.every((m, i) => i === 0 || ms[i - 1] >= m), `nhat ky xep moi nhat truoc (${gio.slice(0, 3).join(' | ')})`);
