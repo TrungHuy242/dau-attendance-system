@@ -108,7 +108,7 @@ console.log('4. Trạng thái đang tải trang: Skeleton hiển thị, không t
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
       const page = await ctx.newPage();
       for (let i = 0; i < 30; i += 1) {
-        const ok = await page.goto(`${goc}/favicon.svg`).then((r) => r?.ok()).catch(() => false);
+        const ok = await page.goto(`${goc}/favicon-32.png`).then((r) => r?.ok()).catch(() => false);
         if (ok) break;
         await page.waitForTimeout(500);
       }

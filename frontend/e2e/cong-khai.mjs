@@ -83,7 +83,7 @@ console.log('MH-01 Dang nhap — tai khoan truong cap, khong tu tao (docs/06)');
   await page.getByLabel('Tên đăng nhập').waitFor({ timeout: 15000 });
   const t = await chu(page);
   khang(
-    t.includes('Tên đăng nhập') && t.includes('Sinh viên đăng nhập bằng MSSV, lần đầu mật khẩu cũng là MSSV.'),
+    t.includes('Tên đăng nhập') && t.includes('Sinh viên đăng nhập lần đầu: mật khẩu là MSSV.'),
     'MH-01: o "Ten dang nhap" + cau sinh vien dung MSSV',
   );
   khang(!t.includes('Tạo tài khoản'), 'MH-01: khong con lien ket tao tai khoan');

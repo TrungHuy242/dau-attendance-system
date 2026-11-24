@@ -38,6 +38,10 @@ backend/ai_models/
 *.png
 *.mp4
 !**/src/assets/**
+# Bieu tuong tab (huy hieu DAU cat tu logo) — ten co dinh, khong phai anh nguoi.
+!frontend/public/favicon-32.png
+!frontend/public/favicon-48.png
+!frontend/public/favicon-180.png
 
 # Python — cho backend/ (FastAPI) va ai/ sap them vao repo nay
 __pycache__/
