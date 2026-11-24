@@ -20,12 +20,15 @@ import type { EventPermissions } from '@/shared/utils/eventAccess';
 import { EVENT_DETAIL_LABEL as L } from '../../constants/labels';
 import { useRegistrations, useWithdrawContactConsent } from '../../hooks/useEvents';
 
+/** Cot don vi: hep hon bang ket qua (220) vi bang nay con cot Email va Nhan email — vua man 1280. */
+const ORG_CELL_WIDTH = 180;
 const mono = (v: string) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 const gach = <Typography.Text type="secondary">—</Typography.Text>;
 
 const columns: ColumnsType<RegistrationRow> = [
   { title: L.fullName, dataIndex: 'fullName', key: 'name', sorter: (a, b) => a.fullName.localeCompare(b.fullName, 'vi') },
-  { title: L.organization, dataIndex: 'organization', key: 'org' },
+  // Be rong co dinh -> don vi dai XUONG DONG, khong day cot "Nhan email" ra khoi khung (ra soat 24/11/2026; cung cach reviewColumns).
+  { title: L.organization, dataIndex: 'organization', key: 'org', width: ORG_CELL_WIDTH },
   // Khach ngoai truong khong co MSSV.
   { title: L.studentCode, dataIndex: 'studentCode', key: 'code', render: (v: string | null) => (v ? mono(v) : gach) },
   { title: L.email, dataIndex: 'email', key: 'email' },
@@ -72,7 +75,8 @@ export function RegistrationTable({ eventId, isDraft, permissions }: Registratio
         title: L.colContactConsent,
         key: 'contactConsent',
         render: (_, r) => (
-          <Flex align="center" gap={SPACE.xs}>
+          // Xep doc nhan + nut "Go dong y": dat canh nhau lam cot qua rong, bang bi cat o man 1280 (ra soat 24/11/2026).
+          <Flex vertical align="flex-start" gap={SPACE.xs}>
             {r.contactConsent ? (
               <>
                 <Tag color="success" icon={<CheckCircleOutlined />}>

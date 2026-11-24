@@ -18,6 +18,21 @@
 | Câu hướng dẫn đăng nhập: 2 dòng → 1 dòng | |
 | 2 nhãn còn chữ "điểm danh" ở thẻ Quà tặng → "Check-in", "Chưa check-in" | |
 
+## Đợt sửa 24/11/2026 (người làm đồ án duyệt "theo đề xuất")
+
+| # | Đã làm | Ghi chú |
+|---|---|---|
+| 1 | Thống kê: ô chọn co theo màn hình; mở trang tự chọn sự kiện đang diễn ra / gần nhất | Hết tràn ngang ở 390px |
+| 2 | Kết quả check-in: phân trang 20 dòng, ô tìm họ tên (gõ không dấu) / MSSV, nút lọc Tất cả · Có mặt · Vắng · Thủ công kèm số | Trang 88 người: 6.243px → 1.790px. 3 test Vitest mới cho hàm lọc |
+| 3 | Bảng không còn cắt cột ở 1280 và 1440: Sự kiện tôi quản lý (mã vào dòng phụ, giờ 2 dòng, bỏ cột Tư cách), Danh sách đăng ký, Quà tặng (cột Đơn vị cố định bề ngang) | Đo bằng script: không bảng nào cuộn ngang ở 1280 |
+| 4 | Màn check-in: menu trái thu vào nút ☰ | Khung "Chờ xác minh (0)" **giữ nguyên** — đó là trạng thái rỗng bắt buộc (CLAUDE.md mục 4) |
+| 5 | **Không sửa** — "ĐH Kiến trúc Đà Nẵng" lặp chỉ có trong dữ liệu mock; seed backend thật chỉ ghi "Khoa Kiến trúc" | Đính chính |
+| 6 | Trang chính người tham gia: khung nhắc còn **một** dòng, chỉ khi có sự kiện đang diễn ra hoặc chưa có hồ sơ khuôn mặt dùng được | |
+| 7 | Cột "Tư cách" thành dòng phụ dưới tên sự kiện — **vẫn hiện "Trưởng ban"** vì docs/08 MH-20 yêu cầu kèm nhãn mọi tư cách | |
+| 8 | Bỏ nhãn "Đã công bố" ở trang công khai (thẻ và chi tiết); giữ "Đang diễn ra", "Đã kết thúc" | Mặc định lọc / ô tìm theo tên: chưa làm |
+
+Còn lại cho đợt trước 9/12: #8 (lọc mặc định, ô tìm), #9, #10, #11, #12, #13, #14.
+
 ## P1 — nên sửa trước khi chấm
 
 | # | Trang | Vấn đề | Đề xuất | Công |

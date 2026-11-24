@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import { Link } from 'react-router-dom';
 import { EventStatusTag } from '@/shared/components/EventStatusTag';
 import { RegistrationStateTag } from '@/shared/components/RegistrationStateTag';
-import { EVENT_AUDIENCE, EVENT_AUDIENCE_LABEL, EVENT_VENUE_TYPE_LABEL } from '@/shared/constants/events';
+import { EVENT_AUDIENCE, EVENT_AUDIENCE_LABEL, EVENT_STATUS, EVENT_VENUE_TYPE_LABEL } from '@/shared/constants/events';
 import type { Event } from '@/shared/schemas';
 import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { PUBLIC_LIST_LABEL as L } from '../constants/labels';
@@ -20,7 +20,9 @@ export function EventCard({ event, registered }: { event: Event; registered: boo
     <Card size="small" style={{ height: '100%' }} styles={{ body: { height: '100%' } }}>
       <Flex vertical gap={SPACE.sm} style={{ height: '100%' }}>
         <Flex gap={SPACE.xs} wrap>
-          <EventStatusTag status={event.status} />
+          {/* Trang cong khai chi co su kien da cong bo -> nhan "Đã công bố" khong noi them gi (ra soat 24/11/2026).
+              Chi hien khi trang thai mang tin: Dang dien ra, Da ket thuc. */}
+          {event.status === EVENT_STATUS.PUBLISHED ? null : <EventStatusTag status={event.status} />}
           <RegistrationStateTag event={event} />
           {event.audience === EVENT_AUDIENCE.INTERNAL ? (
             <Tag icon={<LockOutlined />} style={TAG_TRUNG_TINH}>

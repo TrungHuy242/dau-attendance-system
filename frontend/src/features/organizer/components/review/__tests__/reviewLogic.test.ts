@@ -7,6 +7,8 @@ import {
   formatChangeValue,
   groupChanges,
   summarize,
+  locKetQua,
+  REVIEW_FILTER,
 } from '../reviewLogic';
 
 /**
@@ -142,5 +144,32 @@ describe('MH-24 — gom lich su theo lan sua', () => {
       dong('c2', 'status', '2026-09-24T01:00:00+00:00', 'B'),
     ]);
     expect(g).toHaveLength(2);
+  });
+});
+
+describe('MH-24 — loc bang ket qua (ra soat 24/11/2026)', () => {
+  const ds = [
+    banGhi({ id: 'a', fullName: 'Nguyễn Văn An', studentCode: '2100000001', status: 'PRESENT', source: 'FACE' }),
+    banGhi({ id: 'b', fullName: 'Trần Thị Bình', studentCode: '2100000002', status: 'PRESENT', source: 'MANUAL', manualReason: 'MANUAL_CHOICE' }),
+    banGhi({ id: 'c', fullName: 'Đỗ Cường', studentCode: null, status: 'ABSENT', source: null }),
+  ];
+  const ids = (r: AttendanceRecord[]) => r.map((x) => x.id);
+
+  it('nut loc nhanh: tat ca / co mat / vang / thu cong', () => {
+    expect(ids(locKetQua(ds, REVIEW_FILTER.ALL, ''))).toEqual(['a', 'b', 'c']);
+    expect(ids(locKetQua(ds, REVIEW_FILTER.PRESENT, ''))).toEqual(['a', 'b']);
+    expect(ids(locKetQua(ds, REVIEW_FILTER.ABSENT, ''))).toEqual(['c']);
+    expect(ids(locKetQua(ds, REVIEW_FILTER.MANUAL, ''))).toEqual(['b']);
+  });
+
+  it('tim khong dau van ra ten co dau, ke ca chu "đ"', () => {
+    expect(ids(locKetQua(ds, REVIEW_FILTER.ALL, 'nguyen'))).toEqual(['a']);
+    expect(ids(locKetQua(ds, REVIEW_FILTER.ALL, 'do cuong'))).toEqual(['c']);
+    expect(ids(locKetQua(ds, REVIEW_FILTER.ALL, '  BÌNH '))).toEqual(['b']);
+  });
+
+  it('tim theo MSSV; khach khong co MSSV khong lam hong', () => {
+    expect(ids(locKetQua(ds, REVIEW_FILTER.ALL, '0002'))).toEqual(['b']);
+    expect(ids(locKetQua(ds, REVIEW_FILTER.ABSENT, '2100'))).toEqual([]);
   });
 });

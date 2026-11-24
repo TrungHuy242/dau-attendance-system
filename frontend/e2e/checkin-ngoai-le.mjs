@@ -113,9 +113,15 @@ console.log('Nguoi quan ly roi trang: huy request dang bay, dung camera, khong g
 {
   const { ctx, page, req } = await vaoCheckin(browser, { kichBan: 'NO_FACE', tocDo: 'SLOW', them: [BOC_STREAM] });
   const dangBay = () => req.some((q) => q.kt === null);
+  // Man check-in thu menu trai vao nut ☰ (ra soat 24/11/2026). Mo menu TRUOC, cho hieu ung xong, roi moi cho co
+  // request dang bay: mo menu sau thi request kip xong trong luc menu truot ra, khong con gi de kiem "bi huy".
+  await page.getByRole('button', { name: 'Mở menu' }).click();
+  const mucMenu = page.getByRole('menuitem', { name: 'Sự kiện của tôi' });
+  await mucMenu.waitFor();
+  await page.waitForTimeout(400);
   for (let i = 0; i < 60 && !dangBay(); i += 1) await page.waitForTimeout(50);
   khang(dangBay(), 'co mot request dang bay truoc khi roi trang');
-  await page.getByRole('menuitem', { name: 'Sự kiện của tôi' }).click();
+  await mucMenu.click();
   const luiRoi = Date.now();
   await page.waitForTimeout(2500);
   const huy = req.filter((q) => q.hong);

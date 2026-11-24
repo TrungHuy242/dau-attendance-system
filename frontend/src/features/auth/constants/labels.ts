@@ -3,7 +3,7 @@
 export const LOGIN_LABEL = {
   /** BR-47 — sinh vien CHI dang nhap bang MSSV; can bo, khach (khong co MSSV) dung email. */
   identifier: 'Tên đăng nhập',
-  identifierPlaceholder: 'MSSV (giảng viên, cán bộ: email)',
+  identifierPlaceholder: 'MSSV hoặc email',
   password: 'Mật khẩu',
   passwordPlaceholder: 'Nhập mật khẩu',
   submit: 'Đăng nhập',

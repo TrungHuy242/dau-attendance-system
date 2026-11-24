@@ -339,7 +339,7 @@ console.log('MH-30/32 Su kien da dang ky — tab Sap toi, huy, file lich, khung 
   await choXong(page);
   const nhac = page.locator('[data-nhac-su-kien] .ant-alert');
   const soNhac = await nhac.count();
-  khang(soNhac > 0, `MH-30: co khung nhac su kien trong 24 gio toi (${soNhac})`);
+  khang(soNhac === 1, `MH-30: dung MOT dong nhac (su kien dang dien ra), khong lap danh sach ben duoi (${soNhac})`);
   if (soNhac > 0) console.log('    nhac:', (await nhac.first().innerText()).replace(/\n/g, ' / '));
   khang(await page.getByRole('button', { name: /Xem tất cả/ }).isVisible(), 'MH-30: co nut "Xem tat ca" sang MH-32');
   khang((await page.locator('.ant-list-item .ant-tag').filter({ has: page.locator('.anticon-clock-circle') }).count()) > 0, 'MH-30: danh sach co nhan dem nguoc');

@@ -5,9 +5,7 @@ export const MY_EVENTS_LABEL = {
   pageTitle: 'Sự kiện tôi quản lý',
   create: 'Tạo sự kiện',
 
-  code: 'Mã',
   name: 'Sự kiện',
-  access: 'Tư cách',
   time: 'Thời gian',
   venue: 'Địa điểm',
   status: 'Trạng thái',
@@ -235,6 +233,11 @@ export const REVIEW_LABEL = {
   absent: 'Vắng',
   byFace: 'Khuôn mặt',
   byManual: 'Thủ công',
+
+  // --- Bo loc bang ket qua (ra soat 24/11/2026) ---
+  filterAll: 'Tất cả',
+  searchPlaceholder: 'Tìm theo họ tên hoặc MSSV',
+  filterEmpty: 'Không có ai khớp bộ lọc',
 
   // --- Phien con MO ---
   openTitle: 'Phiên vẫn đang mở',

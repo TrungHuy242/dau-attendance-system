@@ -6,7 +6,7 @@ import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { setScopedData } from '@/shared/api/scopedQuery';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
-import { DataTable } from '@/shared/components/DataTable';
+import { ReviewTable } from './ReviewTable';
 import { ATTENDANCE_STATUS } from '@/shared/constants/attendance';
 import type { AttendanceRecord, Session } from '@/shared/schemas';
 import { SPACE } from '@/shared/theme/tokens';
@@ -104,7 +104,7 @@ export function ClosedReview({ session, records, permissions }: Props) {
         </Flex>
       ) : null}
 
-      <DataTable<AttendanceRecord> rowKey="id" columns={columns} dataSource={records} pageSize={false} />
+      <ReviewTable columns={columns} records={records} />
 
       {thuCong ? (
         <ManualAttendanceModal

@@ -25,12 +25,25 @@ import { useMyEvents } from '../hooks/useEvents';
 
 const mono = (v: string) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 const phu = (v: string) => <span style={{ fontSize: FONT_SIZE.sm, color: PALETTE.textSecondary }}>{v}</span>;
+/** Chu phu dang so / ma / moc gio — JetBrains Mono (design.md muc 3). */
+const MONO_PHU = { fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' } as const;
 
 /** "08:00 12/10 – 11:00" — cung ngay thi khong lap ngay o moc ket thuc. */
+/**
+ * Gio bat dau o dong tren, gio ket thuc o dong duoi: mot dong ca hai moc lam cot qua rong, day cot "Chi tiet" ra khoi
+ * khung o man 1440 (ra soat 24/11/2026).
+ */
 function khoangGio(e: Event) {
   const bd = dayjs(e.startsAt);
   const kt = dayjs(e.endsAt);
-  return `${bd.format('HH:mm DD/MM/YYYY')} – ${kt.isSame(bd, 'day') ? kt.format('HH:mm') : kt.format('HH:mm DD/MM/YYYY')}`;
+  return (
+    <Flex vertical>
+      {mono(bd.format('HH:mm DD/MM/YYYY'))}
+      <span style={{ ...MONO_PHU, fontSize: FONT_SIZE.sm, color: PALETTE.textSecondary }}>
+        – {kt.isSame(bd, 'day') ? kt.format('HH:mm') : kt.format('HH:mm DD/MM/YYYY')}
+      </span>
+    </Flex>
+  );
 }
 
 export function MyEventsPage() {
@@ -39,23 +52,24 @@ export function MyEventsPage() {
   const moChiTiet = (e: Event) => navigate(`/organizer/events/${e.id}`);
 
   const columns: ColumnsType<Event> = [
-    { title: L.code, dataIndex: 'code', key: 'code', render: (v: string) => mono(v) },
     {
       title: L.name,
       key: 'name',
+      // Tu cach (docs/08 MH-20: kem nhan Truong ban / Nhom Quan ly / Nhom Moi khach) la dong phu duoi ten, khong con
+      // la cot rieng: cot rieng day cot "Phien check-in" ra khoi khung o man 1440 (ra soat 24/11/2026).
       render: (_, e) => (
         <Flex vertical>
           <span>{e.name}</span>
-          {phu(`${e.venueName} · ${EVENT_VENUE_TYPE_LABEL[e.venueType]}`)}
+          {/* Ma su kien vao dong phu thay cho cot rieng: bang vua man 1280 ma khong cat cot "Chi tiet" (ra soat 24/11/2026). */}
+          <span style={{ fontSize: FONT_SIZE.sm, color: PALETTE.textSecondary }}>
+            <span style={MONO_PHU}>{e.code}</span>
+            {` · ${e.venueName} · ${EVENT_VENUE_TYPE_LABEL[e.venueType]}`}
+          </span>
+          {e.myAccess ? phu(EVENT_ACCESS_LABEL[e.myAccess]) : null}
         </Flex>
       ),
     },
-    {
-      title: L.access,
-      key: 'access',
-      render: (_, e) => (e.myAccess ? EVENT_ACCESS_LABEL[e.myAccess] : '—'),
-    },
-    { title: L.time, key: 'time', render: (_, e) => mono(khoangGio(e)) },
+    { title: L.time, key: 'time', render: (_, e) => khoangGio(e) },
     {
       title: L.status,
       key: 'status',
