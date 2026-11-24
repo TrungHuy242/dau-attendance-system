@@ -18,7 +18,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { SourceTag } from '@/shared/components/SourceTag';
 import { EVENT_STATUS } from '@/shared/constants/events';
-import type { EventReportRow } from '@/shared/schemas';
+import type { Event, EventReportRow } from '@/shared/schemas';
 import { FONT, SPACE } from '@/shared/theme/tokens';
 import { getEventPermissions } from '@/shared/utils/eventAccess';
 import { ReportSummary } from '../components/report/ReportSummary';
@@ -29,6 +29,16 @@ import { useEventReport, useExportContacts, useExportReport, useExportReportWith
 const mono = (v: string | number) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 const gach = <Typography.Text type="secondary">—</Typography.Text>;
 const LOC_WIDTH = 420;
+
+/** Su kien dang dien ra; khong co thi su kien da bat dau gan nhat; khong co nua thi su kien sap toi gan nhat. */
+function suKienMacDinh(ds: readonly Event[]): Event | undefined {
+  const dangDienRa = ds.find((e) => e.status === EVENT_STATUS.ONGOING);
+  if (dangDienRa) return dangDienRa;
+  const now = Date.now();
+  const daBatDau = ds.filter((e) => dayjs(e.startsAt).valueOf() <= now).sort((a, b) => dayjs(b.startsAt).diff(a.startsAt));
+  if (daBatDau[0]) return daBatDau[0];
+  return [...ds].sort((a, b) => dayjs(a.startsAt).diff(b.startsAt))[0];
+}
 
 const columns: ColumnsType<EventReportRow> = [
   { title: L.fullName, dataIndex: 'fullName', key: 'name', sorter: (a, b) => a.fullName.localeCompare(b.fullName, 'vi'), defaultSortOrder: 'ascend' },
@@ -42,14 +52,16 @@ const columns: ColumnsType<EventReportRow> = [
 export function ReportPage() {
   const { message } = App.useApp();
   const [params, setParams] = useSearchParams();
-  const suKienId = params.get('eventId');
   const cacSuKien = useMyEvents();
+  // Ban nhap chua co ai dang ky — khong co gi de thong ke.
+  const chonDuoc = (cacSuKien.data ?? []).filter((e) => e.status !== EVENT_STATUS.DRAFT);
+  // Mo trang ma chua chon: CHON SAN su kien dang dien ra, khong thi su kien gan nhat da bat dau (ra soat 24/11/2026 —
+  // truoc day trang trong tron, phai tu chon). Chi suy ra o day, khong ghi vao URL, nen nut Back van nhu cu.
+  const suKienId = params.get('eventId') ?? suKienMacDinh(chonDuoc)?.id ?? null;
   const bc = useEventReport(suKienId);
   const xuat = useExportReport();
   const xuatEmail = useExportReportWithEmail();
   const xuatLienHe = useExportContacts();
-  // Ban nhap chua co ai dang ky — khong co gi de thong ke.
-  const chonDuoc = (cacSuKien.data ?? []).filter((e) => e.status !== EVENT_STATUS.DRAFT);
   const suKienHienTai = (cacSuKien.data ?? []).find((e) => e.id === suKienId);
   const permissions = getEventPermissions(suKienHienTai?.myAccess ?? null);
 
@@ -135,7 +147,8 @@ export function ReportPage() {
         }
       />
       <Form layout="inline" component="div" style={{ marginBottom: SPACE.base }}>
-        <Form.Item label={L.event}>
+        {/* O chon co theo man hinh: truoc day minWidth 420 lam tran ngang tren dien thoai (ra soat 24/11/2026). */}
+        <Form.Item label={L.event} style={{ flex: `0 1 ${LOC_WIDTH}px`, minWidth: 0, marginInlineEnd: 0 }}>
           <Select
             showSearch
             optionFilterProp="label"
@@ -143,7 +156,7 @@ export function ReportPage() {
             placeholder={L.eventPlaceholder}
             loading={cacSuKien.isPending}
             onChange={(v: string) => setParams({ eventId: v })}
-            style={{ minWidth: LOC_WIDTH }}
+            style={{ width: '100%' }}
             options={chonDuoc.map((e) => ({ value: e.id, label: `${e.code} · ${e.name}` }))}
           />
         </Form.Item>

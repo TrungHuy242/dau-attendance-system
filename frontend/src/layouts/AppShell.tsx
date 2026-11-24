@@ -65,6 +65,10 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
   const mauChu = PALETTE.onDauBlue;
   const hep = useMediaQuery(MAN_HEP);
   const duoiLg = useMediaQuery(DUOI_LG);
+  // Man check-in (MH-23) quay ve phia dam dong: menu trai thu vao nut ☰ nhu tren dien thoai, nhuong cho camera
+  // (ra soat 24/11/2026). Van dieu huong duoc, chi khong chiem cho thuong truc.
+  const laManCheckin = /^\/organizer\/events\/[^/]+\/checkin$/.test(location.pathname);
+  const dungDrawer = duoiLg || laManCheckin;
 
   const menuItems = useMemo(() => locItems(items), [items]);
 
@@ -83,7 +87,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
         }}
       >
         <Flex align="center" gap={SPACE.sm}>
-          {duoiLg ? (
+          {dungDrawer ? (
             <Button
               type="text"
               icon={<MenuOutlined style={{ color: mauChu, fontSize: FONT_SIZE.lg }} />}
@@ -139,7 +143,7 @@ export function AppShell({ items }: { items: MenuProps['items'] }) {
 
       <Layout>
         {/* Màn hình hẹp (dưới lg): dùng Drawer, không dùng Sider để không bị nút nổi đè nội dung */}
-        {duoiLg ? (
+        {dungDrawer ? (
           <Drawer
             placement="left"
             open={drawerOpen}

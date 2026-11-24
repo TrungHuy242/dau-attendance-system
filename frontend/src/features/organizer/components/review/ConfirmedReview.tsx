@@ -4,7 +4,7 @@ import { EditOutlined, HistoryOutlined, LockOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
-import { DataTable } from '@/shared/components/DataTable';
+import { ReviewTable } from './ReviewTable';
 import { useAuthStore } from '@/shared/stores/authStore';
 import type { AttendanceRecord, Session } from '@/shared/schemas';
 import { PALETTE, SPACE } from '@/shared/theme/tokens';
@@ -74,7 +74,7 @@ export function ConfirmedReview({ session, records, permissions }: Props) {
         style={{ background: PALETTE.successBg, borderColor: PALETTE.successBorder }}
       />
 
-      <DataTable<AttendanceRecord> rowKey="id" columns={columns} dataSource={records} pageSize={false} />
+      <ReviewTable columns={columns} records={records} />
 
       {dangSua ? (
         <EditRecordModal

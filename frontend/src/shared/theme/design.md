@@ -51,6 +51,11 @@ hóa) giữ nguyên `#c51e21` — cách xanh DAU ΔE00 = 44.7, không thể nh�
 **Không dùng** cam `#fd5812` và xanh ngọc `#2fc7ca` của cổng trường: cam trùng dải cảnh báo
 (mục 2.4), và cả hai là màu mẫu giao diện của nhà cung cấp OneUni, không phải nhận diện trường.
 
+**Trang đăng nhập (24/11/2026):** ngay dưới header là **dải đầu trang** cùng màu `dauBlue`, mang tên ứng dụng
+"Check-in sự kiện DAU" và một dòng giới thiệu (chữ `onDauBlue`); thẻ đăng nhập viền hairline đè lên mép dưới dải,
+**không** đổ bóng; chân trang một dòng ghi tư cách đồ án. Đây vẫn là ngoại lệ "dải đầu trang đăng nhập" ở CLAUDE.md
+mục 11 — không màn hình nào khác được có dải xanh lớn. Biểu tượng tab là huy hiệu cắt từ logo (`public/favicon-*.png`).
+
 **Bố cục:** header một thanh ngang toàn chiều rộng màu `dauBlue`, logo bên trái — giống cổng
 trường. Menu trái nằm DƯỚI header, nền sáng. Logo đặt thẳng trên nền xanh, **không** có tấm
 nền sau logo. Logo đã có tên trường; dòng chữ tên trường chỉ hiện khi logo trên header không

@@ -10,12 +10,12 @@ const choXong = (page) =>
   page.waitForFunction(() => document.querySelectorAll('.ant-skeleton, .ant-spin-spinning').length === 0, null, { timeout: 20000 });
 const sach = (loi, ten) => khang(loiThat(loi).length === 0, `${ten}: console sach (${loiThat(loi).join(' | ')})`);
 
-console.log('--- MH-20 Su kien toi quan ly: Cot Tu cach ---');
+console.log('--- MH-20 Su kien toi quan ly: nhan Tu cach duoi ten su kien ---');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer' });
   await choBang(page);
   const t = await chu(page);
-  khang(t.includes('Tư cách') && t.includes('Trưởng ban'), 'MH-20: co cot Tu cach va hien "Trưởng ban"');
+  khang(t.includes('Trưởng ban') && !t.includes('Tư cách'), 'MH-20: nhan "Trưởng ban" duoi ten su kien, khong con cot Tu cach rieng');
   await chup(page, 'BTC_01_MH20_CotTuCach');
   sach(loi, 'MH-20');
   await ctx.close();

@@ -18,6 +18,7 @@ import { RegistrationStateTag } from '@/shared/components/RegistrationStateTag';
 import {
   EVENT_AUDIENCE,
   EVENT_AUDIENCE_LABEL,
+  EVENT_STATUS,
   EVENT_VENUE_TYPE_LABEL,
 } from '@/shared/constants/events';
 import { FONT, PALETTE, SPACE } from '@/shared/theme/tokens';
@@ -78,7 +79,7 @@ export function PublicEventDetailPage() {
         description={
           <Flex gap={SPACE.sm} align="center" wrap>
             {mono(e.code)}
-            <EventStatusTag status={e.status} />
+            {e.status === EVENT_STATUS.PUBLISHED ? null : <EventStatusTag status={e.status} />}
             <RegistrationStateTag event={e} />
             {e.audience === EVENT_AUDIENCE.INTERNAL ? (
               <Tag icon={<LockOutlined />} style={TAG_TRUNG_TINH}>

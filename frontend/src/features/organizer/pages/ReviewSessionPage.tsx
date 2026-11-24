@@ -19,6 +19,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { DataTable } from '@/shared/components/DataTable';
+import { ReviewTable } from '../components/review/ReviewTable';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
@@ -97,7 +98,7 @@ function OpenReview({
           ) : null
         }
       />
-      <DataTable<AttendanceRecord> rowKey="id" columns={baseColumns()} dataSource={records} pageSize={false} />
+      <ReviewTable columns={baseColumns()} records={records} />
       <ConfirmDialog
         open={hoi}
         title={RECOGNITION_LABEL.endTitle}

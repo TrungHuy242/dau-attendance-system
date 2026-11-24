@@ -242,9 +242,10 @@ console.log('MH-25 Thong ke & xuat danh sach');
   khang(!/@dau\.edu\.vn/.test(t), 'MH-25: bang khong hien email');
   await chup(page, 'DOT3A_07_MH-25', true);
   await page.goto(page.url().split('?')[0]);
-  await page.getByText('Chưa chọn sự kiện').waitFor({ timeout: 20000 });
-  khang((await chu(page)).includes('Chưa chọn sự kiện'), 'MH-25: chua chon su kien -> trang thai rong');
-  await chup(page, 'DOT3A_08_MH-25-chua-chon');
+  await page.getByText('Tỷ lệ thủ công').waitFor({ timeout: 20000 });
+  const chon = await page.locator('.ant-select-selection-item').first().innerText();
+  khang(!(await chu(page)).includes('Chưa chọn sự kiện') && /SK-\d{4}-\d{3}/.test(chon), `MH-25: mo khong kem eventId -> tu chon san mot su kien (${chon})`);
+  await chup(page, 'DOT3A_08_MH-25-chon-san');
   sach(loi);
   await ctx.close();
 }

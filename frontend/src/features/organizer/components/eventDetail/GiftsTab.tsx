@@ -15,6 +15,8 @@ import { GIFTS_TAB_LABEL as L } from '../../constants/labels';
 import { useGifts, useGiveGift, useRevokeGift } from '../../hooks/useGifts';
 import { RevokeGiftModal } from './RevokeGiftModal';
 
+/** Cot don vi: cung be rong voi bang ket qua (reviewColumns). */
+const ORG_CELL_WIDTH = 220;
 const SEARCH_BOX_WIDTH = 260;
 
 export function GiftsTab({ event }: { event: Event }) {
@@ -93,6 +95,8 @@ export function GiftsTab({ event }: { event: Event }) {
       title: L.colOrganization,
       dataIndex: 'organization',
       key: 'organization',
+      // Be rong co dinh -> don vi dai xuong dong, cot thao tac khong bi cat o man 1280 (ra soat 24/11/2026).
+      width: ORG_CELL_WIDTH,
     },
     {
       title: L.colType,
