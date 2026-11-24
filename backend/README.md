@@ -4,6 +4,8 @@ Backend xây dựng bằng FastAPI và PostgreSQL (SQLAlchemy 2 + Alembic, drive
 frontend ở `../frontend`. Hợp đồng API (tên trường, mã lỗi, mã HTTP) phải khớp frontend:
 `frontend/src/shared/schemas` và `frontend/src/mocks/handlers`.
 
+> Muốn chạy nhanh toàn hệ thống bằng Docker mà không cần cài Python và PostgreSQL trên máy, xem mục **Chạy trên máy — Cách A (Docker)** ở [`README.md`](../README.md).
+
 ## 1. Cài đặt môi trường
 
 Cần Python 3.12 và PostgreSQL đang chạy trên máy.
@@ -11,9 +13,14 @@ Cần Python 3.12 và PostgreSQL đang chạy trên máy.
 ```powershell
 cd backend
 python -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass   # chỉ cho cửa sổ này
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
+
+*(Windows mặc định chặn chạy script PowerShell, lệnh kích hoạt sẽ báo "running scripts is disabled"; dòng
+`Set-ExecutionPolicy -Scope Process` chỉ mở cho cửa sổ đang dùng, không đổi cài đặt máy — mỗi cửa sổ mới cần chạy lại.
+macOS / Linux: bỏ dòng đó, kích hoạt môi trường ảo bằng `source .venv/bin/activate`.)*
 
 ## 2. Tạo hai database
 
@@ -33,6 +40,13 @@ Copy-Item .env.example .env
 
 Mở `.env`, điền mật khẩu thật vào `DATABASE_URL` và `DATABASE_URL_TEST`. Hai chuỗi kết nối là
 **bắt buộc** (mã không có giá trị mặc định) và phải trỏ tới hai database khác nhau.
+
+Thay luôn `JWT_SECRET` bằng một chuỗi ngẫu nhiên — để nguyên chuỗi mẫu của `.env.example` thì backend từ chối khởi động
+(cả `alembic` và `seed`). Sinh chuỗi bằng:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
 Không bao giờ commit `.env`.
 
 Cài mới thì `DATABASE_URL` dùng tài khoản `postgres` là chạy được. Muốn nhật ký thao tác "chỉ ghi thêm"
@@ -92,6 +106,14 @@ Sau khi chuyển, `alembic upgrade head` tự dùng `MIGRATION_DATABASE_URL` (t�
 được). `DATABASE_URL_TEST` giữ tài khoản `postgres`: bộ test cần `TRUNCATE` để dọn dữ liệu giữa các test;
 riêng `tests/test_quyen_csdl.py` tự tạo một tài khoản tạm cùng nhóm quyền để kiểm các quyền trên.
 
+### 4.2. Tải mô hình AI nhận diện khuôn mặt
+
+Trước lần chạy đầu (để chức năng gửi khuôn mặt và check-in hoạt động), tải 3 tệp mô hình AI (YuNet, SFace, MediaPipe Face Landmarker) về `backend/ai_models/` — lệnh tự kiểm toàn vẹn SHA-256:
+
+```powershell
+python -m app.commands.tai_mo_hinh
+```
+
 ## 5. Chạy server khi phát triển
 
 ```powershell
@@ -107,6 +129,7 @@ Luôn kích hoạt `.venv` trước khi chạy — chạy bằng Python cài to�
 `requirements.txt` thiếu gói.
 
 ```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 pytest -v
 ```
@@ -127,16 +150,17 @@ nếu `DATABASE_URL_TEST` trùng `DATABASE_URL`.
 
 ## 8. Dữ liệu mẫu (Seed Data)
 
-Tạo các tài khoản mẫu ban đầu (admin, quản lý, sinh viên, khách ngoài trường, tài khoản bị khóa, mật khẩu tạm):
+Tạo các tài khoản và sự kiện mẫu ban đầu (quản trị viên, trưởng ban, 2 thành viên ban tổ chức, sinh viên, khách ngoài trường, tài khoản bị khóa, mật khẩu tạm):
 ```powershell
 python -m app.commands.seed
 ```
 
-Lệnh từ chối chạy khi `ENVIRONMENT=production`; chạy lại nhiều lần không tạo trùng. Mật khẩu chung
-`123456` (chỉ dùng khi phát triển). Tài khoản: `admin@dau.edu.vn` (quản trị viên),
-`quanly.nguyen@dau.edu.vn` (người quản lý + người tham gia), `sv.2100000001@dau.edu.vn`,
-`khach01@truong-ngoai.test`, `khoa.taikhoan@dau.edu.vn` (bị khóa),
-`tamthoi.doimatkhau@dau.edu.vn` (bắt buộc đổi mật khẩu).
+Lệnh từ chối chạy khi `ENVIRONMENT=production`; chạy lại nhiều lần không tạo trùng. Mật khẩu mẫu
+`123456` (chỉ dùng khi phát triển trên máy cá nhân; riêng sinh viên `2251220001` dùng mật khẩu ban đầu là MSSV và bắt buộc đổi lần đầu). Tài khoản: `admin@dau.edu.vn` (quản trị viên),
+`quanly.nguyen@dau.edu.vn` (trưởng ban + người tham gia), `quanly.vanhanh@dau.edu.vn` (nhóm Quản lý sự kiện),
+`quanly.moikhach@dau.edu.vn` (nhóm Mời khách), sinh viên đăng nhập bằng MSSV `2100000001` (email `sv.2100000001@dau.edu.vn`),
+`khach01@truong-ngoai.test` (khách ngoài trường), `2100000099` (bị khóa),
+`2100000088` (bắt buộc đổi mật khẩu), `2251220001` (đúng dạng trường cấp).
 
 ## 9. Xác thực (chức năng 2)
 

@@ -1,6 +1,6 @@
 # Hệ thống điểm danh sự kiện bằng nhận diện khuôn mặt — Frontend
 
-> **Đồ án tốt nghiệp, đang trong quá trình phát triển.** Chưa phải bản hoàn chỉnh, chưa triển khai thực tế.
+> **Bản chạy thử công khai:** https://daucheckin.zcloudviet.xyz (tổng quan đồ án và hướng dẫn chạy bằng Docker xem [`README.md`](../README.md)).
 > Khoa Công nghệ Thông tin — Trường Đại học Kiến trúc Đà Nẵng.
 
 Đây là phần giao diện người dùng (frontend) của hệ thống. Backend (FastAPI + PostgreSQL) nằm ở thư mục [`backend/`](../backend/README.md) cùng kho mã.
@@ -55,11 +55,12 @@ Hệ màu và kiểu chữ: xem [`src/shared/theme/design.md`](src/shared/theme/
 ## Chạy thử
 
 Yêu cầu **Node.js LTS** (đã kiểm trên v22) và **backend đang chạy** ở `http://localhost:8000`
-(cách chạy: [`backend/README.md`](../backend/README.md) mục 1–5 và mục 8 để nạp dữ liệu mẫu).
+(cách chạy: [`backend/README.md`](../backend/README.md) mục 1–5 và mục 8 để nạp dữ liệu mẫu; hoặc chạy nhanh cả hệ thống bằng Docker theo [`README.md`](../README.md)).
 
-```bash
-cp .env.example .env.development   # lần đầu
-npm i
+```powershell
+cd frontend
+Copy-Item .env.example .env.development   # lần đầu (macOS / Linux: cp .env.example .env.development)
+npm ci
 npm run dev
 ```
 
@@ -71,18 +72,18 @@ Lần chạy đầu, `vite-plugin-mkcert` sẽ sinh chứng chỉ tự ký để
 
 ### Các lệnh khác
 
-```bash
+```powershell
 npm run build     # kiểm kiểu dữ liệu rồi đóng gói bản phát hành
 npm run preview   # xem thử bản đã đóng gói
 npm run lint      # soát mã nguồn
-npm test          # test logic (Vitest)
+npx vitest run    # test logic (Vitest; trên PowerShell dùng đường dẫn có ổ đĩa viết hoa)
 npm run dev:mock  # chạy với lớp API giả lập (MSW) — CHỈ dùng cho bộ e2e
 npm run e2e       # kiểm giao diện bằng Playwright (e2e/) — cần npm run dev:mock đang chạy
 ```
 
-Trước lần chạy `npm run e2e` đầu tiên, tải trình duyệt cho Playwright (thư viện đã có trong `devDependencies`, cài cùng `npm i`):
+Trước lần chạy `npm run e2e` đầu tiên, tải trình duyệt cho Playwright (thư viện đã có trong `devDependencies`, cài cùng `npm ci`):
 
-```bash
+```powershell
 npx playwright install chromium
 ```
 
