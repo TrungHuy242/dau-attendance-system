@@ -53,6 +53,7 @@ export function DeleteFaceProfileModal({ target, submitting, onSubmit, onCancel 
       onCancel={dong}
       extra={
         <Form.Item
+          htmlFor="xoakm-email"
           label={L.deleteConfirmLabel}
           required
           validateStatus={daGo && !khop ? 'error' : undefined}
@@ -66,6 +67,7 @@ export function DeleteFaceProfileModal({ target, submitting, onSubmit, onCancel 
           }
         >
           <Input
+            id="xoakm-email"
             value={goLai}
             onChange={(e) => setGoLai(e.target.value)}
             placeholder={target?.email}

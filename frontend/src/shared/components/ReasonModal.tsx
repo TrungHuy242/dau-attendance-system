@@ -137,12 +137,14 @@ export function ReasonModal({
             control={control}
             render={({ field, fieldState }) => (
               <Form.Item
+                htmlFor="lydo-category"
                 label={categoryLabel}
                 required
                 validateStatus={fieldState.error ? 'error' : undefined}
                 help={fieldState.error?.message}
               >
                 <Select
+                  id="lydo-category"
                   {...field}
                   placeholder={categoryPlaceholder ?? `Chọn ${categoryLabel.toLowerCase()}`}
                   options={categoryOptions}
@@ -158,12 +160,14 @@ export function ReasonModal({
           control={control}
           render={({ field, fieldState }) => (
             <Form.Item
+              htmlFor="lydo-reason"
               label="Lý do"
               required
               validateStatus={fieldState.error ? 'error' : undefined}
               help={fieldState.error?.message}
             >
               <Input.TextArea
+                id="lydo-reason"
                 {...field}
                 rows={3}
                 maxLength={300}

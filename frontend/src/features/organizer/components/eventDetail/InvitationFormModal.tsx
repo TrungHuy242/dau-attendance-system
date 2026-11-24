@@ -69,6 +69,7 @@ export function InvitationFormModal({
     >
       <Form layout="vertical">
         <Form.Item
+          htmlFor="km-fullName"
           label={L.fieldFullName}
           required
           validateStatus={errors.fullName ? 'error' : ''}
@@ -78,12 +79,13 @@ export function InvitationFormModal({
             name="fullName"
             control={control}
             render={({ field }) => (
-              <Input {...field} placeholder={L.fieldFullNamePlaceholder} />
+              <Input id="km-fullName" {...field} placeholder={L.fieldFullNamePlaceholder} />
             )}
           />
         </Form.Item>
 
         <Form.Item
+          htmlFor="km-email"
           label={L.fieldEmail}
           required
           validateStatus={errors.email ? 'error' : ''}
@@ -93,12 +95,13 @@ export function InvitationFormModal({
             name="email"
             control={control}
             render={({ field }) => (
-              <Input {...field} placeholder={L.fieldEmailPlaceholder} />
+              <Input id="km-email" {...field} placeholder={L.fieldEmailPlaceholder} />
             )}
           />
         </Form.Item>
 
         <Form.Item
+          htmlFor="km-organization"
           label={L.fieldOrganization}
           required
           validateStatus={errors.organization ? 'error' : ''}
@@ -108,12 +111,13 @@ export function InvitationFormModal({
             name="organization"
             control={control}
             render={({ field }) => (
-              <Input {...field} placeholder={L.fieldOrganizationPlaceholder} />
+              <Input id="km-organization" {...field} placeholder={L.fieldOrganizationPlaceholder} />
             )}
           />
         </Form.Item>
 
         <Form.Item
+          htmlFor="km-note"
           label={L.fieldNote}
           validateStatus={errors.note ? 'error' : ''}
           help={errors.note?.message}
@@ -122,7 +126,7 @@ export function InvitationFormModal({
             name="note"
             control={control}
             render={({ field }) => (
-              <Input.TextArea {...field} rows={3} placeholder={L.fieldNotePlaceholder} />
+              <Input.TextArea id="km-note" {...field} rows={3} placeholder={L.fieldNotePlaceholder} />
             )}
           />
         </Form.Item>

@@ -128,11 +128,13 @@ export function ChangePasswordPage() {
               name={o.name}
               render={({ field, fieldState }) => (
                 <Form.Item
+                  htmlFor={`mk-${o.name}`}
                   label={o.label}
                   validateStatus={fieldState.error ? 'error' : undefined}
                   help={fieldState.error?.message}
                 >
                   <Input.Password
+                    id={`mk-${o.name}`}
                     {...field}
                     size="large"
                     autoComplete={o.autoComplete}

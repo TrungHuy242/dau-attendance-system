@@ -68,8 +68,9 @@ export function EditRecordModal({ record, submitting, onSubmit, onCancel }: Prop
       }}
       extra={
         <>
-          <Form.Item label={L.status}>
+          <Form.Item htmlFor="sua-status" label={L.status}>
             <Radio.Group
+              id="sua-status"
               value={nhap.status}
               optionType="button"
               options={(Object.keys(ATTENDANCE_STATUS_LABEL) as AttendanceStatus[]).map((k) => ({
