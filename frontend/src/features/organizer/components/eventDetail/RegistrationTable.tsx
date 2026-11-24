@@ -3,7 +3,7 @@
  * genre: modern-minimal · surface: hairline, khong do bong
  */
 import { useMemo, useState } from 'react';
-import { Alert, App, Button, Card, Flex, Tag, Typography } from 'antd';
+import { Alert, App, Button, Card, Flex, Grid, Tag, Typography } from 'antd';
 import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
@@ -19,6 +19,7 @@ import { FONT, SPACE } from '@/shared/theme/tokens';
 import type { EventPermissions } from '@/shared/utils/eventAccess';
 import { EVENT_DETAIL_LABEL as L } from '../../constants/labels';
 import { useRegistrations, useWithdrawContactConsent } from '../../hooks/useEvents';
+import { RegistrationList } from './RegistrationList';
 
 /** Cot don vi: hep hon bang ket qua (220) vi bang nay con cot Email va Nhan email — vua man 1280. */
 const ORG_CELL_WIDTH = 180;
@@ -64,6 +65,9 @@ export function RegistrationTable({ eventId, isDraft, permissions }: Registratio
   const ds = useRegistrations(eventId);
   const withdraw = useWithdrawContactConsent(eventId);
   const [selectedReg, setSelectedReg] = useState<RegistrationRow | null>(null);
+  // `=== false`: lan ve dau useBreakpoint tra {} — khong de may tinh nhay qua dang danh sach roi ve bang.
+  // Duoi 1200px (xl) bang 6 cot cuon ngang trong khung: 303px o 768, 247px o 1024 khi co menu trai (do 25/11/2026).
+  const manHep = Grid.useBreakpoint().xl === false;
 
   const effectiveColumns = useMemo(() => {
     let cols = columns;
@@ -122,7 +126,14 @@ export function RegistrationTable({ eventId, isDraft, permissions }: Registratio
             description={choXacMinh.map((r) => r.fullName).join(', ')}
           />
         ) : null}
-        <DataTable<RegistrationRow> rowKey="id" columns={effectiveColumns} dataSource={ds.data} isLoading={ds.isPending} pageSize={20} />
+        {manHep && ds.data ? (
+          <RegistrationList
+            rows={ds.data}
+            onWithdrawConsent={permissions?.canWithdrawContactConsent ? setSelectedReg : undefined}
+          />
+        ) : (
+          <DataTable<RegistrationRow> rowKey="id" columns={effectiveColumns} dataSource={ds.data} isLoading={ds.isPending} pageSize={20} />
+        )}
       </Flex>
     );
   }

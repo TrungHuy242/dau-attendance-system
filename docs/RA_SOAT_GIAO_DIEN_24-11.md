@@ -31,7 +31,20 @@
 | 7 | Cột "Tư cách" thành dòng phụ dưới tên sự kiện — **vẫn hiện "Trưởng ban"** vì docs/08 MH-20 yêu cầu kèm nhãn mọi tư cách | |
 | 8 | Bỏ nhãn "Đã công bố" ở trang công khai (thẻ và chi tiết); giữ "Đang diễn ra", "Đã kết thúc" | Mặc định lọc / ô tìm theo tên: chưa làm |
 
-Còn lại cho đợt trước 9/12: #8 (lọc mặc định, ô tìm), #9, #10, #11, #12, #13, #14.
+## Đợt sửa 25/11/2026 — mục #8 đến #14
+
+| # | Đã làm | Ghi chú |
+|---|---|---|
+| 8 | Trang công khai: bộ lọc Thời gian **Chưa kết thúc** (mặc định) · Đã kết thúc · Tất cả; ô tìm theo tên hoặc mã, gõ không dấu | Không dùng `upcoming=true` của máy chủ vì nó chỉ giữ sự kiện chưa bắt đầu, sự kiện **đang diễn ra** sẽ bị ẩn. Lọc theo `status` máy chủ trả về. Trên điện thoại hai bộ lọc thành ô chọn (3 nút tràn ngang ở 390px). 4 test Vitest mới |
+| 9 | Tài khoản: 3 liên kết mỗi dòng gom vào nút **⋯** | Mục bị khóa vẫn hiện lý do bằng chữ ngay dưới (thay Tooltip) |
+| 10 | Nhật ký: cột Lý do cắt 2 dòng, cột cố định bề ngang; dòng không có lý do ghi "—"; câu gợi ý "Bấm vào một dòng để xem đầy đủ…" | Ngăn chi tiết vẫn hiện đủ lý do. Không còn cuộn ngang ở 1280 và 1440 |
+| 11 | Danh sách đăng ký dưới 1200px hiện dạng danh sách: họ tên, đơn vị · MSSV, trạng thái hồ sơ, "Gỡ đồng ý" | Mốc 1200 vì bảng 6 cột còn cuộn ngang 303px ở 768, 247px ở 1024. Còn lại: dải 1200–1279px cuộn ngang 71px |
+| 12 | "Audit Log" → **"Nhật ký thao tác"** (menu, tiêu đề, câu nhắc trong hộp thoại) | |
+| 13 | Tổng quan: tỷ lệ làm tròn ("18%"); bỏ dòng phụ "Xem chi tiết" | Màu cảnh báo vẫn so trên giá trị gốc |
+| 14 | Chi tiết công khai: mô tả thành đoạn riêng có tiêu đề "Giới thiệu sự kiện", ngăn bằng đường hairline | |
+| thêm | Thẻ Link đăng ký: cột link + nút xuống dưới mã QR khi màn hẹp | Trước đây nút "Sao chép link" lòi ra ngoài thẻ ở 320px |
+
+Đã xử lý hết danh sách rà soát 24/11.
 
 ## P1 — nên sửa trước khi chấm
 

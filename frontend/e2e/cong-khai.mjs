@@ -29,6 +29,34 @@ console.log('MH-05 Danh sach su kien cong khai — khach chua dang nhap');
   await ctx.close();
 }
 
+// Ra soat 24/11/2026 #8: mac dinh "Chua ket thuc" (gom ca DANG dien ra), o tim theo ten go khong dau.
+console.log('MH-05 Loc mac dinh + o tim theo ten');
+{
+  const { ctx, page, loi } = await moTrang(browser, { email: '', vao: '/events' });
+  await page.locator('.ant-card').first().waitFor({ timeout: 20000 });
+  await choXong(page);
+  const theTrongCard = () => page.locator('.ant-card').allInnerTexts();
+  let the = await theTrongCard();
+  khang(the.length > 0 && the.every((x) => !x.includes('Đã kết thúc')), `mac dinh an su kien da ket thuc (${the.length} the)`);
+  khang(the.some((x) => x.includes('Đang diễn ra')), 'mac dinh VAN hien su kien dang dien ra');
+  await page.getByText('Đã kết thúc', { exact: true }).click();
+  await page.waitForTimeout(300);
+  the = await theTrongCard();
+  khang(the.length > 0 && the.every((x) => x.includes('Đã kết thúc')), `loc "Da ket thuc": moi the deu da ket thuc (${the.length} the)`);
+  khang(page.url().includes('when=ended'), 'bo loc ghi len duong dan (F5 van giu)');
+  await page.getByText('Tất cả', { exact: true }).click();
+  await page.getByPlaceholder('Tìm theo tên hoặc mã sự kiện').fill('kien truc xanh');
+  await page.waitForTimeout(300);
+  the = await theTrongCard();
+  khang(the.length === 1 && the[0].includes('Kiến trúc xanh'), `tim "kien truc xanh" (khong dau) ra dung 1 the (${the.length})`);
+  await chup(page, 'RS_02_MH-05-tim-theo-ten', true);
+  await page.getByPlaceholder('Tìm theo tên hoặc mã sự kiện').fill('khong co su kien nay');
+  await page.getByText('Không có sự kiện nào khớp bộ lọc.').waitFor({ timeout: 5000 });
+  khang(true, 'tim khong ra -> trang thai rong co chu');
+  sach(loi);
+  await ctx.close();
+}
+
 console.log('MH-06 Chi tiet — khach bam Dang ky -> bieu mau MH-08; da dang nhap -> dang ky / huy');
 {
   // Tu 26/10/2026 (docs/05): khach bam Dang ky mo bieu mau dang ky qua link, khong sang trang dang nhap.

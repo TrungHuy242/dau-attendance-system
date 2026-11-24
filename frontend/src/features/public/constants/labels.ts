@@ -11,8 +11,11 @@ export const PUBLIC_SHELL_LABEL = {
 export const PUBLIC_LIST_LABEL = {
   title: 'Sự kiện của trường',
   when: 'Thời gian',
+  /** Mac dinh: sap dien ra + dang dien ra (ra soat 24/11/2026). */
+  whenNotEnded: 'Chưa kết thúc',
+  whenEnded: 'Đã kết thúc',
   whenAll: 'Tất cả',
-  whenUpcoming: 'Sắp diễn ra',
+  searchPlaceholder: 'Tìm theo tên hoặc mã sự kiện',
   where: 'Địa điểm',
   whereAll: 'Mọi nơi',
   registered: (n: number, cap: number | null) => (cap === null ? `${n} người đăng ký` : `${n} / ${cap} chỗ`),
@@ -33,6 +36,7 @@ export const PUBLIC_DETAIL_LABEL = {
   capacity: 'Số chỗ',
   deadline: 'Hạn đăng ký',
   organizer: 'Người quản lý',
+  about: 'Giới thiệu sự kiện',
   seats: (n: number, cap: number | null) => (cap === null ? `${n} người đã đăng ký · không giới hạn` : `${n} / ${cap} chỗ đã đăng ký`),
 
   boxTitle: 'Đăng ký tham gia',
