@@ -79,7 +79,7 @@ console.log('--- MH-22 The Ban to chuc ---');
   khang((await page.getByRole('button', { name: 'Thêm thành viên' }).count()) === 0, 'MH-22 Members Ops: khong co nut Them thanh vien');
   khang((await page.getByRole('button', { name: 'Bỏ khỏi ban tổ chức' }).count()) === 0, 'MH-22 Members Ops: khong co nut Bo khoi ban to chuc');
   const t = await chu(page);
-  khang(t.includes('Nhóm Quản lý sự kiện') && t.includes('Nhóm Mời khách'), 'MH-22 Members Ops: nhom hien bang chu');
+  khang(t.includes('Nhóm Check-in') && t.includes('Nhóm Mời khách'), 'MH-22 Members Ops: nhom hien bang chu');
   await chup(page, 'BTC_06_MH22_Members_Ops');
   sach(loi, 'MH-22 Members Ops');
   await ctx.close();

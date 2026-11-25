@@ -28,7 +28,7 @@ Hệ thống có 3 vai trò **cộng dồn** (một cán bộ / giảng viên c�
   - Tra cứu nhật ký thao tác toàn hệ thống (chỉ ghi thêm, không sửa, không xóa).
 - **Người quản lý sự kiện (`ORGANIZER`):**
   - Tạo, sửa, công bố sự kiện (nội bộ trường hoặc công khai), bật cấu hình quà tặng và chia sẻ link / mã QR đăng ký.
-  - Phân công **Ban tổ chức** theo từng sự kiện gồm Trưởng ban, Nhóm Quản lý sự kiện (vận hành camera, check-in thủ công, xác minh tại cửa — không thấy email) và Nhóm Mời khách (quản lý khách mời, phát quà, xuất danh sách liên hệ).
+  - Phân công **Ban tổ chức** theo từng sự kiện gồm Trưởng ban, Nhóm Check-in (vận hành camera, check-in thủ công, xác minh tại cửa — không thấy email) và Nhóm Mời khách (quản lý khách mời, phát quà, xuất danh sách liên hệ).
   - Mở phiên check-in trước camera, đối chiếu các ca chờ xác minh, check-in thủ công (bắt buộc nguyên nhân và lý do), chốt kết quả, sửa sau chốt có lịch sử và xuất CSV.
 - **Người tham gia (`PARTICIPANT`):**
   - Tìm và đăng ký sự kiện (khách ngoài trường đăng ký qua link / mã QR, có ô tùy chọn đồng ý nhận thông tin).

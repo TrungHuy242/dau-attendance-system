@@ -82,7 +82,7 @@ Nên dùng:
 | **ANH** | AD cấp ở TC-03 (`<tên-anh>_2251229999@dau.edu.vn`) | Người tham gia | **Chính anh** — người có khuôn mặt, đứng trước webcam |
 | **AN** | đăng nhập `2251220001` | Người tham gia | Seed dạng trường cấp: mật khẩu là MSSV `2251220001`, bị bắt đổi lần đầu |
 | **QL2** | Admin tạo ở TC-11 | Sẽ được cấp quyền quản lý | Đổi người quản lý (TC-71) |
-| **VH** | `quanly.vanhanh@dau.edu.vn` | Người quản lý, **Nhóm Quản lý sự kiện** của SK-<năm>-001 | Phần K: mở phiên, đứng camera, check-in thủ công |
+| **VH** | `quanly.vanhanh@dau.edu.vn` | Người quản lý, **Nhóm Check-in** của SK-<năm>-001 | Phần K: mở phiên, đứng camera, check-in thủ công |
 | **MK** | `quanly.moikhach@dau.edu.vn` | Người quản lý, **Nhóm Mời khách** của SK-<năm>-001 | Phần K: khách mời, quà, xuất danh sách liên hệ |
 
 > Nếu đăng nhập seed báo sai mật khẩu: trong `backend/` chạy `.venv\Scripts\python.exe -m app.commands.seed`
@@ -543,7 +543,7 @@ QL → chi tiết **E2**.
 
 ### TC-100 · Trưởng ban xem ban tổ chức (MH-20, MH-22)
 - [x] QL mở MH-20: SK-<năm>-001 có cột **Tư cách** = "Trưởng ban".
-- [x] MH-22 → thẻ **Ban tổ chức**: dòng "Trưởng ban: …", bảng có VH (Nhóm Quản lý sự kiện) và MK (Nhóm Mời khách).
+- [x] MH-22 → thẻ **Ban tổ chức**: dòng "Trưởng ban: …", bảng có VH (Nhóm Check-in) và MK (Nhóm Mời khách).
 - [x] Đổi nhóm của VH sang Nhóm Mời khách rồi đổi lại; "Bỏ khỏi ban tổ chức" hỏi lại trước khi bỏ (bấm Hủy).
 
 ### TC-101 · Mỗi tư cách thấy đúng phần của mình
@@ -562,7 +562,7 @@ QL → chi tiết **E2**.
 - [x] Điền email `dai.bieu@co-quan-gia.test`, **tick** ô đồng ý, gửi → "Đã đăng ký thành công".
 - [x] MK xem thẻ Khách mời: dòng đó chuyển từ "Đã mời" sang **Đã đăng ký**.
 
-### TC-104 · Nhóm Quản lý mở phiên, đứng camera (MH-23) — **phần chỉ làm tay được**
+### TC-104 · Nhóm Check-in mở phiên, đứng camera (MH-23) — **phần chỉ làm tay được**
 - [x] VH mở phiên check-in → vào màn hình check-in, camera chạy.
 - [x] **ANH** (có khuôn mặt) đứng trước camera → banner họ tên + đơn vị, **không** email / MSSV (BR-58).
 - [ ] Nếu hồ sơ của ai đó "Chờ xác minh": banner *"Chào … — mời gặp ban tổ chức để xác nhận"*; VH bấm "Không đúng người"

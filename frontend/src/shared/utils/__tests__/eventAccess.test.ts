@@ -45,7 +45,7 @@ describe('getEventPermissions — quyết định cờ hiển thị theo myAcces
     expect(perms.canWithdrawContactConsent).toBe(true);
   });
 
-  it('myAccess = OPERATIONS (Nhóm Quản lý sự kiện): chỉ các cờ vận hành check-in là true, không sửa/công bố/xác nhận/quà/email', () => {
+  it('myAccess = OPERATIONS (Nhóm Check-in): chỉ các cờ vận hành check-in là true, không sửa/công bố/xác nhận/quà/email', () => {
     const perms = getEventPermissions(EVENT_ACCESS.OPERATIONS);
     // Nhóm check-in / vận hành
     expect(perms.canOpenSession).toBe(true);

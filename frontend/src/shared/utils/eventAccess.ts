@@ -19,15 +19,15 @@ export interface EventPermissions {
   canDeleteDraft: boolean;
   /** Thêm, bớt, đổi nhóm thành viên ban tổ chức (chỉ Trưởng ban) */
   canManageMembers: boolean;
-  /** Mở phiên check-in (Trưởng ban, Nhóm Quản lý sự kiện) */
+  /** Mở phiên check-in (Trưởng ban, Nhóm Check-in) */
   canOpenSession: boolean;
-  /** Đóng phiên check-in (Trưởng ban, Nhóm Quản lý sự kiện) */
+  /** Đóng phiên check-in (Trưởng ban, Nhóm Check-in) */
   canCloseSession: boolean;
-  /** Mở/đóng phiên, vào màn hình check-in, check-in thủ công (Trưởng ban, Nhóm Quản lý sự kiện) */
+  /** Mở/đóng phiên, vào màn hình check-in, check-in thủ công (Trưởng ban, Nhóm Check-in) */
   canManageCheckin: boolean;
-  /** Check-in thủ công (Trưởng ban, Nhóm Quản lý sự kiện) */
+  /** Check-in thủ công (Trưởng ban, Nhóm Check-in) */
   canManualCheckin: boolean;
-  /** Xác nhận đúng / không đúng người tại sự kiện (Trưởng ban, Nhóm Quản lý sự kiện) */
+  /** Xác nhận đúng / không đúng người tại sự kiện (Trưởng ban, Nhóm Check-in) */
   canVerifyIdentity: boolean;
   /** Xác nhận phiên check-in (chỉ Trưởng ban) */
   canConfirmSession: boolean;

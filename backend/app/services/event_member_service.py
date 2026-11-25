@@ -38,7 +38,7 @@ from app.services.event_service import get_event_status, lay_su_kien_trong_pham_
 
 
 def _team_label(team: str) -> str:
-    return "Nhóm Quản lý sự kiện" if team == EVENT_TEAM_OPERATIONS else "Nhóm Mời khách"
+    return "Nhóm Check-in" if team == EVENT_TEAM_OPERATIONS else "Nhóm Mời khách"
 
 
 def get_event_members(

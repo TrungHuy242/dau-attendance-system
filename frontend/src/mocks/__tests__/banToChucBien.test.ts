@@ -202,7 +202,7 @@ describe('Nhat ky: moi hanh dong mot dong, dung dich', () => {
     const ten = db.users.find((u) => u.email === QL_MOI)!.fullName;
     for (const [action, chu] of [
       ['EVENT_MEMBER_ADD', `Thêm ${ten} vào Nhóm Mời khách`],
-      ['EVENT_MEMBER_UPDATE', `Đổi ${ten} sang Nhóm Quản lý sự kiện`],
+      ['EVENT_MEMBER_UPDATE', `Đổi ${ten} sang Nhóm Check-in`],
       ['EVENT_MEMBER_REMOVE', `Xóa ${ten} khỏi ban tổ chức`],
     ] as const) {
       const dong = (await nk(action)).filter((l) => l.targetId === EVENT_SOON_ID);
