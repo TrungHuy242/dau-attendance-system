@@ -78,7 +78,7 @@ export const REGISTRATION_STATE_LABEL: Record<RegistrationState, string> = {
 
 /**
  * Nhom thanh vien ban to chuc — docs/08 muc 4, 7.
- * OPERATIONS: Nhom Quan ly su kien (check-in, mo/dong phien, xac minh giay to).
+ * OPERATIONS: Nhom Check-in (check-in, mo/dong phien, xac minh giay to).
  * GUESTS: Nhom Moi khach (khach moi, qua tang, lien he).
  */
 export const EVENT_TEAM = {
@@ -89,7 +89,7 @@ export const EVENT_TEAM = {
 export type EventTeam = (typeof EVENT_TEAM)[keyof typeof EVENT_TEAM];
 
 export const EVENT_TEAM_LABEL: Record<EventTeam, string> = {
-  OPERATIONS: 'Nhóm Quản lý sự kiện',
+  OPERATIONS: 'Nhóm Check-in',
   GUESTS: 'Nhóm Mời khách',
 };
 
@@ -107,7 +107,7 @@ export type EventAccess = (typeof EVENT_ACCESS)[keyof typeof EVENT_ACCESS];
 
 export const EVENT_ACCESS_LABEL: Record<EventAccess, string> = {
   LEAD: 'Trưởng ban',
-  OPERATIONS: 'Nhóm Quản lý sự kiện',
+  OPERATIONS: 'Nhóm Check-in',
   GUESTS: 'Nhóm Mời khách',
 };
 

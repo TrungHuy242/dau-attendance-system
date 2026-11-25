@@ -93,12 +93,12 @@ mình. Em demo bằng tài khoản Trưởng ban, người có đủ quyền, c�
 
 **Làm:** đang ở thẻ **Ban tổ chức** của SK-<năm>-001.
 - Chỉ vào dòng **"Trưởng ban: Nguyễn Quản Lý"** và bảng 2 thành viên:
-  - Trần Văn Vận Hành — **Nhóm Quản lý sự kiện**
+  - Trần Văn Vận Hành — **Nhóm Check-in**
   - Lê Thị Mời Khách — **Nhóm Mời khách**
 - Chỉ vào khung **"Thêm thành viên ban tổ chức"**: ô tìm kiếm, ô chọn nhóm, nút "Thêm thành viên".
 - Bấm vào ô tìm kiếm, gõ `quanly` → hiện *"Không tìm thấy người quản lý nào"*. Bấm ra ngoài để đóng.
 
-**Nói:** *"Người tạo sự kiện là Trưởng ban. Trưởng ban tự lập ban tổ chức với hai nhóm: Nhóm Quản lý sự kiện lo
+**Nói:** *"Người tạo sự kiện là Trưởng ban. Trưởng ban tự lập ban tổ chức với hai nhóm: Nhóm Check-in lo
 check-in, Nhóm Mời khách lo khách mời và quà. Ô tìm kiếm chỉ ra người có quyền quản lý **chưa** ở trong ban; ở đây cả
 ba người quản lý mẫu đều đã ở trong ban nên không còn ai. Quyền này **chỉ có trong sự kiện này**, không phải một vai
 trò mới trên toàn hệ thống — sang sự kiện khác thì không còn."*
@@ -159,7 +159,7 @@ nút xác nhận → tự chuyển sang màn hình check-in, camera chạy.
    - Trần Sinh Viên nguồn **Khuôn mặt**, Lê Khách Mời nguồn **Thủ công** kèm nguyên nhân
    - Đại biểu Cơ quan **Vắng**
 
-**Nói:** *"Nhóm Quản lý sự kiện vận hành check-in. Banner chỉ hiện họ tên và đơn vị — **không** email, **không** MSSV,
+**Nói:** *"Nhóm Check-in vận hành check-in. Banner chỉ hiện họ tên và đơn vị — **không** email, **không** MSSV,
 vì màn hình quay về phía đám đông. Khách không gửi ảnh thì check-in thủ công, bắt buộc nguyên nhân và lý do, và luôn
 ghi rõ nguồn 'Thủ công' để phân biệt với nhận diện khuôn mặt. Người trong ban tổ chức không tự check-in thủ công cho
 chính mình — máy chủ chặn."*
@@ -194,7 +194,7 @@ thì ban tổ chức gỡ đồng ý, bắt buộc nêu lý do."*
 ### 4:35 – 5:00 · Kết luận
 
 **Nói:** *"Tóm lại, chức năng Ban tổ chức chia một sự kiện cho nhiều người làm song song: Trưởng ban điều phối, Nhóm
-Quản lý sự kiện lo check-in, Nhóm Mời khách lo khách mời và quà. Quyền của từng nhóm do máy chủ kiểm, có bộ test ma
+Check-in lo check-in, Nhóm Mời khách lo khách mời và quà. Quyền của từng nhóm do máy chủ kiểm, có bộ test ma
 trận quyền đi kèm, và mỗi thao tác đều được ghi vào nhật ký để quản trị viên xem lại. Hệ thống đang chạy trên mạng tại
 daucheckin.zcloudviet.xyz. Em xin hết phần demo."*
 
@@ -221,7 +221,7 @@ Một slide, chiếu ở phút 1:00. Dựng bảng bằng PowerPoint/Word, khôn
 
 **Tiêu đề slide:** Mỗi nhóm chỉ có quyền trong phần việc của mình
 
-| Việc trong một sự kiện | Trưởng ban | Nhóm Quản lý sự kiện | Nhóm Mời khách |
+| Việc trong một sự kiện | Trưởng ban | Nhóm Check-in | Nhóm Mời khách |
 |---|:---:|:---:|:---:|
 | Sửa, công bố sự kiện · thêm / bớt thành viên | ✔ | — | — |
 | Mở / đóng phiên, check-in (khuôn mặt + thủ công) | ✔ | ✔ | — |
@@ -240,7 +240,7 @@ Một slide, chiếu ở phút 1:00. Dựng bảng bằng PowerPoint/Word, khôn
 > Số 175 đếm bằng `pytest tests/test_ban_to_chuc_ma_tran.py --collect-only` (185 test trong tệp, trong đó 175 là ma
 > trận), ngày 24/11/2026. Các test này nằm trong lần chạy backend `600 passed` của Claude ngày 23/11/2026.
 
-**Ghi chú người nói (đọc khi chiếu slide):** *"Cùng một sự kiện, mỗi nhóm thấy màn hình khác nhau. Nhóm Quản lý sự kiện
+**Ghi chú người nói (đọc khi chiếu slide):** *"Cùng một sự kiện, mỗi nhóm thấy màn hình khác nhau. Nhóm Check-in
 mở được phiên check-in nhưng không thấy email của ai — họ không cần email để đón khách. Nhóm Mời khách lo khách mời và
 quà nhưng không mở được phiên check-in. Chỉ Trưởng ban được chốt danh sách. Và quan trọng: việc ẩn nút chỉ là giao diện —
 máy chủ kiểm quyền ở từng yêu cầu, gõ thẳng đường dẫn vẫn bị từ chối. Em có bộ test gọi từng API với từng tư cách để
@@ -253,7 +253,7 @@ chắc điều đó."*
 - **Sao demo chỉ một tài khoản?** — Một người thuyết trình, một cửa sổ: ít chỗ hỏng. Trưởng ban có đủ quyền nên đi được
   trọn luồng; chỗ khác nhau giữa các nhóm em trình bày bằng bảng và chứng minh bằng test máy chủ. Có thời gian thì em
   đăng nhập Nhóm Mời khách cho thầy cô xem nó bị chặn ở màn hình check-in.
-- **Sao không thêm vai trò mới cho Nhóm Quản lý / Nhóm Mời khách?** — Vì quyền chỉ có trong từng sự kiện; một người có
+- **Sao không thêm vai trò mới cho Nhóm Check-in / Nhóm Mời khách?** — Vì quyền chỉ có trong từng sự kiện; một người có
   thể là Nhóm Mời khách ở sự kiện này và không là gì ở sự kiện khác. Thêm vai trò toàn hệ thống sẽ cho họ quyền ở mọi sự
   kiện (docs/08 mục 4).
 - **Ẩn nút có đủ an toàn không?** — Không, và không dựa vào nó: mọi API kiểm tư cách của người gọi trong đúng sự kiện đó.

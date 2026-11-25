@@ -25,7 +25,7 @@ import {
 } from '../../hooks/useEventMembers';
 import { AddMemberForm } from './AddMemberForm';
 
-/** Vua nhan dai nhat "Nhom Quan ly su kien" o co chu nho cua bang. */
+/** Vua nhan dai nhat "Nhom Moi khach" o co chu nho cua bang. */
 const O_NHOM_WIDTH = 190;
 
 const mono = (v: string) => (

@@ -11,7 +11,7 @@ import { SPACE } from '@/shared/theme/tokens';
 import { MEMBERS_TAB_LABEL as L } from '../../constants/labels';
 import { useAddEventMember, useMemberCandidates } from '../../hooks/useEventMembers';
 
-/** O tim du rong de doc ten + email + don vi; o chon nhom vua nhan dai nhat "Nhom Quan ly su kien". */
+/** O tim du rong de doc ten + email + don vi; o chon nhom vua nhan dai nhat "Nhom Moi khach". */
 const O_TIM_MIN_WIDTH = 240; // vua man 320px: 320 - le trang 32 - le the 24 = 264
 const O_NHOM_WIDTH = 220;
 

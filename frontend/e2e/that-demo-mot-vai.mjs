@@ -53,7 +53,7 @@ await choXong(page);
 await page.getByText('Trần Văn Vận Hành').first().waitFor({ timeout: 15000 });
 let t = await chu(page);
 khang(/Trưởng ban: \S/.test(t), 'C1: dong "Trưởng ban: ..."');
-khang(t.includes('Nhóm Quản lý sự kiện') && t.includes('Nhóm Mời khách'), 'C1: hai thanh vien, dung nhom');
+khang(t.includes('Nhóm Check-in') && t.includes('Nhóm Mời khách'), 'C1: hai thanh vien, dung nhom');
 await chup(page, 'DEMO_01_BanToChuc');
 // "Thêm thành viên" la form ngay tren trang (khong phai hop thoai), nut chi bat khi da chon nguoi.
 const oTim = page.locator('.ant-card').filter({ hasText: 'Thêm thành viên ban tổ chức' }).locator('.ant-select').first();

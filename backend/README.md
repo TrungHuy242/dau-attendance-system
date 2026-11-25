@@ -157,7 +157,7 @@ python -m app.commands.seed
 
 Lệnh từ chối chạy khi `ENVIRONMENT=production`; chạy lại nhiều lần không tạo trùng. Mật khẩu mẫu
 `123456` (chỉ dùng khi phát triển trên máy cá nhân; riêng sinh viên `2251220001` dùng mật khẩu ban đầu là MSSV và bắt buộc đổi lần đầu). Tài khoản: `admin@dau.edu.vn` (quản trị viên),
-`quanly.nguyen@dau.edu.vn` (trưởng ban + người tham gia), `quanly.vanhanh@dau.edu.vn` (nhóm Quản lý sự kiện),
+`quanly.nguyen@dau.edu.vn` (trưởng ban + người tham gia), `quanly.vanhanh@dau.edu.vn` (Nhóm Check-in),
 `quanly.moikhach@dau.edu.vn` (nhóm Mời khách), sinh viên đăng nhập bằng MSSV `2100000001` (email `sv.2100000001@dau.edu.vn`),
 `khach01@truong-ngoai.test` (khách ngoài trường), `2100000099` (bị khóa),
 `2100000088` (bắt buộc đổi mật khẩu), `2251220001` (đúng dạng trường cấp).

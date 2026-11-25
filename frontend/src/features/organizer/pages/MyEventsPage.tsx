@@ -55,7 +55,7 @@ export function MyEventsPage() {
     {
       title: L.name,
       key: 'name',
-      // Tu cach (docs/08 MH-20: kem nhan Truong ban / Nhom Quan ly / Nhom Moi khach) la dong phu duoi ten, khong con
+      // Tu cach (docs/08 MH-20: kem nhan Truong ban / Nhom Check-in / Nhom Moi khach) la dong phu duoi ten, khong con
       // la cot rieng: cot rieng day cot "Phien check-in" ra khoi khung o man 1440 (ra soat 24/11/2026).
       render: (_, e) => (
         <Flex vertical>

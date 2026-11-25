@@ -55,7 +55,7 @@ console.log('--- 1. Truong ban: ban to chuc da co 2 thanh vien (seed) ---');
   await page.getByText('Trần Văn Vận Hành').first().waitFor({ timeout: 15000 });
   const t = await chu(page);
   khang(t.includes('Trần Văn Vận Hành') && t.includes('Lê Thị Mời Khách'), 'Truong ban: the Ban to chuc co 2 thanh vien seed');
-  khang(t.includes('Nhóm Quản lý sự kiện') && t.includes('Nhóm Mời khách'), 'Truong ban: dung nhom cua tung nguoi');
+  khang(t.includes('Nhóm Check-in') && t.includes('Nhóm Mời khách'), 'Truong ban: dung nhom cua tung nguoi');
   await chup(page, 'THAT_01_Lead_BanToChuc');
   await ctx.close();
 }
@@ -107,7 +107,7 @@ console.log('--- 3. Bieu mau /dk: dai bieu tu dang ky, tick dong y nhan email --
   await ctx.close();
 }
 
-console.log('--- 4. Nhom Quan ly: mo phien, ket thuc, check-in thu cong cho khach ---');
+console.log('--- 4. Nhom Check-in: mo phien, ket thuc, check-in thu cong cho khach ---');
 {
   const { ctx, page, loi } = await vao(OPS, `/organizer/events/${EV}`);
   khang((await nut(page, 'Sửa').count()) === 0, 'OPS: khong co nut Sua');

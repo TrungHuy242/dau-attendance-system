@@ -40,8 +40,12 @@ Mốc cắt: nếu **25/11** chưa xong T4 thì dừng, chỉ giữ phần cột
 
 Không thêm vai trò toàn hệ thống. `ROLE` giữ nguyên. Nhóm chỉ có hiệu lực trong một sự kiện.
 
+> **25/11/2026:** nhãn của `OPERATIONS` đổi từ "Nhóm Quản lý sự kiện" thành **"Nhóm Check-in"**, vì chữ "quản lý" trùng với vai
+> trò hệ thống "Người quản lý sự kiện" (quyền tạo sự kiện). Chuỗi enum không đổi. Trong báo cáo: "Nhóm Check-in (team quản lý
+> sự kiện theo yêu cầu của cô)". Bản đề xuất 07 giữ tên cũ vì là hồ sơ lúc duyệt.
+
 ```ts
-EVENT_TEAM = "OPERATIONS" | "GUESTS";            // Nhom Quan ly su kien | Nhom Moi khach
+EVENT_TEAM = "OPERATIONS" | "GUESTS";            // Nhom Check-in | Nhom Moi khach
 EVENT_ACCESS = "LEAD" | "OPERATIONS" | "GUESTS"; // tu cach cua NGUOI DANG XEM, null neu khong thuoc ban to chuc
 INVITATION_STATUS = "INVITED" | "REGISTERED" | "ATTENDED" | "GIFT_RECEIVED";  // TINH RA, khong luu
 ```
@@ -64,7 +68,7 @@ INVITATION_STATUS = "INVITED" | "REGISTERED" | "ATTENDED" | "GIFT_RECEIVED";  //
 
 ## 4. Bảng quyền
 
-| Thao tác | Trưởng ban | Nhóm Quản lý | Nhóm Mời khách | Admin |
+| Thao tác | Trưởng ban | Nhóm Check-in | Nhóm Mời khách | Admin |
 |---|:---:|:---:|:---:|:---:|
 | Sửa, công bố, xóa bản nháp | Có | | | |
 | Thêm, bớt thành viên | Có | | | |
@@ -83,8 +87,8 @@ INVITATION_STATUS = "INVITED" | "REGISTERED" | "ATTENDED" | "GIFT_RECEIVED";  //
 
 So với bản đề xuất, có **hai điểm thêm**:
 
-- Nhóm Quản lý được xem khách mời, vì BR-36 cần đối chiếu theo danh sách đó ngay tại cửa.
-- Nhóm Quản lý không thấy email cả trên màn hình, nếu không thì giới hạn ở file xuất không còn ý nghĩa.
+- Nhóm Check-in được xem khách mời, vì BR-36 cần đối chiếu theo danh sách đó ngay tại cửa.
+- Nhóm Check-in không thấy email cả trên màn hình, nếu không thì giới hạn ở file xuất không còn ý nghĩa.
 
 ## 5. Dữ liệu
 
@@ -183,7 +187,7 @@ Không thêm trang. Đọc `design.md` trước khi làm. Mỗi màn hình đủ
 
 | Màn hình | Thay đổi |
 |---|---|
-| MH-20 | Hiện sự kiện mình là thành viên, kèm nhãn Trưởng ban / Nhóm Quản lý / Nhóm Mời khách |
+| MH-20 | Hiện sự kiện mình là thành viên, kèm nhãn Trưởng ban / Nhóm Check-in / Nhóm Mời khách |
 | MH-21 | Thêm "Có quà tặng" và số lượng. `EventFormFields.tsx` đang 243 dòng nên tách `GiftFields.tsx` |
 | MH-22 | Chia thẻ: Tổng quan, Ban tổ chức, Khách mời, Quà. Thẻ và nút hiện theo `myAccess`. Tách thành component vì `EventDetailPage.tsx` đã 162 dòng |
 | MH-22 Ban tổ chức | Bảng thành viên. Trưởng ban có ô tìm tài khoản, chọn nhóm, đổi nhóm, bỏ khỏi nhóm |

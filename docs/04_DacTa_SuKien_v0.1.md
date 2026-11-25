@@ -199,7 +199,7 @@ tổ chức của sự kiện đó: khi ấy quyền theo bảng dưới (bổ s
 > Bảng này **bổ sung** cho ma trận ở trên: chi tiết quyền của từng thành viên ban tổ chức trong một sự kiện, không thay ma trận
 > cũ. Không có trong bảng là **không được** (BR-52).
 
-| Thao tác | Trưởng ban | Nhóm Quản lý | Nhóm Mời khách | Admin |
+| Thao tác | Trưởng ban | Nhóm Check-in | Nhóm Mời khách | Admin |
 |---|:---:|:---:|:---:|:---:|
 | Sửa, công bố, xóa bản nháp | Có | | | |
 | Thêm, bớt thành viên | Có | | | |
@@ -387,7 +387,7 @@ RECOGNIZE_OUTCOME =
 CHALLENGE_TYPE = "BLINK" | "TURN_LEFT" | "TURN_RIGHT";    // giữ
 FACE_CORRECTION_KIND = "MISIDENTIFIED" | "LEFT_AFTER_CHECKIN" | "OTHER";  // LEFT_AFTER_CHECKIN: "Rời sự kiện sau khi check-in"
 API_ERROR_CODE = (giữ nguyên 8 giá trị)
-EVENT_TEAM = "OPERATIONS" | "GUESTS";            // Nhóm Quản lý sự kiện | Nhóm Mời khách
+EVENT_TEAM = "OPERATIONS" | "GUESTS";            // Nhóm Check-in | Nhóm Mời khách
 EVENT_ACCESS = "LEAD" | "OPERATIONS" | "GUESTS"; // tư cách của NGƯỜI ĐANG XEM, null nếu không thuộc ban tổ chức
 INVITATION_STATUS = "INVITED" | "REGISTERED" | "ATTENDED" | "GIFT_RECEIVED";  // TÍNH RA, không lưu
 ```
