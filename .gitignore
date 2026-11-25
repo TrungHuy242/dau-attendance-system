@@ -70,3 +70,10 @@ Thumbs.db
 
 # Bao cao do phu test — sinh lai duoc
 frontend/coverage/
+
+# Tu train mo hinh (docs/KE_HOACH_TU_TRAIN_MO_HINH.md): anh, checkpoint, ONNX khong vao git
+training/data/
+training/runs/
+training/**/*.pt
+training/**/*.pth
+training/**/*.onnx
