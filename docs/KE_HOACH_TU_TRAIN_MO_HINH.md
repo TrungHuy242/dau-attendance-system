@@ -36,7 +36,7 @@ Không cần IDE. Có hai chỗ train, chọn một chỗ chính và một chỗ
 | | **Kaggle Notebook (khuyên dùng làm chính)** | Máy GTX 1060 6 GB (dự phòng) |
 |---|---|---|
 | Cần cài gì | Không cài gì, chạy trên trình duyệt | Miniconda + PyTorch bản CUDA. Viết code bằng Jupyter Lab mở trên trình duyệt hoặc Notepad, chạy bằng dòng lệnh |
-| GPU | P100 16 GB hoặc 2×T4, nhanh hơn 1060 | GTX 1060 6 GB |
+| GPU | **Chọn "GPU T4 x2"**, không chọn P100: PyTorch cài sẵn trên Kaggle đã bỏ P100 (sm_60), chạy sẽ báo "no kernel image" | GTX 1060 6 GB (sm_61). **Cài PyTorch bản cu126**: bản cu128 trở lên đã bỏ đời Pascal |
 | Giới hạn | Khoảng **30 giờ GPU/tuần**, mỗi phiên tối đa **12 giờ**. Phải xác minh số điện thoại mới bật được GPU | Không giới hạn giờ |
 | Dữ liệu | Gắn sẵn bộ dữ liệu có trên Kaggle, không phải tải về | Tải về ổ SSD. Không đặt trên ổ HDD vì đọc ảnh sẽ chậm |
 | Lưu ý | Dùng **"Save Version → Save & Run All"** để chạy nền, tắt trình duyệt vẫn chạy. Kết quả nằm ở `/kaggle/working`. Code **bắt buộc** chạy tiếp được từ checkpoint, vì 12 giờ có thể không đủ | Tắt chế độ ngủ (Power & sleep → Never). Ngắt UltraViewer thì quá trình train vẫn chạy |
@@ -69,13 +69,21 @@ backend. Lúc chạy thật, backend đọc file ONNX bằng `cv2.dnn` sẵn có
 
 ### M0 · Chuẩn bị môi trường (26–27/11)
 
-- **Kaggle:** tạo notebook, bật GPU, in tên GPU và `torch.cuda.is_available()`.
+- **Kaggle:** tạo notebook, chọn Accelerator **GPU T4 x2**. In ra:
+  - tên GPU;
+  - `torch.__version__`;
+  - `torch.cuda.is_available()`;
+  - `torch.cuda.get_arch_list()`.
 - **Máy 1060:**
-  - Cài Miniconda, rồi PyTorch bản CUDA theo lệnh trên pytorch.org.
-  - Chạy cùng đoạn kiểm tra như trên.
+  - Chạy `nvidia-smi`. Số "CUDA Version" ở góc phải phải từ **12.6** trở lên; thấp hơn thì cập nhật driver NVIDIA.
+  - Cài Miniconda, tạo môi trường Python 3.11.
+  - Cài PyTorch bản **cu126**:
+    `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126`
+  - In cùng các mục như trên. `get_arch_list()` **phải có `sm_61`**. Không có thì cài bản cũ hơn của cu126.
+  - Chạy thử phép nhân ma trận trên GPU, không được báo lỗi.
   - Đặt chế độ ngủ thành Never.
 
-**Sản phẩm:** ảnh chụp kết quả kiểm tra GPU.
+**Sản phẩm:** ảnh chụp kết quả kiểm tra GPU ở cả hai nơi.
 
 ### M1 · Đọc dữ liệu (27/11)
 
