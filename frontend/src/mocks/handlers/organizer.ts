@@ -39,6 +39,8 @@ import {
   validationError,
 } from '../utils';
 import { EMPTY_PRESENCE } from '@/shared/schemas';
+import { bieuMauMoi } from '../bieuMau';
+import { STANDARD_FIELD_LABEL, STANDARD_FIELD_ORDER } from '@/shared/constants/registrationForm';
 
 const MIN_REASON = 5;
 
@@ -64,7 +66,9 @@ const nhan = (e: EventRecord) => `${e.code} · ${e.name}`;
 
 /** Loi kiem form -> 400 kem chi tiet theo truong, dung CHINH schema ma form dung. */
 function docForm(body: unknown): { ok: true; values: EventForm } | { ok: false; res: Response } {
-  const parsed = eventFormSchema.safeParse(body);
+  // Khop may chu: payload cu khong co hai truong moi (docs/09) -> coi la null, khong tu choi.
+  const coMacDinh = body && typeof body === 'object' ? { minPresencePercent: null, registrationForm: null, ...body } : body;
+  const parsed = eventFormSchema.safeParse(coMacDinh);
   if (parsed.success) return { ok: true, values: parsed.data };
   const details: Record<string, string> = {};
   for (const issue of parsed.error.issues) details[String(issue.path[0] ?? 'body')] ??= issue.message;
@@ -112,6 +116,7 @@ export const organizerHandlers = [
       createdAt: bayGio(),
       hasGifts: f.values.hasGifts ?? false,
       giftQuantity: f.values.hasGifts ? (f.values.giftQuantity ?? null) : null,
+      registrationForm: bieuMauMoi(null, f.values.registrationForm),
     };
     db.events.push(e);
     audit(g.user, 'EVENT_CREATE', 'Event', e.id, nhan(e), null);
@@ -194,6 +199,7 @@ export const organizerHandlers = [
       registrationDeadline: moc(v.registrationDeadline),
       hasGifts: v.hasGifts,
       giftQuantity: v.hasGifts ? (v.giftQuantity ?? null) : null,
+      registrationForm: bieuMauMoi(e.registrationForm, v.registrationForm),
     });
     audit(g.user, 'EVENT_UPDATE', 'Event', e.id, nhan(e), e.publishedAt && doiGioHoacNoi ? lyDo : null);
     return HttpResponse.json(suKienRa(e, g.user));
@@ -261,9 +267,41 @@ export const organizerHandlers = [
         registeredAt: r.registeredAt,
         faceProfileStatus: findFaceProfile(u.id)?.status ?? 'NOT_ENROLLED',
         contactConsent: r.contactConsent ?? false,
+        // BR-84: Nhom Check-in khong thay cau tra loi (nhu khong thay email).
+        formAnswers: isOps ? null : (r.formAnswers ?? null),
       };
     });
     return HttpResponse.json(rows);
+  }),
+
+  /** GET /events/:id/registrations/export — CSV dang ky kem cau tra loi (Truong ban + Nhom Moi khach, BR-85). */
+  http.get('*/api/events/:id/registrations/export', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ORGANIZER]);
+    if (!g.ok) return g.response;
+    const scope = guardEventScope(g.user, String(params.id), [EVENT_TEAM.GUESTS]);
+    if (scope) return scope;
+    const e = findEvent(String(params.id))!;
+    const cfg = e.registrationForm ?? null;
+    const cot = cfg
+      ? [
+          ...STANDARD_FIELD_ORDER.filter((k) => (cfg.fields[k] ?? 'OFF') !== 'OFF').map((k) => ({ k: `field.${k}`, t: STANDARD_FIELD_LABEL[k] })),
+          ...cfg.questions.map((q) => ({ k: `question.${q.id}`, t: q.label })),
+        ]
+      : [];
+    const dong = [['Họ tên', 'Email', 'Đơn vị', 'Số điện thoại', 'MSSV', 'Đăng ký lúc', 'Đồng ý nhận email', ...cot.map((c) => c.t)].join(',')];
+    for (const r of registrationsOf(e.id)) {
+      const u = findUser(r.participantId)!;
+      const gt = (k: string) => {
+        const [loai, ten] = k.split('.') as [string, string];
+        const v = loai === 'field' ? r.formAnswers?.fields[ten] : r.formAnswers?.answers[ten];
+        return Array.isArray(v) ? v.join('; ') : (v ?? '');
+      };
+      dong.push([u.fullName, u.email, u.organization, '', u.studentCode ?? '', r.registeredAt, r.contactConsent ? 'Có' : 'Không', ...cot.map((c) => gt(c.k))].join(','));
+    }
+    return new HttpResponse('\ufeff' + dong.join('\r\n'), {
+      headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="dang-ky-' + e.code + '.csv"' },
+    });
   }),
 
   /**

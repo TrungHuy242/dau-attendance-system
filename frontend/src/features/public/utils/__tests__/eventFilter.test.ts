@@ -27,6 +27,7 @@ const suKien = (id: string, name: string, code: string, status: EventStatus): Ev
   hasGifts: false,
   giftQuantity: null,
   minPresencePercent: null,
+  registrationForm: null,
 });
 
 const DS = [

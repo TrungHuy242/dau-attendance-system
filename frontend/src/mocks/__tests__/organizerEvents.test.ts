@@ -22,6 +22,8 @@ const formMoi = (them: Partial<EventForm> = {}): EventForm => ({
   audience: 'PUBLIC',
   hasGifts: false,
   giftQuantity: null,
+  minPresencePercent: null,
+  registrationForm: null,
   ...them,
 });
 
@@ -38,6 +40,8 @@ const formTu = (e: z.infer<typeof eventSchema>): EventForm => ({
   audience: e.audience,
   hasGifts: e.hasGifts ?? false,
   giftQuantity: e.giftQuantity ?? null,
+  minPresencePercent: e.minPresencePercent ?? null,
+  registrationForm: e.registrationForm ?? null,
 });
 
 describe('MH-20 — GET /organizer/events', () => {

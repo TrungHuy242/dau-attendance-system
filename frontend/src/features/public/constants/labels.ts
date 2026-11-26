@@ -92,4 +92,9 @@ export const REGISTER_LINK_LABEL = {
   registerNow: 'Đăng ký',
 
   closedTitle: 'Sự kiện không nhận đăng ký',
+  // --- Bieu mau theo mau truong (docs/09 muc 4) ---
+  other: 'Mục khác:',
+  facultyPlaceholder: 'Chọn khoa',
+  formError: 'Biểu mẫu chưa đủ thông tin — xem các ô được đánh dấu.',
+  aboutTitle: 'Thông tin chương trình',
 } as const;

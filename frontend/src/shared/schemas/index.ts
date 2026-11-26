@@ -5,6 +5,7 @@
 export * from './common';
 export * from './user';
 export * from './event';
+export * from './registrationForm';
 export * from './session';
 export * from './attendance';
 export * from './faceProfile';

@@ -50,6 +50,7 @@ from app.schemas.event import (
 )
 from app.schemas.session import CheckinSessionBrief
 from app.services.audit_service import log_action
+from app.services.bieu_mau_dang_ky import chuan_bi_cau_hinh_moi, doc_cau_hinh
 
 
 def get_event_status(event: Event, now: Optional[datetime] = None) -> str:
@@ -207,6 +208,7 @@ def to_event_response(
         has_gifts=event.has_gifts,
         gift_quantity=event.gift_quantity,
         min_presence_percent=event.min_presence_percent,
+        registration_form=doc_cau_hinh(event.registration_form),
     )
 
 
@@ -413,6 +415,7 @@ def create_event(
         has_gifts=data.has_gifts,
         gift_quantity=data.gift_quantity,
         min_presence_percent=data.min_presence_percent,
+        registration_form=chuan_bi_cau_hinh_moi(None, data.registration_form, co_dang_ky=False),
         published_at=None,
         organizer_id=organizer.id,
     )
@@ -510,6 +513,10 @@ def update_event(
     event.has_gifts = values.has_gifts
     event.gift_quantity = values.gift_quantity
     event.min_presence_percent = values.min_presence_percent
+    # BR-81: đã có người đăng ký thì câu hỏi cũ chỉ ẩn được, không xóa / đổi kiểu.
+    event.registration_form = chuan_bi_cau_hinh_moi(
+        event.registration_form, values.registration_form, co_dang_ky=dem_dang_ky(db, event.id) > 0
+    )
 
     log_action(
         db=db,

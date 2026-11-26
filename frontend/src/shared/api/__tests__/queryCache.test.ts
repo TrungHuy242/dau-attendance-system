@@ -75,6 +75,7 @@ const SK_CUA_A = [
     hasGifts: false,
     giftQuantity: null,
     minPresencePercent: null,
+    registrationForm: null,
   },
 ] satisfies Event[];
 

@@ -9,10 +9,13 @@ from pydantic import Field, StrictInt, field_validator, model_validator
 from app.core.constants import EVENT_CAPACITY_MAX
 from app.core.time import to_utc
 from app.schemas.base import MAX_TEXT_LENGTH, ApiSchema, UtcDateTime
+from app.schemas.registration_form import RegistrationFormConfig
 from app.schemas.session import CheckinSessionBrief
 
 # Khớp `reasonSchema` của frontend (tối đa 300 ký tự).
 MAX_REASON_LENGTH = 300
+# Mô tả nhiều đoạn theo biểu mẫu thật của trường (thời gian, đối tượng, quyền lợi, nghĩa vụ, lưu ý — docs/09 mục 4).
+MAX_DESCRIPTION_LENGTH = 4000
 
 
 def validate_tz_datetime(v: Any) -> datetime:
@@ -40,7 +43,7 @@ class EventFormRequest(ApiSchema):
     """Dữ liệu form tạo hoặc sửa thông tin sự kiện."""
 
     name: str = Field(..., description="Tên sự kiện (1-200 ký tự)")
-    description: Optional[str] = Field("", description="Mô tả sự kiện (tối đa 2000 ký tự)")
+    description: Optional[str] = Field("", description="Mô tả sự kiện (tối đa 4000 ký tự)")
     starts_at: datetime = Field(..., description="Thời gian bắt đầu (bắt buộc có múi giờ)")
     ends_at: datetime = Field(..., description="Thời gian kết thúc (bắt buộc có múi giờ)")
     venue_name: str = Field(..., description="Tên địa điểm tổ chức")
@@ -52,6 +55,9 @@ class EventFormRequest(ApiSchema):
     gift_quantity: Optional[StrictInt] = Field(None, description="Số lượng quà tặng (nguyên dương hoặc null)")
     min_presence_percent: Optional[StrictInt] = Field(
         None, description="BR-66: ngưỡng đủ thời lượng (1-100 %), null = không xét"
+    )
+    registration_form: Optional[RegistrationFormConfig] = Field(
+        None, description="Biểu mẫu đăng ký (docs/09 mục 4); null = chỉ các ô cố định"
     )
 
     @field_validator("name")
@@ -69,8 +75,8 @@ class EventFormRequest(ApiSchema):
     def validate_description(cls, v: Optional[str]) -> str:
         if v is None:
             return ""
-        if len(v) > 2000:
-            raise ValueError("Mô tả tối đa 2000 ký tự")
+        if len(v) > MAX_DESCRIPTION_LENGTH:
+            raise ValueError(f"Mô tả tối đa {MAX_DESCRIPTION_LENGTH} ký tự")
         return v
 
     @field_validator("venue_name")
@@ -161,3 +167,4 @@ class EventResponse(ApiSchema):
     has_gifts: bool = False
     gift_quantity: Optional[int] = None
     min_presence_percent: Optional[int] = None
+    registration_form: Optional[RegistrationFormConfig] = None

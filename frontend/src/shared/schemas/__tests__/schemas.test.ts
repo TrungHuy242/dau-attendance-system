@@ -223,6 +223,8 @@ describe('MH-21 — rang buoc thoi gian cua form su kien', () => {
     audience: 'PUBLIC',
     hasGifts: false,
     giftQuantity: null,
+    minPresencePercent: null,
+    registrationForm: null,
   };
 
   it('cho qua su kien hop le (so cho null = khong gioi han)', () => {

@@ -49,6 +49,33 @@ export const EVENT_FORM_LABEL = {
   giftQuantityPlaceholder: 'Để trống nếu không giới hạn',
   giftQuantityHint: 'Để trống nghĩa là không giới hạn số lượng quà tặng.',
   giftQuantityUnit: 'phần quà',
+  // --- Nguong du thoi luong (docs/09 BR-66) ---
+  minPresence: 'Xét đủ thời lượng (không bắt buộc)',
+  minPresencePlaceholder: 'Ví dụ: 80',
+  minPresenceHint: 'Có mặt từ ngần này phần trăm thời gian sự kiện thì báo cáo ghi "Đủ thời lượng". Để trống là không xét.',
+  // --- Bieu mau dang ky theo mau truong (docs/09 muc 4) ---
+  formTitle: 'Biểu mẫu đăng ký',
+  formIntro: 'Họ tên, email, đơn vị và số điện thoại luôn có. Bật thêm ô hoặc thêm câu hỏi riêng như biểu mẫu của trường.',
+  formEnable: 'Thêm ô / câu hỏi vào biểu mẫu',
+  formFieldsTitle: 'Ô có sẵn',
+  formQuestionsTitle: 'Câu hỏi riêng',
+  formAddQuestion: 'Thêm câu hỏi',
+  formQuestionLabel: 'Câu hỏi',
+  formQuestionPlaceholder: 'Ví dụ: Bạn đã từng tham gia giao lưu quốc tế chưa?',
+  formType: 'Kiểu',
+  formRequired: 'Bắt buộc',
+  formHidden: 'Ẩn câu này',
+  formLockedHint: 'Đã có người đăng ký: không xóa hay đổi kiểu câu này, chỉ ẩn được.',
+  formOptions: 'Lựa chọn',
+  formOptionPlaceholder: (i: number) => `Lựa chọn ${i}`,
+  formAddOption: 'Thêm lựa chọn',
+  formAllowOther: 'Có ô "Mục khác" cho người đăng ký tự ghi',
+  formMoveUp: 'Lên',
+  formMoveDown: 'Xuống',
+  formDelete: 'Xóa',
+  formThankYou: 'Lời cảm ơn sau khi gửi (không bắt buộc)',
+  formThankYouPlaceholder: 'Ví dụ: Kết quả tuyển chọn sẽ được thông báo qua email nhé!',
+  formMax: (n: number) => `Tối đa ${n} câu hỏi`,
 
   save: 'Lưu',
   create: 'Tạo bản nháp',
@@ -68,6 +95,14 @@ export const EVENT_FORM_LABEL = {
 
 /** MH-22 — Chi tiet su kien. */
 export const EVENT_DETAIL_LABEL = {
+  // --- Cau tra loi bieu mau dang ky (docs/09 muc 4) ---
+  colAnswers: 'Câu trả lời',
+  viewAnswers: 'Xem',
+  answersTitle: (ten: string) => `Câu trả lời · ${ten}`,
+  answersEmpty: 'Người này không có câu trả lời nào.',
+  answersHidden: 'đã ẩn',
+  exportRegistrations: 'Xuất danh sách đăng ký',
+  exportRegistrationsFailed: 'Chưa xuất được danh sách đăng ký',
   back: 'Sự kiện tôi quản lý',
   tabOverview: 'Tổng quan',
   time: 'Thời gian',

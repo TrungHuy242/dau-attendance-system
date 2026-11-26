@@ -173,6 +173,29 @@ Thêm cho sự kiện: **mô tả nhiều đoạn** (xuống dòng, gạch đầ
 
 **Không làm**: rẽ nhánh theo câu trả lời, nhiều trang, tải tệp lên, chấm điểm, tự gửi email kết quả tuyển chọn.
 
+### 4.3b Chốt khi code N5
+
+- **Ô chuẩn còn 6**: MSSV · Lớp / Chi đoàn · Khoa · Ngành · Chức vụ · CLB / Đội, nhóm. **Số điện thoại không thành ô chuẩn**
+  vì biểu mẫu khách đã có sẵn ô SĐT (docs/05). Mỗi ô có 3 mức: Tắt / Không bắt buộc / Bắt buộc. Khoa là ô chọn một
+  trong 8 khoa (lấy từ biểu mẫu CĐ03), danh sách khai ở cả backend lẫn `shared/constants/registrationForm.ts`.
+- Giới hạn (máy chủ kiểm): 10 câu hỏi riêng · 15 lựa chọn mỗi câu · câu hỏi 200 ký tự · lựa chọn 100 · trả lời ngắn 255 ·
+  đoạn văn 2000 · lời cảm ơn 500 · mô tả sự kiện tăng lên 4000 ký tự. Câu chọn một / chọn nhiều cần ít nhất 2 lựa chọn.
+- `registration_form = null` nghĩa là sự kiện dùng biểu mẫu cũ (chỉ các ô cố định). `version` do **máy chủ** đặt và tăng
+  mỗi lần sửa; câu trả lời lưu dạng `{version, fields, answers}`.
+- Lỗi trả theo từng ô: khóa `field.<ô>` / `question.<id>` trong `details` của `VALIDATION_ERROR`, FE tô đúng ô đó.
+- BR-81: đã có người đăng ký thì máy chủ trả `BUSINESS_RULE_VIOLATION` nếu xóa hoặc đổi kiểu câu cũ. FE khóa nút Xóa /
+  ô Kiểu và **khóa luôn công tắc tắt cả biểu mẫu**. Câu đã ẩn vẫn có cột trong file xuất, tiêu đề ghi "(đã ẩn)".
+- BR-82: người đã đăng nhập điền biểu mẫu ngay trên `/dk/:id`. Nút "Đăng ký" ở trang chi tiết chuyển sang đó khi sự kiện
+  có ô thêm. MSSV điền sẵn từ tài khoản và **khóa**.
+- BR-84: danh sách đăng ký trả `formAnswers = null` cho Nhóm Check-in. Cột "Câu trả lời" trong bảng chỉ hiện khi có người
+  đã trả lời.
+- BR-85: xuất **CSV** (giống các file xuất hiện có, Excel mở được), không làm `.xlsx`. Gọi
+  `GET /events/{id}/registrations/export`, chỉ Trưởng ban + Nhóm Mời khách; Admin bị 403. Mỗi lần xuất ghi nhật ký
+  `CONTACT_EXPORT`.
+- Mô tả nhiều đoạn: dòng bắt đầu bằng "- " hoặc "• " thành gạch đầu dòng, `**chữ**` thành chữ đậm. **Không render HTML**
+  (`shared/components/RichDescription.tsx`).
+- Ngưỡng đủ thời lượng (BR-66) nằm ở form sự kiện, ngay trên trình dựng biểu mẫu; để trống là không xét.
+
 ---
 
 ## 5. Báo cáo: ra / vào

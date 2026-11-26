@@ -4,7 +4,7 @@ Không nhầm với đăng ký TÀI KHOẢN: từ 27/10/2026 tài khoản ngư�
 (docs/06), không tự tạo.
 """
 
-from typing import List
+from typing import Optional, List
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -33,6 +33,8 @@ from app.services.event_service import (
     lay_su_kien_trong_pham_vi,
     to_event_response,
 )
+from app.schemas.registration_form import FormAnswers, StoredFormAnswers
+from app.services.bieu_mau_dang_ky import kiem_cau_tra_loi
 
 DA_CHECK_IN_KHONG_HUY = "Bạn đã check-in sự kiện này, không hủy đăng ký được."
 PHIEN_DA_XAC_NHAN_KHONG_HUY = "Phiên check-in đã xác nhận, không hủy đăng ký được."
@@ -49,6 +51,7 @@ def register_event(
     participant: User,
     event_id: str,
     contact_consent: bool = False,
+    form_answers: Optional[FormAnswers] = None,
 ) -> MyRegistration:
     """Người tham gia đăng ký sự kiện (POST /events/{id}/registrations).
     
@@ -115,6 +118,9 @@ def register_event(
     if event.capacity is not None and current_count >= event.capacity:
         raise ConflictException(message="Sự kiện đã đủ chỗ.")
 
+    # BR-83: kiểm câu trả lời biểu mẫu theo cấu hình của sự kiện (một chỗ cho cả khách lẫn tài khoản đã đăng nhập).
+    cau_tra_loi = kiem_cau_tra_loi(event.registration_form, form_answers)
+
     # 8. Lưu bản ghi
     new_reg = Registration(
         event_id=event.id,
@@ -122,6 +128,7 @@ def register_event(
         registered_at=now,
         contact_consent=contact_consent,
         contact_consented_at=now if contact_consent else None,
+        form_answers=cau_tra_loi,
     )
     db.add(new_reg)
 
@@ -304,6 +311,8 @@ def get_event_registrations(db: Session, event_id: str, user: User) -> List[Regi
             registered_at=r.registered_at,
             face_profile_status=status_map.get(r.participant_id, FACE_PROFILE_NOT_ENROLLED),
             contact_consent=r.contact_consent,
+            # BR-84: câu trả lời chỉ cho người vốn thấy email (Trưởng ban, Nhóm Mời khách); Nhóm Check-in không thấy.
+            form_answers=None if is_operations or not r.form_answers else StoredFormAnswers.model_validate(r.form_answers),
         )
         for r in regs
     ]
@@ -358,3 +367,45 @@ def withdraw_contact_consent(
         reason=f"{ten_nguoi}: {reason.strip()}",
     )
     db.commit()
+
+
+def tao_file_csv_dang_ky(db: Session, event: Event) -> str:
+    """CSV danh sách đăng ký kèm câu trả lời biểu mẫu (docs/09 BR-85): mỗi câu hỏi một cột, chọn nhiều nối '; '.
+
+    Cột cố định: Họ tên, Email, Đơn vị, Số điện thoại, MSSV (tài khoản), Đăng ký lúc, Đồng ý nhận email.
+    Sau đó: các ô chuẩn đang bật + mọi câu hỏi (kể cả câu đã ẩn, để câu trả lời cũ không mất). Chống CSV injection.
+    """
+    import csv
+    import io
+
+    from app.services.bieu_mau_dang_ky import cot_xuat, gia_tri_xuat
+    from app.services.report_service import dinh_dang_gio_vn, sanitize_csv_cell
+
+    them = cot_xuat(event.registration_form)
+    output = io.StringIO()
+    writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
+    writer.writerow(
+        ["Họ tên", "Email", "Đơn vị", "Số điện thoại", "MSSV", "Đăng ký lúc", "Đồng ý nhận email"] + [t for _, t in them]
+    )
+    regs = (
+        db.query(Registration)
+        .options(joinedload(Registration.participant))
+        .filter(Registration.event_id == event.id)
+        .order_by(Registration.registered_at.asc(), Registration.id.asc())
+        .all()
+    )
+    for r in regs:
+        u = r.participant
+        writer.writerow(
+            [
+                sanitize_csv_cell(u.full_name),
+                sanitize_csv_cell(u.email),
+                sanitize_csv_cell(u.organization),
+                sanitize_csv_cell(u.phone or ""),
+                f'="{u.student_code}"' if u.student_code else "",
+                dinh_dang_gio_vn(r.registered_at),
+                "Có" if r.contact_consent else "Không",
+            ]
+            + [sanitize_csv_cell(gia_tri_xuat(r.form_answers, k)) for k, _ in them]
+        )
+    return "﻿" + output.getvalue()

@@ -1,3 +1,4 @@
+import type { RegistrationFormConfig, StoredFormAnswers } from '@/shared/schemas';
 import type { FaceEnrollMethod, FaceVerificationReason } from '@/shared/constants/face';
 import type { EventAudience, EventTeam, EventVenueType } from '@/shared/constants/events';
 
@@ -25,6 +26,8 @@ export interface EventRecord {
   giftQuantity: number | null;
   /** BR-66 (docs/09) — khong co = khong xet. */
   minPresencePercent?: number | null;
+  /** Bieu mau dang ky (docs/09 muc 4) — khong co = chi o co dinh. */
+  registrationForm?: RegistrationFormConfig | null;
 }
 
 export interface RegistrationRecord {
@@ -34,6 +37,8 @@ export interface RegistrationRecord {
   registeredAt: string;
   contactConsent: boolean;
   contactConsentedAt: string | null;
+  /** Cau tra loi bieu mau (docs/09 muc 4). */
+  formAnswers?: StoredFormAnswers | null;
 }
 
 /** Thành viên ban tổ chức sự kiện (docs/08 mục 5). */

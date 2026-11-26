@@ -80,3 +80,8 @@ export async function fetchMovements(recordId: string): Promise<AttendanceMoveme
 export async function downloadEventMovements(eventId: string, fileName: string): Promise<void> {
   return taiBlob(`/reports/events/${eventId}/movements/export`, fileName);
 }
+
+/** GET /events/:id/registrations/export — CSV dang ky kem cau tra loi bieu mau (Truong ban + Nhom Moi khach, BR-85). */
+export async function downloadEventRegistrations(eventId: string, fileName: string): Promise<void> {
+  return taiBlob(`/events/${eventId}/registrations/export`, fileName);
+}

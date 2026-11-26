@@ -23,6 +23,8 @@ import { SPACE } from '@/shared/theme/tokens';
 import { EventFormFields, SO_NGUOI_CHUA_CHON } from '../components/eventForm/EventFormFields';
 import { EVENT_FORM_LABEL as L } from '../constants/labels';
 import { useEvent, useSaveEvent } from '../hooks/useEvents';
+import { MinPresenceField } from '../components/eventForm/MinPresenceField';
+import { RegistrationFormBuilder } from '../components/eventForm/RegistrationFormBuilder';
 
 const CARD_WIDTH = 720;
 
@@ -44,6 +46,8 @@ function macDinh(): EventForm {
     audience: EVENT_AUDIENCE.PUBLIC,
     hasGifts: false,
     giftQuantity: null,
+    minPresencePercent: null,
+    registrationForm: null,
   };
 }
 
@@ -59,6 +63,8 @@ const tuSuKien = (e: Event): EventForm => ({
   audience: e.audience,
   hasGifts: e.hasGifts ?? false,
   giftQuantity: e.giftQuantity ?? null,
+  minPresencePercent: e.minPresencePercent ?? null,
+  registrationForm: e.registrationForm ?? null,
 });
 
 function FormSuKien({ event }: { event: Event | null }) {
@@ -67,6 +73,8 @@ function FormSuKien({ event }: { event: Event | null }) {
   const luu = useSaveEvent(event?.id ?? null);
   const [choLyDo, setChoLyDo] = useState<EventForm | null>(null);
   const daKetThuc = event?.status === EVENT_STATUS.ENDED;
+  // BR-81: da co nguoi dang ky thi cau hoi cu chi an duoc, khong xoa / doi kieu (may chu cung chan).
+  const cauDaKhoa = new Set(event && event.registeredCount > 0 ? (event.registrationForm?.questions.map((q) => q.id) ?? []) : []);
 
   const { control, handleSubmit, setError, setValue } = useForm<EventForm>({
     resolver: zodResolver(eventFormSchema),
@@ -110,6 +118,8 @@ function FormSuKien({ event }: { event: Event | null }) {
       ) : null}
       <Form layout="vertical" onFinish={handleSubmit((v) => gui(v))}>
         <EventFormFields control={control} disabled={daKetThuc} khoaBatDau={event?.checkinSession != null} setValue={setValue} />
+        <MinPresenceField control={control} disabled={daKetThuc} />
+        <RegistrationFormBuilder control={control} disabled={daKetThuc} lockedIds={cauDaKhoa} />
         <Flex gap={SPACE.sm} justify="flex-end">
           <Button onClick={() => navigate(quayVe)}>{L.cancel}</Button>
           <Button type="primary" htmlType="submit" loading={luu.isPending && !choLyDo} disabled={daKetThuc}>

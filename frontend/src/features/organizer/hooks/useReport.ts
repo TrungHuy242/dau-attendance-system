@@ -5,6 +5,7 @@ import {
   downloadEventContacts,
   downloadEventReport,
   downloadEventMovements,
+  downloadEventRegistrations,
   downloadEventReportWithEmail,
   fetchEventFlow,
   fetchEventReport,
@@ -57,5 +58,11 @@ export function useMovements(recordId: string | null) {
 export function useExportMovements() {
   return useScopedMutation<void, unknown, { eventId: string; fileName: string }>({
     mutationFn: ({ eventId, fileName }) => downloadEventMovements(eventId, fileName),
+  });
+}
+
+export function useExportRegistrations() {
+  return useScopedMutation<void, unknown, { eventId: string; fileName: string }>({
+    mutationFn: ({ eventId, fileName }) => downloadEventRegistrations(eventId, fileName),
   });
 }

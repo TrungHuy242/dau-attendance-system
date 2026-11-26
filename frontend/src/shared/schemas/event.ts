@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { registrationFormConfigSchema, storedFormAnswersSchema } from './registrationForm';
 import { FACE_PROFILE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
 import { EVENT_ACCESS, EVENT_AUDIENCE, EVENT_CAPACITY_MAX, EVENT_STATUS, EVENT_VENUE_TYPE } from '@/shared/constants/events';
 import { idSchema, isoDateTimeSchema, reasonSchema } from './common';
@@ -38,6 +39,8 @@ export const eventSchema = z.object({
   giftQuantity: z.number().int().positive().nullable(),
   /** BR-66 (docs/09): nguong "du thoi luong" (%), null = khong xet. */
   minPresencePercent: z.number().int().min(1).max(100).nullable().default(null),
+  /** Bieu mau dang ky theo mau truong (docs/09 muc 4); null = chi cac o co dinh. */
+  registrationForm: registrationFormConfigSchema.nullable().default(null),
 });
 
 export type Event = z.infer<typeof eventSchema>;
@@ -49,7 +52,7 @@ export type Event = z.infer<typeof eventSchema>;
 export const eventFormSchema = z
   .object({
     name: z.string().trim().min(1, 'Nhập tên sự kiện').max(200, 'Tên tối đa 200 ký tự'),
-    description: z.string().trim().max(2000, 'Mô tả tối đa 2000 ký tự'),
+    description: z.string().trim().max(4000, 'Mô tả tối đa 4000 ký tự'),
     startsAt: isoDateTimeSchema,
     endsAt: isoDateTimeSchema,
     venueName: z.string().trim().min(1, 'Nhập địa điểm'),
@@ -70,6 +73,15 @@ export const eventFormSchema = z
       .positive('Số lượng quà phải lớn hơn 0')
       .max(EVENT_CAPACITY_MAX, `Tối đa ${EVENT_CAPACITY_MAX.toLocaleString('vi-VN')} phần quà`)
       .nullable(),
+    /** BR-66 (docs/09): nguong "du thoi luong"; null = khong xet. Gui lai moi lan sua de khong bi xoa. */
+    minPresencePercent: z
+      .number({ error: 'Nhập phần trăm từ 1 đến 100' })
+      .int('Phần trăm phải là số nguyên')
+      .min(1, 'Từ 1 đến 100')
+      .max(100, 'Từ 1 đến 100')
+      .nullable(),
+    /** Bieu mau dang ky (docs/09 muc 4). Gui lai moi lan sua: may chu giu BR-81. */
+    registrationForm: registrationFormConfigSchema.nullable(),
   })
   .refine((v) => Date.parse(v.endsAt) > Date.parse(v.startsAt), {
     message: 'Giờ kết thúc phải sau giờ bắt đầu',
@@ -112,6 +124,8 @@ export const registrationRowSchema = z.object({
   registeredAt: isoDateTimeSchema,
   faceProfileStatus: z.enum(FACE_PROFILE_STATUS),
   contactConsent: z.boolean(),
+  /** Cau tra loi bieu mau (docs/09). null voi Nhom Check-in — khong thay, nhu khong thay email (BR-84). */
+  formAnswers: storedFormAnswersSchema.nullable().optional(),
 });
 
 export type RegistrationRow = z.infer<typeof registrationRowSchema>;

@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time import utcnow
@@ -71,6 +72,8 @@ class Event(Base):
     gift_quantity: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # BR-66: ngưỡng "đủ thời lượng" (% thời gian sự kiện). NULL = không xét. Chỉ là NHÃN, không tự đổi Có mặt -> Vắng.
     min_presence_percent: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Biểu mẫu đăng ký theo mẫu trường (docs/09 mục 4, BR-80). NULL = chỉ các ô cố định. Kiểm ở schemas/registration_form.py.
+    registration_form: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
 
     published_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True),

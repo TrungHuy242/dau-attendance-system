@@ -50,6 +50,7 @@ export function suKienRa(e: EventRecord, nguoiXem?: User): Event {
     hasGifts: e.hasGifts ?? false,
     giftQuantity: e.giftQuantity ?? null,
     minPresencePercent: e.minPresencePercent ?? null,
+    registrationForm: e.registrationForm ?? null,
   };
 }
 

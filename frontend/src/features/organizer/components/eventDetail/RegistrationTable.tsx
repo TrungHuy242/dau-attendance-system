@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Alert, App, Button, Card, Flex, Grid, Tag, Typography } from 'antd';
-import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CloseCircleOutlined, DownloadOutlined, FormOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
@@ -18,7 +18,9 @@ import { FACE_PROFILE_STATUS, FACE_PROFILE_STATUS_LABEL, type FaceProfileStatus 
 import { FONT, SPACE } from '@/shared/theme/tokens';
 import type { EventPermissions } from '@/shared/utils/eventAccess';
 import { EVENT_DETAIL_LABEL as L } from '../../constants/labels';
-import { useRegistrations, useWithdrawContactConsent } from '../../hooks/useEvents';
+import { useEvent, useRegistrations, useWithdrawContactConsent } from '../../hooks/useEvents';
+import { useExportRegistrations } from '../../hooks/useReport';
+import { AnswersModal } from './AnswersModal';
 import { RegistrationList } from './RegistrationList';
 
 /** Cot don vi: hep hon bang ket qua (220) vi bang nay con cot Email va Nhan email — vua man 1280. */
@@ -65,6 +67,11 @@ export function RegistrationTable({ eventId, isDraft, permissions }: Registratio
   const ds = useRegistrations(eventId);
   const withdraw = useWithdrawContactConsent(eventId);
   const [selectedReg, setSelectedReg] = useState<RegistrationRow | null>(null);
+  // Cau tra loi bieu mau (docs/09): may chu chi tra cho Truong ban / Nhom Moi khach (BR-84).
+  const [xemTraLoi, setXemTraLoi] = useState<RegistrationRow | null>(null);
+  const suKien = useEvent(eventId);
+  const xuat = useExportRegistrations();
+  const coTraLoi = (ds.data ?? []).some((r) => r.formAnswers);
   // `=== false`: lan ve dau useBreakpoint tra {} — khong de may tinh nhay qua dang danh sach roi ve bang.
   // Duoi 1200px (xl) bang 6 cot cuon ngang trong khung: 303px o 768, 247px o 1024 khi co menu trai (do 25/11/2026).
   const manHep = Grid.useBreakpoint().xl === false;
@@ -73,6 +80,23 @@ export function RegistrationTable({ eventId, isDraft, permissions }: Registratio
     let cols = columns;
     if (ds.data && ds.data.length > 0 && ds.data.every((r) => r.email === null)) {
       cols = cols.filter((c) => c.key !== 'email');
+    }
+    if (coTraLoi) {
+      cols = [
+        ...cols,
+        {
+          title: L.colAnswers,
+          key: 'answers',
+          render: (_, r) =>
+            r.formAnswers ? (
+              <Button size="small" type="link" icon={<FormOutlined />} style={{ padding: 0 }} onClick={() => setXemTraLoi(r)}>
+                {L.viewAnswers}
+              </Button>
+            ) : (
+              gach
+            ),
+        },
+      ];
     }
     if (permissions?.canWithdrawContactConsent) {
       const consentCol: ColumnsType<RegistrationRow>[number] = {
@@ -107,7 +131,7 @@ export function RegistrationTable({ eventId, isDraft, permissions }: Registratio
       return [...cols, consentCol];
     }
     return cols;
-  }, [ds.data, permissions?.canWithdrawContactConsent]);
+  }, [ds.data, coTraLoi, permissions?.canWithdrawContactConsent]);
 
   let than;
   if (ds.isError) {
@@ -139,8 +163,30 @@ export function RegistrationTable({ eventId, isDraft, permissions }: Registratio
   }
 
   return (
-    <Card size="small" title={L.regTitle}>
+    <Card
+      size="small"
+      title={L.regTitle}
+      extra={
+        // BR-85: file co email + cau tra loi -> chi nguoi vua thay email (Truong ban, Nhom Moi khach).
+        permissions?.canExportWithEmail && ds.data && ds.data.length > 0 ? (
+          <Button
+            size="small"
+            icon={<DownloadOutlined />}
+            loading={xuat.isPending}
+            onClick={() =>
+              xuat.mutate(
+                { eventId, fileName: `dang-ky-${suKien.data?.code ?? eventId}.csv` },
+                { onError: (e) => message.error(apiErrorMessage(e, L.exportRegistrationsFailed)) },
+              )
+            }
+          >
+            {L.exportRegistrations}
+          </Button>
+        ) : null
+      }
+    >
       {than}
+      <AnswersModal row={xemTraLoi} cfg={suKien.data?.registrationForm ?? null} onClose={() => setXemTraLoi(null)} />
       <ReasonModal
         open={selectedReg !== null}
         title={L.withdrawConsentModalTitle}

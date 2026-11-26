@@ -20,12 +20,14 @@ interface Props {
    *   khong cap phien; moi dang nhap bang MSSV de xem.
    */
   loai: 'khachMoi' | 'taiKhoan' | 'khachCu' | 'taiKhoanTruong';
+  /** Loi cam on nguoi tao su kien viet (docs/09 muc 4), vd. "Ket qua tuyen chon se thong bao qua email". */
+  thankYou?: string | null;
 }
 
 /** Buoc cuoi cua MH-08. */
-export function DoneStep({ event, alreadyRegistered, registeredAt, loai }: Props) {
+export function DoneStep({ event, alreadyRegistered, registeredAt, loai, thankYou }: Props) {
   const navigate = useNavigate();
-  const gio = L.doneAt(dayjs(registeredAt).format('HH:mm DD/MM/YYYY'));
+  const gio = `${L.doneAt(dayjs(registeredAt).format('HH:mm DD/MM/YYYY'))}${thankYou && !alreadyRegistered ? ` ${thankYou}` : ''}`;
 
   if (loai === 'khachMoi') {
     return (
