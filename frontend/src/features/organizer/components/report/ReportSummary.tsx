@@ -4,25 +4,9 @@ import { MANUAL_REASON_LABEL, type ManualReason } from '@/shared/constants/atten
 import type { EventReportSummary } from '@/shared/schemas';
 import { FONT, FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { REPORT_LABEL as L } from '../../constants/labels';
+import { TheSo } from './TheSo';
 
 const mono = (v: string | number) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
-
-/** Mot the so lieu: nhan, con so lon (mono), dong giai thich. Hairline, khong do bong. */
-function TheSo({ nhan, so, chu }: { nhan: string; so: string; chu: string }) {
-  return (
-    <Card size="small" style={{ flex: '1 1 240px', minWidth: 0 }}>
-      <Flex vertical gap={SPACE.xs}>
-        <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
-          {nhan}
-        </Typography.Text>
-        <span style={{ fontFamily: FONT.mono, fontSize: FONT_SIZE.xxl, fontVariantNumeric: 'tabular-nums' }}>{so}</span>
-        <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.xs }}>
-          {chu}
-        </Typography.Text>
-      </Flex>
-    </Card>
-  );
-}
 
 /**
  * So lieu mot su kien: dang ky / co mat, ty le thu cong (BR-21, don vi cap nguoi–su kien) va

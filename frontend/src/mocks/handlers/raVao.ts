@@ -23,12 +23,36 @@ const MIN_REASON = 5;
  * Ghi mot luot RA / VAO LAI vao ban ghi mock (docs/09). Mock khong giu bang luot rieng: chi cap nhat
  * cac truong tom tat ma may chu that tinh ra (inside, lastOutAt, movementCount). Du cho man hinh va e2e.
  */
-export function ghiLuotMock(banGhi: AttendanceRecord, direction: MovementDirection): void {
+export function ghiLuotMock(banGhi: AttendanceRecord, direction: MovementDirection, them: Partial<LuotMock> = {}): void {
+  const luc = bayGio();
   banGhi.inside = direction === MOVEMENT_DIRECTION.IN;
-  banGhi.lastOutAt = direction === MOVEMENT_DIRECTION.OUT ? bayGio() : null;
+  banGhi.lastOutAt = direction === MOVEMENT_DIRECTION.OUT ? luc : null;
   banGhi.movementCount += 1;
+  nhatKyLuot.push({
+    recordId: banGhi.id,
+    direction,
+    at: luc,
+    source: 'FACE',
+    manualReason: null,
+    reasonNote: null,
+    actorName: null,
+    ...them,
+  });
   recomputeSessionStats(banGhi.sessionId);
 }
+
+/** Mot luot SAU luot vao dau (khop bang attendance_movements). Giu trong bo nho cua tab nhu `db`. */
+export interface LuotMock {
+  recordId: string;
+  direction: MovementDirection;
+  at: string;
+  source: 'FACE' | 'MANUAL';
+  manualReason: MovementManualReason | null;
+  reasonNote: string | null;
+  actorName: string | null;
+}
+
+export const nhatKyLuot: LuotMock[] = [];
 
 export const raVaoHandlers = [
   /** POST /sessions/:id/attendance/manual-movement — BR-63: check-out / vao lai thu cong. */
@@ -79,7 +103,12 @@ export const raVaoHandlers = [
       return errorResponse(API_ERROR_CODE.CONFLICT, 'Người này đang ở trong hội trường — không cần vào lại.');
     }
 
-    ghiLuotMock(banGhi, body!.direction!);
+    ghiLuotMock(banGhi, body!.direction!, {
+      source: 'MANUAL',
+      manualReason: body!.manualReason!,
+      reasonNote: body!.reasonNote!.trim(),
+      actorName: g.user.fullName,
+    });
     appendAuditLog({
       actorName: g.user.fullName,
       actorRole: primaryRole(g.user.roles),

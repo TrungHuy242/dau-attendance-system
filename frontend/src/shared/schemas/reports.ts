@@ -13,6 +13,11 @@ import { idSchema, isoDateTimeSchema } from './common';
  * con chay nen chi la tam thoi.
  */
 export const eventReportRowSchema = z.object({
+  /**
+   * id ban ghi diem danh — bam mot nguoi de mo dong thoi gian ra / vao (GET /attendance/:recordId/movements).
+   * Khong bat buoc: du lieu cu chua co thi chi an nut "Xem luot".
+   */
+  recordId: idSchema.optional(),
   participantId: idSchema,
   fullName: z.string().min(1),
   organization: z.string().min(1),
@@ -21,6 +26,14 @@ export const eventReportRowSchema = z.object({
   source: z.enum(ATTENDANCE_SOURCE).nullable(),
   manualReason: z.enum(MANUAL_REASON).nullable(),
   recordedAt: isoDateTimeSchema.nullable(),
+  /* Ra / vao (docs/09 muc 5) — may chu tinh; thieu = du lieu cu, man hinh coi la 0 / khong co. */
+  lastOutAt: isoDateTimeSchema.nullable().optional(),
+  movementCount: z.number().int().nonnegative().optional(),
+  presenceSeconds: z.number().int().nonnegative().optional(),
+  presenceEstimated: z.boolean().optional(),
+  earlyLeave: z.boolean().optional(),
+  noCheckout: z.boolean().optional(),
+  enoughPresence: z.boolean().nullable().optional(),
 });
 
 export type EventReportRow = z.infer<typeof eventReportRowSchema>;
@@ -59,6 +72,17 @@ export const eventReportSummarySchema = z.object({
    * khong nam o day.
    */
   faceFalseAcceptCount: z.number().int().nonnegative(),
+
+  /* Ra / vao (docs/09 muc 5) — chi tinh tren nguoi Co mat. */
+  insideCount: z.number().int().nonnegative().optional(),
+  checkedOutCount: z.number().int().nonnegative().optional(),
+  earlyLeaveCount: z.number().int().nonnegative().optional(),
+  noCheckoutCount: z.number().int().nonnegative().optional(),
+  avgPresenceSeconds: z.number().int().nonnegative().optional(),
+  /** BR-66: null = su kien khong xet du thoi luong. */
+  minPresencePercent: z.number().int().min(1).max(100).nullable().optional(),
+  /** null khi khong xet hoac phien con mo (chua ket luan giua chung). */
+  enoughPresenceCount: z.number().int().nonnegative().nullable().optional(),
 });
 
 export type EventReportSummary = z.infer<typeof eventReportSummarySchema>;
@@ -70,3 +94,20 @@ export const eventReportResponseSchema = z.object({
 });
 
 export type EventReportResponse = z.infer<typeof eventReportResponseSchema>;
+
+/** GET /reports/events/:eventId/flow — luot vao / ra theo tung khoang (docs/09 muc 5). */
+export const eventFlowBucketSchema = z.object({
+  start: isoDateTimeSchema,
+  inCount: z.number().int().nonnegative(),
+  outCount: z.number().int().nonnegative(),
+  /** So nguoi dang o trong hoi truong o CUOI khoang. */
+  inside: z.number().int().nonnegative(),
+});
+
+export const eventFlowResponseSchema = z.object({
+  bucketMinutes: z.number().int().positive(),
+  buckets: z.array(eventFlowBucketSchema),
+});
+
+export type EventFlowBucket = z.infer<typeof eventFlowBucketSchema>;
+export type EventFlowResponse = z.infer<typeof eventFlowResponseSchema>;

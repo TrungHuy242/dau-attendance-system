@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.constants import (
     ATTENDANCE_SOURCE_LABEL,
@@ -17,6 +17,8 @@ from app.core.time import utcnow
 from app.models.event import Event
 from app.models.registration import Registration
 from app.models.session import (
+    MOVEMENT_DIRECTION_IN,
+    MOVEMENT_DIRECTION_OUT,
     ATTENDANCE_SOURCE_FACE,
     ATTENDANCE_SOURCE_MANUAL,
     ATTENDANCE_STATUS_ABSENT,
@@ -28,7 +30,15 @@ from app.models.session import (
     FACE_CORRECTION_MISIDENTIFIED,
 )
 from app.models.user import User
-from app.schemas.report import EventReportResponse, EventReportRow, EventReportSummary
+from app.models.station import CheckinStation
+from app.schemas.report import (
+    EventFlowBucket,
+    EventFlowResponse,
+    EventReportResponse,
+    EventReportRow,
+    EventReportSummary,
+)
+from app.services.ra_vao import dong_thoi_gian, tom_tat_ra_vao
 from app.services.session_service import tu_dong_dong_phien
 
 
@@ -99,6 +109,7 @@ def tinh_bao_cao(db: Session, event: Event) -> EventReportResponse:
             manual_rate_percent=0.0,
             manual_by_reason=manual_by_reason,
             face_false_accept_count=0,
+            min_presence_percent=event.min_presence_percent,
         )
         return EventReportResponse(summary=summary, rows=[])
 
@@ -109,6 +120,7 @@ def tinh_bao_cao(db: Session, event: Event) -> EventReportResponse:
     records = (
         db.query(AttendanceRecord, User)
         .join(User, AttendanceRecord.participant_id == User.id)
+        .options(selectinload(AttendanceRecord.movements))
         .filter(AttendanceRecord.session_id == session.id)
         .order_by(User.full_name.asc(), AttendanceRecord.id.asc())
         .all()
@@ -119,8 +131,23 @@ def tinh_bao_cao(db: Session, event: Event) -> EventReportResponse:
     absent_count = 0
     by_face = 0
     by_manual = 0
+    # Ra / vào (docs/09 mục 5)
+    inside_count = checked_out_count = early_leave_count = no_checkout_count = 0
+    tong_co_mat_giay = 0
+    du_thoi_luong: List[bool] = []
 
     for record, user in records:
+        tt = tom_tat_ra_vao(record, list(record.movements), event, session.status, now)
+        if record.status == ATTENDANCE_STATUS_PRESENT:
+            if tt.inside:
+                inside_count += 1
+            else:
+                checked_out_count += 1
+            early_leave_count += int(tt.early_leave)
+            no_checkout_count += int(tt.no_checkout)
+            tong_co_mat_giay += tt.presence_seconds
+            if tt.enough_presence is not None:
+                du_thoi_luong.append(tt.enough_presence)
         if record.status == ATTENDANCE_STATUS_PRESENT:
             present_count += 1
             if record.source == ATTENDANCE_SOURCE_FACE:
@@ -134,6 +161,7 @@ def tinh_bao_cao(db: Session, event: Event) -> EventReportResponse:
 
         rows.append(
             EventReportRow(
+                record_id=record.id,
                 participant_id=user.id,
                 full_name=user.full_name,
                 organization=user.organization,
@@ -142,6 +170,13 @@ def tinh_bao_cao(db: Session, event: Event) -> EventReportResponse:
                 source=record.source,
                 manual_reason=record.manual_reason,
                 recorded_at=record.recorded_at,
+                last_out_at=tt.last_out_at,
+                movement_count=tt.movement_count,
+                presence_seconds=tt.presence_seconds,
+                presence_estimated=tt.presence_estimated,
+                early_leave=tt.early_leave,
+                no_checkout=tt.no_checkout,
+                enough_presence=tt.enough_presence,
             )
         )
 
@@ -184,9 +219,95 @@ def tinh_bao_cao(db: Session, event: Event) -> EventReportResponse:
         manual_rate_percent=manual_rate_percent,
         manual_by_reason=manual_by_reason,
         face_false_accept_count=face_false_accept_count,
+        inside_count=inside_count,
+        checked_out_count=checked_out_count,
+        early_leave_count=early_leave_count,
+        no_checkout_count=no_checkout_count,
+        avg_presence_seconds=tong_co_mat_giay // present_count if present_count else 0,
+        min_presence_percent=event.min_presence_percent,
+        enough_presence_count=sum(du_thoi_luong) if du_thoi_luong else None,
     )
 
     return EventReportResponse(summary=summary, rows=rows)
+
+
+# Khoảng của biểu đồ lượt vào / ra. Sự kiện dài quá 12 giờ thì gộp theo giờ để không quá ~150 cột.
+FLOW_BUCKET_MINUTES = 10
+FLOW_BUCKET_MINUTES_DAI = 60
+FLOW_KHOANG_DAI_GIO = 12
+
+
+def _lam_tron_xuong(dt: datetime, phut: int) -> datetime:
+    dt = dt.astimezone(timezone.utc).replace(second=0, microsecond=0)
+    return dt - timedelta(minutes=dt.minute % phut)
+
+
+def tinh_luong_ra_vao(db: Session, event: Event) -> EventFlowResponse:
+    """Lượt vào / ra theo từng khoảng (docs/09 mục 5): lượt VÀO đầu (recorded_at) + mọi lượt sau, của người Có mặt.
+
+    `inside` là số người đang ở trong ở CUỐI mỗi khoảng (cộng dồn VÀO +1, RA -1). Không có lượt nào -> rỗng.
+    """
+    session = db.query(CheckinSession).filter(CheckinSession.event_id == event.id).first()
+    if not session:
+        return EventFlowResponse(bucket_minutes=FLOW_BUCKET_MINUTES, buckets=[])
+    tu_dong_dong_phien(db, session)
+    records = (
+        db.query(AttendanceRecord)
+        .options(selectinload(AttendanceRecord.movements))
+        .filter(AttendanceRecord.session_id == session.id, AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT)
+        .all()
+    )
+    su_kien_luot = sorted(
+        (luc, huong) for r in records for huong, luc in dong_thoi_gian(r, list(r.movements))
+    )
+    if not su_kien_luot:
+        return EventFlowResponse(bucket_minutes=FLOW_BUCKET_MINUTES, buckets=[])
+
+    dau = min(su_kien_luot[0][0], event.starts_at)
+    cuoi = max(su_kien_luot[-1][0], min(event.ends_at, utcnow()))
+    phut = FLOW_BUCKET_MINUTES_DAI if (cuoi - dau) > timedelta(hours=FLOW_KHOANG_DAI_GIO) else FLOW_BUCKET_MINUTES
+    moc = _lam_tron_xuong(dau, phut)
+    buoc = timedelta(minutes=phut)
+
+    buckets: List[EventFlowBucket] = []
+    i, dang_trong = 0, 0
+    while moc <= cuoi:
+        ket = moc + buoc
+        vao = ra = 0
+        while i < len(su_kien_luot) and su_kien_luot[i][0] < ket:
+            if su_kien_luot[i][1] == MOVEMENT_DIRECTION_IN:
+                vao += 1
+            else:
+                ra += 1
+            i += 1
+        dang_trong += vao - ra
+        buckets.append(EventFlowBucket(start=moc, in_count=vao, out_count=ra, inside=dang_trong))
+        moc = ket
+    return EventFlowResponse(bucket_minutes=phut, buckets=buckets)
+
+
+def _phut_co_mat(row: EventReportRow) -> str:
+    if row.status != ATTENDANCE_STATUS_PRESENT:
+        return ""
+    return str(round(row.presence_seconds / 60))
+
+
+def _ghi_chu_ra_vao(row: EventReportRow) -> str:
+    """Nhãn ra / vào bằng chữ cho file xuất (docs/09 BR-64..BR-66)."""
+    if row.status != ATTENDANCE_STATUS_PRESENT:
+        return ""
+    nhan: List[str] = []
+    if row.early_leave:
+        nhan.append("Về sớm")
+    if row.no_checkout:
+        nhan.append("Không ghi giờ ra")
+    if row.enough_presence is True:
+        nhan.append("Đủ thời lượng")
+    elif row.enough_presence is False:
+        nhan.append("Chưa đủ thời lượng")
+    if row.presence_estimated:
+        nhan.append("Thời gian có mặt là ước tính")
+    return "; ".join(nhan)
 
 
 def sanitize_csv_cell(value: Optional[str]) -> str:
@@ -237,6 +358,10 @@ def tao_file_csv_bao_cao(report: EventReportResponse, emails: Optional[Dict[str,
         "Nguồn",
         "Nguyên nhân thủ công",
         "Ghi nhận lúc",
+        "Giờ ra cuối",
+        "Số lượt ra/vào",
+        "Thời gian có mặt (phút)",
+        "Ghi chú ra/vào",
     ])
     writer.writerow(headers)
 
@@ -257,6 +382,10 @@ def tao_file_csv_bao_cao(report: EventReportResponse, emails: Optional[Dict[str,
             source_label,
             reason_label,
             recorded_at_str,
+            dinh_dang_gio_vn(row.last_out_at),
+            str(row.movement_count) if row.status == ATTENDANCE_STATUS_PRESENT else "",
+            _phut_co_mat(row),
+            _ghi_chu_ra_vao(row),
         ])
         writer.writerow(row_data)
 
@@ -306,4 +435,53 @@ def tao_file_csv_lien_he(db: Session, event: Event) -> str:
             dong_y_luc,
         ])
 
+    return "\ufeff" + output.getvalue()
+
+
+MOVEMENT_DIRECTION_LABEL = {MOVEMENT_DIRECTION_IN: "Vào", MOVEMENT_DIRECTION_OUT: "Ra"}
+
+
+def tao_file_csv_luot_ra_vao(db: Session, event: Event) -> str:
+    """CSV "Lượt ra vào" (docs/09 mục 5): mỗi lượt một dòng, theo thời gian. Lượt đầu = lượt check-in.
+
+    Cột: Họ tên, Đơn vị, Hướng, Thời điểm, Nguồn, Trạm, Nguyên nhân thủ công, Lý do, Người ghi.
+    Chỉ người Có mặt. Không email / SĐT / MSSV — file này để rà dòng người, không để liên hệ.
+    """
+    output = io.StringIO()
+    writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
+    writer.writerow(["Họ tên", "Đơn vị", "Hướng", "Thời điểm", "Nguồn", "Trạm", "Nguyên nhân thủ công", "Lý do", "Người ghi"])
+
+    session = db.query(CheckinSession).filter(CheckinSession.event_id == event.id).first()
+    if session:
+        tu_dong_dong_phien(db, session)
+        records = (
+            db.query(AttendanceRecord, User)
+            .join(User, AttendanceRecord.participant_id == User.id)
+            .options(selectinload(AttendanceRecord.movements))
+            .filter(AttendanceRecord.session_id == session.id, AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT)
+            .all()
+        )
+        ten_tram = {
+            t.id: t.label for t in db.query(CheckinStation).filter(CheckinStation.session_id == session.id).all()
+        }
+        dong: List[tuple] = []
+        for r, u in records:
+            if r.recorded_at is None or r.source is None:
+                continue
+            dong.append((r.recorded_at, u, MOVEMENT_DIRECTION_IN, r.source, None, r.manual_reason, r.reason_note, None))
+            for m in r.movements:
+                dong.append((m.at, u, m.direction, m.source, m.station_id, m.manual_reason, m.reason_note, m.actor_name))
+        dong.sort(key=lambda x: (x[0], x[1].full_name))
+        for luc, u, huong, nguon, tram_id, nn, ly_do, nguoi in dong:
+            writer.writerow([
+                sanitize_csv_cell(u.full_name),
+                sanitize_csv_cell(u.organization),
+                MOVEMENT_DIRECTION_LABEL.get(huong, huong),
+                dinh_dang_gio_vn(luc),
+                ATTENDANCE_SOURCE_LABEL.get(nguon, nguon),
+                sanitize_csv_cell(ten_tram.get(tram_id, "")) if tram_id else "",
+                MANUAL_REASON_LABEL.get(nn, "Quên check-out" if nn == "FORGOT_CHECKOUT" else "") if nn else "",
+                sanitize_csv_cell(ly_do or ""),
+                sanitize_csv_cell(nguoi or ""),
+            ])
     return "\ufeff" + output.getvalue()

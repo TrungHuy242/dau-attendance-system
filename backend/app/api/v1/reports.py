@@ -9,10 +9,16 @@ from app.db.session import get_db
 from app.models.audit_log import ACTION_CONTACT_EXPORT, ACTION_REPORT_EXPORT, TARGET_TYPE_EVENT
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
-from app.schemas.report import EventReportResponse
+from app.schemas.report import EventFlowResponse, EventReportResponse
 from app.services.audit_service import log_action
 from app.services.event_service import lay_su_kien_trong_pham_vi
-from app.services.report_service import tao_file_csv_bao_cao, tao_file_csv_lien_he, tinh_bao_cao
+from app.services.report_service import (
+    tao_file_csv_bao_cao,
+    tao_file_csv_lien_he,
+    tao_file_csv_luot_ra_vao,
+    tinh_bao_cao,
+    tinh_luong_ra_vao,
+)
 
 
 router = APIRouter(prefix="/reports", tags=["Báo cáo sự kiện"])
@@ -154,4 +160,45 @@ def export_event_contacts_csv(
         headers={
             "Content-Disposition": f'attachment; filename="lien-he-{event.code}.csv"',
         },
+    )
+
+
+@router.get("/events/{id}/flow", response_model=EventFlowResponse, status_code=status.HTTP_200_OK)
+def get_event_flow(
+    id: str,
+    user: User = Depends(require_roles([ROLE_ADMIN, ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Lượt vào / ra theo từng khoảng 10 phút cho biểu đồ (docs/09 mục 5). Quyền như GET báo cáo."""
+    event = lay_su_kien_trong_pham_vi(
+        db=db, event_id=id, user=user, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS)
+    )
+    return tinh_luong_ra_vao(db=db, event=event)
+
+
+@router.get("/events/{id}/movements/export", status_code=status.HTTP_200_OK)
+def export_event_movements_csv(
+    id: str,
+    user: User = Depends(require_roles([ROLE_ADMIN, ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Xuất CSV "Lượt ra vào" (mỗi lượt một dòng). Quyền như xuất danh sách thường, ghi REPORT_EXPORT."""
+    event = lay_su_kien_trong_pham_vi(
+        db=db, event_id=id, user=user, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS)
+    )
+    csv_content = tao_file_csv_luot_ra_vao(db=db, event=event)
+    log_action(
+        db=db,
+        actor=user,
+        action=ACTION_REPORT_EXPORT,
+        target_type=TARGET_TYPE_EVENT,
+        target_id=event.id,
+        target_label=f"{event.code} · {event.name}",
+        reason="Lượt ra vào",
+    )
+    db.commit()
+    return Response(
+        content=csv_content.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="luot-ra-vao-{event.code}.csv"'},
     )
