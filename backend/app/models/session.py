@@ -226,6 +226,10 @@ class AttendanceMovement(Base):
     reason_note: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
     actor_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("users.id"), nullable=True)
     actor_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # Trạm camera đã ghi lượt này (docs/09 mục 3). NULL = màn check-in của người quản lý hoặc thủ công.
+    station_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("checkin_stations.id", ondelete="SET NULL"), nullable=True
+    )
 
     record = relationship("AttendanceRecord", back_populates="movements")
 

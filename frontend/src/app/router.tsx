@@ -26,6 +26,7 @@ const EventDetailPage = lazyNamed(() => import('@/features/organizer/pages/Event
 const RecognitionPage = lazyNamed(() => import('@/features/organizer/pages/RecognitionPage'), 'RecognitionPage');
 const ReviewSessionPage = lazyNamed(() => import('@/features/organizer/pages/ReviewSessionPage'), 'ReviewSessionPage');
 const ReportPage = lazyNamed(() => import('@/features/organizer/pages/ReportPage'), 'ReportPage');
+const StationPage = lazyNamed(() => import('@/features/organizer/pages/StationPage'), 'StationPage');
 const ParticipantHomePage = lazyNamed(() => import('@/features/participant/pages/ParticipantHomePage'), 'ParticipantHomePage');
 const FaceProfilePage = lazyNamed(() => import('@/features/participant/pages/FaceProfilePage'), 'FaceProfilePage');
 const HistoryPage = lazyNamed(() => import('@/features/participant/pages/HistoryPage'), 'HistoryPage');
@@ -60,6 +61,8 @@ export const router = createBrowserRouter([
     ],
   },
   { path: '/403', element: <ForbiddenPage /> },
+  // MH-23b — dien thoai lam tram camera, mo bang ma QR, KHONG dang nhap (docs/09 muc 3).
+  { path: '/tram/:code', element: <StationPage /> },
   {
     element: <RequireAuth />,
     children: [

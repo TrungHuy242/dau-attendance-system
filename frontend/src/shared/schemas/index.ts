@@ -17,3 +17,4 @@ export * from './guestRegistration';
 export * from './eventMember';
 export * from './invitation';
 export * from './gift';
+export * from './station';

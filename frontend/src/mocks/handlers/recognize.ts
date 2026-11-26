@@ -137,13 +137,33 @@ export const recognizeHandlers = [
     const scope = guardSessionScope(g.user, sessionId, [EVENT_TEAM.OPERATIONS]);
     if (scope) return scope;
 
+    const body = await readJson<ThanNhanDien>(request);
+    return nhanDienMock(sessionId, body, body?.direction ?? MOVEMENT_DIRECTION.IN, batDau);
+  }),
+];
+
+export interface ThanNhanDien {
+  imageBase64?: string;
+  challengeId?: string;
+  direction?: MovementDirection;
+}
+
+/**
+ * Loi nhan dien mock, SAU khi noi goi da xac dinh phien va quyen — dung chung cho man nguoi quan ly va
+ * tram dien thoai (khop backend `_nhan_dien`, docs/09). `huongTram` la huong cua tram; pha 2 theo thu thach.
+ */
+export async function nhanDienMock(
+  sessionId: string,
+  body: ThanNhanDien | null,
+  huongTram: MovementDirection,
+  batDau: number,
+): Promise<Response> {
     tuDongDongPhien(sessionId);
     const session = findSession(sessionId)!;
-    const body = await readJson<{ imageBase64?: string; challengeId?: string; direction?: MovementDirection }>(request);
     // Huong: pha 1 theo tram; pha 2 theo thu thach da luu (khop backend, docs/09).
     const huong: MovementDirection = body?.challengeId
       ? (db.challenges.get(body.challengeId)?.direction ?? MOVEMENT_DIRECTION.IN)
-      : (body?.direction ?? MOVEMENT_DIRECTION.IN);
+      : huongTram;
     const suKien = findEvent(session.eventId);
     const conGiaHanRa =
       session.status === SESSION_STATUS.CLOSED &&
@@ -401,5 +421,4 @@ export const recognizeHandlers = [
         challenge: thuThachGuiFE(tt),
       }),
     );
-  }),
-];
+}

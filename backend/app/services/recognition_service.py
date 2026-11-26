@@ -68,6 +68,7 @@ from app.schemas.session import AttendanceRecordResponse
 from app.services.attendance_writer import ep_diem, ghi_nhan_khuon_mat
 from app.services.ra_vao import luot_cuoi, tram_ra_con_mo
 from app.services.ra_vao_service import them_luot_khuon_mat
+from app.services.station_service import cham_tin_hieu, xac_thuc_tram
 from app.services.session_service import (
     lay_su_kien_trong_pham_vi,
     to_attendance_response,
@@ -227,10 +228,44 @@ def recognize_participant_face(
     lay_su_kien_trong_pham_vi(
         db, session.event_id, organizer, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS,)
     )
+    return _nhan_dien(db, session, data.direction, data, face_engine, liveness_engine, bat_dau, None)
+
+
+def recognize_by_station(
+    db: Session,
+    station_token: Optional[str],
+    data: RecognizeRequest,
+    face_engine: BaseFaceEngine,
+    liveness_engine: BaseLivenessEngine,
+) -> RecognizeResponse:
+    """Nhận diện từ TRẠM ghép bằng QR (POST /stations/recognize, docs/09 BR-71).
+
+    Danh tính của thiết bị là mã trạm (header X-Station-Token), không phải tài khoản. Phiên và HƯỚNG lấy từ trạm —
+    `direction` trong body bị bỏ qua: điện thoại ở cửa ra không tự đổi thành cửa vào được. Phần nhận diện dùng chung
+    đúng một đường với màn của người quản lý.
+    """
+    bat_dau = time.perf_counter()
+    tram = xac_thuc_tram(db, station_token)
+    res = _nhan_dien(db, tram.session, tram.direction, data, face_engine, liveness_engine, bat_dau, tram.id)
+    cham_tin_hieu(db, tram)
+    return res
+
+
+def _nhan_dien(
+    db: Session,
+    session: CheckinSession,
+    huong_tram: str,
+    data: RecognizeRequest,
+    face_engine: BaseFaceEngine,
+    liveness_engine: BaseLivenessEngine,
+    bat_dau: float,
+    station_id: Optional[str],
+) -> RecognizeResponse:
+    """Lõi nhận diện, SAU khi nơi gọi đã xác định được phiên và quyền (tài khoản hoặc mã trạm)."""
     tu_dong_dong_phien(db, session)
 
-    # Hướng: pha 1 theo trạm gửi lên; pha 2 theo hướng đã lưu trong thử thách (không đổi được giữa chừng).
-    huong = data.direction
+    # Hướng: pha 1 theo trạm; pha 2 theo hướng đã lưu trong thử thách (không đổi được giữa chừng).
+    huong = huong_tram
     if data.challenge_id:
         huong_luu = db.query(FaceChallenge.direction).filter(FaceChallenge.id == data.challenge_id).scalar()
         huong = huong_luu or MOVEMENT_DIRECTION_IN
@@ -248,7 +283,9 @@ def recognize_participant_face(
 
     if not data.challenge_id:
         return _pha_1_tim_nguoi(db, session, huong, anh, face_engine, liveness_engine, bat_dau)
-    return _pha_2_thu_thach(db, session, data.challenge_id, huong, anh, face_engine, liveness_engine, bat_dau)
+    return _pha_2_thu_thach(
+        db, session, data.challenge_id, huong, anh, face_engine, liveness_engine, bat_dau, station_id
+    )
 
 
 def _pha_1_tim_nguoi(
@@ -361,6 +398,7 @@ def _pha_2_thu_thach(
     face_engine: BaseFaceEngine,
     liveness_engine: BaseLivenessEngine,
     bat_dau: float,
+    station_id: Optional[str] = None,
 ) -> RecognizeResponse:
     challenge = db.query(FaceChallenge).filter(FaceChallenge.id == challenge_id).with_for_update().first()
     if (
@@ -447,7 +485,7 @@ def _pha_2_thu_thach(
             return _da_ra(bat_dau, ban_ghi, ung_vien, diem)
         # BR-62: hồ sơ chờ xác minh mà đã được ghi có mặt (thủ công / đã xác minh) vẫn check-out được — giờ ra không
         # quyết định danh tính, danh tính đã được người quản lý xác nhận lúc vào.
-        them_luot_khuon_mat(db, ban_ghi, MOVEMENT_DIRECTION_OUT, now, diem)
+        them_luot_khuon_mat(db, ban_ghi, MOVEMENT_DIRECTION_OUT, now, diem, station_id)
         db.commit()
         db.refresh(ban_ghi)
         return _phan_hoi_nhan_dien(
@@ -466,7 +504,7 @@ def _pha_2_thu_thach(
             db.commit()
             return _da_check_in(bat_dau, ban_ghi, ung_vien, diem)
         # BR-60: đã ra rồi, quay lại cửa VÀO -> thêm lượt VÀO LẠI (không đụng bản ghi gốc).
-        them_luot_khuon_mat(db, ban_ghi, MOVEMENT_DIRECTION_IN, now, diem)
+        them_luot_khuon_mat(db, ban_ghi, MOVEMENT_DIRECTION_IN, now, diem, station_id)
         db.commit()
         db.refresh(ban_ghi)
         return _phan_hoi_nhan_dien(

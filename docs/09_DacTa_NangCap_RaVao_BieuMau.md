@@ -108,6 +108,20 @@ Quy tắc cho cách A:
 | **BR-72** | Mã trạm **hết hiệu lực** khi phiên đóng, hoặc khi người quản lý bấm "Gỡ trạm". Laptop thấy danh sách trạm đang chạy (đèn xanh nếu có tín hiệu trong 30 giây). |
 | **BR-73** | Chỉ Trưởng ban và Nhóm Check-in của **đúng sự kiện** được tạo mã ghép (theo docs/08 mục 4). |
 
+### 3.2b Chốt khi code N3 (27/11)
+
+- API: `POST/GET /sessions/{id}/stations`, `POST /sessions/{id}/stations/{sid}/revoke` (Trưởng ban + Nhóm Check-in),
+  `POST /stations/pair` (công khai), `GET /stations/me`, `POST /stations/recognize` (header `X-Station-Token`).
+- Mã trạm sai / đã gỡ trả **403, không 401**: frontend coi 401 là phiên đăng nhập hết hạn, sẽ đi làm mới token và đẩy về
+  trang đăng nhập — điện thoại trạm không đăng nhập.
+- Hướng của trạm do máy chủ giữ: `direction` trong body của `/stations/recognize` bị bỏ qua (BR-71).
+- Mã trạm **chỉ giữ trong bộ nhớ trang** (như access token): tải lại trang thì phải quét mã mới. Màn điện thoại ghi rõ.
+- Lượt RA / VÀO LẠI qua trạm ghi `attendance_movements.station_id` (báo cáo N4 hiện được "Cửa sau").
+- `last_seen_at` ghi tối đa 10 giây một lần; trạm có tín hiệu trong 30 giây thì laptop hiện "Đang chạy".
+- Lượt nhận diện từ trạm ghi vào bộ đo số liệu cùng loại `RECOGNIZE` với màn người quản lý.
+- Mock e2e: mỗi tab có CSDL mock riêng nên dùng mã `e2e-ra` / `e2e-vao` (chỉ có ở mock). Luồng ghép thật phủ ở
+  pytest `tests/test_tram.py`.
+
 ### 3.3 Màn hình
 
 - **MH-23 (laptop)** thêm: công tắc hướng **VÀO / RA** to, rõ, có chữ và icon, không chỉ dựa vào màu; khối "Trạm camera"

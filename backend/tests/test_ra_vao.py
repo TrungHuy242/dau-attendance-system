@@ -166,7 +166,7 @@ def clean_db(session_test: sessionmaker[Session], client: TestClient) -> Generat
             s.execute(
                 text(
                     "TRUNCATE TABLE identity_verifications, face_challenges, liveness_tokens, "
-                    "face_verifications, face_consents, face_profiles, attendance_movements, attendance_changes, "
+                    "face_verifications, face_consents, face_profiles, checkin_stations, attendance_movements, attendance_changes, "
                     "attendance_records, checkin_sessions, registrations, events, users CASCADE"
                 )
             )

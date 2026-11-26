@@ -149,3 +149,18 @@ export const alertConfig: AlertConfig = {
     '--dau-alert-edge-width': `${STROKE.edge}px`,
   } as CSSProperties,
 };
+
+/**
+ * Cong tac chon trang thai (vd. Cua VAO / Cua RA o MH-23, docs/09): design.md muc 2 — "o chon / cong tac bat"
+ * dung primary + primaryBg, KHONG do bong. Ap CUC BO qua ConfigProvider, khong doi Segmented toan app
+ * (bo loc o MH-24 giu kieu cu).
+ */
+export const congTacTheme: ThemeConfig = {
+  components: {
+    Segmented: {
+      itemSelectedBg: PALETTE.primaryBg,
+      itemSelectedColor: PALETTE.primary,
+      boxShadowTertiary: 'none',
+    },
+  },
+};

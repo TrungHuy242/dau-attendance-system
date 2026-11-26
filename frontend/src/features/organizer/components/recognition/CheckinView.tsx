@@ -25,6 +25,7 @@ import { VerificationPanel } from './VerificationPanel';
 import { RecentStrip } from './RecentStrip';
 import { RecognitionBanner } from './RecognitionBanner';
 import { StationBar } from './StationBar';
+import { StationsModal } from './StationsModal';
 import { bannerView } from './bannerView';
 
 /** Cot danh sach ben phai — hang so co ten, cung tien le `CARD_WIDTH`. */
@@ -56,6 +57,7 @@ export function CheckinView({ sessionId, eventId, endsAt }: Props) {
   const [thuCong, setThuCong] = useState<MoHopThuCong | null>(null);
   const [raVao, setRaVao] = useState<MoHopRaVao | null>(null);
   const [xacNhanDong, setXacNhanDong] = useState(false);
+  const [moTram, setMoTram] = useState(false);
   const dongBuoi = useCloseSession(sessionId);
   // Cung khoa cache voi khung "Cho xac minh" — khong goi them may chu.
   const soChoXacMinh = useVerifications(sessionId).data?.length ?? 0;
@@ -91,7 +93,7 @@ export function CheckinView({ sessionId, eventId, endsAt }: Props) {
   }, [dangDung, dispatch]);
 
   // Phim tat Space: Tam dung / Tiep tuc (muc 10).
-  usePhimTamDung(doiTamDung, thuCong !== null || raVao !== null || xacNhanDong || daKhoa);
+  usePhimTamDung(doiTamDung, thuCong !== null || raVao !== null || xacNhanDong || moTram || daKhoa);
 
   /** Hop thoai mo thi TU TAM DUNG (muc 10); dong lai chi chay tiep neu chinh hop thoai da dung. */
   const dungChoHopThoai = () => {
@@ -141,6 +143,7 @@ export function CheckinView({ sessionId, eventId, endsAt }: Props) {
         disabled={daKhoa}
         outOnlyUntil={chiConRa ? hanRa.format('HH:mm') : null}
         onChange={(d) => dispatch({ type: 'SET_DIRECTION', direction: d, at: Date.now() })}
+        onOpenStations={doc ? undefined : () => (dungChoHopThoai(), setMoTram(true))}
       />
       {daKhoa ? null : (
         <LiveRecognition sessionId={sessionId} onResponse={khiCoKetQua} aspectRatio={doc ? '3 / 4' : '16 / 9'} />
@@ -222,6 +225,8 @@ export function CheckinView({ sessionId, eventId, endsAt }: Props) {
           chayLaiSauHopThoai();
         }}
       />
+
+      {moTram ? <StationsModal sessionId={sessionId} onClose={() => (setMoTram(false), chayLaiSauHopThoai())} /> : null}
 
       <ConfirmDialog
         open={xacNhanDong}

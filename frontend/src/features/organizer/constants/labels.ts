@@ -169,6 +169,7 @@ export const RECOGNITION_LABEL = {
   stationLabel: 'Trạm này',
   stationIn: 'Cửa VÀO',
   stationOut: 'Cửa RA',
+  stationsButton: 'Trạm điện thoại',
   stationOutOnly: (gio: string) => `Sự kiện đã kết thúc — trạm chỉ nhận check-out đến ${gio}.`,
   countIn: 'Đã vào',
   countInside: 'Đang trong hội trường',
@@ -493,3 +494,35 @@ export const GIFTS_TAB_LABEL = {
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
 
+
+/** MH-23 (laptop) + MH-23b (dien thoai) — tram camera ghep bang ma QR (docs/09 muc 3). */
+export const STATION_LABEL = {
+  openButton: 'Trạm điện thoại',
+  modalTitle: 'Trạm camera điện thoại',
+  intro: 'Dùng điện thoại làm thêm một camera: chọn cửa, tạo mã, rồi quét mã bằng điện thoại. Điện thoại không cần đăng nhập.',
+  directionLabel: 'Cửa',
+  labelLabel: 'Tên trạm (không bắt buộc)',
+  labelPlaceholder: 'Ví dụ: Cửa sau',
+  create: 'Tạo mã QR',
+  qrHint: (gio: string) => `Quét bằng camera điện thoại. Mã dùng một lần, hết hạn lúc ${gio}.`,
+  qrExpired: 'Mã đã hết hạn — tạo mã mới.',
+  listTitle: 'Các trạm của phiên này',
+  empty: 'Chưa có trạm điện thoại nào.',
+  online: 'Đang chạy',
+  offline: 'Mất tín hiệu',
+  revoke: 'Gỡ',
+  revokeTitle: 'Gỡ trạm này?',
+  revokeContent: 'Điện thoại đang chạy trạm sẽ dừng ngay. Muốn dùng lại thì tạo mã mới.',
+  errorTitle: 'Không tải được danh sách trạm',
+
+  // MH-23b — dien thoai
+  pairing: 'Đang ghép trạm…',
+  pairFailTitle: 'Không ghép được trạm',
+  doorIn: 'CỬA VÀO',
+  doorOut: 'CỬA RA',
+  revokedTitle: 'Trạm đã bị gỡ',
+  revokedDesc: 'Người quản lý đã gỡ trạm này. Muốn chạy tiếp thì nhờ ban tổ chức tạo mã mới.',
+  endedTitle: 'Phiên check-in đã kết thúc',
+  endedDesc: 'Camera đã dừng. Cảm ơn bạn đã hỗ trợ.',
+  reloadHint: 'Mã trạm chỉ giữ trong trang này — tải lại trang thì phải quét mã mới.',
+} as const;

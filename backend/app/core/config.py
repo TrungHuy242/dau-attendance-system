@@ -96,6 +96,12 @@ class Settings(BaseSettings):
     # Trạm Ra còn nhận check-out thêm chừng này phút sau ends_at, kể cả khi phiên đã tự đóng (chưa xác nhận):
     # người tham gia ra về đúng lúc kết thúc, không để cửa ra tắt ngay giây ends_at.
     CHECKOUT_GRACE_MINUTES: int = 30
+    # Trạm camera ghép bằng QR (docs/09 BR-70): mã ghép hết hạn sau số phút này nếu chưa quét.
+    STATION_PAIR_TTL_MINUTES: int = 10
+    # Trạm có tín hiệu trong chừng này giây thì coi là "đang chạy" (đèn xanh trên laptop, BR-72).
+    STATION_ONLINE_SECONDS: int = 30
+    # Ghi last_seen_at tối đa một lần mỗi chừng này giây: trạm gửi 3 khung/giây, không ghi CSDL mỗi khung.
+    STATION_SEEN_WRITE_SECONDS: int = 10
 
     # Đăng ký khách qua link / QR (docs/05 v0.2): giới hạn số lượt đăng ký khách từ MỘT địa chỉ IP trong một
     # khoảng thời gian — biểu mẫu công khai, không mã email, nên chặn việc dùng nó để tạo tài khoản rác hàng loạt.

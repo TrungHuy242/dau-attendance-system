@@ -45,7 +45,12 @@ MSG_DA_RA = "Người này đã check-out — không cần check-out lại."
 
 
 def them_luot_khuon_mat(
-    db: Session, record: AttendanceRecord, direction: str, at: datetime, similarity: Optional[float]
+    db: Session,
+    record: AttendanceRecord,
+    direction: str,
+    at: datetime,
+    similarity: Optional[float],
+    station_id: Optional[str] = None,
 ) -> AttendanceMovement:
     """Chỗ DUY NHẤT ghi lượt RA / VÀO LẠI bằng khuôn mặt. Người gọi đã kiểm hướng hợp lệ và tự commit."""
     luot = AttendanceMovement(
@@ -54,6 +59,7 @@ def them_luot_khuon_mat(
         at=at,
         source=ATTENDANCE_SOURCE_FACE,
         similarity_score=ep_diem(similarity),
+        station_id=station_id,
     )
     db.add(luot)
     record.movements.append(luot)

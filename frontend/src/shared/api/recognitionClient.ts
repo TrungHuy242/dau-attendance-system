@@ -43,6 +43,11 @@ interface Options {
   captureBase64: () => string | null;
   /** Moi phan hoi hop le — noi goi chen ban ghi vao cache, phat am thanh. `data` la phan hoi tho. */
   onResponse: (r: RecognizeResponse, data: unknown) => void;
+  /**
+   * Header gui kem MOI khung. Tram dien thoai (docs/09 muc 3) gui ma tram o `X-Station-Token` — dien thoai
+   * khong dang nhap nen khong co Authorization.
+   */
+  headers?: Record<string, string>;
 }
 
 const parseMacDinh = (data: unknown) => recognizeResponseSchema.parse(data);
@@ -53,15 +58,17 @@ function maLoi(err: unknown): string | null {
   return typeof data?.code === 'string' ? data.code : null;
 }
 
-export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, onResponse }: Options) {
+export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, onResponse, headers }: Options) {
   // Ref de nhip dem luon goi ban MOI NHAT cua callback ma khong phai dung lai interval.
   const chupRef = useRef(captureBase64);
   const nhanRef = useRef(onResponse);
   const parseRef = useRef(parse);
+  const headerRef = useRef(headers);
   useEffect(() => {
     chupRef.current = captureBase64;
     nhanRef.current = onResponse;
     parseRef.current = parse;
+    headerRef.current = headers;
   });
 
   useEffect(() => {
@@ -102,7 +109,10 @@ export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, o
         .post(url, than, {
           signal: ctrl.signal,
           timeout: TIMEOUT_NHAN_DIEN_MS,
-          headers: lastRttMs !== null ? { 'X-Client-Rtt-Ms': String(lastRttMs) } : undefined,
+          headers: {
+            ...headerRef.current,
+            ...(lastRttMs !== null ? { 'X-Client-Rtt-Ms': String(lastRttMs) } : {}),
+          },
         })
         .then((res) => {
           if (daRoi || ctrl.signal.aborted) return;

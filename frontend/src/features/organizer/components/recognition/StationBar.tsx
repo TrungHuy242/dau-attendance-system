@@ -1,7 +1,8 @@
-import { ConfigProvider, Flex, Segmented, Typography } from 'antd';
-import { LoginOutlined, LogoutOutlined } from '@ant-design/icons';
+import { Button, ConfigProvider, Flex, Segmented, Typography } from 'antd';
+import { LoginOutlined, LogoutOutlined, MobileOutlined } from '@ant-design/icons';
 import { ATTENDANCE_STATUS, MOVEMENT_DIRECTION, type MovementDirection } from '@/shared/constants/attendance';
 import type { AttendanceRecord } from '@/shared/schemas';
+import { congTacTheme } from '@/shared/theme/antdTheme';
 import { FONT, FONT_SIZE, PALETTE, SPACE, STROKE } from '@/shared/theme/tokens';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 
@@ -16,6 +17,8 @@ interface Props {
    */
   outOnlyUntil: string | null;
   onChange: (d: MovementDirection) => void;
+  /** Mo hop "Tram dien thoai" (docs/09 muc 3). Khong truyen = an nut. */
+  onOpenStations?: () => void;
 }
 
 /** Dem tu BANG trong cache (da chen ban ghi sau moi luot), khong doi `stats` cua phien tai lai. */
@@ -24,12 +27,6 @@ function demRaVao(records: AttendanceRecord[]) {
   const dangTrong = coMat.filter((r) => r.inside).length;
   return { vao: coMat.length, dangTrong, daRa: coMat.length - dangTrong };
 }
-
-const CONG_TAC = {
-  itemSelectedBg: PALETTE.primaryBg,
-  itemSelectedColor: PALETTE.primary,
-  boxShadowTertiary: 'none',
-} as const;
 
 const so = (n: number) => (
   <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums', fontSize: FONT_SIZE.xl }}>{n}</span>
@@ -40,7 +37,7 @@ const so = (n: number) => (
  * Da vao / Dang trong hoi truong / Da ra. Huong la TRANG THAI MAY (Zustand), noi goi giu.
  * Moi huong co CHU + BIEU TUONG rieng — khong phan biet chi bang mau (CLAUDE.md muc 11).
  */
-export function StationBar({ direction, records, disabled, outOnlyUntil, onChange }: Props) {
+export function StationBar({ direction, records, disabled, outOnlyUntil, onChange, onOpenStations }: Props) {
   const d = demRaVao(records);
   return (
     <Flex
@@ -56,7 +53,7 @@ export function StationBar({ direction, records, disabled, outOnlyUntil, onChang
           design.md muc 2: "o chon / cong tac bat" dung primary + primaryBg, khong do bong. Cuc bo o day (khong doi
           theme chung): tram cong khai can thay ngay dang la cua VAO hay cua RA.
         */}
-        <ConfigProvider theme={{ components: { Segmented: CONG_TAC } }}>
+        <ConfigProvider theme={congTacTheme}>
           <Segmented<MovementDirection>
             size="large"
             value={direction}
@@ -73,6 +70,11 @@ export function StationBar({ direction, records, disabled, outOnlyUntil, onChang
             ]}
           />
         </ConfigProvider>
+        {onOpenStations ? (
+          <Button icon={<MobileOutlined />} disabled={disabled} onClick={onOpenStations}>
+            {L.stationsButton}
+          </Button>
+        ) : null}
         {outOnlyUntil ? (
           <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
             {L.stationOutOnly(outOnlyUntil)}

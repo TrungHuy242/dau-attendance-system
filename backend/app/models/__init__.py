@@ -40,10 +40,13 @@ from app.models.identity_verification import (
     IdentityVerification,
 )
 from app.models.registration import Registration
-from app.models.session import AttendanceChange, AttendanceRecord, CheckinSession
+from app.models.session import AttendanceChange, AttendanceMovement, AttendanceRecord, CheckinSession
+from app.models.station import CheckinStation
 from app.models.user import User
 
 __all__ = [
+    "AttendanceMovement",
+    "CheckinStation",
     "User",
     "AuditLog",
     "ACTION_CONTACT_EXPORT",
