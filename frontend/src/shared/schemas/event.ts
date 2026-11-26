@@ -36,6 +36,8 @@ export const eventSchema = z.object({
   myAccess: z.enum(EVENT_ACCESS).nullable(),
   hasGifts: z.boolean(),
   giftQuantity: z.number().int().positive().nullable(),
+  /** BR-66 (docs/09): nguong "du thoi luong" (%), null = khong xet. */
+  minPresencePercent: z.number().int().min(1).max(100).nullable().default(null),
 });
 
 export type Event = z.infer<typeof eventSchema>;

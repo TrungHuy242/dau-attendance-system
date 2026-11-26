@@ -74,6 +74,7 @@ describe('Danh sach "Sap toi"', () => {
         myAccess: null,
         hasGifts: false,
         giftQuantity: null,
+        minPresencePercent: null,
       },
     });
     const rows = [

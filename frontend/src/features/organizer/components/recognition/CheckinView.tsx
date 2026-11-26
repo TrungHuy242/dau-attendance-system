@@ -1,100 +1,89 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Flex, Skeleton, Typography } from 'antd';
 import { RightOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
-import { invalidateScoped, setScopedData } from '@/shared/api/scopedQuery';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { SESSION_STATUS } from '@/shared/constants/attendance';
+import { CHECKOUT_GRACE_MINUTES, MOVEMENT_DIRECTION, SESSION_STATUS, type MovementDirection } from '@/shared/constants/attendance';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
-import type { AttendanceRecord, RecognizeResponse } from '@/shared/schemas';
 import { useRecognitionStore } from '@/shared/stores/recognitionStore';
 import { HEADER_HEIGHT } from '@/shared/theme/antdTheme';
 import { FONT_SIZE, SPACE } from '@/shared/theme/tokens';
 import { PAUSE_REASON, PHASE } from '@/shared/utils/recognitionMachine';
-import { playTone, readSoundEnabled, writeSoundEnabled } from '@/shared/utils/sound';
-import { organizerKeys } from '../../api/queryKeys';
+import { readSoundEnabled, writeSoundEnabled } from '@/shared/utils/sound';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
+import { useCheckinResponse } from '../../hooks/useCheckinResponse';
 import { usePhimTamDung } from '../../hooks/usePhimTamDung';
 import { useVerifications } from '../../hooks/useVerifications';
-import { useCloseSession, useManualAttendance, useSession, useSessionAttendance } from '../../hooks/useRecognitionSession';
+import { useCloseSession, useSession, useSessionAttendance } from '../../hooks/useRecognitionSession';
 import { AttendanceSidebar } from './AttendanceSidebar';
+import { CheckinDialogs, type MoHopRaVao, type MoHopThuCong } from './CheckinDialogs';
 import { ControlBar } from './ControlBar';
 import { LiveRecognition } from './LiveRecognition';
-import { ManualAttendanceModal } from './ManualAttendanceModal';
 import { VerificationPanel } from './VerificationPanel';
 import { RecentStrip } from './RecentStrip';
 import { RecognitionBanner } from './RecognitionBanner';
+import { StationBar } from './StationBar';
 import { bannerView } from './bannerView';
 
 /** Cot danh sach ben phai — hang so co ten, cung tien le `CARD_WIDTH`. */
 const COT_PHAI = 320;
-/**
- * Ca man hinh gon trong MOT khung nhin: header + le tren duoi cua Content.
- * Truoc day danh sach 40 nguoi day trang cao ~1400px, thanh dieu khien roi xuong
- * duoi mep man 1440x900 — nguoi quan ly phai cuon moi bam duoc Tam dung / Ket thuc.
- */
+/** Ca man hinh gon trong MOT khung nhin: thanh dieu khien khong roi xuong duoi mep man 1440x900. */
 const CHIEU_CAO_TRANG = `calc(100vh - ${HEADER_HEIGHT + SPACE.base * 2}px)`;
-/**
- * Bo cuc DOC cho dien thoai (duoi moc `md` cua AntD): camera tren, banner duoi, an danh
- * sach ben canh va dai "5 luot gan nhat" (CLAUDE.md muc 7, muc 8).
- */
+/** Bo cuc DOC cho dien thoai: camera tren, banner duoi, an cot phai va dai "5 luot gan nhat" (CLAUDE.md muc 7, 8). */
 const MAN_DOC = '(max-width: 767.98px)';
 
+interface Props {
+  sessionId: string;
+  eventId: string;
+  /** Gio ket thuc su kien — tram RA con chay CHECKOUT_GRACE_MINUTES sau moc nay (docs/09). */
+  endsAt: string;
+}
+
 /**
- * MH-23 — phan chay cua man check-in cho MOT phien. Trang cha (`RecognitionPage`) lay
- * phien tu su kien; doi phien thi `key` doi va component nay dung lai tu dau.
+ * MH-23 — phan chay cua man check-in cho MOT phien. Trang cha (`RecognitionPage`) lay phien tu su
+ * kien; doi phien thi `key` doi va component nay dung lai tu dau. Moi thiet bi mo man nay la mot
+ * TRAM, chon cua VAO hoac cua RA (docs/09 muc 3).
  */
-export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId: string }) {
+export function CheckinView({ sessionId, eventId, endsAt }: Props) {
   const navigate = useNavigate();
   const doc = useMediaQuery(MAN_DOC);
   const buoi = useSession(sessionId);
   const bang = useSessionAttendance(sessionId);
   const { machine, dispatch, start, stop } = useRecognitionStore();
   const [amThanh, setAmThanh] = useState(readSoundEnabled);
-  const [thuCong, setThuCong] = useState<{ lan: number; participantId: string | null } | null>(null);
+  const [thuCong, setThuCong] = useState<MoHopThuCong | null>(null);
+  const [raVao, setRaVao] = useState<MoHopRaVao | null>(null);
   const [xacNhanDong, setXacNhanDong] = useState(false);
-  const ghiThuCong = useManualAttendance(sessionId);
   const dongBuoi = useCloseSession(sessionId);
   // Cung khoa cache voi khung "Cho xac minh" — khong goi them may chu.
   const soChoXacMinh = useVerifications(sessionId).data?.length ?? 0;
   const denKetQua = () => navigate(`/organizer/events/${eventId}/results`);
+
+  const trangThai = buoi.data?.status;
+  const hanRa = dayjs(endsAt).add(CHECKOUT_GRACE_MINUTES, 'minute');
+  // Phien da tu dong luc het gio nhung con trong gio gia han: tram chi con nhan check-out.
+  const chiConRa = trangThai === SESSION_STATUS.CLOSED && dayjs().isBefore(hanRa);
 
   useEffect(() => {
     start(sessionId);
     return stop;
   }, [sessionId, start, stop]);
 
-  // Phien khong con OPEN ngay tu luc mo -> LOCKED, KHONG bat camera (muc 11).
+  // Phien khong con OPEN: con gia han thi chuyen sang cua RA, het thi LOCKED va KHONG bat camera (muc 11).
   useEffect(() => {
-    if (buoi.data && buoi.data.status !== SESSION_STATUS.OPEN) dispatch({ type: 'SESSION_CLOSED', at: Date.now() });
-  }, [buoi.data, dispatch]);
+    if (!trangThai || trangThai === SESSION_STATUS.OPEN) return;
+    if (chiConRa) dispatch({ type: 'SET_DIRECTION', direction: MOVEMENT_DIRECTION.OUT, at: Date.now() });
+    else dispatch({ type: 'SESSION_CLOSED', at: Date.now() });
+  }, [trangThai, chiConRa, dispatch]);
 
-  /** Chen/thay mot ban ghi vao bang — khong refetch sau moi luot. */
-  const chenBanGhi = useCallback(
-    (rec: AttendanceRecord) =>
-      setScopedData<AttendanceRecord[]>(organizerKeys.sessionAttendance(sessionId), (cu) => cu?.map((r) => (r.id === rec.id ? rec : r))),
-    [sessionId],
-  );
-
-  const khiCoKetQua = useCallback(
-    (r: RecognizeResponse) => {
-      if (r.outcome === 'ACCEPTED' && r.record) chenBanGhi(r.record);
-      // BR-36 — mot nguoi vua vao hang cho xac minh (hiem, khong theo nhip khung): tai lai khung do.
-      if (r.outcome === 'NEEDS_VERIFICATION') void invalidateScoped(organizerKeys.sessionVerifications(sessionId));
-      if (!amThanh) return;
-      if (r.outcome === 'ACCEPTED') playTone('success');
-      if (r.outcome === 'LIVENESS_FAILED') playTone('failure');
-    },
-    [amThanh, chenBanGhi, sessionId],
-  );
+  const { chenBanGhi, khiCoKetQua } = useCheckinResponse(sessionId, amThanh);
 
   const dangDung = machine.phase === PHASE.PAUSED;
-  /**
-   * Doc CA trang thai phien, khong chi trang thai may: effect khoa may chay SAU lan
-   * render dau, nen chi doc may thi camera kip bat len mot nhip cho mot phien da dong.
-   */
-  const daKhoa = machine.phase === PHASE.LOCKED || (buoi.data !== undefined && buoi.data.status !== SESSION_STATUS.OPEN);
+  /** Doc CA trang thai phien, khong chi trang thai may: effect khoa may chay SAU lan render dau. */
+  const daKhoa = machine.phase === PHASE.LOCKED || (trangThai !== undefined && trangThai !== SESSION_STATUS.OPEN && !chiConRa);
+  const huong = machine.direction;
 
   const doiTamDung = useCallback(() => {
     const now = Date.now();
@@ -102,13 +91,9 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
   }, [dangDung, dispatch]);
 
   // Phim tat Space: Tam dung / Tiep tuc (muc 10).
-  usePhimTamDung(doiTamDung, thuCong !== null || xacNhanDong || daKhoa);
+  usePhimTamDung(doiTamDung, thuCong !== null || raVao !== null || xacNhanDong || daKhoa);
 
-  /**
-   * Hop thoai mo (thu cong, ket thuc phien) thi TU TAM DUNG (muc 10); dong lai thi chay
-   * tiep — CHI khi chinh hop thoai da dung, khong de len mot lan tam dung bam tu truoc.
-   * Ket thuc phien cung phai dung: khung gui toi dung luc may chu vua dong se nhan 409.
-   */
+  /** Hop thoai mo thi TU TAM DUNG (muc 10); dong lai chi chay tiep neu chinh hop thoai da dung. */
   const dungChoHopThoai = () => {
     if (useRecognitionStore.getState().machine.phase !== PHASE.PAUSED) {
       dispatch({ type: 'PAUSE', reason: PAUSE_REASON.MANUAL, at: Date.now() });
@@ -121,9 +106,9 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
     dungChoHopThoai();
     setThuCong({ lan: Date.now(), participantId });
   };
-  const dongThuCong = () => {
-    setThuCong(null);
-    chayLaiSauHopThoai();
+  const moRaVao = (direction: MovementDirection, participantId: string | null) => {
+    dungChoHopThoai();
+    setRaVao({ lan: Date.now(), participantId, direction });
   };
 
   const ketThuc = () =>
@@ -150,6 +135,13 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
 
   const camVaBanner = (
     <>
+      <StationBar
+        direction={huong}
+        records={bang.data}
+        disabled={daKhoa}
+        outOnlyUntil={chiConRa ? hanRa.format('HH:mm') : null}
+        onChange={(d) => dispatch({ type: 'SET_DIRECTION', direction: d, at: Date.now() })}
+      />
       {daKhoa ? null : (
         <LiveRecognition sessionId={sessionId} onResponse={khiCoKetQua} aspectRatio={doc ? '3 / 4' : '16 / 9'} />
       )}
@@ -184,7 +176,14 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
           {/* Cot phai TU CUON ben trong, khong day ca trang dai ra. */}
           <Flex vertical gap={SPACE.base} style={{ flex: `0 0 ${COT_PHAI}px`, minWidth: 0, overflowY: 'auto' }}>
             <VerificationPanel sessionId={sessionId} disabled={daKhoa} />
-            <AttendanceSidebar eventCode={buoi.data.eventCode} records={bang.data} pickDisabled={daKhoa} onPickParticipant={moThuCong} />
+            <AttendanceSidebar
+              eventCode={buoi.data.eventCode}
+              records={bang.data}
+              pickDisabled={daKhoa}
+              onPickParticipant={moThuCong}
+              direction={huong}
+              onPickMovement={(pid) => moRaVao(huong, pid)}
+            />
           </Flex>
         </Flex>
       )}
@@ -192,10 +191,12 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
       <ControlBar
         paused={dangDung}
         locked={daKhoa}
+        endDisabled={trangThai !== SESSION_STATUS.OPEN}
+        manualLabel={huong === MOVEMENT_DIRECTION.OUT ? L.manualOut : L.manual}
         soundOn={amThanh}
         ending={dongBuoi.isPending}
         onTogglePause={doiTamDung}
-        onManual={() => moThuCong(null)}
+        onManual={() => (huong === MOVEMENT_DIRECTION.OUT ? moRaVao(MOVEMENT_DIRECTION.OUT, null) : moThuCong(null))}
         onToggleSound={() => {
           writeSoundEnabled(!amThanh);
           setAmThanh(!amThanh);
@@ -206,24 +207,21 @@ export function CheckinView({ sessionId, eventId }: { sessionId: string; eventId
         }}
       />
 
-      {thuCong ? (
-        <ManualAttendanceModal
-          key={thuCong.lan}
-          open
-          candidates={bang.data.filter((r) => r.source === null)}
-          initialParticipantId={thuCong.participantId}
-          submitting={ghiThuCong.isPending}
-          onCancel={dongThuCong}
-          onSubmit={(v) =>
-            ghiThuCong.mutate(v, {
-              onSuccess: (rec) => {
-                chenBanGhi(rec);
-                dongThuCong();
-              },
-            })
-          }
-        />
-      ) : null}
+      <CheckinDialogs
+        sessionId={sessionId}
+        records={bang.data}
+        checkin={thuCong}
+        movement={raVao}
+        onRecord={chenBanGhi}
+        onCloseCheckin={() => {
+          setThuCong(null);
+          chayLaiSauHopThoai();
+        }}
+        onCloseMovement={() => {
+          setRaVao(null);
+          chayLaiSauHopThoai();
+        }}
+      />
 
       <ConfirmDialog
         open={xacNhanDong}

@@ -49,6 +49,7 @@ export function suKienRa(e: EventRecord, nguoiXem?: User): Event {
     myAccess,
     hasGifts: e.hasGifts ?? false,
     giftQuantity: e.giftQuantity ?? null,
+    minPresencePercent: e.minPresencePercent ?? null,
   };
 }
 

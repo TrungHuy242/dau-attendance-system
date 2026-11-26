@@ -23,6 +23,8 @@ export interface EventRecord {
   createdAt: string;
   hasGifts: boolean;
   giftQuantity: number | null;
+  /** BR-66 (docs/09) — khong co = khong xet. */
+  minPresencePercent?: number | null;
 }
 
 export interface RegistrationRecord {

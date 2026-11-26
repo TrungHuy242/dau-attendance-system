@@ -19,6 +19,7 @@ import {
 import { participantSeeds } from './participants';
 import { addMinutes, hashInt } from './time';
 import { ORGANIZER_MAIN_ID, organizerUsers, userById } from './users';
+import { EMPTY_PRESENCE } from '@/shared/schemas';
 
 /** Cau ly do mau cho tung nguyen nhan thu cong. BR-17 bat buoc co ly do. */
 const REASON_NOTE: Record<ManualReason, string> = {
@@ -162,6 +163,9 @@ function buildRecords(): AttendanceRecord[] {
         recordedAt: cell.source ? addMinutes(moMoc, hashInt(`${sessionId}:${pid}:t`, -10, 25)) : null,
         hasCorrections: idx !== undefined && CORRECTED.has(`${sessionId}:${idx}`),
         identityVerified: false,
+        ...EMPTY_PRESENCE,
+        // Seed chua co luot ra nao: ai da check-in (Co mat) thi dang o trong hoi truong.
+        inside: cell.present && cell.source !== null,
       });
     });
   }

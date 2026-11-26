@@ -38,6 +38,7 @@ import {
   readJson,
   validationError,
 } from '../utils';
+import { EMPTY_PRESENCE } from '@/shared/schemas';
 
 const MIN_REASON = 5;
 
@@ -355,7 +356,7 @@ export const organizerHandlers = [
       openedAt: luc,
       closedAt: sauKetThuc ? luc : null,
       confirmedAt: null,
-      stats: { total: dangKy.length, present: 0, absent: dangKy.length, byFace: 0, byManual: 0 },
+      stats: { total: dangKy.length, present: 0, absent: dangKy.length, byFace: 0, byManual: 0, inside: 0, checkedOut: 0 },
     };
     db.sessions.push(session);
 
@@ -378,6 +379,7 @@ export const organizerHandlers = [
         recordedAt: null,
         hasCorrections: false,
         identityVerified: false,
+        ...EMPTY_PRESENCE,
       });
     });
 
@@ -462,6 +464,7 @@ export const organizerHandlers = [
     record.similarityScore = null;
     record.livenessPassed = null;
     record.recordedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+    record.inside = true;
     recomputeSessionStats(sessionId);
 
     audit(
@@ -624,7 +627,10 @@ export const organizerHandlers = [
         record.similarityScore = null;
         record.livenessPassed = null;
         record.recordedAt = new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+        record.inside = true;
       }
+      // Khop may chu: nguoi bi sua thanh Vang khong con "o trong" (tom tat ra / vao rong).
+      if (record.status !== ATTENDANCE_STATUS.PRESENT) record.inside = false;
     }
     if (changes.length === 0) return validationError('Chưa thay đổi trường nào.');
 

@@ -111,3 +111,43 @@ export const ATTENDANCE_STATUS_LABEL: Record<AttendanceStatus, string> = {
   PRESENT: 'Có mặt',
   ABSENT: 'Vắng',
 };
+
+/**
+ * Ra / vao (docs/09 muc 2). Huong cua TRAM camera va cua mot luot di chuyen. Luot VAO dau tien
+ * cua moi nguoi la chinh ban ghi diem danh (`recordedAt`); cac luot sau la RA, VAO LAI...
+ */
+export const MOVEMENT_DIRECTION = {
+  IN: 'IN',
+  OUT: 'OUT',
+} as const;
+
+export type MovementDirection = (typeof MOVEMENT_DIRECTION)[keyof typeof MOVEMENT_DIRECTION];
+
+export const MOVEMENT_DIRECTION_LABEL: Record<MovementDirection, string> = {
+  IN: 'Vào',
+  OUT: 'Ra',
+};
+
+/**
+ * BR-63 — nguyen nhan check-out / vao lai thu cong = 6 nguyen nhan check-in + "Quen check-out".
+ * De RIENG, khong them vao MANUAL_REASON: bao cao `manualByReason` dem dung 6 khoa cua luot check-in.
+ */
+export const MOVEMENT_MANUAL_REASON = {
+  ...MANUAL_REASON,
+  FORGOT_CHECKOUT: 'FORGOT_CHECKOUT',
+} as const;
+
+export type MovementManualReason = (typeof MOVEMENT_MANUAL_REASON)[keyof typeof MOVEMENT_MANUAL_REASON];
+
+export const MOVEMENT_MANUAL_REASON_LABEL: Record<MovementManualReason, string> = {
+  FORGOT_CHECKOUT: 'Quên check-out',
+  ...MANUAL_REASON_LABEL,
+};
+
+/** BR-64 — ra truoc gio ket thuc qua so phut nay thi gan nhan "Ve som". Khop backend EARLY_LEAVE_MINUTES. */
+export const EARLY_LEAVE_MINUTES = 15;
+/**
+ * Tram RA con nhan check-out them so phut nay sau gio ket thuc, ke ca khi phien da tu dong
+ * (chua xac nhan). Khop backend CHECKOUT_GRACE_MINUTES. Tram VAO van tat dung gio ket thuc.
+ */
+export const CHECKOUT_GRACE_MINUTES = 30;

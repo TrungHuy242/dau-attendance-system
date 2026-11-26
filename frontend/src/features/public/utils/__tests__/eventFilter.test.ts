@@ -26,6 +26,7 @@ const suKien = (id: string, name: string, code: string, status: EventStatus): Ev
   myAccess: null,
   hasGifts: false,
   giftQuantity: null,
+  minPresencePercent: null,
 });
 
 const DS = [

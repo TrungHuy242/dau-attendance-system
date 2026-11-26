@@ -8,6 +8,9 @@ export const sessionStatsSchema = z.object({
   absent: z.number().int().nonnegative(),
   byFace: z.number().int().nonnegative(),
   byManual: z.number().int().nonnegative(),
+  /** Ra / vao (docs/09): trong so nguoi Co mat, bao nhieu nguoi dang o trong / da ra. */
+  inside: z.number().int().nonnegative().default(0),
+  checkedOut: z.number().int().nonnegative().default(0),
 });
 
 export type SessionStats = z.infer<typeof sessionStatsSchema>;

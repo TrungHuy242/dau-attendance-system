@@ -16,6 +16,7 @@ import {
 import { guard } from '../session';
 import { bayGio, suKienRa } from '../suKien';
 import { businessRuleViolation, errorResponse, mockDelay, notFound } from '../utils';
+import { EMPTY_PRESENCE } from '@/shared/schemas';
 
 /**
  * Endpoint cua NGUOI THAM GIA — chi du lieu CUA CHINH MINH. Khong co tham so id nguoi
@@ -150,6 +151,7 @@ export const participantHandlers = [
         recordedAt: null,
         hasCorrections: false,
         identityVerified: false,
+        ...EMPTY_PRESENCE,
       });
       recomputeSessionStats(phien.id);
     }

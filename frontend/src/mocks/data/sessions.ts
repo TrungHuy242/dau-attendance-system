@@ -71,6 +71,8 @@ export const sessions: Session[] = EVENT_SEEDS.flatMap((e) => {
         absent: rows.filter((r) => r.status === ATTENDANCE_STATUS.ABSENT).length,
         byFace: rows.filter((r) => r.source === ATTENDANCE_SOURCE.FACE).length,
         byManual: rows.filter((r) => r.source === ATTENDANCE_SOURCE.MANUAL).length,
+        inside: rows.filter((r) => r.status === 'PRESENT' && r.inside).length,
+        checkedOut: rows.filter((r) => r.status === 'PRESENT' && !r.inside).length,
       },
     },
   ];

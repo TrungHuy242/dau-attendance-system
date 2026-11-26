@@ -11,6 +11,7 @@ import { verificationHandlers } from './verification';
 import { eventMemberHandlers } from './eventMembers';
 import { invitationHandlers } from './invitations';
 import { giftHandlers } from './gifts';
+import { raVaoHandlers } from './raVao';
 
 /**
  * Thu tu quan trong: MSW chon handler KHOP DAU TIEN.
@@ -23,6 +24,7 @@ export const handlers = [
   ...guestRegistrationHandlers,
   ...reportHandlers,
   ...recognizeHandlers,
+  ...raVaoHandlers,
   ...verificationHandlers,
   ...faceSelfHandlers,
   ...participantHandlers,

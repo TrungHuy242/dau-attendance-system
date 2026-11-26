@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
-import { PHASE, isConnectionLost, type MachineState } from '@/shared/utils/recognitionMachine';
+import { MOVEMENT_DIRECTION } from '@/shared/constants/attendance';
+import { PHASE, SUCCESS_KIND, isConnectionLost, type MachineState } from '@/shared/utils/recognitionMachine';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 
 /**
@@ -19,7 +20,11 @@ export type BannerIcon =
   | 'turnRight'
   | 'liveness'
   | 'success'
+  | 'checkedOut'
+  | 'reentered'
   | 'already'
+  | 'alreadyOut'
+  | 'notCheckedIn'
   | 'verify'
   | 'paused'
   | 'locked'
@@ -44,6 +49,8 @@ const view = (tone: BannerTone, icon: BannerIcon, text: string, name: string | n
 });
 
 export function bannerView(m: MachineState): BannerView {
+  // Tram RA moi cho nguoi ra ve; tram VAO giu nguyen cau cu.
+  const choDoi = m.direction === MOVEMENT_DIRECTION.OUT ? L.bannerIdleOut : L.bannerIdle;
   switch (m.phase) {
     case PHASE.LOCKED:
       return view('neutral', 'locked', L.bannerLocked);
@@ -58,12 +65,16 @@ export function bannerView(m: MachineState): BannerView {
   if (isConnectionLost(m)) return view('warning', 'offline', L.bannerOffline);
 
   switch (m.phase) {
-    case PHASE.SUCCESS:
-      return m.success
-        ? view('success', 'success', L.bannerAccepted, m.success.fullName, m.success.organization)
-        : view('neutral', 'idle', L.bannerIdle);
+    case PHASE.SUCCESS: {
+      const t = m.success;
+      if (!t) return view('neutral', 'idle', choDoi);
+      // Ca ba la luot DA GHI NHAN (tone xanh), phan biet bang CHU + BIEU TUONG, khong chi bang mau.
+      if (t.kind === SUCCESS_KIND.OUT) return view('success', 'checkedOut', L.bannerCheckedOut, t.fullName, t.organization);
+      if (t.kind === SUCCESS_KIND.REENTER) return view('success', 'reentered', L.bannerReentered, t.fullName, t.organization);
+      return view('success', 'success', L.bannerAccepted, t.fullName, t.organization);
+    }
     case PHASE.CHALLENGE: {
-      if (!m.challenge) return view('neutral', 'idle', L.bannerIdle);
+      if (!m.challenge) return view('neutral', 'idle', choDoi);
       const c = m.challenge;
       if (c.type === 'BLINK') return view('main', 'blink', L.challengeBlink, c.fullName);
       if (c.type === 'TURN_LEFT') return view('main', 'turnLeft', L.challengeLeft, c.fullName);
@@ -71,11 +82,11 @@ export function bannerView(m: MachineState): BannerView {
     }
     case PHASE.FEEDBACK: {
       const f = m.feedback;
-      if (!f) return view('neutral', 'idle', L.bannerIdle);
+      if (!f) return view('neutral', 'idle', choDoi);
       switch (f.outcome) {
         // NO_FACE KHONG la loi — khong ai dung truoc may la binh thuong (muc 4).
         case 'NO_FACE':
-          return view('neutral', 'idle', L.bannerIdle);
+          return view('neutral', 'idle', choDoi);
         case 'MULTIPLE_FACES':
           return view('warning', 'multiple', L.bannerMultiple);
         // B4 (01/11/2026): chi so trong danh sach dang ky — nguoi chua dang ky cung roi vao day, khong kem danh tinh.
@@ -93,10 +104,21 @@ export function bannerView(m: MachineState): BannerView {
             L.bannerAlready(f.recordedAt ? dayjs(f.recordedAt).format('HH:mm') : '—'),
             f.fullName,
           );
+        // Tram RA (docs/09 BR-61): hai ket qua TRUNG TINH, khong xanh, khong them dong vao bang.
+        case 'ALREADY_CHECKED_OUT':
+          return view(
+            'info',
+            'alreadyOut',
+            L.bannerAlreadyOut(f.recordedAt ? dayjs(f.recordedAt).format('HH:mm') : '—'),
+            f.fullName,
+          );
+        // Khong kem danh tinh: nguoi chua check-in dung o cua ra, man hinh quay ve dam dong.
+        case 'NOT_CHECKED_IN':
+          return view('info', 'notCheckedIn', L.bannerNotCheckedIn);
       }
-      return view('neutral', 'idle', L.bannerIdle);
+      return view('neutral', 'idle', choDoi);
     }
     default:
-      return view('neutral', 'idle', L.bannerIdle);
+      return view('neutral', 'idle', choDoi);
   }
 }

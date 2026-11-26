@@ -13,6 +13,10 @@ interface Props {
   paused: boolean;
   /** LOCKED: moi nut tru "Ket thuc" / "Sang xac nhan" deu vo nghia. */
   locked: boolean;
+  /** Phien da dong (tram RA dang trong gio gia han, docs/09): khong con "Ket thuc phien". */
+  endDisabled?: boolean;
+  /** Nut thu cong doi theo huong tram: "Check-in thu cong" / "Check-out thu cong". */
+  manualLabel?: string;
   soundOn: boolean;
   ending: boolean;
   onTogglePause: () => void;
@@ -25,7 +29,18 @@ interface Props {
  * Thanh dieu khien cua nguoi quan ly — duoi cung.
  * Am thanh bat/tat hien bang CHU, khong chi bang bieu tuong gach cheo.
  */
-export function ControlBar({ paused, locked, soundOn, ending, onTogglePause, onManual, onToggleSound, onEnd }: Props) {
+export function ControlBar({
+  paused,
+  locked,
+  endDisabled = false,
+  manualLabel = L.manual,
+  soundOn,
+  ending,
+  onTogglePause,
+  onManual,
+  onToggleSound,
+  onEnd,
+}: Props) {
   return (
     <Flex
       align="center"
@@ -47,7 +62,7 @@ export function ControlBar({ paused, locked, soundOn, ending, onTogglePause, onM
           {L.spaceHint}
         </Typography.Text>
         <Button icon={<EditOutlined />} disabled={locked} onClick={onManual}>
-          {L.manual}
+          {manualLabel}
         </Button>
         <Button icon={<SoundOutlined />} aria-pressed={soundOn} onClick={onToggleSound}>
           {soundOn ? L.soundOn : L.soundOff}
@@ -57,7 +72,7 @@ export function ControlBar({ paused, locked, soundOn, ending, onTogglePause, onM
         KHONG `danger`: nut nay luon hien tren thanh dieu khien, ma dai mau am danh
         rieng cho ngu nghia trang thai (CLAUDE.md muc 11). Lop chan la ConfirmDialog.
       */}
-      <Button icon={<PoweroffOutlined />} loading={ending} disabled={locked} onClick={onEnd}>
+      <Button icon={<PoweroffOutlined />} loading={ending} disabled={locked || endDisabled} onClick={onEnd}>
         {L.end}
       </Button>
     </Flex>

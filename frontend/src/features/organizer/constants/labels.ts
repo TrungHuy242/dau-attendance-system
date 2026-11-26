@@ -137,6 +137,12 @@ export const EVENT_DETAIL_LABEL = {
 /** MH-23 — Man hinh check-in. Cau tren banner noi voi NGUOI THAM GIA, xung "ban". */
 export const RECOGNITION_LABEL = {
   bannerIdle: 'Mời bạn tiếp theo đứng vào khung',
+  /** Tram RA (docs/09). */
+  bannerIdleOut: 'Ra về? Mời bạn đứng vào khung để check-out',
+  bannerCheckedOut: 'Đã check-out — tạm biệt',
+  bannerReentered: 'Đã vào lại — chào mừng quay lại',
+  bannerAlreadyOut: (gio: string) => `đã check-out lúc ${gio}`,
+  bannerNotCheckedIn: 'Chưa check-in — mời gặp ban tổ chức',
   bannerMultiple: 'Mỗi lượt một bạn thôi nhé',
   /** B4 (01/11/2026): nguoi chua dang ky cung nhan cau nay — chi so trong danh sach dang ky, khong kem danh tinh. */
   bannerLow: 'Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức',
@@ -155,9 +161,25 @@ export const RECOGNITION_LABEL = {
 
   recentTitle: '5 lượt gần nhất',
   recentEmpty: 'Chưa có ai',
+  recentIn: 'Vào',
+  recentOut: 'Ra',
+  recentReenter: 'Vào lại',
+
+  /** Tram camera (docs/09 muc 3). */
+  stationLabel: 'Trạm này',
+  stationIn: 'Cửa VÀO',
+  stationOut: 'Cửa RA',
+  stationOutOnly: (gio: string) => `Sự kiện đã kết thúc — trạm chỉ nhận check-out đến ${gio}.`,
+  countIn: 'Đã vào',
+  countInside: 'Đang trong hội trường',
+  countOut: 'Đã ra',
 
   attended: 'Đã check-in',
   notYet: 'Chưa check-in',
+  /** Nhan ben ten nguoi da ra (lot cuoi la RA) trong cot phai. */
+  leftAt: (gio: string) => `Đã ra ${gio}`,
+  pickToMoveOut: 'Bấm vào tên người đang trong hội trường để check-out thủ công',
+  pickToMoveIn: 'Bấm vào tên người đã ra để ghi vào lại thủ công',
   sourceFace: 'Khuôn mặt',
   sourceManual: 'Thủ công',
   /** Bam vao mot nguoi chua check-in la mo luon modal thu cong. */
@@ -167,6 +189,7 @@ export const RECOGNITION_LABEL = {
   resume: 'Tiếp tục',
   spaceHint: 'Phím Space',
   manual: 'Check-in thủ công',
+  manualOut: 'Check-out thủ công',
   soundOn: 'Âm thanh: bật',
   soundOff: 'Âm thanh: tắt',
   end: 'Kết thúc phiên',
@@ -176,6 +199,11 @@ export const RECOGNITION_LABEL = {
   manualParticipantPlaceholder: 'Chọn người chưa check-in',
   manualReasonLabel: 'Nguyên nhân',
   manualOk: 'Ghi nhận',
+  /** Hop ra / vao thu cong (BR-63). */
+  movementOutTitle: 'Check-out thủ công',
+  movementInTitle: 'Ghi vào lại thủ công',
+  movementOutPlaceholder: 'Chọn người đang trong hội trường',
+  movementInPlaceholder: 'Chọn người đã ra',
 
   endTitle: 'Kết thúc phiên check-in?',
   endContent:
