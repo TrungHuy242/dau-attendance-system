@@ -22,13 +22,16 @@ from app.schemas.recognition import (
 )
 from app.schemas.session import (
     AttendanceChangeResponse,
+    AttendanceMovementResponse,
     AttendanceRecordResponse,
     ManualAttendanceRequest,
+    ManualMovementRequest,
     PatchAttendanceRequest,
     SessionResponse,
 )
 from app.services import (
     identity_verification_service,
+    ra_vao_service,
     recognition_service,
     session_service,
 )
@@ -262,3 +265,31 @@ def get_attendance_changes_endpoint(
         record_id=record_id,
     )
 
+# 9. POST /sessions/{id}/attendance/manual-movement - check-out / vào lại thủ công (docs/09 BR-63)
+@router.post(
+    "/sessions/{id}/attendance/manual-movement",
+    response_model=AttendanceRecordResponse,
+    status_code=status.HTTP_200_OK,
+)
+def manual_movement_endpoint(
+    id: str,
+    data: ManualMovementRequest,
+    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    db: Session = Depends(get_db),
+):
+    """Check-out (OUT) hoặc vào lại (IN) thủ công, bắt buộc nguyên nhân + lý do (BR-63)."""
+    return ra_vao_service.manual_movement(db=db, organizer=organizer, session_id=id, data=data)
+
+
+# 10. GET /attendance/{record_id}/movements - dòng thời gian ra / vào của một người (docs/09 mục 5)
+@router.get(
+    "/attendance/{record_id}/movements",
+    response_model=List[AttendanceMovementResponse],
+)
+def get_attendance_movements_endpoint(
+    record_id: str,
+    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    db: Session = Depends(get_db),
+):
+    """Lượt vào đầu tiên + các lượt ra / vào lại, theo thứ tự thời gian."""
+    return ra_vao_service.get_attendance_movements(db=db, user=user, record_id=record_id)

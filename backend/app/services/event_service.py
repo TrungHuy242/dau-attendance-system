@@ -206,6 +206,7 @@ def to_event_response(
         my_access=my_access,
         has_gifts=event.has_gifts,
         gift_quantity=event.gift_quantity,
+        min_presence_percent=event.min_presence_percent,
     )
 
 
@@ -411,6 +412,7 @@ def create_event(
         audience=data.audience,
         has_gifts=data.has_gifts,
         gift_quantity=data.gift_quantity,
+        min_presence_percent=data.min_presence_percent,
         published_at=None,
         organizer_id=organizer.id,
     )
@@ -507,6 +509,7 @@ def update_event(
     event.audience = values.audience
     event.has_gifts = values.has_gifts
     event.gift_quantity = values.gift_quantity
+    event.min_presence_percent = values.min_presence_percent
 
     log_action(
         db=db,

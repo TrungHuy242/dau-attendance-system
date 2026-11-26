@@ -50,6 +50,9 @@ class EventFormRequest(ApiSchema):
     audience: Literal["INTERNAL", "PUBLIC"] = Field(..., description="Đối tượng tham gia")
     has_gifts: bool = Field(False, description="Sự kiện có phát quà hay không")
     gift_quantity: Optional[StrictInt] = Field(None, description="Số lượng quà tặng (nguyên dương hoặc null)")
+    min_presence_percent: Optional[StrictInt] = Field(
+        None, description="BR-66: ngưỡng đủ thời lượng (1-100 %), null = không xét"
+    )
 
     @field_validator("name")
     @classmethod
@@ -98,6 +101,13 @@ class EventFormRequest(ApiSchema):
             raise ValueError("Số lượng quà phải lớn hơn 0")
         if v is not None and v > EVENT_CAPACITY_MAX:
             raise ValueError(f"Tối đa {EVENT_CAPACITY_MAX:,} phần quà".replace(",", "."))
+        return v
+
+    @field_validator("min_presence_percent")
+    @classmethod
+    def validate_min_presence_percent(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and not (1 <= v <= 100):
+            raise ValueError("Ngưỡng thời lượng từ 1 đến 100 %")
         return v
 
     @model_validator(mode="after")
@@ -150,3 +160,4 @@ class EventResponse(ApiSchema):
     my_access: Optional[str] = None
     has_gifts: bool = False
     gift_quantity: Optional[int] = None
+    min_presence_percent: Optional[int] = None

@@ -213,6 +213,9 @@ class FaceChallenge(Base):
         String(20),
         nullable=False,
     )
+    # Hướng của trạm đã mở thử thách check-in (IN / OUT, docs/09). NULL với thử thách ENROLL và thử thách cũ (= IN).
+    # Pha 2 đọc hướng ở ĐÂY chứ không ở request: không đổi được hướng giữa chừng thử thách.
+    direction: Mapped[Optional[str]] = mapped_column(String(3), nullable=True)
     # Đặc trưng của khung hình đầu tiên, dùng để kiểm "vẫn đúng người" ở mọi khung sau
     sample_embedding: Mapped[Optional[bytes]] = deferred(
         mapped_column(LargeBinary, nullable=True)

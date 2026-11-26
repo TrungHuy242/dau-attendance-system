@@ -53,6 +53,8 @@ NAM_TRUONG_STATS = {
     "absent",
     "byFace",
     "byManual",
+    "inside",
+    "checkedOut",
 }
 
 MUOI_LAM_TRUONG_ATTENDANCE = {
@@ -71,6 +73,15 @@ MUOI_LAM_TRUONG_ATTENDANCE = {
     "recordedAt",
     "hasCorrections",
     "identityVerified",
+    # Ra / vào (docs/09 mục 2)
+    "inside",
+    "lastOutAt",
+    "movementCount",
+    "presenceSeconds",
+    "presenceEstimated",
+    "earlyLeave",
+    "noCheckout",
+    "enoughPresence",
 }
 
 
@@ -218,6 +229,8 @@ def test_full_screen_flow(session_test: sessionmaker[Session], client: TestClien
         "absent": 2,
         "byFace": 0,
         "byManual": 0,
+        "inside": 0,
+        "checkedOut": 0,
     }
 
     # 6. GET /events/{id} -> lấy checkinSession.id từ phản hồi
@@ -287,6 +300,8 @@ def test_full_screen_flow(session_test: sessionmaker[Session], client: TestClien
         "total": 2,
         "present": 1,
         "absent": 1,
+        "inside": 1,
+        "checkedOut": 0,
         "byFace": 0,
         "byManual": 1,
     }

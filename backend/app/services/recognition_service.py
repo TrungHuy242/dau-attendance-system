@@ -50,6 +50,9 @@ from app.models.identity_verification import (
     IdentityVerification,
 )
 from app.models.session import (
+    ATTENDANCE_STATUS_PRESENT,
+    MOVEMENT_DIRECTION_IN,
+    MOVEMENT_DIRECTION_OUT,
     SESSION_STATUS_OPEN,
     AttendanceRecord,
     CheckinSession,
@@ -63,6 +66,8 @@ from app.schemas.recognition import (
 )
 from app.schemas.session import AttendanceRecordResponse
 from app.services.attendance_writer import ep_diem, ghi_nhan_khuon_mat
+from app.services.ra_vao import luot_cuoi, tram_ra_con_mo
+from app.services.ra_vao_service import them_luot_khuon_mat
 from app.services.session_service import (
     lay_su_kien_trong_pham_vi,
     to_attendance_response,
@@ -82,10 +87,18 @@ RECOGNIZE_LOW_CONFIDENCE = "LOW_CONFIDENCE"
 RECOGNIZE_CHALLENGE_PENDING = "CHALLENGE_PENDING"
 RECOGNIZE_MULTIPLE_FACES = "MULTIPLE_FACES"
 RECOGNIZE_NEEDS_VERIFICATION = "NEEDS_VERIFICATION"
+# Ra / vào (docs/09 BR-60, BR-61)
+RECOGNIZE_CHECKED_OUT = "CHECKED_OUT"
+RECOGNIZE_ALREADY_CHECKED_OUT = "ALREADY_CHECKED_OUT"
+RECOGNIZE_NOT_CHECKED_IN = "NOT_CHECKED_IN"
+RECOGNIZE_REENTERED = "REENTERED"
 
 # Quy tắc "khi và chỉ khi" của recognizeResponseSchema
-_KQ_KEM_NGUOI = {RECOGNIZE_ACCEPTED, RECOGNIZE_ALREADY_RECORDED, RECOGNIZE_NEEDS_VERIFICATION}
-_KQ_KEM_BAN_GHI = {RECOGNIZE_ACCEPTED, RECOGNIZE_ALREADY_RECORDED}
+_KQ_RA_VAO = {RECOGNIZE_CHECKED_OUT, RECOGNIZE_ALREADY_CHECKED_OUT, RECOGNIZE_REENTERED}
+_KQ_KEM_BAN_GHI = {RECOGNIZE_ACCEPTED, RECOGNIZE_ALREADY_RECORDED} | _KQ_RA_VAO
+_KQ_KEM_NGUOI = _KQ_KEM_BAN_GHI | {RECOGNIZE_NEEDS_VERIFICATION}
+
+MSG_CHUA_CHECK_IN_TRAM_RA = "Chưa check-in — mời gặp ban tổ chức."
 
 # Hồ sơ dùng được để so khớp và để ghi nhận. DISABLED / NOT_ENROLLED không bao giờ được nhận ra.
 _HO_SO_DUNG_DUOC = (FACE_PROFILE_ACTIVE, FACE_PROFILE_PENDING_VERIFICATION)
@@ -154,6 +167,38 @@ def _da_check_in(bat_dau: float, record: AttendanceRecord, user: User, diem_du_p
     )
 
 
+def _gio(luc: Optional[datetime]) -> str:
+    return luc.astimezone(VN_TZ).strftime("%H:%M") if luc else ""
+
+
+def _dang_o_trong(record: AttendanceRecord) -> bool:
+    cuoi = luot_cuoi(record, list(record.movements))
+    return cuoi is not None and cuoi[0] == MOVEMENT_DIRECTION_IN
+
+
+def _da_check_in_co_mat(record: AttendanceRecord) -> bool:
+    return record.source is not None and record.status == ATTENDANCE_STATUS_PRESENT
+
+
+def _chua_check_in_o_tram_ra(bat_dau: float, diem: Optional[float]) -> RecognizeResponse:
+    """BR-61: trạm RA gặp người chưa check-in -> tông trung tính, KHÔNG kèm danh tính, không ghi gì."""
+    return _phan_hoi_nhan_dien(RECOGNIZE_NOT_CHECKED_IN, bat_dau, MSG_CHUA_CHECK_IN_TRAM_RA, similarity_score=diem)
+
+
+def _da_ra(bat_dau: float, record: AttendanceRecord, user: User, diem: float) -> RecognizeResponse:
+    """BR-61: đã check-out rồi -> tông trung tính "Đã check-out lúc HH:mm", không thêm lượt."""
+    cuoi = luot_cuoi(record, list(record.movements))
+    gio = _gio(cuoi[1]) if cuoi else ""
+    return _phan_hoi_nhan_dien(
+        RECOGNIZE_ALREADY_CHECKED_OUT,
+        bat_dau,
+        f"Đã check-out lúc {gio}" if gio else "Đã check-out trước đó",
+        participant=_nguoi(user),
+        record=to_attendance_response(record, user),
+        similarity_score=diem,
+    )
+
+
 def _ma_tran(embeddings: List[bytes]) -> Optional[np.ndarray]:
     vecs = [np.frombuffer(e, dtype=np.float32) for e in embeddings if e and len(e) == 512]
     return np.array(vecs, dtype=np.float32) if vecs else None
@@ -183,7 +228,18 @@ def recognize_participant_face(
         db, session.event_id, organizer, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS,)
     )
     tu_dong_dong_phien(db, session)
-    if session.status != SESSION_STATUS_OPEN:
+
+    # Hướng: pha 1 theo trạm gửi lên; pha 2 theo hướng đã lưu trong thử thách (không đổi được giữa chừng).
+    huong = data.direction
+    if data.challenge_id:
+        huong_luu = db.query(FaceChallenge.direction).filter(FaceChallenge.id == data.challenge_id).scalar()
+        huong = huong_luu or MOVEMENT_DIRECTION_IN
+
+    if huong == MOVEMENT_DIRECTION_OUT:
+        # Trạm RA còn chạy thêm CHECKOUT_GRACE_MINUTES sau giờ kết thúc, kể cả khi phiên đã tự đóng.
+        if not tram_ra_con_mo(session.status, session.event, utcnow()):
+            raise SessionClosedException(message="Phiên check-in đã đóng, không ghi nhận check-out được nữa.")
+    elif session.status != SESSION_STATUS_OPEN:
         raise SessionClosedException(message="Phiên check-in đã đóng, không ghi nhận thêm được.")
 
     if not data.image_base64 or not data.image_base64.strip():
@@ -191,13 +247,14 @@ def recognize_participant_face(
     anh = doc_anh_base64(data.image_base64)
 
     if not data.challenge_id:
-        return _pha_1_tim_nguoi(db, session, anh, face_engine, liveness_engine, bat_dau)
-    return _pha_2_thu_thach(db, session, data.challenge_id, anh, face_engine, liveness_engine, bat_dau)
+        return _pha_1_tim_nguoi(db, session, huong, anh, face_engine, liveness_engine, bat_dau)
+    return _pha_2_thu_thach(db, session, data.challenge_id, huong, anh, face_engine, liveness_engine, bat_dau)
 
 
 def _pha_1_tim_nguoi(
     db: Session,
     session: CheckinSession,
+    huong: str,
     anh: np.ndarray,
     face_engine: BaseFaceEngine,
     liveness_engine: BaseLivenessEngine,
@@ -261,8 +318,15 @@ def _pha_1_tim_nguoi(
         return _phan_hoi_nhan_dien(RECOGNIZE_LOW_CONFIDENCE, bat_dau, MSG_DO_TUONG_DONG_THAP, similarity_score=nhat)
 
     ban_ghi, nguoi, _ = ung_vien[chi_so]
-    if ban_ghi.source is not None:
+    if huong == MOVEMENT_DIRECTION_OUT:
+        # BR-61: chưa check-in / đã ra rồi thì báo ngay, không mở thử thách.
+        if not _da_check_in_co_mat(ban_ghi):
+            return _chua_check_in_o_tram_ra(bat_dau, nhat)
+        if not _dang_o_trong(ban_ghi):
+            return _da_ra(bat_dau, ban_ghi, nguoi, nhat)
+    elif ban_ghi.source is not None and _dang_o_trong(ban_ghi):
         return _da_check_in(bat_dau, ban_ghi, nguoi, nhat)
+    # Còn lại đều mở thử thách: check-in lần đầu, VÀO LẠI sau khi đã ra (BR-60), RA khi đang trong (BR-62).
 
     now = utcnow()
     challenge = FaceChallenge(
@@ -270,6 +334,7 @@ def _pha_1_tim_nguoi(
         purpose=CHALLENGE_PURPOSE_CHECKIN,
         session_id=session.id,
         user_id=nguoi.id,
+        direction=huong,
         type=secrets.choice(CAC_LOAI_THU_THACH),
         sample_embedding=dac_trung.tobytes(),
         expires_at=now + timedelta(seconds=settings.CHALLENGE_TTL_SECONDS),
@@ -291,6 +356,7 @@ def _pha_2_thu_thach(
     db: Session,
     session: CheckinSession,
     challenge_id: str,
+    huong: str,
     anh: np.ndarray,
     face_engine: BaseFaceEngine,
     liveness_engine: BaseLivenessEngine,
@@ -371,10 +437,47 @@ def _pha_2_thu_thach(
         db.commit()
         raise NotFoundException(message="Không tìm thấy bản ghi điểm danh của người tham gia.")
 
+    if huong == MOVEMENT_DIRECTION_OUT:
+        # Kiểm lại SAU khi khóa: người quản lý có thể vừa check-out thủ công trong 5 giây thử thách.
+        if not _da_check_in_co_mat(ban_ghi):
+            db.commit()
+            return _chua_check_in_o_tram_ra(bat_dau, diem)
+        if not _dang_o_trong(ban_ghi):
+            db.commit()
+            return _da_ra(bat_dau, ban_ghi, ung_vien, diem)
+        # BR-62: hồ sơ chờ xác minh mà đã được ghi có mặt (thủ công / đã xác minh) vẫn check-out được — giờ ra không
+        # quyết định danh tính, danh tính đã được người quản lý xác nhận lúc vào.
+        them_luot_khuon_mat(db, ban_ghi, MOVEMENT_DIRECTION_OUT, now, diem)
+        db.commit()
+        db.refresh(ban_ghi)
+        return _phan_hoi_nhan_dien(
+            RECOGNIZE_CHECKED_OUT,
+            bat_dau,
+            f"Tạm biệt {ung_vien.full_name} — ra lúc {_gio(now)}",
+            participant=_nguoi(ung_vien),
+            record=to_attendance_response(ban_ghi, ung_vien),
+            similarity_score=diem,
+            liveness_passed=True,
+        )
+
     # Người quản lý có thể vừa check-in thủ công cho người này: không ghi đè nguồn MANUAL.
     if ban_ghi.source is not None:
+        if _dang_o_trong(ban_ghi):
+            db.commit()
+            return _da_check_in(bat_dau, ban_ghi, ung_vien, diem)
+        # BR-60: đã ra rồi, quay lại cửa VÀO -> thêm lượt VÀO LẠI (không đụng bản ghi gốc).
+        them_luot_khuon_mat(db, ban_ghi, MOVEMENT_DIRECTION_IN, now, diem)
         db.commit()
-        return _da_check_in(bat_dau, ban_ghi, ung_vien, diem)
+        db.refresh(ban_ghi)
+        return _phan_hoi_nhan_dien(
+            RECOGNIZE_REENTERED,
+            bat_dau,
+            f"Chào mừng {ung_vien.full_name} quay lại",
+            participant=_nguoi(ung_vien),
+            record=to_attendance_response(ban_ghi, ung_vien),
+            similarity_score=diem,
+            liveness_passed=True,
+        )
 
     if ho_so.status == FACE_PROFILE_PENDING_VERIFICATION:
         # BR-36: qua thử thách nhưng hồ sơ chờ xác minh -> CHƯA tạo bản ghi, mở (hoặc dùng lại) lượt chờ.

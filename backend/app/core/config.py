@@ -91,6 +91,11 @@ class Settings(BaseSettings):
     # Cấu hình Xác thực Email
     INTERNAL_EMAIL_DOMAIN: str = "dau.edu.vn"
     CHECKIN_OPEN_BEFORE_MINUTES: int = 30
+    # Ra / vào (docs/09 mục 2): ra trước ends_at quá số phút này thì gắn nhãn "Về sớm" (BR-64).
+    EARLY_LEAVE_MINUTES: int = 15
+    # Trạm Ra còn nhận check-out thêm chừng này phút sau ends_at, kể cả khi phiên đã tự đóng (chưa xác nhận):
+    # người tham gia ra về đúng lúc kết thúc, không để cửa ra tắt ngay giây ends_at.
+    CHECKOUT_GRACE_MINUTES: int = 30
 
     # Đăng ký khách qua link / QR (docs/05 v0.2): giới hạn số lượt đăng ký khách từ MỘT địa chỉ IP trong một
     # khoảng thời gian — biểu mẫu công khai, không mã email, nên chặn việc dùng nó để tạo tài khoản rác hàng loạt.

@@ -54,6 +54,17 @@ VALID_FACE_CORRECTIONS = {
     FACE_CORRECTION_OTHER,
 }
 
+# Ra / vào (docs/09 mục 2). Lượt VÀO đầu tiên là chính `attendance_records.recorded_at` (giữ nguyên mọi chỗ đang
+# ghi có mặt); bảng `attendance_movements` chỉ chứa các lượt SAU đó: RA, VÀO LẠI, RA...
+MOVEMENT_DIRECTION_IN = "IN"
+MOVEMENT_DIRECTION_OUT = "OUT"
+VALID_MOVEMENT_DIRECTIONS = {MOVEMENT_DIRECTION_IN, MOVEMENT_DIRECTION_OUT}
+
+# BR-63: nguyên nhân của lượt ra / vào lại thủ công = 6 nguyên nhân cũ + "Quên check-out". Để riêng, KHÔNG thêm vào
+# ALL_MANUAL_REASONS: báo cáo manualByReason (NFR-01) đếm đúng 6 khóa của lượt check-in.
+MOVEMENT_REASON_FORGOT_CHECKOUT = "FORGOT_CHECKOUT"
+VALID_MOVEMENT_MANUAL_REASONS = VALID_MANUAL_REASONS | {MOVEMENT_REASON_FORGOT_CHECKOUT}
+
 
 
 class CheckinSession(Base):
@@ -179,6 +190,44 @@ class AttendanceRecord(Base):
         cascade="all, delete-orphan",
         order_by="AttendanceChange.changed_at.asc(), AttendanceChange.id.asc()",
     )
+    movements = relationship(
+        "AttendanceMovement",
+        back_populates="record",
+        cascade="all, delete-orphan",
+        order_by="AttendanceMovement.at.asc(), AttendanceMovement.id.asc()",
+    )
+
+
+class AttendanceMovement(Base):
+    """Một lượt đi qua trạm SAU lượt vào đầu tiên (docs/09 BR-60..BR-65): RA, VÀO LẠI, RA...
+
+    Lượt vào đầu tiên không nằm ở đây mà là `attendance_records.recorded_at`, để mọi chỗ đang ghi có mặt (khuôn mặt,
+    thủ công, xác minh giấy tờ, sửa sau xác nhận) giữ nguyên.
+    """
+
+    __tablename__ = "attendance_movements"
+
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=lambda: str(uuid.uuid4()),
+    )
+    record_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("attendance_records.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    direction: Mapped[str] = mapped_column(String(3), nullable=False)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)
+    similarity_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    manual_reason: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    reason_note: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    actor_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("users.id"), nullable=True)
+    actor_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+
+    record = relationship("AttendanceRecord", back_populates="movements")
 
 
 class AttendanceChange(Base):

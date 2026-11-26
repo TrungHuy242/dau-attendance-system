@@ -69,6 +69,8 @@ class Event(Base):
     audience: Mapped[str] = mapped_column(String(20), nullable=False)
     has_gifts: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     gift_quantity: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # BR-66: ngưỡng "đủ thời lượng" (% thời gian sự kiện). NULL = không xét. Chỉ là NHÃN, không tự đổi Có mặt -> Vắng.
+    min_presence_percent: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     published_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True),
