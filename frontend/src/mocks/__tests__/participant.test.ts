@@ -156,8 +156,10 @@ describe('Nguoi tham gia chi xem du lieu cua chinh minh', () => {
 
   it('nguoi tham gia KHONG goi duoc endpoint cua nguoi quan ly -> 403', async () => {
     const { accessToken } = await login(SV);
-    expect((await goi(accessToken, '/organizer/events')).status).toBe(403);
+    // docs/09 muc 6: danh sach "su kien cua toi" mo cho moi tai khoan, khong thuoc ban nao thi rong.
+    expect(await (await goi(accessToken, '/organizer/events')).json()).toEqual([]);
     expect((await goi(accessToken, '/events/ev-01/registrations')).status).toBe(403);
+    expect((await goi(accessToken, '/events/ev-01')).status).toBe(403);
   });
 
   it('/me/attendance chi phien da dong, chi cua CHINH MINH', async () => {

@@ -60,7 +60,7 @@ const oTim = page.locator('.ant-card').filter({ hasText: 'Thêm thành viên ban
 await oTim.click();
 await page.keyboard.type('quanly');
 // Seed chi co 3 nguoi quan ly va ca 3 da o trong ban -> danh sach ung vien rong (BR-51 loai Truong ban + thanh vien).
-await page.getByText(/Không tìm thấy người quản lý nào|quanly\./).first().waitFor({ timeout: 15000 });
+await page.getByText(/Không tìm thấy tài khoản phù hợp|Không tìm thấy người quản lý nào|quanly\./).first().waitFor({ timeout: 15000 });
 await chup(page, 'DEMO_01b_TimThanhVien');
 await page.keyboard.press('Escape');
 

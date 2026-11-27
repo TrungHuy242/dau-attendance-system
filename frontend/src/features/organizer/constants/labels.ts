@@ -270,7 +270,8 @@ export const MEMBERS_TAB_LABEL = {
   colActions: 'Thao tác',
   addMember: 'Thêm thành viên',
   addMemberTitle: 'Thêm thành viên ban tổ chức',
-  candidatePlaceholder: 'Tìm kiếm theo tên, email, đơn vị...',
+  candidatePlaceholder: 'Tìm theo tên, MSSV, email, đơn vị...',
+  candidateStudent: (mssv: string) => `Sinh viên · MSSV ${mssv}`,
   teamPlaceholder: 'Chọn nhóm',
   addSuccess: 'Đã thêm thành viên vào ban tổ chức',
   updateSuccess: 'Đã cập nhật nhóm',
@@ -284,7 +285,7 @@ export const MEMBERS_TAB_LABEL = {
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
   endedLocked: 'Sự kiện đã kết thúc, không thể thay đổi ban tổ chức.',
   candidateError: 'Lỗi tải ứng viên',
-  candidateEmpty: 'Không tìm thấy người quản lý nào',
+  candidateEmpty: 'Không tìm thấy tài khoản phù hợp',
 } as const;
 
 /** MH-24 — Ket qua check-in va xac nhan (UC-16, UC-17). Man hinh rieng cua nguoi quan ly. */
@@ -478,6 +479,8 @@ export const INVITATIONS_TAB_LABEL = {
   colEmail: 'Email',
   colOrganization: 'Đơn vị',
   colStatus: 'Trạng thái',
+  colCheckedIn: 'Giờ vào',
+  colCheckedOut: 'Giờ ra',
   colNote: 'Ghi chú',
   colActions: 'Thao tác',
   actionEdit: 'Sửa',

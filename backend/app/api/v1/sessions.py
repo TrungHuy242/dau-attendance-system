@@ -8,10 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.ai.face_engine import BaseFaceEngine, get_face_engine
 from app.ai.liveness import BaseLivenessEngine, get_liveness_engine
-from app.api.deps import require_roles
+from app.api.deps import require_ban_to_chuc
 from app.core.do_so_lieu import ghi_luot, parse_client_rtt
 from app.db.session import get_db
-from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
+from app.models.user import User
 from app.schemas.recognition import (
     RecognizeRequest,
     RecognizeResponse,
@@ -48,7 +48,7 @@ router = APIRouter(tags=["Phiên check-in"])
 )
 def open_session_endpoint(
     id: str,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Mở phiên check-in cho sự kiện (BR-10, BR-11)."""
@@ -62,7 +62,7 @@ def open_session_endpoint(
 )
 def get_session_endpoint(
     id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Chi tiết phiên check-in kèm thống kê 5 chỉ số."""
@@ -76,7 +76,7 @@ def get_session_endpoint(
 )
 def get_session_attendance_endpoint(
     id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Danh sách điểm danh của phiên, sắp theo họ tên tăng dần."""
@@ -87,7 +87,7 @@ def get_session_attendance_endpoint(
 @router.get("/sessions/{id}/verifications", response_model=List[SessionVerificationResponse])
 def get_session_verifications_endpoint(
     id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     return session_service.get_session_verifications(db=db, user=user, session_id=id)
@@ -102,7 +102,7 @@ def get_session_verifications_endpoint(
 def match_verification_endpoint(
     id: str,
     vid: str,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Xác minh giấy tờ: Khớp (hồ sơ thành ACTIVE, ghi bản ghi FACE, identityVerified = True)."""
@@ -124,7 +124,7 @@ def mismatch_verification_endpoint(
     id: str,
     vid: str,
     data: VerificationMismatchRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Xác minh giấy tờ: Không khớp (hồ sơ về NOT_ENROLLED, xóa đặc trưng, không tạo bản ghi)."""
@@ -146,7 +146,7 @@ def mismatch_verification_endpoint(
 def recognize_participant_face_endpoint(
     id: str,
     data: RecognizeRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
     face_engine: BaseFaceEngine = Depends(get_face_engine),
     liveness_engine: BaseLivenessEngine = Depends(get_liveness_engine),
@@ -185,7 +185,7 @@ def recognize_participant_face_endpoint(
 def manual_attendance_endpoint(
     id: str,
     data: ManualAttendanceRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Điểm danh thủ công có nguyên nhân và lý do (BR-17, BR-18)."""
@@ -205,7 +205,7 @@ def manual_attendance_endpoint(
 )
 def close_session_endpoint(
     id: str,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Đóng phiên check-in (chỉ khi đang OPEN)."""
@@ -220,7 +220,7 @@ def close_session_endpoint(
 )
 def confirm_session_endpoint(
     id: str,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Xác nhận danh sách điểm danh (chỉ khi đang CLOSED)."""
@@ -236,7 +236,7 @@ def confirm_session_endpoint(
 def patch_attendance_endpoint(
     record_id: str,
     data: PatchAttendanceRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Sửa kết quả điểm danh sau khi phiên đã CONFIRMED (BR-18, BR-19)."""
@@ -255,7 +255,7 @@ def patch_attendance_endpoint(
 )
 def get_attendance_changes_endpoint(
     record_id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Xem danh sách lịch sử sửa đổi của bản ghi điểm danh (BR-19)."""
@@ -274,7 +274,7 @@ def get_attendance_changes_endpoint(
 def manual_movement_endpoint(
     id: str,
     data: ManualMovementRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Check-out (OUT) hoặc vào lại (IN) thủ công, bắt buộc nguyên nhân + lý do (BR-63)."""
@@ -288,7 +288,7 @@ def manual_movement_endpoint(
 )
 def get_attendance_movements_endpoint(
     record_id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Lượt vào đầu tiên + các lượt ra / vào lại, theo thứ tự thời gian."""

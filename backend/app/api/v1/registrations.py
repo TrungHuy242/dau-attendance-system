@@ -5,12 +5,12 @@ from typing import List, Optional
 from fastapi import APIRouter, Body, Depends, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_roles
+from app.api.deps import require_roles, require_ban_to_chuc
 from app.core.errors import ForbiddenException
 from app.models.audit_log import ACTION_CONTACT_EXPORT, TARGET_TYPE_EVENT
 from app.models.event_member import EVENT_TEAM_GUESTS
 from app.db.session import get_db
-from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
+from app.models.user import ROLE_ADMIN, ROLE_PARTICIPANT, User
 from app.schemas.registration import ContactConsentWithdrawRequest, MyRegistration, RegisterEventRequest, RegistrationRow
 from app.services import event_registration_service
 from app.services.audit_service import log_action
@@ -67,7 +67,7 @@ def get_my_registrations(
 @router.get("/events/{id}/registrations", response_model=List[RegistrationRow])
 def get_event_registrations(
     id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Xem danh sách đăng ký của một sự kiện (chỉ Organizer chủ hoặc Admin)."""
@@ -84,7 +84,7 @@ def withdraw_contact_consent(
     id: str,
     registration_id: str,
     data: ContactConsentWithdrawRequest,
-    user: User = Depends(require_roles([ROLE_ORGANIZER])),
+    user: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Trưởng ban hoặc Nhóm Mời khách gỡ đồng ý nhận email của người tham gia."""
@@ -102,7 +102,7 @@ def withdraw_contact_consent(
 @router.get("/events/{id}/registrations/export", status_code=status.HTTP_200_OK)
 def export_event_registrations(
     id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER])),
+    user: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Chỉ Trưởng ban và Nhóm Mời khách (những người vốn thấy email, BR-84). Ghi CONTACT_EXPORT vì file có email."""

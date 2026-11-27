@@ -26,7 +26,7 @@ from app.models.event_member import (
     EVENT_TEAMS,
     EventMember,
 )
-from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
+from app.models.user import ROLE_ADMIN, User
 from app.schemas.event_member import (
     EventMemberCandidateResponse,
     EventMemberCreateRequest,
@@ -39,6 +39,21 @@ from app.services.event_service import get_event_status, lay_su_kien_trong_pham_
 
 def _team_label(team: str) -> str:
     return "Nhóm Check-in" if team == EVENT_TEAM_OPERATIONS else "Nhóm Mời khách"
+
+
+def _hop_le_lam_thanh_vien(candidate: Optional[User], event: Event) -> bool:
+    """BR-51 sửa: tài khoản trường cấp đang hoạt động, không phải khách, không phải Admin, không phải Trưởng ban.
+
+    Không còn đòi vai trò ORGANIZER: sinh viên (Bí thư, Lớp trưởng chi đoàn) vào được ban tổ chức của MỘT sự kiện,
+    quyền theo bảng docs/08 mục 4, không thêm vai trò toàn hệ thống.
+    """
+    return (
+        candidate is not None
+        and candidate.is_active
+        and not candidate.is_guest
+        and ROLE_ADMIN not in candidate.roles
+        and candidate.id != event.organizer_id
+    )
 
 
 def get_event_members(
@@ -88,8 +103,8 @@ def get_member_candidates(
     """Lấy danh sách ứng viên có thể thêm vào ban tổ chức (GET /events/{id}/member-candidates).
     
     Quyền: Chỉ Trưởng ban (BR-50).
-    BR-51: Tài khoản đang hoạt động, có vai trò ORGANIZER, không phải Admin, không phải Trưởng ban,
-    chưa thuộc ban tổ chức sự kiện này. Tối đa 20 tài khoản.
+    BR-51 (sửa 27/11, docs/09 mục 6): tài khoản TRƯỜNG CẤP đang hoạt động (người quản lý, giảng viên hoặc sinh
+    viên), không phải khách, không phải Admin, không phải Trưởng ban, chưa thuộc ban tổ chức sự kiện này. Tối đa 20.
     """
     event = lay_su_kien_trong_pham_vi(db=db, event_id=event_id, user=user, for_update=False)
     if event.organizer_id != user.id:
@@ -104,7 +119,7 @@ def get_member_candidates(
     query = select(User).where(
         User.is_active.is_(True),
         User.id.not_in(existing_user_ids),
-        User.roles.contains([ROLE_ORGANIZER]),
+        User.is_guest.is_(False),
         ~User.roles.contains([ROLE_ADMIN]),
     )
 
@@ -115,6 +130,7 @@ def get_member_candidates(
                 User.full_name.ilike(pattern, escape=LIKE_ESCAPE),
                 User.email.ilike(pattern, escape=LIKE_ESCAPE),
                 User.organization.ilike(pattern, escape=LIKE_ESCAPE),
+                User.student_code.ilike(pattern, escape=LIKE_ESCAPE),
             )
         )
 
@@ -159,13 +175,7 @@ def add_event_member(
         raise BusinessRuleException(message="Nhóm ban tổ chức không hợp lệ.")
 
     candidate = db.query(User).filter(User.id == data.user_id).first()
-    if (
-        not candidate
-        or not candidate.is_active
-        or ROLE_ORGANIZER not in candidate.roles
-        or ROLE_ADMIN in candidate.roles
-        or candidate.id == event.organizer_id
-    ):
+    if not _hop_le_lam_thanh_vien(candidate, event):
         raise BusinessRuleException(message="Tài khoản không hợp lệ để thêm vào ban tổ chức.")
 
     existing = (

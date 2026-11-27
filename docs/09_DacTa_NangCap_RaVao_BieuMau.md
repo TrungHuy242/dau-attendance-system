@@ -216,12 +216,34 @@ Màn Báo cáo (MH-24) và file xuất thêm:
   theo docs/08 mục 4, chỉ trong sự kiện đó. Không thêm vai trò toàn hệ thống.
 - BR-53 giữ nguyên, thêm vào danh sách "không tự làm cho mình": **check-out thủ công cho chính mình**.
 
+### 6b. Chốt khi code N6
+
+- **BR-51 sửa:** thành viên là tài khoản **trường cấp** đang hoạt động (người quản lý, giảng viên hoặc sinh viên), không
+  phải tài khoản khách, không phải Admin, không phải Trưởng ban. Không còn đòi vai trò `ORGANIZER`.
+- **Lớp ngoài của API** (`require_ban_to_chuc`): qua nếu có `ORGANIZER`, hoặc là thành viên của ít nhất một sự kiện.
+  Quyền trong từng sự kiện vẫn do `lay_su_kien_trong_pham_vi` kiểm theo bảng docs/08 mục 4. Thành viên sự kiện A gọi
+  sự kiện B vẫn nhận 403; với bản nháp thì 404.
+- **Chỉ người quản lý tạo sự kiện:** `POST /events` vẫn đòi `ORGANIZER`. Sinh viên trong ban không có nút "Tạo sự kiện",
+  gõ thẳng `/organizer/events/new` thì gặp trang 403.
+- `GET /organizer/events` mở cho mọi tài khoản đã đăng nhập, chỉ trả sự kiện của chính người gọi; không thuộc ban nào
+  thì nhận danh sách rỗng. FE dùng chính danh sách này (chung cache với màn "Sự kiện của tôi") để quyết định có hiện
+  nhóm menu "Ban tổ chức" và có mở khu `/organizer` không.
+- Ô tìm ứng viên tìm được theo **MSSV**. Sinh viên hiện "Sinh viên · MSSV …", không hiện email.
+- **Bỏ chặn thu quyền người quản lý** khi người đó đang là thành viên ban tổ chức: thành viên không còn cần
+  `ORGANIZER`, nên thu quyền xong người đó vẫn ở đúng nhóm cũ. Chặn khi đang là **Trưởng ban** thì giữ nguyên.
+- BR-53 cho check-out thủ công cho chính mình đã có từ N1; N6 thêm test cho sinh viên trong ban.
+
 ## 7. Khách mời và quà, màn check-in
 
 **Chờ anh ghi lại cô góp ý cụ thể.** Trong lúc chờ, những phần ăn theo các mục trên sẽ làm luôn:
 - Khách mời: cột **Giờ vào / Giờ ra**. Trạng thái "Đã đến" lấy từ lượt `IN` đầu tiên.
 - Quà: chỉ người đã có lượt `IN` (giữ BR-55).
 - Màn check-in: công tắc Vào/Ra, bộ đếm, khối trạm (mục 3.3).
+
+**Chốt khi code N6:** danh sách khách mời có thêm `checkedInAt` (lượt VÀO đầu tiên) và `checkedOutAt` (lượt RA cuối,
+**chỉ khi khách đang ở ngoài**; vào lại thì trống). Chỉ `GET` danh sách mới tính hai trường này; phản hồi thêm / sửa
+để null. Nhóm Check-in vẫn thấy giờ nhưng không thấy email. Quà không đổi: điều kiện `PRESENT` đã đồng nghĩa với có
+lượt vào (BR-55).
 
 ## 8. Mô hình nhận diện: chừa chỗ cho mô hình tự train
 

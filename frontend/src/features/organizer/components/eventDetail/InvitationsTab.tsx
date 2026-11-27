@@ -20,6 +20,7 @@ import {
 import { ImportInvitationsModal } from './ImportInvitationsModal';
 import { InvitationFormModal } from './InvitationFormModal';
 import { InvitationStats, InvitationStatusTag } from './InvitationStats';
+import { invitationTimeColumns } from './invitationTimeColumns';
 
 export function InvitationsTab({
   event,
@@ -107,6 +108,7 @@ export function InvitationsTab({
       key: 'status',
       render: (status: Invitation['status']) => <InvitationStatusTag status={status} />,
     },
+    ...invitationTimeColumns,
     {
       title: L.colNote,
       dataIndex: 'note',

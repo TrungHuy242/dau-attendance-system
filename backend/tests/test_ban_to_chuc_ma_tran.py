@@ -25,7 +25,7 @@ from app.models.session import (
     SESSION_STATUS_CONFIRMED,
     SESSION_STATUS_OPEN,
 )
-from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT
+from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 from app.core.time import utcnow
 from tests.test_ban_to_chuc import (  # noqa: F401 — clean_db là fixture autouse
     clean_db,
@@ -40,6 +40,9 @@ from tests.test_ban_to_chuc import (  # noqa: F401 — clean_db là fixture auto
 
 ORG = [ROLE_PARTICIPANT, ROLE_ORGANIZER]
 L, O, G, A = "lead", "ops", "guests", "admin"
+SV_O, SV_G, SV_NGOAI = "sv_ops", "sv_guests", "sv_ngoai"
+# Sinh viên trong ban tổ chức có đúng quyền của nhóm mình (docs/08 mục 4); sinh viên ngoài ban: 403 mọi endpoint.
+QUYEN_NHU = {SV_O: O, SV_G: G}
 DOC = {L, O, G, A}
 
 Ctx = dict
@@ -53,6 +56,11 @@ def _bo_du_lieu(session_test: sessionmaker[Session]) -> Ctx:
     admin = tao_user(session_test, "Quản Trị", "admin@dau.edu.vn", roles=[ROLE_ADMIN])
     ung_vien = tao_user(session_test, "Ứng Viên", "uv@dau.edu.vn", roles=ORG)
     sv = tao_user(session_test, "Sinh Viên Giả", "sv@dau.edu.vn", roles=[ROLE_PARTICIPANT])
+    # BR-51 sửa (docs/09 mục 6): sinh viên — chỉ PARTICIPANT, đăng nhập bằng MSSV — làm thành viên ban tổ chức.
+    sv_ops = tao_user(session_test, "Bí Thư Giả", "bithu_2100000901@dau.edu.vn", roles=[ROLE_PARTICIPANT],
+                      student_code="2100000901")
+    sv_guests = tao_user(session_test, "Lớp Trưởng Giả", "loptruong_2100000902@dau.edu.vn", roles=[ROLE_PARTICIPANT],
+                         student_code="2100000902")
 
     ev = tao_su_kien(session_test, lead.id, is_published=True, starts_in_hours=0)
     nhap = tao_su_kien(session_test, lead.id, is_published=False)
@@ -60,6 +68,9 @@ def _bo_du_lieu(session_test: sessionmaker[Session]) -> Ctx:
     tao_thanh_vien(session_test, ev.id, guests.id, EVENT_TEAM_GUESTS, lead.id)
     tao_thanh_vien(session_test, nhap.id, ops.id, EVENT_TEAM_OPERATIONS, lead.id)
     tao_thanh_vien(session_test, nhap.id, guests.id, EVENT_TEAM_GUESTS, lead.id)
+    for ma in (ev.id, nhap.id):
+        tao_thanh_vien(session_test, ma, sv_ops.id, EVENT_TEAM_OPERATIONS, lead.id)
+        tao_thanh_vien(session_test, ma, sv_guests.id, EVENT_TEAM_GUESTS, lead.id)
     phien = tao_phien(session_test, ev.id, status=SESSION_STATUS_OPEN)
     tao_dang_ky(session_test, ev.id, sv.id)
     rec = tao_attendance(session_test, phien.id, sv.id, status=ATTENDANCE_STATUS_PRESENT)
@@ -106,7 +117,8 @@ def _bo_du_lieu(session_test: sessionmaker[Session]) -> Ctx:
         rcp_pid = sv_nhan.id
         reg_id = r.id if r else ""
     return {
-        "users": {L: lead, O: ops, G: guests, "other": other, A: admin},
+        "users": {L: lead, O: ops, G: guests, "other": other, A: admin,
+                  SV_O: sv_ops, SV_G: sv_guests, SV_NGOAI: sv},
         "ev": ev, "nhap": nhap, "phien": phien, "rec": rec, "vid": vid, "m_ops": m_ops,
         "ung_vien": ung_vien, "sv": sv, "inv_id": inv_id, "rcp_pid": rcp_pid, "reg_id": reg_id,
     }
@@ -187,7 +199,12 @@ ENDPOINTS: list[tuple[str, set[str], Callable[[TestClient, dict, Ctx], object]]]
         headers=h, json={"reason": "Thu hồi theo yêu cầu"})),
 ]
 
-VAI = [L, O, G, "other", A]
+VAI = [L, O, G, "other", A, SV_O, SV_G, SV_NGOAI]
+
+
+def dinh_danh(u) -> str:
+    """Sinh viên chỉ đăng nhập bằng MSSV (BR-47)."""
+    return u.student_code or u.email
 
 
 @pytest.mark.parametrize("vai", VAI)
@@ -197,9 +214,9 @@ def test_ma_tran_du(
     vai: str, ten: str, duoc: set[str], goi: Callable,
 ) -> None:
     x = _bo_du_lieu(session_test)
-    tok = dang_nhap_lay_token(client, x["users"][vai].email)
+    tok = dang_nhap_lay_token(client, dinh_danh(x["users"][vai]))
     res = goi(client, {"Authorization": f"Bearer {tok}"}, x)
-    if vai in duoc:
+    if QUYEN_NHU.get(vai, vai) in duoc:
         assert res.status_code != 403, f"{ten}/{vai}: {res.status_code} {res.text}"
     else:
         # Người quản lý khác với bản nháp nhận 404 (giữ hành vi cũ), còn lại 403
@@ -253,7 +270,13 @@ def test_them_thanh_vien_ma_loi(client: TestClient, session_test: sessionmaker[S
     vo_hieu = tao_user(session_test, "Đã Khóa", "khoa@dau.edu.vn", roles=ORG, is_active=False)
     assert client.post(url, headers=h, json={"userId": u[L].id, "team": "GUESTS"}).status_code == 422
     assert client.post(url, headers=h, json={"userId": u[A].id, "team": "GUESTS"}).status_code == 422
-    assert client.post(url, headers=h, json={"userId": x["sv"].id, "team": "GUESTS"}).status_code == 422
+    khach = tao_user(session_test, "Khách Ngoài", "khach.ngoai@truong-ngoai.test", roles=[ROLE_PARTICIPANT])
+    with session_test() as ss:
+        kh = ss.get(User, khach.id)
+        assert kh is not None
+        kh.is_guest = True
+        ss.commit()
+    assert client.post(url, headers=h, json={"userId": khach.id, "team": "GUESTS"}).status_code == 422
     assert client.post(url, headers=h, json={"userId": vo_hieu.id, "team": "GUESTS"}).status_code == 422
     assert client.post(url, headers=h, json={"userId": x["ung_vien"].id, "team": "LEAD"}).status_code == 422
     assert client.post(url, headers=h, json={"userId": "khong-co", "team": "GUESTS"}).status_code == 422
@@ -261,9 +284,15 @@ def test_them_thanh_vien_ma_loi(client: TestClient, session_test: sessionmaker[S
     r = client.post(url, headers=h, json={"userId": x["ung_vien"].id, "team": "OPERATIONS"})
     assert r.status_code == 201, r.text
     assert set(r.json()) == {"id", "userId", "fullName", "organization", "team", "addedAt"}
-    # Ứng viên: không còn người vừa thêm, không có Trưởng ban, Admin, sinh viên, tài khoản khóa
-    ids = [c["id"] for c in client.get(f"/api/events/{ev.id}/member-candidates", headers=h).json()]
-    assert ids == [u["other"].id]
+    # BR-51 sửa: sinh viên (tài khoản trường cấp) thêm được
+    r = client.post(url, headers=h, json={"userId": x["sv"].id, "team": "GUESTS"})
+    assert r.status_code == 201, r.text
+    # Ứng viên: không còn người vừa thêm / thành viên cũ, không có Trưởng ban, Admin, khách, tài khoản khóa
+    ds = client.get(f"/api/events/{ev.id}/member-candidates", headers=h).json()
+    ids = {c["id"] for c in ds}
+    assert u["other"].id in ids
+    loai = {u[L].id, u[A].id, u[O].id, u[G].id, u[SV_O].id, u[SV_G].id, x["sv"].id, x["ung_vien"].id, khach.id, vo_hieu.id}
+    assert not ids & loai
 
 
 def test_doi_bo_thanh_vien_cua_su_kien_khac_404(client: TestClient, session_test: sessionmaker[Session]) -> None:
@@ -337,8 +366,8 @@ def test_bo_thanh_vien_khong_dong_den_dong_cua_su_kien_khac(
     h = {"Authorization": f"Bearer {dang_nhap_lay_token(client, x['users'][L].email)}"}
     assert client.delete(f"/api/events/{x['ev'].id}/members/{x['m_ops'].id}", headers=h).status_code == 204
     with session_test() as s:
-        # Dòng của ops ở bản nháp vẫn còn
-        assert s.query(EventMember).filter(EventMember.event_id == x["nhap"].id).count() == 2
+        # Dòng của ops ở bản nháp vẫn còn (ops, guests + 2 sinh viên)
+        assert s.query(EventMember).filter(EventMember.event_id == x["nhap"].id).count() == 4
 
 
 def test_phien_da_xac_nhan_ops_van_xem_duoc(client: TestClient, session_test: sessionmaker[Session]) -> None:

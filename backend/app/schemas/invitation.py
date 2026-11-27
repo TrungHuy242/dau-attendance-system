@@ -86,7 +86,7 @@ class InvitationUpdateRequest(ApiSchema):
 
 
 class InvitationResponse(ApiSchema):
-    """Phản hồi thông tin khách mời (đúng 9 trường camelCase)."""
+    """Phản hồi thông tin khách mời (11 trường camelCase)."""
 
     id: str
     event_id: str
@@ -97,6 +97,10 @@ class InvitationResponse(ApiSchema):
     status: str
     created_at: UtcDateTime
     updated_at: UtcDateTime
+    # docs/09 mục 7: giờ VÀO = lượt vào đầu tiên (recorded_at); giờ RA = lượt RA cuối, CHỈ khi khách đang ở ngoài
+    # (vào lại thì null). Chỉ danh sách GET mới tính; phản hồi thêm / sửa để null.
+    checked_in_at: Optional[UtcDateTime] = None
+    checked_out_at: Optional[UtcDateTime] = None
 
 
 class InvitationImportRow(ApiSchema):

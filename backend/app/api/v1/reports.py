@@ -3,12 +3,12 @@
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_roles
+from app.api.deps import require_ban_to_chuc
 from app.core.errors import ForbiddenException
 from app.db.session import get_db
 from app.models.audit_log import ACTION_CONTACT_EXPORT, ACTION_REPORT_EXPORT, TARGET_TYPE_EVENT
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS
-from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
+from app.models.user import ROLE_ADMIN, User
 from app.schemas.report import EventFlowResponse, EventReportResponse
 from app.services.audit_service import log_action
 from app.services.event_service import lay_su_kien_trong_pham_vi
@@ -31,7 +31,7 @@ router = APIRouter(prefix="/reports", tags=["Báo cáo sự kiện"])
 )
 def get_event_report(
     id: str,
-    user: User = Depends(require_roles([ROLE_ADMIN, ROLE_ORGANIZER])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Lấy báo cáo và số liệu thống kê điểm danh của một sự kiện (UC-18, BR-20, BR-21).
@@ -58,7 +58,7 @@ def get_event_report(
 def export_event_report_csv(
     id: str,
     include_email: bool = Query(False, alias="includeEmail"),
-    user: User = Depends(require_roles([ROLE_ADMIN, ROLE_ORGANIZER])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Xuất danh sách người tham gia sự kiện ra file CSV mở được bằng Excel.
@@ -124,7 +124,7 @@ def export_event_report_csv(
 )
 def export_event_contacts_csv(
     id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER])),
+    user: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Xuất Danh sách liên hệ (những người có contact_consent = True) ra file CSV.
@@ -166,7 +166,7 @@ def export_event_contacts_csv(
 @router.get("/events/{id}/flow", response_model=EventFlowResponse, status_code=status.HTTP_200_OK)
 def get_event_flow(
     id: str,
-    user: User = Depends(require_roles([ROLE_ADMIN, ROLE_ORGANIZER])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Lượt vào / ra theo từng khoảng 10 phút cho biểu đồ (docs/09 mục 5). Quyền như GET báo cáo."""
@@ -179,7 +179,7 @@ def get_event_flow(
 @router.get("/events/{id}/movements/export", status_code=status.HTTP_200_OK)
 def export_event_movements_csv(
     id: str,
-    user: User = Depends(require_roles([ROLE_ADMIN, ROLE_ORGANIZER])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Xuất CSV "Lượt ra vào" (mỗi lượt một dòng). Quyền như xuất danh sách thường, ghi REPORT_EXPORT."""

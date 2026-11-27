@@ -25,6 +25,8 @@ const QL_OPS = 'quanly.vanhanh@dau.edu.vn';
 const QL_GUESTS = 'quanly.moikhach@dau.edu.vn';
 const tok = async (email: string) => (await login(email)).accessToken;
 const idCua = (email: string) => db.users.find((u) => u.email === email)!.id;
+/** Tai khoan khach (docs/05) — BR-51 sua: khong vao ban to chuc. */
+const idKhach = () => db.users.find((u) => u.isGuest)!.id;
 
 describe('Ban nhap: thanh vien sai nhom 403, nguoi ngoai van 404', () => {
   it('Truong ban them OPERATIONS vao ban nhap -> OPS xem duoc, sua/xoa 403; nguoi quan ly khac 404', async () => {
@@ -121,14 +123,14 @@ describe('BR-53 dung nguoi: thanh vien OPERATIONS', () => {
 });
 
 describe('5 endpoint thanh vien: ma loi khop backend', () => {
-  it('them: thieu truong 400, nhom la 422, trung 409, Truong ban 422, sinh vien 422, su kien da ket thuc 422', async () => {
+  it('them: thieu truong 400, nhom la 422, trung 409, Truong ban 422, khach 422, su kien da ket thuc 422', async () => {
     const lead = await tok(QL_CHINH);
     const url = `/events/${EVENT_ONGOING_ID}/members`;
     expect((await goi(lead, url, 'POST', {})).status).toBe(400);
     expect((await goi(lead, url, 'POST', { userId: idCua(QL_MOI), team: 'ADMINS' })).status).toBe(422);
     expect((await goi(lead, url, 'POST', { userId: idCua(QL_OPS), team: EVENT_TEAM.GUESTS })).status).toBe(409);
     expect((await goi(lead, url, 'POST', { userId: idCua(QL_CHINH), team: EVENT_TEAM.GUESTS })).status).toBe(422);
-    expect((await goi(lead, url, 'POST', { userId: idCua(SV), team: EVENT_TEAM.GUESTS })).status).toBe(422);
+    expect((await goi(lead, url, 'POST', { userId: idKhach(), team: EVENT_TEAM.GUESTS })).status).toBe(422);
     expect((await goi(lead, url, 'POST', { userId: idCua(ADMIN), team: EVENT_TEAM.GUESTS })).status).toBe(422);
     expect(
       (await goi(lead, `/events/${EVENT_NORMAL_ID}/members`, 'POST', { userId: idCua(QL_MOI), team: EVENT_TEAM.GUESTS })).status,
@@ -151,19 +153,21 @@ describe('5 endpoint thanh vien: ma loi khop backend', () => {
     expect(db.eventMembers.some((x) => x.id === 'em-cu')).toBe(true);
   });
 
-  it('ung vien (BR-51): chi nguoi quan ly hop le, bo Truong ban va thanh vien da co, tim theo email / don vi, toi da 20, xep theo ten', async () => {
+  it('ung vien (BR-51 sua): tai khoan truong cap ca sinh vien, bo Truong ban, thanh vien da co, khach, Admin; tim theo email / don vi / MSSV, toi da 20, xep theo ten', async () => {
     const lead = await tok(QL_CHINH);
     const doc = async (q = '') =>
       z
         .array(eventMemberCandidateSchema)
         .parse(await (await goi(lead, `/events/${EVENT_ONGOING_ID}/member-candidates${q ? `?search=${encodeURIComponent(q)}` : ''}`)).json());
 
-    const tatCa = await doc();
+    // Bo gioi han 20 (nhieu sinh vien) bang cach tim theo tu khoa rieng tung nhom.
+    const tatCa = [...(await doc('quanly')), ...(await doc(db.users.find((u) => u.email === SV)!.studentCode!)), ...(await doc('khach'))];
     const ids = tatCa.map((c) => c.id);
     expect(ids).not.toContain(idCua(QL_CHINH));
     expect(ids).not.toContain(idCua(QL_OPS));
     expect(ids).not.toContain(idCua(QL_GUESTS));
-    expect(ids).not.toContain(idCua(SV));
+    expect(ids).toContain(idCua(SV)); // sinh vien, tim duoc theo MSSV
+    expect(ids).not.toContain(idKhach());
     expect(ids).not.toContain(idCua(ADMIN));
     expect(ids).toEqual(expect.arrayContaining([idCua(QL_KHAC), idCua(QL_MOI)]));
 
@@ -175,10 +179,11 @@ describe('5 endpoint thanh vien: ma loi khop backend', () => {
     const mau = db.users.find((u) => u.email === QL_MOI)!;
     // Them theo thu tu NGUOC ten: khong xep thi ket qua ra nguoc, test moi bat duoc.
     for (let i = 24; i >= 0; i--) {
+      // Ten "Zz" + tim "gia.x": khong lan voi sinh vien mau.
       const so = String(i).padStart(2, '0');
       db.users.push({ ...mau, id: `u-gv-x${so}`, email: `gia.x${so}@dau.edu.vn`, fullName: `Zz Giả ${so}`, roles: [ROLE.PARTICIPANT, ROLE.ORGANIZER] });
     }
-    const nhieu = await doc();
+    const nhieu = await doc('gia.x');
     expect(nhieu).toHaveLength(20);
     const ten = nhieu.map((c) => c.fullName);
     expect(ten).toEqual([...ten].sort((a, b) => a.localeCompare(b, 'vi')));
@@ -228,17 +233,32 @@ describe('Admin: doi Truong ban va thu quyen voi thanh vien ban to chuc (docs/08
     expect(db.eventMembers.some((m) => m.eventId === EVENT_SOON_ID && m.userId === idCua(QL_MOI))).toBe(false);
   });
 
-  it('thu quyen nguoi con la thanh vien su kien chua ket thuc -> 422; rut khoi ban to chuc roi thi thu duoc', async () => {
+  it('thu quyen nguoi con la thanh vien su kien chua ket thuc -> 200, van o ban to chuc dung nhom cu (BR-51 sua)', async () => {
     const admin = await tok(ADMIN);
-    const thu = () => goi(admin, `/users/${idCua(QL_OPS)}/organizer`, 'POST', { grant: false, reason: 'Hết nhiệm kỳ cán bộ' });
-    const r1 = await thu();
-    expect(r1.status).toBe(422);
-    expect(((await r1.json()) as { message: string }).message).toContain('thành viên ban tổ chức sự kiện chưa kết thúc');
+    const r = await goi(admin, `/users/${idCua(QL_OPS)}/organizer`, 'POST', { grant: false, reason: 'Hết nhiệm kỳ cán bộ' });
+    expect(r.status).toBe(200);
+    const ops = await tok(QL_OPS);
+    const ev = eventSchema.parse(await (await goi(ops, `/events/${EVENT_ONGOING_ID}`)).json());
+    expect(ev.myAccess).toBe(EVENT_ACCESS.OPERATIONS);
+    expect((await goi(ops, '/events', 'POST', {})).status).toBe(403);
+  });
+});
 
+/** docs/09 muc 6 — sinh vien (chi PARTICIPANT) lam thanh vien ban to chuc, khop backend test_ban_to_chuc_sinh_vien.py. */
+describe('Sinh vien trong ban to chuc (BR-51 sua)', () => {
+  it('Truong ban them sinh vien -> danh sach cua toi -> id tu phan hoi -> chi tiet + dang ky; khong tao su kien, khong dung su kien khac', async () => {
     const lead = await tok(QL_CHINH);
-    const ds = z.array(eventMemberSchema).parse(await (await goi(lead, `/events/${EVENT_ONGOING_ID}/members`)).json());
-    const m = ds.find((x) => x.userId === idCua(QL_OPS))!;
-    expect((await goi(lead, `/events/${EVENT_ONGOING_ID}/members/${m.id}`, 'DELETE')).status).toBe(204);
-    expect((await thu()).status).toBe(200);
+    const them = await goi(lead, `/events/${EVENT_ONGOING_ID}/members`, 'POST', { userId: idCua(SV), team: EVENT_TEAM.OPERATIONS });
+    expect(them.status).toBe(201);
+
+    const sv = await tok(SV);
+    const ds = (await (await goi(sv, '/organizer/events')).json()) as { id: string; myAccess: string }[];
+    expect(ds.map((e) => e.myAccess)).toEqual([EVENT_ACCESS.OPERATIONS]);
+    const id = ds[0]!.id;
+    expect((await goi(sv, `/events/${id}`)).status).toBe(200);
+    expect((await goi(sv, `/events/${id}/registrations`)).status).toBe(200);
+    expect((await goi(sv, `/events/${id}/member-candidates`)).status).toBe(403);
+    expect((await goi(sv, '/events', 'POST', {})).status).toBe(403);
+    expect((await goi(sv, `/events/${EVENT_SOON_ID}`)).status).toBe(403);
   });
 });

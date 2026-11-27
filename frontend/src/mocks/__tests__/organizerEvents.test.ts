@@ -69,8 +69,10 @@ describe('MH-20 — GET /organizer/events', () => {
     expect(dsSuKien.parse(await res.json())).toEqual([]);
   });
 
-  it('nguoi tham gia thuan -> 403', async () => {
-    expect((await goi((await login(SV)).accessToken, '/organizer/events')).status).toBe(403);
+  it('nguoi tham gia khong thuoc ban to chuc nao -> 200 danh sach rong (docs/09 muc 6)', async () => {
+    const res = await goi((await login(SV)).accessToken, '/organizer/events');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
   });
 });
 

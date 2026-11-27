@@ -382,9 +382,10 @@ def test_tinh_huong_4_bo_thanh_vien_mat_quyen_ngay_lap_tuc(
 
 # ===========================================================================
 # 5. TÌNH HUỐNG 5: Thu quyền Người quản lý khi còn là thành viên sự kiện chưa kết thúc
+#    Từ BR-51 sửa (docs/09 mục 6) thành viên không cần ORGANIZER -> thu quyền được, vẫn ở ban tổ chức.
 # ===========================================================================
 
-def test_tinh_huong_5_thu_quyen_organizer_thanh_vien_chua_ket_thuc_bi_chan(
+def test_tinh_huong_5_thu_quyen_organizer_van_la_thanh_vien(
     client: TestClient,
     session_test: sessionmaker[Session],
 ) -> None:
@@ -395,15 +396,19 @@ def test_tinh_huong_5_thu_quyen_organizer_thanh_vien_chua_ket_thuc_bi_chan(
     tao_thanh_vien(session_test, event.id, ops.id, EVENT_TEAM_OPERATIONS, lead.id)
 
     admin_tok = dang_nhap_lay_token(client, admin.email)
-
-    # Admin cố gắng thu quyền ORGANIZER của ops -> bị chặn 422 BusinessRuleException
     res = client.post(
         f"/api/users/{ops.id}/organizer",
         headers={"Authorization": f"Bearer {admin_tok}"},
         json={"grant": False, "reason": "Thu quyền người quản lý của ops"},
     )
-    assert res.status_code == 422
-    assert "ban tổ chức" in res.json()["message"]
+    assert res.status_code == 200, res.text
+    assert res.json()["roles"] == [ROLE_PARTICIPANT]
+
+    # Vẫn là Nhóm Check-in của sự kiện: xem được, mở phiên được; không tạo được sự kiện mới.
+    h = {"Authorization": f"Bearer {dang_nhap_lay_token(client, ops.email)}"}
+    assert client.get(f"/api/events/{event.id}", headers=h).status_code == 200
+    assert client.post(f"/api/events/{event.id}/session", headers=h).status_code != 403
+    assert client.post("/api/events", headers=h, json={}).status_code == 403
 
 
 # ===========================================================================
@@ -654,6 +659,12 @@ def test_api_thanh_vien_crud_va_candidates(
     c2 = tao_user(session_test, "Trần Thị Bình", "binh@dau.edu.vn", roles=[ROLE_PARTICIPANT, ROLE_ORGANIZER])
     admin = tao_user(session_test, "Admin Quản Trị", "admin@dau.edu.vn", roles=[ROLE_ADMIN])
     student = tao_user(session_test, "Sinh Viên Thuần", "sv@dau.edu.vn", roles=[ROLE_PARTICIPANT])
+    khach = tao_user(session_test, "Khách Ngoài Trường", "khach@truong-ngoai.test", roles=[ROLE_PARTICIPANT])
+    with session_test() as s_:
+        kh = s_.get(User, khach.id)
+        assert kh is not None
+        kh.is_guest = True
+        s_.commit()
 
     lead_tok = dang_nhap_lay_token(client, lead.email)
     admin_tok = dang_nhap_lay_token(client, admin.email)
@@ -667,10 +678,11 @@ def test_api_thanh_vien_crud_va_candidates(
     cand_ids = [c["id"] for c in cand_data]
     assert c1.id in cand_ids
     assert c2.id in cand_ids
-    # Loại trừ Admin, chính Trưởng ban, và sinh viên không có vai trò ORGANIZER
+    # BR-51 sửa (docs/09 mục 6): sinh viên là ứng viên; loại Admin, chính Trưởng ban, tài khoản khách
+    assert student.id in cand_ids
     assert admin.id not in cand_ids
     assert lead.id not in cand_ids
-    assert student.id not in cand_ids
+    assert khach.id not in cand_ids
 
     # Tìm kiếm theo từ khóa
     res_search = client.get(f"/api/events/{event.id}/member-candidates?search=Bình", headers={"Authorization": f"Bearer {lead_tok}"})
@@ -679,11 +691,11 @@ def test_api_thanh_vien_crud_va_candidates(
     assert res_search.json()[0]["fullName"] == "Trần Thị Bình"
 
     # 2. Thêm thành viên (POST /events/{id}/members)
-    # Thêm sinh viên không có vai trò ORGANIZER -> 422
+    # Thêm tài khoản khách -> 422
     res_bad = client.post(
         f"/api/events/{event.id}/members",
         headers={"Authorization": f"Bearer {lead_tok}"},
-        json={"userId": student.id, "team": "OPERATIONS"},
+        json={"userId": khach.id, "team": "OPERATIONS"},
     )
     assert res_bad.status_code == 422
 

@@ -8,10 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.ai.face_engine import BaseFaceEngine, get_face_engine
 from app.ai.liveness import BaseLivenessEngine, get_liveness_engine
-from app.api.deps import require_roles
+from app.api.deps import require_ban_to_chuc
 from app.core.do_so_lieu import ghi_luot, parse_client_rtt
 from app.db.session import get_db
-from app.models.user import ROLE_ORGANIZER, User
+from app.models.user import User
 from app.schemas.recognition import RecognizeRequest, RecognizeResponse
 from app.schemas.station import (
     StationCreateRequest,
@@ -33,7 +33,7 @@ router = APIRouter(tags=["Trạm camera"])
 def create_station_endpoint(
     id: str,
     data: StationCreateRequest,
-    user: User = Depends(require_roles([ROLE_ORGANIZER])),
+    user: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Tạo trạm + mã ghép dùng một lần (hết hạn sau STATION_PAIR_TTL_MINUTES)."""
@@ -43,7 +43,7 @@ def create_station_endpoint(
 @router.get("/sessions/{id}/stations", response_model=List[StationResponse])
 def list_stations_endpoint(
     id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER])),
+    user: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     return station_service.list_stations(db=db, user=user, session_id=id)
@@ -53,7 +53,7 @@ def list_stations_endpoint(
 def revoke_station_endpoint(
     id: str,
     station_id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER])),
+    user: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Gỡ trạm: mã ghép / mã trạm hết hiệu lực ngay (BR-72)."""

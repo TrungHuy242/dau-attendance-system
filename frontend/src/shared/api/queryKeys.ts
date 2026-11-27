@@ -44,3 +44,9 @@ export function scopedKey(parts: readonly unknown[]): ScopedKey {
  * (CLAUDE.md muc 8: du lieu khong nam o hai noi).
  */
 export const myRegistrationsKey = () => scopedKey(['me', 'registrations']);
+
+/**
+ * Khoa (truoc khi gan pham vi) cua `GET /organizer/events`. Dung chung giua man "Su kien cua toi" (features/organizer)
+ * va `shared/hooks/useBanToChuc` (menu + route cua sinh vien trong ban to chuc) de hai noi cung mot cache.
+ */
+export const KHOA_SU_KIEN_CUA_TOI = ['organizer', 'events'] as const;

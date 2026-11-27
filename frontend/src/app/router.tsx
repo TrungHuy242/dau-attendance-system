@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
-import { RequireAuth, RequireFreshPassword, RequireRole } from './guards';
+import { RequireAuth, RequireFreshPassword, RequireBanToChuc, RequireRole } from './guards';
 import { ROLE } from '@/shared/constants/roles';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
@@ -94,7 +94,8 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            element: <RequireRole allow={[ROLE.ORGANIZER]} />,
+            // Nguoi quan ly + sinh vien trong ban to chuc (docs/09 muc 6). Tao su kien van chi nguoi quan ly.
+            element: <RequireBanToChuc />,
             children: [
               {
                 path: '/organizer',
@@ -102,7 +103,10 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'change-password', element: <ChangePasswordPage /> },
                   { index: true, element: <MyEventsPage /> },
-                  { path: 'events/new', element: <EventFormPage /> },
+                  {
+                    element: <RequireRole allow={[ROLE.ORGANIZER]} />,
+                    children: [{ path: 'events/new', element: <EventFormPage /> }],
+                  },
                   { path: 'events/:eventId', element: <EventDetailPage /> },
                   { path: 'events/:eventId/edit', element: <EventFormPage /> },
                   { path: 'events/:eventId/checkin', element: <RecognitionPage /> },

@@ -1,4 +1,4 @@
-import { scopedKey } from '@/shared/api/queryKeys';
+import { KHOA_SU_KIEN_CUA_TOI, scopedKey } from '@/shared/api/queryKeys';
 
 /**
  * Khoa cache cua khoi Nguoi quan ly su kien. Dat theo cap bac de lam moi dung nhanh,
@@ -10,7 +10,7 @@ import { scopedKey } from '@/shared/api/queryKeys';
 export const organizerKeys = {
   all: () => scopedKey(['organizer']),
   /** MH-20 — su kien cua nguoi dang dang nhap. */
-  myEvents: () => scopedKey(['organizer', 'events']),
+  myEvents: () => scopedKey(KHOA_SU_KIEN_CUA_TOI),
   /** MH-21, MH-22 — mot su kien. */
   event: (eventId: string) => scopedKey(['organizer', 'events', eventId]),
   /** MH-22 — danh sach dang ky kem trang thai ho so khuon mat. */

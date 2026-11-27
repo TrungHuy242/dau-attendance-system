@@ -1,13 +1,14 @@
 """Nghiệp vụ quản lý Khách mời sự kiện (docs/08 mục 5, BR-54)."""
 
 import uuid
+from datetime import datetime
 from typing import Optional
 
 from pydantic import ValidationError
 from pydantic.alias_generators import to_snake
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import BusinessRuleException, ConflictException, NotFoundException
 from app.core.time import utcnow
@@ -21,7 +22,12 @@ from app.models.event_invitation import (
 from app.models.event_gift_receipt import EventGiftReceipt
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
 from app.models.registration import Registration
-from app.models.session import ATTENDANCE_STATUS_PRESENT, AttendanceRecord, CheckinSession
+from app.models.session import (
+    ATTENDANCE_STATUS_PRESENT,
+    MOVEMENT_DIRECTION_OUT,
+    AttendanceRecord,
+    CheckinSession,
+)
 from app.models.user import User
 from app.schemas.invitation import (
     InvitationCreateRequest,
@@ -32,6 +38,7 @@ from app.schemas.invitation import (
     InvitationUpdateRequest,
 )
 from app.services.event_service import lay_su_kien_trong_pham_vi
+from app.services.ra_vao import luot_cuoi
 
 # Lý do bỏ qua dòng khi nhập, theo trường sai đầu tiên. Kiểm tra dùng lại InvitationCreateRequest (một nguồn luật
 # duy nhất cho thêm lẻ và nhập danh sách), ở đây chỉ đổi lỗi thành câu cho người dùng đọc.
@@ -106,6 +113,35 @@ def lay_tap_email_trang_thai(db: Session, event_id: str) -> tuple[set[str], set[
     return registered_emails, attended_emails, gift_received_emails
 
 
+GioVaoRa = tuple[Optional[datetime], Optional[datetime]]
+
+
+def lay_gio_vao_ra_theo_email(db: Session, event_id: str) -> dict[str, GioVaoRa]:
+    """lower(email) -> (giờ vào đầu tiên, giờ ra nếu đang ở ngoài) của người PRESENT trong sự kiện (docs/09 mục 7).
+
+    Một truy vấn bản ghi + một truy vấn lượt (selectinload), không N+1.
+    """
+    rows = (
+        db.query(AttendanceRecord, func.lower(User.email))
+        .join(User, User.id == AttendanceRecord.participant_id)
+        .join(CheckinSession, CheckinSession.id == AttendanceRecord.session_id)
+        .options(selectinload(AttendanceRecord.movements))
+        .filter(
+            CheckinSession.event_id == event_id,
+            AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT,
+        )
+        .all()
+    )
+    kq: dict[str, GioVaoRa] = {}
+    for rec, em in rows:
+        if not em or rec.recorded_at is None:
+            continue
+        cuoi = luot_cuoi(rec, list(rec.movements))
+        ra = cuoi[1] if cuoi and cuoi[0] == MOVEMENT_DIRECTION_OUT else None
+        kq[em] = (rec.recorded_at, ra)
+    return kq
+
+
 def tinh_trang_thai_khach_moi(
     email: str,
     registered_emails: set[str],
@@ -130,6 +166,7 @@ def to_invitation_response(
     invitation: EventInvitation,
     status: str,
     an_email: bool = False,
+    gio: GioVaoRa = (None, None),
 ) -> InvitationResponse:
     """Chuyển đổi EventInvitation thành InvitationResponse đủ 9 trường camelCase.
 
@@ -145,6 +182,8 @@ def to_invitation_response(
         status=status,
         created_at=invitation.created_at,
         updated_at=invitation.updated_at,
+        checked_in_at=gio[0],
+        checked_out_at=gio[1],
     )
 
 
@@ -176,6 +215,7 @@ def get_event_invitations(
 
     registered_emails, attended_emails, gift_received_emails = lay_tap_email_trang_thai(db, event_id)
     an_email = la_thanh_vien_operations(db, event_id, current_user)
+    gio_theo_email = lay_gio_vao_ra_theo_email(db, event_id)
 
     return [
         to_invitation_response(
@@ -187,6 +227,7 @@ def get_event_invitations(
                 gift_received_emails,
             ),
             an_email=an_email,
+            gio=gio_theo_email.get(inv.email.strip().lower(), (None, None)),
         )
         for inv in invitations
     ]

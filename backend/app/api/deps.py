@@ -8,7 +8,8 @@ from app.core.config import settings
 from app.core.errors import ForbiddenException, PasswordChangeRequiredException, UnauthorizedException
 from app.core.security import decode_token
 from app.db.session import get_db
-from app.models.user import User
+from app.models.event_member import EventMember
+from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, User
 
 # 4 đường dẫn được phép truy cập khi tài khoản đang ở trạng thái bắt buộc đổi mật khẩu
 # Ghép từ API_PREFIX: đổi tiền tố không làm hỏng việc chặn mật khẩu tạm.
@@ -70,3 +71,23 @@ def require_roles(allowed_roles: List[str]) -> Callable[[User], User]:
         return user
 
     return _role_checker
+
+
+def require_ban_to_chuc(admin: bool = False) -> Callable[..., User]:
+    """Lớp vào cho nhóm endpoint ban tổ chức (docs/09 mục 6, BR-51 sửa 27/11).
+
+    Qua nếu có vai trò ORGANIZER (hoặc ADMIN khi `admin=True`), HOẶC là thành viên ban tổ chức của ít nhất một sự
+    kiện — sinh viên (Bí thư, Lớp trưởng chi đoàn) làm thành viên mà không cần vai trò toàn hệ thống.
+
+    Đây CHỈ là lớp ngoài. Quyền trong từng sự kiện vẫn do `lay_su_kien_trong_pham_vi` kiểm theo bảng docs/08 mục 4:
+    thành viên sự kiện A gọi sự kiện B vẫn nhận 403 / 404 như trước.
+    """
+    def _checker(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> User:
+        roles = set(user.roles or [])
+        if ROLE_ORGANIZER in roles or (admin and ROLE_ADMIN in roles):
+            return user
+        if db.query(EventMember.id).filter(EventMember.user_id == user.id).first() is not None:
+            return user
+        raise ForbiddenException("Bạn không có quyền thực hiện thao tác này.")
+
+    return _checker

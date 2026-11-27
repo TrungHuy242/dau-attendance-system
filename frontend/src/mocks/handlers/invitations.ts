@@ -74,7 +74,19 @@ export function tinhTrangThaiKhachMoi(email: string, eventId: string): Invitatio
   return INVITATION_STATUS.INVITED;
 }
 
-function invitationRa(inv: InvitationRecord, anEmail = false): Invitation {
+/** Gio VAO dau tien + gio RA neu dang o ngoai (docs/09 muc 7) — khop `lay_gio_vao_ra_theo_email` cua backend. */
+function gioVaoRa(email: string, eventId: string): { checkedInAt: string | null; checkedOutAt: string | null } {
+  const em = email.trim().toLowerCase();
+  const session = db.sessions.find((s) => s.eventId === eventId);
+  const u = db.users.find((x) => x.email.trim().toLowerCase() === em);
+  const rec =
+    session && u
+      ? db.attendance.find((a) => a.sessionId === session.id && a.participantId === u.id && a.status === ATTENDANCE_STATUS.PRESENT)
+      : undefined;
+  return { checkedInAt: rec?.recordedAt ?? null, checkedOutAt: rec?.lastOutAt ?? null };
+}
+
+function invitationRa(inv: InvitationRecord, anEmail = false, coGio = false): Invitation {
   return {
     id: inv.id,
     eventId: inv.eventId,
@@ -85,6 +97,8 @@ function invitationRa(inv: InvitationRecord, anEmail = false): Invitation {
     status: tinhTrangThaiKhachMoi(inv.email, inv.eventId),
     createdAt: inv.createdAt,
     updatedAt: inv.updatedAt,
+    // Chi danh sach GET tinh gio (nhu backend); phan hoi them / sua de null.
+    ...(coGio ? gioVaoRa(inv.email, inv.eventId) : { checkedInAt: null, checkedOutAt: null }),
   };
 }
 
@@ -108,7 +122,7 @@ export const invitationHandlers = [
       .filter((i) => i.eventId === eventId)
       .slice()
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
-      .map((inv) => invitationRa(inv, isOps));
+      .map((inv) => invitationRa(inv, isOps, true));
 
     return HttpResponse.json(rows);
   }),

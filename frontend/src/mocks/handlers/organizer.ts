@@ -81,7 +81,8 @@ export const organizerHandlers = [
   /** GET /organizer/events — MH-20: su kien CUA MINH, ca ban nhap; moi nhat truoc. */
   http.get('*/api/organizer/events', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.ORGANIZER]);
+    // Mo cho moi tai khoan (docs/09 muc 6): khong thuoc ban nao thi danh sach rong.
+    const g = guard(request);
     if (!g.ok) return g.response;
     const memberEventIds = new Set(
       db.eventMembers.filter((m) => m.userId === g.user.id).map((m) => m.eventId),
@@ -97,7 +98,7 @@ export const organizerHandlers = [
   /** POST /events — MH-21: tao BAN NHAP. Chi ORGANIZER (BR-05); Admin khong tao. */
   http.post('*/api/events', async ({ request }) => {
     await mockDelay();
-    const g = guard(request, [ROLE.ORGANIZER]);
+    const g = guard(request, [ROLE.ORGANIZER], { chiQuanLy: true });
     if (!g.ok) return g.response;
     const f = docForm(await readJson<unknown>(request));
     if (!f.ok) return f.res;

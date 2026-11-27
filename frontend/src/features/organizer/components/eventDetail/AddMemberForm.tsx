@@ -1,6 +1,7 @@
 /*
  * Bieu mau them thanh vien ban to chuc su kien danh cho Truong ban.
  * Tim ung vien qua member-candidates?search= (BR-51), chon nhom va gui len.
+ * BR-51 sua (docs/09 muc 6): ung vien gom ca sinh vien — hien MSSV de chon dung nguoi (Bi thu, Lop truong chi doan).
  */
 import { useEffect, useState } from 'react';
 import { App, Button, Card, Flex, Select, Typography } from 'antd';
@@ -45,7 +46,9 @@ export function AddMemberForm({
 
   const candidateOptions = (candidatesQuery.data ?? []).map((c) => ({
     value: c.id,
-    label: `${c.fullName} · ${c.email} (${c.organization})`,
+    label: c.studentCode
+      ? `${c.fullName} · ${L.candidateStudent(c.studentCode)} (${c.organization})`
+      : `${c.fullName} · ${c.email} (${c.organization})`,
   }));
 
   const handleAdd = () => {

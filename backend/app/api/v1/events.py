@@ -5,7 +5,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_roles
+from app.api.deps import get_current_user, require_ban_to_chuc, require_roles
 from app.core.pagination import PaginationParams
 from app.db.session import get_db
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
@@ -62,10 +62,14 @@ def get_public_event_detail(
 # 3. GET /organizer/events - Người quản lý xem danh sách sự kiện của mình
 @router.get("/organizer/events", response_model=List[EventResponse])
 def get_organizer_events(
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Danh sách sự kiện do mình quản lý hoặc là thành viên (kể cả bản nháp), sắp theo startsAt giảm dần."""
+    """Danh sách sự kiện do mình quản lý hoặc là thành viên (kể cả bản nháp), sắp theo startsAt giảm dần.
+
+    Mở cho MỌI tài khoản đã đăng nhập (docs/09 mục 6): chỉ trả sự kiện của chính người gọi, nên người không thuộc ban
+    tổ chức nào nhận danh sách rỗng. FE dùng danh sách này để biết sinh viên có khu "Ban tổ chức" hay không.
+    """
     events = event_service.get_organizer_events(db=db, organizer_id=organizer.id)
     event_ids = [e.id for e in events]
     so_dang_ky = event_service.dem_dang_ky_theo_danh_sach(db, event_ids)
@@ -122,6 +126,7 @@ def get_admin_events(
 @router.post("/events", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
 def create_event(
     data: EventFormRequest,
+    # Chỉ Người quản lý sự kiện tạo sự kiện. Sinh viên trong ban tổ chức KHÔNG tạo được (docs/09 mục 6).
     organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
     db: Session = Depends(get_db),
 ):
@@ -134,7 +139,7 @@ def create_event(
 @router.get("/events/{id}", response_model=EventResponse)
 def get_event_detail(
     id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Xem sự kiện: ADMIN xem được; Ban tổ chức xem được; ORGANIZER khác xem bản nháp -> 404, đã công bố -> 403."""
@@ -153,7 +158,7 @@ def get_event_detail(
 def update_event(
     id: str,
     data: EventPatchRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Chủ sự kiện cập nhật thông tin (admin gọi -> 403; sự kiện đã công bố đổi giờ/địa điểm bắt buộc lý do)."""
@@ -165,7 +170,7 @@ def update_event(
 @router.post("/events/{id}/publish", response_model=EventResponse)
 def publish_event(
     id: str,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Chủ sự kiện công bố sự kiện (đã công bố -> 409; giờ bắt đầu đã qua -> 422)."""
@@ -177,7 +182,7 @@ def publish_event(
 @router.delete("/events/{id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
 def delete_draft_event(
     id: str,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ) -> None:
     """Chỉ bản nháp (đã công bố -> 422); không phải chủ -> 404; ghi nhật ký EVENT_DELETE."""
@@ -205,7 +210,7 @@ def change_event_organizer(
 @router.get("/events/{id}/members", response_model=List[EventMemberResponse])
 def get_event_members(
     id: str,
-    user: User = Depends(require_roles([ROLE_ORGANIZER, ROLE_ADMIN])),
+    user: User = Depends(require_ban_to_chuc(admin=True)),
     db: Session = Depends(get_db),
 ):
     """Xem danh sách thành viên ban tổ chức (Ban tổ chức, Admin)."""
@@ -216,7 +221,7 @@ def get_event_members(
 def get_member_candidates(
     id: str,
     search: Optional[str] = Query(None, description="Tìm theo tên, email, đơn vị"),
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Tìm ứng viên có thể thêm vào ban tổ chức (chỉ Trưởng ban)."""
@@ -233,7 +238,7 @@ def get_member_candidates(
 def add_event_member(
     id: str,
     data: EventMemberCreateRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Trưởng ban thêm thành viên vào ban tổ chức."""
@@ -247,7 +252,7 @@ def update_event_member(
     id: str,
     member_id: str,
     data: EventMemberUpdateRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ):
     """Trưởng ban đổi nhóm cho thành viên ban tổ chức."""
@@ -264,7 +269,7 @@ def update_event_member(
 def remove_event_member(
     id: str,
     member_id: str,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ) -> None:
     """Trưởng ban xóa thành viên khỏi ban tổ chức (mất quyền ngay ở request kế tiếp)."""
