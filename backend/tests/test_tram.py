@@ -32,7 +32,7 @@ from tests.test_recognize import (
 
 KHOA_TRAM = {
     "id", "sessionId", "direction", "label", "status", "online", "createdByName",
-    "createdAt", "pairExpiresAt", "pairedAt", "lastSeenAt", "revokedAt",
+    "createdAt", "pairExpiresAt", "pairedAt", "lastSeenAt", "revokedAt", "lastResult", "hasFrame",
 }
 
 

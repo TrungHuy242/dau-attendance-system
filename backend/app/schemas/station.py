@@ -41,6 +41,17 @@ class StationResponse(ApiSchema):
     paired_at: Optional[UtcDateTime] = None
     last_seen_at: Optional[UtcDateTime] = None
     revoked_at: Optional[UtcDateTime] = None
+    # N10 (docs/09 mục 3.4): kết quả nhận diện mới nhất của trạm, để màn quản lý thấy từng cửa đang nhận ai. Chỉ họ
+    # tên + đơn vị (BR-16). Giữ trong bộ nhớ máy chủ, không lưu CSDL; null khi chưa có lượt nào.
+    last_result: Optional["StationLastResult"] = None
+    has_frame: bool = False
+
+
+class StationLastResult(ApiSchema):
+    outcome: str
+    full_name: Optional[str] = None
+    organization: Optional[str] = None
+    at: UtcDateTime
 
 
 class StationCreateResponse(ApiSchema):
@@ -67,6 +78,8 @@ class StationSelfResponse(ApiSchema):
     event_name: str
     ends_at: UtcDateTime
     session_status: str
+    # Chống giả mạo của CỬA trạm này đang bật? (BR-74) — màn điện thoại báo "đi qua là nhận" khi tắt.
+    liveness: bool = True
 
 
 class StationPairResponse(ApiSchema):
@@ -74,3 +87,6 @@ class StationPairResponse(ApiSchema):
 
     station_token: str
     station: StationSelfResponse
+
+
+StationResponse.model_rebuild()

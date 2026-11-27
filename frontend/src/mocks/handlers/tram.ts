@@ -4,8 +4,10 @@ import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { EVENT_TEAM } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
 import { STATION_PAIR_TTL_MINUTES, STATION_STATUS, STATION_TOKEN_HEADER, type StationStatus } from '@/shared/constants/station';
+import { RECOGNIZE_OUTCOME, type RecognizeOutcome } from '@/shared/constants/recognition';
 import type { Station, StationSelf } from '@/shared/schemas';
-import { findEvent, findSession } from '../db';
+import { primaryRole } from '@/shared/utils/roles';
+import { appendAuditLog, findEvent, findSession } from '../db';
 import { SESSION_OPEN_ID as SES_MO_MOCK } from '../data/events';
 import { guard, guardSessionScope } from '../session';
 import { bayGio, tuDongDongPhien } from '../suKien';
@@ -24,7 +26,13 @@ interface TramMock {
   station: Station;
   pairCode: string | null;
   token: string | null;
+  /** Khung hinh moi nhat tram gui (base64, khong tien to) + luc nhan — khop bo nho khung_hinh_tram cua backend. */
+  khung: { b64: string; luc: number } | null;
 }
+
+/** Qua so giay nay khong co khung moi thi coi nhu khong co (khop HET_HAN_GIAY cua backend). */
+const HET_HAN_KHUNG_MS = 15_000;
+const coKhung = (t: TramMock) => t.khung !== null && Date.now() - t.khung.luc <= HET_HAN_KHUNG_MS;
 
 const cacTram: TramMock[] = [];
 const MA_E2E: Record<string, MovementDirection> = { 'e2e-ra': MOVEMENT_DIRECTION.OUT, 'e2e-vao': MOVEMENT_DIRECTION.IN };
@@ -37,7 +45,12 @@ function trangThai(t: TramMock): StationStatus {
   return Date.now() <= Date.parse(t.station.pairExpiresAt) ? STATION_STATUS.WAITING : STATION_STATUS.EXPIRED;
 }
 
-const raNgoai = (t: TramMock): Station => ({ ...t.station, status: trangThai(t), online: trangThai(t) === STATION_STATUS.ACTIVE });
+const raNgoai = (t: TramMock): Station => ({
+  ...t.station,
+  status: trangThai(t),
+  online: trangThai(t) === STATION_STATUS.ACTIVE,
+  hasFrame: trangThai(t) === STATION_STATUS.ACTIVE && coKhung(t),
+});
 
 function tuXem(t: TramMock): StationSelf {
   const phien = findSession(t.station.sessionId)!;
@@ -51,6 +64,7 @@ function tuXem(t: TramMock): StationSelf {
     eventName: e.name,
     endsAt: e.endsAt,
     sessionStatus: phien.status,
+    liveness: t.station.direction === MOVEMENT_DIRECTION.OUT ? phien.livenessOut : phien.livenessIn,
   };
 }
 
@@ -69,9 +83,12 @@ function taoTram(sessionId: string, direction: MovementDirection, label: string 
       pairedAt: null,
       lastSeenAt: null,
       revokedAt: null,
+      lastResult: null,
+      hasFrame: false,
     },
     pairCode: ngauNhien(),
     token: null,
+    khung: null,
   };
   cacTram.unshift(t);
   return t;
@@ -120,6 +137,9 @@ export const tramHandlers = [
     if (scope) return scope;
     const t = cacTram.find((x) => x.station.id === String(params.stationId) && x.station.sessionId === String(params.id));
     if (!t) return notFound('Không tìm thấy trạm.');
+    // BR-76: go tram la bo ngay khung hinh + ket qua dang giu.
+    t.khung = null;
+    t.station.lastResult = null;
     if (!t.station.revokedAt) {
       t.station.revokedAt = bayGio();
       t.pairCode = null;
@@ -159,7 +179,69 @@ export const tramHandlers = [
     if (!t) return forbidden('Trạm không hợp lệ — nhờ ban tổ chức tạo mã mới.');
     if (t.station.revokedAt) return forbidden('Trạm đã bị gỡ — nhờ ban tổ chức tạo mã mới.');
     t.station.lastSeenAt = bayGio();
+    const than = await readJson<ThanNhanDien>(request);
+    // BR-76: giu khung moi nhat cho man quan ly.
+    const b64 = (than?.imageBase64 ?? '').replace(/^data:[^,]*,/, '');
+    if (b64) t.khung = { b64, luc: Date.now() };
     // BR-71: huong theo tram, bo qua `direction` trong body.
-    return nhanDienMock(t.station.sessionId, await readJson<ThanNhanDien>(request), t.station.direction, batDau);
+    const res = await nhanDienMock(t.station.sessionId, than, t.station.direction, batDau);
+    const kq = (await res.clone().json()) as { outcome?: RecognizeOutcome; participant?: { fullName: string; organization: string } | null };
+    if (kq.outcome && kq.outcome !== RECOGNIZE_OUTCOME.CHALLENGE_PENDING) {
+      t.station.lastResult = {
+        outcome: kq.outcome,
+        fullName: kq.participant?.fullName ?? null,
+        organization: kq.participant?.organization ?? null,
+        at: bayGio(),
+      };
+    }
+    return res;
+  }),
+
+  /** GET /sessions/:id/stations/:stationId/frame — khung hinh moi nhat cua tram (BR-76). Truong ban + Nhom Check-in. */
+  http.get('*/api/sessions/:id/stations/:stationId/frame', async ({ request, params }) => {
+    const g = guard(request, [ROLE.ORGANIZER]);
+    if (!g.ok) return g.response;
+    const scope = guardSessionScope(g.user, String(params.id), [EVENT_TEAM.OPERATIONS]);
+    if (scope) return scope;
+    const t = cacTram.find((x) => x.station.id === String(params.stationId) && x.station.sessionId === String(params.id));
+    if (!t) return notFound('Không tìm thấy trạm.');
+    if (t.station.revokedAt || !coKhung(t)) return notFound('Trạm chưa gửi hình nào gần đây.');
+    const bytes = Uint8Array.from(atob(t.khung!.b64), (c) => c.charCodeAt(0));
+    return new HttpResponse(bytes, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } });
+  }),
+
+  /** PUT /sessions/:id/liveness — Truong ban bat / tat chong gia mao mot cua (BR-74). */
+  http.put('*/api/sessions/:id/liveness', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ORGANIZER]);
+    if (!g.ok) return g.response;
+    const sessionId = String(params.id);
+    // Khong truyen nhom nao: chi Truong ban (thanh vien moi nhom -> 403), khop backend.
+    const scope = guardSessionScope(g.user, sessionId);
+    if (scope) return scope;
+    tuDongDongPhien(sessionId);
+    const body = await readJson<{ direction?: MovementDirection; enabled?: unknown }>(request);
+    if ((body?.direction !== MOVEMENT_DIRECTION.IN && body?.direction !== MOVEMENT_DIRECTION.OUT) || typeof body.enabled !== 'boolean') {
+      return validationError('Dữ liệu nhập chưa hợp lệ.', { direction: 'Chọn Vào hoặc Ra' });
+    }
+    const phien = findSession(sessionId)!;
+    if (phien.status === SESSION_STATUS.CONFIRMED) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, 'Phiên đã xác nhận, không đổi cài đặt camera được nữa.');
+    }
+    const ra = body.direction === MOVEMENT_DIRECTION.OUT;
+    if ((ra ? phien.livenessOut : phien.livenessIn) !== body.enabled) {
+      if (ra) phien.livenessOut = body.enabled;
+      else phien.livenessIn = body.enabled;
+      appendAuditLog({
+        action: 'SESSION_LIVENESS_CHANGE',
+        actorName: g.user.fullName,
+        actorRole: primaryRole(g.user.roles),
+        targetType: 'Session',
+        targetId: phien.id,
+        targetLabel: `${phien.eventCode} · ${phien.eventName}`,
+        reason: `${body.enabled ? 'Bật' : 'Tắt'} chống giả mạo cửa ${ra ? 'RA' : 'VÀO'}`,
+      });
+    }
+    return HttpResponse.json(phien);
   }),
 ];

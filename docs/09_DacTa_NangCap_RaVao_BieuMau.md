@@ -135,6 +135,30 @@ Quy tắc cho cách A:
   (gồm cả thời gian chờ mô hình). File 9 cột kiểu cũ vẫn đọc được. Kịch bản buổi tập:
   `docs/do-so-lieu/HUONG_DAN_TAP_DUOT_N7.md`.
 
+
+### 3.4 Camera hai cửa trên màn quản lý, chống giả mạo theo từng cửa (N10, 28/11)
+
+Anh xem kịch bản test thủ công rồi yêu cầu thêm (28/11): màn quản lý **thấy cả hai camera**, phân biệt rõ cửa vào / cửa
+ra; chạy được kiểu **1 laptop + 1 điện thoại** hoặc **2 điện thoại**; nhận diện **khi người ta đang đi** qua cửa; quản lý
+**bật / tắt** chống giả mạo. Anh chọn: ảnh qua máy chủ (không WebRTC), Trưởng ban bật tắt theo từng cửa, nhiều mặt thì
+lấy mặt to nhất.
+
+| Mã | Quy tắc |
+|---|---|
+| **BR-74** | Phiên có hai cờ `liveness_in` / `liveness_out`, mặc định **bật**. Chỉ **Trưởng ban** đổi (`PUT /sessions/{id}/liveness`); Nhóm Check-in, Nhóm Mời khách, Admin: 403; phiên đã xác nhận: 409. Mỗi lần đổi ghi nhật ký `SESSION_LIVENESS_CHANGE`. Cửa đang tắt: nhận ra là ghi ngay (ACCEPTED / CHECKED_OUT / REENTERED / NEEDS_VERIFICATION), không cần đứng giữa khung, không cần nhìn thẳng; bản ghi và phản hồi có `livenessPassed = false` để báo cáo phân biệt. Gửi khuôn mặt (MH-31) **luôn** có thử thách. Người tham gia (`/me/sessions/{id}`) không thấy hai cờ này. |
+| **BR-75** | Cửa đang tắt chống giả mạo mà khung có nhiều mặt: lấy mặt **to gấp ít nhất 2 lần** mặt thứ hai (người sát camera); hai mặt gần bằng nhau vẫn báo "Nhiều khuôn mặt". Cửa đang bật: giữ luật cũ (từ chối). |
+| **BR-76** | Máy chủ giữ **khung hình mới nhất** và **kết quả mới nhất** của từng trạm điện thoại **trong bộ nhớ** (không đĩa, không CSDL, không log), quá 15 giây coi như không có, gỡ trạm là xóa ngay. `GET /sessions/{id}/stations/{sid}/frame` chỉ Trưởng ban + Nhóm Check-in; danh sách trạm có `lastResult` (chỉ họ tên + đơn vị, BR-16) và `hasFrame`. |
+
+**Màn hình:**
+- MH-23: hàng "Chống giả mạo — Cửa VÀO / Cửa RA" (Trưởng ban: công tắc; người khác: nhãn). Cửa tắt hiện nhãn cảnh báo
+  "Đang tắt — đi qua là nhận". Công tắc **Camera laptop**: tắt thì laptop chỉ giám sát (chạy kiểu 2 điện thoại).
+- Có trạm điện thoại đang chạy, hoặc laptop chỉ giám sát → **lưới camera**: mỗi camera một ô ghi to **CỬA VÀO / CỬA RA**
+  (chữ + biểu tượng), tên trạm, tín hiệu, hình ~1 hình/giây, kết quả nhận diện mới nhất. Chưa có trạm → bố cục cũ.
+- MH-23b (điện thoại): cửa đang tắt chống giả mạo → nhãn cảnh báo bằng chữ.
+
+**Không làm:** video trực tiếp (WebRTC), chống giả mạo không cần động tác (cần mô hình riêng — hướng phát triển cùng mô
+hình tự train), xem camera laptop từ điện thoại.
+
 ---
 
 ## 4. Biểu mẫu đăng ký theo mẫu thật của trường

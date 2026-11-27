@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RECOGNIZE_OUTCOME } from '@/shared/constants/recognition';
 import { MOVEMENT_DIRECTION, SESSION_STATUS } from '@/shared/constants/attendance';
 import { STATION_STATUS } from '@/shared/constants/station';
 import { idSchema, isoDateTimeSchema } from './common';
@@ -7,6 +8,16 @@ import { idSchema, isoDateTimeSchema } from './common';
  * Mot tram trong danh sach cua nguoi quan ly (GET /sessions/:id/stations). `.strict()`: may chu lo tay tra
  * them ma ghep / ma tram o day thi parse hong ngay, khong lang le dua bi mat len man hinh.
  */
+export const stationLastResultSchema = z
+  .object({
+    outcome: z.enum(RECOGNIZE_OUTCOME),
+    fullName: z.string().nullable(),
+    organization: z.string().nullable(),
+    at: isoDateTimeSchema,
+  })
+  .strict();
+export type StationLastResult = z.infer<typeof stationLastResultSchema>;
+
 export const stationSchema = z
   .object({
     id: idSchema,
@@ -22,6 +33,10 @@ export const stationSchema = z
     pairedAt: isoDateTimeSchema.nullable(),
     lastSeenAt: isoDateTimeSchema.nullable(),
     revokedAt: isoDateTimeSchema.nullable(),
+    /** Ket qua nhan dien moi nhat cua tram (docs/09 BR-76): chi ho ten + don vi (BR-16). Bo nho may chu, khong luu. */
+    lastResult: stationLastResultSchema.nullable(),
+    /** May chu dang giu khung hinh gan day cua tram (de man quan ly ve o camera). */
+    hasFrame: z.boolean(),
   })
   .strict();
 
@@ -48,6 +63,8 @@ export const stationSelfSchema = z
     eventName: z.string().min(1),
     endsAt: isoDateTimeSchema,
     sessionStatus: z.enum(SESSION_STATUS),
+    /** Chong gia mao cua CUA tram nay dang bat? (BR-74) Tat = di qua la nhan, man dien thoai bao bang chu. */
+    liveness: z.boolean(),
   })
   .strict();
 export type StationSelf = z.infer<typeof stationSelfSchema>;

@@ -4,7 +4,7 @@ import logging
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 import cv2
 import numpy as np
@@ -43,11 +43,38 @@ class KetQuaPhanTich:
     dac_trung: Optional[np.ndarray] = None
 
 
+# Mặt to nhất phải lớn hơn mặt thứ hai ít nhất từng này lần (diện tích khung) mới được chọn: người đứng ngay cửa so
+# với người đi phía sau. Hai mặt gần bằng nhau thì không đoán — vẫn báo nhiều khuôn mặt.
+TY_LE_MAT_LON_NHAT = 2.0
+
+
+def chon_mat(mat: List[np.ndarray], lay_mat_lon_nhat: bool) -> Optional[np.ndarray]:
+    """Chọn khuôn mặt để nhận diện trong các mặt YuNet trả về (mỗi mặt [x, y, w, h, ...]).
+
+    Một mặt -> mặt đó. Nhiều mặt: `lay_mat_lon_nhat` và mặt to nhất >= TY_LE_MAT_LON_NHAT lần mặt thứ hai -> mặt to
+    nhất; còn lại -> None (nơi gọi báo MULTIPLE_FACES).
+    """
+    if len(mat) == 1:
+        return mat[0]
+    if not lay_mat_lon_nhat or len(mat) == 0:
+        return None
+    theo_dien_tich = sorted(mat, key=lambda f: float(f[2]) * float(f[3]), reverse=True)
+    to, nhi = theo_dien_tich[0], theo_dien_tich[1]
+    if float(to[2]) * float(to[3]) >= TY_LE_MAT_LON_NHAT * float(nhi[2]) * float(nhi[3]):
+        return to
+    return None
+
+
 class BaseFaceEngine:
     """Interface cơ sở cho FaceEngine để cho phép mock trong test."""
 
     def phan_tich(self, anh: np.ndarray) -> KetQuaPhanTich:
         raise NotImplementedError
+
+    def phan_tich_mat_lon_nhat(self, anh: np.ndarray) -> KetQuaPhanTich:
+        """Như `phan_tich`, nhưng nhiều mặt thì lấy mặt TO HẲN (docs/09 mục 3.4, BR-75) — dùng ở cửa đã tắt chống giả
+        mạo, người đi qua cửa thường có người khác phía sau. Mặc định (engine giả trong test) = `phan_tich`."""
+        return self.phan_tich(anh)
 
     def do_giong(self, a: np.ndarray, b: np.ndarray) -> float:
         raise NotImplementedError
@@ -95,7 +122,11 @@ class FaceEngine(BaseFaceEngine):
         with self._khoa:
             return self._phan_tich_khong_khoa(anh)
 
-    def _phan_tich_khong_khoa(self, anh: np.ndarray) -> KetQuaPhanTich:
+    def phan_tich_mat_lon_nhat(self, anh: np.ndarray) -> KetQuaPhanTich:
+        with self._khoa:
+            return self._phan_tich_khong_khoa(anh, lay_mat_lon_nhat=True)
+
+    def _phan_tich_khong_khoa(self, anh: np.ndarray, lay_mat_lon_nhat: bool = False) -> KetQuaPhanTich:
         """Thân của phan_tich — CHỈ gọi khi đang giữ self._khoa."""
         h, w = anh.shape[:2]
         self.detector.setInputSize((w, h))
@@ -116,11 +147,10 @@ class FaceEngine(BaseFaceEngine):
         if len(mat_hop_le) == 0:
             return KetQuaPhanTich(van_de=ISSUE_NO_FACE)
 
-        # 2. Kiểm tra nhiều hơn 1 khuôn mặt
-        if len(mat_hop_le) > 1:
+        # 2. Nhiều hơn 1 khuôn mặt: mặc định từ chối; cửa tắt chống giả mạo thì lấy mặt to hẳn (BR-75)
+        face = chon_mat(mat_hop_le, lay_mat_lon_nhat)
+        if face is None:
             return KetQuaPhanTich(van_de=ISSUE_MULTIPLE_FACES)
-
-        face = mat_hop_le[0]
         w_box = float(face[2])
         h_box = float(face[3])
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { Button, Flex, Result, Typography } from 'antd';
-import { CaretRightOutlined, LockOutlined, LoginOutlined, LogoutOutlined, PauseOutlined } from '@ant-design/icons';
+import { Button, Flex, Result, Tag, Typography } from 'antd';
+import { CaretRightOutlined, LockOutlined, LoginOutlined, LogoutOutlined, PauseOutlined, WarningOutlined } from '@ant-design/icons';
 import { MOVEMENT_DIRECTION, SESSION_STATUS } from '@/shared/constants/attendance';
 import { STATION_STATUS, STATION_TOKEN_HEADER } from '@/shared/constants/station';
 import type { StationSelf } from '@/shared/schemas';
@@ -65,6 +65,13 @@ export function StationRunner({ token, initial }: Props) {
           {st.eventCode}
         </Typography.Text>
       </Flex>
+
+      {/* BR-74: cua nay dang tat chong gia mao -> bao bang CHU de ban to chuc dung canh may biet. */}
+      {!dung && !st.liveness ? (
+        <Tag color="warning" icon={<WarningOutlined />} style={{ alignSelf: 'flex-start' }}>
+          {RL.livenessOff}
+        </Tag>
+      ) : null}
 
       {dung ? (
         <Result icon={<LockOutlined style={{ color: PALETTE.textTertiary }} />} title={L.endedTitle} subTitle={L.endedDesc} />

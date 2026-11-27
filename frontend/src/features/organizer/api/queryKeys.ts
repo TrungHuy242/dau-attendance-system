@@ -37,6 +37,9 @@ export const organizerKeys = {
   sessionVerifications: (sessionId: string) => scopedKey(['organizer', 'sessions', sessionId, 'verifications']),
   /** MH-23 — tram camera cua phien (docs/09 muc 3). */
   stations: (sessionId: string) => scopedKey(['organizer', 'sessions', sessionId, 'stations']),
+  /** Khung hinh moi nhat cua mot tram (docs/09 BR-76) — chi trong bo nho, lam moi ~1 lan / giay. */
+  stationFrame: (sessionId: string, stationId: string) =>
+    scopedKey(['organizer', 'sessions', sessionId, 'stations', stationId, 'frame']),
   /** MH-23b — tram tu xem minh (dien thoai, khong dang nhap). */
   stationSelf: (stationId: string) => scopedKey(['station', stationId, 'me']),
   /** MH-24 — lich su sua mot ban ghi (BR-19). */

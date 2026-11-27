@@ -59,5 +59,13 @@ export function RecognitionPage() {
     );
   }
   // `key` theo phien: doi phien thi dung lai vong nhan dien tu dau.
-  return <CheckinView key={phien.id} sessionId={phien.id} eventId={eventId} endsAt={e.endsAt} />;
+  return (
+    <CheckinView
+      key={phien.id}
+      sessionId={phien.id}
+      eventId={eventId}
+      endsAt={e.endsAt}
+      canSetLiveness={permissions.canSetLiveness}
+    />
+  );
 }

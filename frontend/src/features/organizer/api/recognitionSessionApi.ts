@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { axiosClient } from '@/shared/api/axiosClient';
+import type { MovementDirection } from '@/shared/constants/attendance';
 import {
   attendanceRecordSchema,
   sessionSchema,
@@ -47,5 +48,11 @@ export async function recordManualMovement(sessionId: string, body: ManualMoveme
 /** POST /sessions/:id/close — "Ket thuc phien" o MH-23 (chot 24/09/2026). */
 export async function closeSession(sessionId: string): Promise<Session> {
   const res = await axiosClient.post(`/sessions/${sessionId}/close`);
+  return sessionSchema.parse(res.data);
+}
+
+/** PUT /sessions/:id/liveness — Truong ban bat / tat chong gia mao MOT cua (docs/09 BR-74). May chu chan nguoi khac. */
+export async function setSessionLiveness(sessionId: string, direction: MovementDirection, enabled: boolean): Promise<Session> {
+  const res = await axiosClient.put(`/sessions/${sessionId}/liveness`, { direction, enabled });
   return sessionSchema.parse(res.data);
 }

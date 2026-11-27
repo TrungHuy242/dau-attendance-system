@@ -33,6 +33,8 @@ export interface EventPermissions {
   canConfirmSession: boolean;
   /** Sửa kết quả sau khi xác nhận phiên (chỉ Trưởng ban) */
   canEditAttendance: boolean;
+  /** Bat / tat chong gia mao tung cua o man check-in (docs/09 BR-74) — chi Truong ban. */
+  canSetLiveness: boolean;
   /** Xem danh sách đăng ký có kèm cột email (Trưởng ban, Nhóm Mời khách) */
   canViewRegistrationsWithEmail: boolean;
   /** Quản lý khách mời: thêm, sửa, xóa, nhập CSV (Trưởng ban, Nhóm Mời khách) */
@@ -59,6 +61,7 @@ const ALL_FALSE_PERMISSIONS: EventPermissions = {
   canVerifyIdentity: false,
   canConfirmSession: false,
   canEditAttendance: false,
+  canSetLiveness: false,
   canViewRegistrationsWithEmail: false,
   canManageInvitations: false,
   canManageGifts: false,
@@ -92,6 +95,7 @@ export function getEventPermissions(myAccess: EventAccess | null): EventPermissi
     canVerifyIdentity: isLead || isOps,
     canConfirmSession: isLead,
     canEditAttendance: isLead,
+    canSetLiveness: isLead,
     canViewRegistrationsWithEmail: isLead || isGuests,
     canManageInvitations: isLead || isGuests,
     canManageGifts: isLead || isGuests,

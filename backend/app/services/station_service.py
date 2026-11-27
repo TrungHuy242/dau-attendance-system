@@ -26,10 +26,12 @@ from app.models.user import User
 from app.schemas.station import (
     StationCreateRequest,
     StationCreateResponse,
+    StationLastResult,
     StationPairResponse,
     StationResponse,
     StationSelfResponse,
 )
+from app.services import khung_hinh_tram
 from app.services.audit_service import log_action
 from app.services.event_service import lay_su_kien_trong_pham_vi
 from app.services.ra_vao import tram_ra_con_mo
@@ -72,7 +74,21 @@ def to_station_response(st: CheckinStation, now: Optional[datetime] = None) -> S
         paired_at=st.paired_at,
         last_seen_at=st.last_seen_at,
         revoked_at=st.revoked_at,
+        last_result=_ket_qua_moi_nhat(st.id),
+        has_frame=trang_thai == STATION_STATUS_ACTIVE and khung_hinh_tram.co_khung(st.id, now),
     )
+
+
+def _ket_qua_moi_nhat(station_id: str) -> Optional[StationLastResult]:
+    kq = khung_hinh_tram.lay_ket_qua(station_id)
+    if kq is None:
+        return None
+    return StationLastResult(outcome=kq.outcome, full_name=kq.full_name, organization=kq.organization, at=kq.luc)
+
+
+def chong_gia_mao_cua(phien: CheckinSession, huong: str) -> bool:
+    """Cửa này đang bật chống giả mạo? (BR-74)"""
+    return phien.liveness_out if huong == MOVEMENT_DIRECTION_OUT else phien.liveness_in
 
 
 def _to_self(st: CheckinStation, now: datetime) -> StationSelfResponse:
@@ -87,6 +103,7 @@ def _to_self(st: CheckinStation, now: datetime) -> StationSelfResponse:
         event_name=su_kien.name,
         ends_at=su_kien.ends_at,
         session_status=phien.status,
+        liveness=chong_gia_mao_cua(phien, st.direction),
     )
 
 
@@ -166,6 +183,7 @@ def revoke_station(db: Session, user: User, session_id: str, station_id: str) ->
     )
     if not st:
         raise NotFoundException(message="Không tìm thấy trạm.")
+    khung_hinh_tram.xoa(st.id)  # BR-76: gỡ trạm là bỏ ngay khung hình đang giữ trong bộ nhớ
     if st.revoked_at is None:
         st.revoked_at = utcnow()
         st.pair_code_hash = None  # mã chưa quét cũng hết dùng được; giữ token_hash để điện thoại biết "đã gỡ"
@@ -180,6 +198,22 @@ def revoke_station(db: Session, user: User, session_id: str, station_id: str) ->
         db.commit()
         db.refresh(st)
     return to_station_response(st)
+
+
+def get_station_frame(db: Session, user: User, session_id: str, station_id: str) -> bytes:
+    """Khung hình mới nhất của trạm cho màn quản lý (BR-76). Trưởng ban + Nhóm Check-in; không có khung -> 404."""
+    phien = _phien_trong_pham_vi(db, user, session_id, for_update=False)
+    st = (
+        db.query(CheckinStation)
+        .filter(CheckinStation.id == station_id, CheckinStation.session_id == phien.id)
+        .first()
+    )
+    if not st:
+        raise NotFoundException(message="Không tìm thấy trạm.")
+    anh = khung_hinh_tram.lay_khung(st.id, utcnow()) if st.revoked_at is None else None
+    if anh is None:
+        raise NotFoundException(message="Trạm chưa gửi hình nào gần đây.")
+    return anh
 
 
 def pair_station(db: Session, code: str) -> StationPairResponse:

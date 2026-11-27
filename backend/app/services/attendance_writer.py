@@ -29,11 +29,15 @@ def ghi_nhan_khuon_mat(
     similarity: float,
     recorded_at: datetime,
     identity_verified: bool = False,
+    liveness_passed: bool = True,
 ) -> None:
-    """Chỗ DUY NHẤT trong toàn bộ code ghi nhận bản ghi điểm danh FACE."""
+    """Chỗ DUY NHẤT trong toàn bộ code ghi nhận bản ghi điểm danh FACE.
+
+    `liveness_passed=False`: cửa đang TẮT chống giả mạo (BR-74) — ghi nhận không qua thử thách, báo cáo phân biệt được.
+    """
     record.status = ATTENDANCE_STATUS_PRESENT
     record.source = ATTENDANCE_SOURCE_FACE
     record.similarity_score = ep_diem(similarity)
-    record.liveness_passed = True
+    record.liveness_passed = liveness_passed
     record.recorded_at = recorded_at
     record.identity_verified = identity_verified

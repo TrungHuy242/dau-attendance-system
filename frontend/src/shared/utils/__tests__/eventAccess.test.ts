@@ -16,6 +16,7 @@ describe('getEventPermissions — quyết định cờ hiển thị theo myAcces
     expect(perms.canVerifyIdentity).toBe(false);
     expect(perms.canConfirmSession).toBe(false);
     expect(perms.canEditAttendance).toBe(false);
+    expect(perms.canSetLiveness).toBe(false);
     expect(perms.canViewRegistrationsWithEmail).toBe(false);
     expect(perms.canManageInvitations).toBe(false);
     expect(perms.canManageGifts).toBe(false);
@@ -37,6 +38,7 @@ describe('getEventPermissions — quyết định cờ hiển thị theo myAcces
     expect(perms.canVerifyIdentity).toBe(true);
     expect(perms.canConfirmSession).toBe(true);
     expect(perms.canEditAttendance).toBe(true);
+    expect(perms.canSetLiveness).toBe(true);
     expect(perms.canViewRegistrationsWithEmail).toBe(true);
     expect(perms.canManageInvitations).toBe(true);
     expect(perms.canManageGifts).toBe(true);
@@ -61,6 +63,7 @@ describe('getEventPermissions — quyết định cờ hiển thị theo myAcces
     expect(perms.canManageMembers).toBe(false);
     expect(perms.canConfirmSession).toBe(false);
     expect(perms.canEditAttendance).toBe(false);
+    expect(perms.canSetLiveness).toBe(false);
     expect(perms.canViewRegistrationsWithEmail).toBe(false);
     expect(perms.canManageInvitations).toBe(false);
     expect(perms.canManageGifts).toBe(false);
@@ -91,5 +94,6 @@ describe('getEventPermissions — quyết định cờ hiển thị theo myAcces
     expect(perms.canVerifyIdentity).toBe(false);
     expect(perms.canConfirmSession).toBe(false);
     expect(perms.canEditAttendance).toBe(false);
+    expect(perms.canSetLiveness).toBe(false);
   });
 });

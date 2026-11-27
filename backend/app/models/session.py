@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time import utcnow
@@ -111,6 +111,10 @@ class CheckinSession(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+    # Chống giả mạo (thử thách cử động) theo TỪNG CỬA (docs/09 mục 3.4, BR-74). Tắt thì nhận ra là ghi ngay — người
+    # đi qua cửa không phải dừng làm động tác. Chỉ Trưởng ban đổi; gửi khuôn mặt (MH-31) luôn có thử thách.
+    liveness_in: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    liveness_out: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
 
     event = relationship("Event", foreign_keys=[event_id])
     opened_by = relationship("User", foreign_keys=[opened_by_id])

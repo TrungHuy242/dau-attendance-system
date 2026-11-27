@@ -45,6 +45,9 @@ MUOI_MOT_TRUONG_SESSION = {
     "closedAt",
     "confirmedAt",
     "stats",
+    # N10 (BR-74): chống giả mạo theo từng cửa — chỉ phản hồi cho ban tổ chức (người tham gia: test_me_attendance)
+    "livenessIn",
+    "livenessOut",
 }
 
 NAM_TRUONG_STATS = {

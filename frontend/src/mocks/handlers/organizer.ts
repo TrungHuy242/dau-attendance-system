@@ -396,6 +396,8 @@ export const organizerHandlers = [
       closedAt: sauKetThuc ? luc : null,
       confirmedAt: null,
       stats: { total: dangKy.length, present: 0, absent: dangKy.length, byFace: 0, byManual: 0, inside: 0, checkedOut: 0 },
+      livenessIn: true,
+      livenessOut: true,
     };
     db.sessions.push(session);
 

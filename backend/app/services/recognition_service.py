@@ -20,7 +20,7 @@ import numpy as np
 from sqlalchemy.orm import Session, undefer
 
 from app.ai.anh import doc_anh_base64
-from app.ai.face_engine import UPLOAD_QUALITY_ISSUE_LABELS, BaseFaceEngine
+from app.ai.face_engine import ISSUE_MULTIPLE_FACES, UPLOAD_QUALITY_ISSUE_LABELS, BaseFaceEngine
 from app.ai.liveness import (
     CAC_LOAI_THU_THACH,
     KQ_CHO,
@@ -285,7 +285,11 @@ def _nhan_dien(
     anh = doc_anh_base64(data.image_base64)
 
     if not data.challenge_id:
-        return _pha_1_tim_nguoi(db, session, huong, anh, face_engine, liveness_engine, bat_dau)
+        # BR-74: cửa đang tắt chống giả mạo -> nhận ra là ghi ngay, không mở thử thách.
+        co_thu_thach = session.liveness_out if huong == MOVEMENT_DIRECTION_OUT else session.liveness_in
+        return _pha_1_tim_nguoi(
+            db, session, huong, anh, face_engine, liveness_engine, bat_dau, station_id, co_thu_thach
+        )
     return _pha_2_thu_thach(
         db, session, data.challenge_id, huong, anh, face_engine, liveness_engine, bat_dau, station_id
     )
@@ -299,18 +303,27 @@ def _pha_1_tim_nguoi(
     face_engine: BaseFaceEngine,
     liveness_engine: BaseLivenessEngine,
     bat_dau: float,
+    station_id: Optional[str] = None,
+    co_thu_thach: bool = True,
 ) -> RecognizeResponse:
-    kq_do = liveness_engine.do(anh)
-    if kq_do.so_mat > 1:
-        return _phan_hoi_nhan_dien(RECOGNIZE_MULTIPLE_FACES, bat_dau, "Nhiều khuôn mặt trong khung hình.")
-    if kq_do.so_mat == 0:
-        return _phan_hoi_nhan_dien(RECOGNIZE_NO_FACE, bat_dau, "Không tìm thấy khuôn mặt trong khung hình.")
-    if not trong_vung_giua(kq_do.tam_mat):
-        return _phan_hoi_nhan_dien(RECOGNIZE_NO_FACE, bat_dau, "Đứng vào giữa khung hình.")
-    if not dat_tu_the_ban_dau(kq_do):
-        return _phan_hoi_nhan_dien(RECOGNIZE_NO_FACE, bat_dau, "Nhìn thẳng vào camera, mở mắt.")
+    if co_thu_thach:
+        kq_do = liveness_engine.do(anh)
+        if kq_do.so_mat > 1:
+            return _phan_hoi_nhan_dien(RECOGNIZE_MULTIPLE_FACES, bat_dau, "Nhiều khuôn mặt trong khung hình.")
+        if kq_do.so_mat == 0:
+            return _phan_hoi_nhan_dien(RECOGNIZE_NO_FACE, bat_dau, "Không tìm thấy khuôn mặt trong khung hình.")
+        if not trong_vung_giua(kq_do.tam_mat):
+            return _phan_hoi_nhan_dien(RECOGNIZE_NO_FACE, bat_dau, "Đứng vào giữa khung hình.")
+        if not dat_tu_the_ban_dau(kq_do):
+            return _phan_hoi_nhan_dien(RECOGNIZE_NO_FACE, bat_dau, "Nhìn thẳng vào camera, mở mắt.")
+        kq_mat = face_engine.phan_tich(anh)
+    else:
+        # BR-74 / BR-75: không có thử thách nên không cần đứng giữa khung hay nhìn thẳng — người đang ĐI qua cửa vẫn
+        # nhận được. Nhiều mặt thì lấy mặt to hẳn (người sát camera), hai mặt gần bằng nhau thì vẫn từ chối.
+        kq_mat = face_engine.phan_tich_mat_lon_nhat(anh)
+        if kq_mat.van_de == ISSUE_MULTIPLE_FACES:
+            return _phan_hoi_nhan_dien(RECOGNIZE_MULTIPLE_FACES, bat_dau, "Nhiều khuôn mặt trong khung hình.")
 
-    kq_mat = face_engine.phan_tich(anh)
     if kq_mat.van_de or kq_mat.dac_trung is None:
         msg = UPLOAD_QUALITY_ISSUE_LABELS.get(kq_mat.van_de or "", "Chất lượng ảnh không đạt yêu cầu.")
         return _phan_hoi_nhan_dien(RECOGNIZE_NO_FACE, bat_dau, msg)
@@ -357,7 +370,7 @@ def _pha_1_tim_nguoi(
     if nhi >= settings.FACE_MATCH_THRESHOLD and (nhat - nhi) < settings.FACE_MATCH_MARGIN:
         return _phan_hoi_nhan_dien(RECOGNIZE_LOW_CONFIDENCE, bat_dau, MSG_DO_TUONG_DONG_THAP, similarity_score=nhat)
 
-    ban_ghi, nguoi, _ = ung_vien[chi_so]
+    ban_ghi, nguoi, ho_so = ung_vien[chi_so]
     if huong == MOVEMENT_DIRECTION_OUT:
         # BR-61: chưa check-in / đã ra rồi thì báo ngay, không mở thử thách.
         if not _da_check_in_co_mat(ban_ghi):
@@ -367,6 +380,11 @@ def _pha_1_tim_nguoi(
     elif ban_ghi.source is not None and _dang_o_trong(ban_ghi):
         return _da_check_in(bat_dau, ban_ghi, nguoi, nhat)
     # Còn lại đều mở thử thách: check-in lần đầu, VÀO LẠI sau khi đã ra (BR-60), RA khi đang trong (BR-62).
+    # Trừ khi cửa đang tắt chống giả mạo (BR-74): ghi ngay, đánh dấu không qua thử thách.
+    if not co_thu_thach:
+        return _ghi_khi_dat(
+            db, session, nguoi.id, nguoi, ho_so.status, huong, utcnow(), nhat, station_id, bat_dau, co_thu_thach=False
+        )
 
     now = utcnow()
     challenge = FaceChallenge(
@@ -466,11 +484,33 @@ def _pha_2_thu_thach(
     if cham_thu_thach(challenge.type, kq_do) == KQ_CHO:
         return _van_cho(diem=diem)
 
-    # Đạt -> kết thúc thử thách, khóa bản ghi của ứng viên.
+    # Đạt -> kết thúc thử thách, rồi ghi kết quả (dùng chung với cửa tắt chống giả mạo).
     _ket_thuc_thu_thach(challenge, now)
+    return _ghi_khi_dat(
+        db, session, challenge.user_id, ung_vien, ho_so.status, huong, now, diem, station_id, bat_dau, co_thu_thach=True
+    )
+
+
+def _ghi_khi_dat(
+    db: Session,
+    session: CheckinSession,
+    user_id: str,
+    nguoi: User,
+    trang_thai_ho_so: str,
+    huong: str,
+    now: datetime,
+    diem: float,
+    station_id: Optional[str],
+    bat_dau: float,
+    co_thu_thach: bool,
+) -> RecognizeResponse:
+    """Ghi kết quả SAU khi đã chắc là ai: qua thử thách (pha 2), hoặc cửa đang tắt chống giả mạo (pha 1, BR-74).
+
+    `co_thu_thach` đi vào `liveness_passed` của phản hồi và của bản ghi — báo cáo phân biệt lượt không qua thử thách.
+    """
     ban_ghi = (
         db.query(AttendanceRecord)
-        .filter(AttendanceRecord.session_id == session.id, AttendanceRecord.participant_id == challenge.user_id)
+        .filter(AttendanceRecord.session_id == session.id, AttendanceRecord.participant_id == user_id)
         .with_for_update()
         .first()
     )
@@ -485,7 +525,7 @@ def _pha_2_thu_thach(
             return _chua_check_in_o_tram_ra(bat_dau, diem)
         if not _dang_o_trong(ban_ghi):
             db.commit()
-            return _da_ra(bat_dau, ban_ghi, ung_vien, diem)
+            return _da_ra(bat_dau, ban_ghi, nguoi, diem)
         # BR-62: hồ sơ chờ xác minh mà đã được ghi có mặt (thủ công / đã xác minh) vẫn check-out được — giờ ra không
         # quyết định danh tính, danh tính đã được người quản lý xác nhận lúc vào.
         them_luot_khuon_mat(db, ban_ghi, MOVEMENT_DIRECTION_OUT, now, diem, station_id)
@@ -494,18 +534,18 @@ def _pha_2_thu_thach(
         return _phan_hoi_nhan_dien(
             RECOGNIZE_CHECKED_OUT,
             bat_dau,
-            f"Tạm biệt {ung_vien.full_name} — ra lúc {_gio(now)}",
-            participant=_nguoi(ung_vien),
-            record=to_attendance_response(ban_ghi, ung_vien),
+            f"Tạm biệt {nguoi.full_name} — ra lúc {_gio(now)}",
+            participant=_nguoi(nguoi),
+            record=to_attendance_response(ban_ghi, nguoi),
             similarity_score=diem,
-            liveness_passed=True,
+            liveness_passed=co_thu_thach,
         )
 
     # Người quản lý có thể vừa check-in thủ công cho người này: không ghi đè nguồn MANUAL.
     if ban_ghi.source is not None:
         if _dang_o_trong(ban_ghi):
             db.commit()
-            return _da_check_in(bat_dau, ban_ghi, ung_vien, diem)
+            return _da_check_in(bat_dau, ban_ghi, nguoi, diem)
         # BR-60: đã ra rồi, quay lại cửa VÀO -> thêm lượt VÀO LẠI (không đụng bản ghi gốc).
         them_luot_khuon_mat(db, ban_ghi, MOVEMENT_DIRECTION_IN, now, diem, station_id)
         db.commit()
@@ -513,20 +553,20 @@ def _pha_2_thu_thach(
         return _phan_hoi_nhan_dien(
             RECOGNIZE_REENTERED,
             bat_dau,
-            f"Chào mừng {ung_vien.full_name} quay lại",
-            participant=_nguoi(ung_vien),
-            record=to_attendance_response(ban_ghi, ung_vien),
+            f"Chào mừng {nguoi.full_name} quay lại",
+            participant=_nguoi(nguoi),
+            record=to_attendance_response(ban_ghi, nguoi),
             similarity_score=diem,
-            liveness_passed=True,
+            liveness_passed=co_thu_thach,
         )
 
-    if ho_so.status == FACE_PROFILE_PENDING_VERIFICATION:
+    if trang_thai_ho_so == FACE_PROFILE_PENDING_VERIFICATION:
         # BR-36: qua thử thách nhưng hồ sơ chờ xác minh -> CHƯA tạo bản ghi, mở (hoặc dùng lại) lượt chờ.
         luot = (
             db.query(IdentityVerification)
             .filter(
                 IdentityVerification.session_id == session.id,
-                IdentityVerification.participant_id == challenge.user_id,
+                IdentityVerification.participant_id == user_id,
                 IdentityVerification.status == IDENTITY_VERIFICATION_STATUS_PENDING,
             )
             .first()
@@ -535,7 +575,7 @@ def _pha_2_thu_thach(
             luot = IdentityVerification(
                 id=str(uuid.uuid4()),
                 session_id=session.id,
-                participant_id=challenge.user_id,
+                participant_id=user_id,
                 similarity=ep_diem(diem),
                 status=IDENTITY_VERIFICATION_STATUS_PENDING,
                 created_at=now,
@@ -545,23 +585,23 @@ def _pha_2_thu_thach(
         return _phan_hoi_nhan_dien(
             RECOGNIZE_NEEDS_VERIFICATION,
             bat_dau,
-            f"Chào {ung_vien.full_name} — mời gặp ban tổ chức để xác nhận",
-            participant=_nguoi(ung_vien),
+            f"Chào {nguoi.full_name} — mời gặp ban tổ chức để xác nhận",
+            participant=_nguoi(nguoi),
             similarity_score=diem,
-            liveness_passed=True,
+            liveness_passed=co_thu_thach,
             verification_id=luot.id,
         )
 
     # Chỉ hồ sơ ACTIVE mới tới được đây (đã loại mọi trạng thái khác ở trên).
-    ghi_nhan_khuon_mat(ban_ghi, diem, now)
+    ghi_nhan_khuon_mat(ban_ghi, diem, now, liveness_passed=co_thu_thach)
     db.commit()
     db.refresh(ban_ghi)
     return _phan_hoi_nhan_dien(
         RECOGNIZE_ACCEPTED,
         bat_dau,
         "Đã ghi nhận",
-        participant=_nguoi(ung_vien),
-        record=to_attendance_response(ban_ghi, ung_vien),
+        participant=_nguoi(nguoi),
+        record=to_attendance_response(ban_ghi, nguoi),
         similarity_score=diem,
-        liveness_passed=True,
+        liveness_passed=co_thu_thach,
     )

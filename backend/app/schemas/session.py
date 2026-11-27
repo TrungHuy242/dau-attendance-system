@@ -45,7 +45,7 @@ class CheckinSessionBrief(ApiSchema):
     status: str
 
 
-class SessionResponse(ApiSchema):
+class SessionBaseResponse(ApiSchema):
     """Thông tin chi tiết phiên check-in — đủ 11 trường chuẩn camelCase."""
 
     id: str
@@ -59,6 +59,22 @@ class SessionResponse(ApiSchema):
     closed_at: Optional[UtcDateTime] = None
     confirmed_at: Optional[UtcDateTime] = None
     stats: SessionStats
+
+
+class SessionResponse(SessionBaseResponse):
+    """Phiên cho BAN TỔ CHỨC: thêm cài đặt camera. Người tham gia (`/me/sessions/{id}`) chỉ nhận `SessionBaseResponse`
+    — không lộ cửa nào đang tắt chống giả mạo (BR-74)."""
+
+    # Chống giả mạo theo từng cửa (docs/09 mục 3.4, BR-74). Mặc định bật.
+    liveness_in: bool = True
+    liveness_out: bool = True
+
+
+class SessionLivenessRequest(ApiSchema):
+    """PUT /sessions/{id}/liveness — Trưởng ban bật / tắt chống giả mạo của MỘT cửa (BR-74)."""
+
+    direction: Literal["IN", "OUT"]
+    enabled: bool
 
 
 class AttendanceRecordResponse(ApiSchema):
@@ -192,7 +208,8 @@ class MyAttendanceItem(ApiSchema):
 class MySessionDetailResponse(ApiSchema):
     """Chi tiết kết quả tham gia của tôi ở một phiên check-in."""
 
-    session: SessionResponse
+    # Kiểu GỐC (11 trường): Pydantic xuất theo kiểu khai báo, nên cài đặt chống giả mạo không lọt ra người tham gia.
+    session: SessionBaseResponse
     record: AttendanceRecordResponse
 
 

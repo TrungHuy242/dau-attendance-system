@@ -3,7 +3,6 @@ import { Button, Flex, Skeleton, Typography } from 'antd';
 import { RightOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
-import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { CHECKOUT_GRACE_MINUTES, MOVEMENT_DIRECTION, SESSION_STATUS, type MovementDirection } from '@/shared/constants/attendance';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
@@ -15,12 +14,12 @@ import { readSoundEnabled, writeSoundEnabled } from '@/shared/utils/sound';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 import { useCheckinResponse } from '../../hooks/useCheckinResponse';
 import { usePhimTamDung } from '../../hooks/usePhimTamDung';
-import { useVerifications } from '../../hooks/useVerifications';
 import { useCloseSession, useSession, useSessionAttendance } from '../../hooks/useRecognitionSession';
 import { AttendanceSidebar } from './AttendanceSidebar';
+import { CameraCuaPanel } from './CameraCuaPanel';
 import { CheckinDialogs, type MoHopRaVao, type MoHopThuCong } from './CheckinDialogs';
 import { ControlBar } from './ControlBar';
-import { LiveRecognition } from './LiveRecognition';
+import { EndSessionDialog } from './EndSessionDialog';
 import { VerificationPanel } from './VerificationPanel';
 import { RecentStrip } from './RecentStrip';
 import { RecognitionBanner } from './RecognitionBanner';
@@ -40,6 +39,8 @@ interface Props {
   eventId: string;
   /** Gio ket thuc su kien — tram RA con chay CHECKOUT_GRACE_MINUTES sau moc nay (docs/09). */
   endsAt: string;
+  /** Truong ban: bat / tat chong gia mao tung cua (docs/09 BR-74). */
+  canSetLiveness: boolean;
 }
 
 /**
@@ -47,7 +48,7 @@ interface Props {
  * kien; doi phien thi `key` doi va component nay dung lai tu dau. Moi thiet bi mo man nay la mot
  * TRAM, chon cua VAO hoac cua RA (docs/09 muc 3).
  */
-export function CheckinView({ sessionId, eventId, endsAt }: Props) {
+export function CheckinView({ sessionId, eventId, endsAt, canSetLiveness }: Props) {
   const navigate = useNavigate();
   const doc = useMediaQuery(MAN_DOC);
   const buoi = useSession(sessionId);
@@ -59,8 +60,6 @@ export function CheckinView({ sessionId, eventId, endsAt }: Props) {
   const [xacNhanDong, setXacNhanDong] = useState(false);
   const [moTram, setMoTram] = useState(false);
   const dongBuoi = useCloseSession(sessionId);
-  // Cung khoa cache voi khung "Cho xac minh" — khong goi them may chu.
-  const soChoXacMinh = useVerifications(sessionId).data?.length ?? 0;
   const denKetQua = () => navigate(`/organizer/events/${eventId}/results`);
 
   const trangThai = buoi.data?.status;
@@ -146,9 +145,18 @@ export function CheckinView({ sessionId, eventId, endsAt }: Props) {
         onOpenStations={doc ? undefined : () => (dungChoHopThoai(), setMoTram(true))}
       />
       {daKhoa ? null : (
-        <LiveRecognition sessionId={sessionId} onResponse={khiCoKetQua} aspectRatio={doc ? '3 / 4' : '16 / 9'} />
+        <CameraCuaPanel
+          sessionId={sessionId}
+          session={buoi.data}
+          direction={huong}
+          canSetLiveness={canSetLiveness}
+          onResponse={khiCoKetQua}
+          doc={doc}
+          banner={bannerView(machine)}
+        />
       )}
-      <RecognitionBanner view={bannerView(machine)} compact={doc} />
+      {/* Dang chay: banner nam trong khu camera (o CUA cua laptop khi co luoi). Da khoa: banner bao phien dong. */}
+      {daKhoa ? <RecognitionBanner view={bannerView(machine)} compact={doc} /> : null}
       {daKhoa ? (
         <Flex align="center" gap={SPACE.sm} wrap>
           <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
@@ -228,17 +236,12 @@ export function CheckinView({ sessionId, eventId, endsAt }: Props) {
 
       {moTram ? <StationsModal sessionId={sessionId} onClose={() => (setMoTram(false), chayLaiSauHopThoai())} /> : null}
 
-      <ConfirmDialog
+      <EndSessionDialog
+        sessionId={sessionId}
         open={xacNhanDong}
-        title={L.endTitle}
-        content={soChoXacMinh > 0 ? `${L.endPending(soChoXacMinh)} ${L.endContent}` : L.endContent}
-        okText={L.endOk}
-        confirmLoading={dongBuoi.isPending}
+        ending={dongBuoi.isPending}
         onConfirm={ketThuc}
-        onCancel={() => {
-          setXacNhanDong(false);
-          chayLaiSauHopThoai();
-        }}
+        onCancel={() => (setXacNhanDong(false), chayLaiSauHopThoai())}
       />
     </Flex>
   );

@@ -3,7 +3,7 @@
 import time
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Header, status
+from fastapi import APIRouter, Depends, Header, Response, status
 from sqlalchemy.orm import Session
 
 from app.ai.face_engine import BaseFaceEngine, get_face_engine
@@ -21,7 +21,8 @@ from app.schemas.station import (
     StationResponse,
     StationSelfResponse,
 )
-from app.services import recognition_service, station_service
+from app.core.time import utcnow
+from app.services import khung_hinh_tram, recognition_service, station_service
 
 router = APIRouter(tags=["Trạm camera"])
 
@@ -47,6 +48,22 @@ def list_stations_endpoint(
     db: Session = Depends(get_db),
 ):
     return station_service.list_stations(db=db, user=user, session_id=id)
+
+
+@router.get("/sessions/{id}/stations/{station_id}/frame")
+def station_frame_endpoint(
+    id: str,
+    station_id: str,
+    user: User = Depends(require_ban_to_chuc()),
+    db: Session = Depends(get_db),
+):
+    """Khung hình mới nhất của trạm cho màn quản lý xem camera điện thoại (docs/09 BR-76).
+
+    Chỉ trong bộ nhớ máy chủ, quá 15 giây coi như không có (404). Không cho trình duyệt lưu đệm.
+    """
+    anh = station_service.get_station_frame(db=db, user=user, session_id=id, station_id=station_id)
+    loai = "image/png" if anh[1:4] == b"PNG" else "image/jpeg"
+    return Response(content=anh, media_type=loai, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/sessions/{id}/stations/{station_id}/revoke", response_model=StationResponse)
@@ -95,6 +112,19 @@ def station_recognize_endpoint(
         face_engine=face_engine,
         liveness_engine=liveness_engine,
     )
+    # BR-76: giữ khung + kết quả mới nhất trong bộ nhớ để màn quản lý thấy camera của cửa này (chỉ họ tên + đơn vị).
+    now = utcnow()
+    anh = khung_hinh_tram.giai_ma(data.image_base64)
+    if anh is not None:
+        khung_hinh_tram.ghi_khung(tram.id, anh, now)
+    if res.outcome != "CHALLENGE_PENDING":
+        khung_hinh_tram.ghi_ket_qua(
+            tram.id,
+            res.outcome,
+            res.participant.full_name if res.participant else None,
+            res.participant.organization if res.participant else None,
+            now,
+        )
     ghi_luot(
         loai="RECOGNIZE",  # chung loai voi man nguoi quan ly: so lieu do thuc dia tinh ca tram dien thoai
         outcome=res.outcome,

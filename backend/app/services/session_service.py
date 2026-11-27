@@ -22,6 +22,7 @@ from app.models.audit_log import (
     ACTION_ATTENDANCE_UPDATE,
     ACTION_SESSION_CLOSE,
     ACTION_SESSION_CONFIRM,
+    ACTION_SESSION_LIVENESS,
     ACTION_SESSION_OPEN,
     TARGET_TYPE_ATTENDANCE,
     TARGET_TYPE_SESSION,
@@ -60,6 +61,7 @@ from app.schemas.session import (
     MyAttendanceSessionBrief,
     MySessionDetailResponse,
     PatchAttendanceRequest,
+    SessionLivenessRequest,
     SessionResponse,
     SessionStats,
 )
@@ -222,7 +224,49 @@ def to_session_response(
         closed_at=session.closed_at,
         confirmed_at=session.confirmed_at,
         stats=stats,
+        liveness_in=session.liveness_in,
+        liveness_out=session.liveness_out,
     )
+
+
+def set_session_liveness(
+    db: Session, user: User, session_id: str, data: SessionLivenessRequest
+) -> SessionResponse:
+    """Bật / tắt chống giả mạo của MỘT cửa (PUT /sessions/{id}/liveness, docs/09 BR-74).
+
+    Chỉ Trưởng ban (Nhóm Check-in, Nhóm Mời khách, Admin -> 403). Phiên đã xác nhận -> 409. Đổi thật mới ghi nhật ký;
+    gửi lại đúng giá trị đang có thì không đổi gì.
+    """
+    session = (
+        db.query(CheckinSession)
+        .options(joinedload(CheckinSession.event))
+        .filter(CheckinSession.id == session_id)
+        .with_for_update(of=CheckinSession)
+        .first()
+    )
+    if not session:
+        raise NotFoundException(message="Không tìm thấy phiên check-in.")
+    tu_dong_dong_phien(db, session)
+    lay_su_kien_trong_pham_vi(db, session.event_id, user, for_update=True)
+    if session.status == SESSION_STATUS_CONFIRMED:
+        raise ConflictException(message="Phiên đã xác nhận, không đổi cài đặt camera được nữa.")
+
+    cot = "liveness_out" if data.direction == MOVEMENT_DIRECTION_OUT else "liveness_in"
+    if getattr(session, cot) != data.enabled:
+        setattr(session, cot, data.enabled)
+        cua = "RA" if data.direction == MOVEMENT_DIRECTION_OUT else "VÀO"
+        log_action(
+            db=db,
+            actor=user,
+            action=ACTION_SESSION_LIVENESS,
+            target_type=TARGET_TYPE_SESSION,
+            target_id=session.id,
+            target_label=f"{session.event.code} · {session.event.name}",
+            reason=f"{'Bật' if data.enabled else 'Tắt'} chống giả mạo cửa {cua}",
+        )
+        db.commit()
+        db.refresh(session)
+    return to_session_response(session, db)
 
 
 def open_session(db: Session, organizer: User, event_id: str) -> SessionResponse:

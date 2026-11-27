@@ -27,6 +27,7 @@ from app.schemas.session import (
     ManualAttendanceRequest,
     ManualMovementRequest,
     PatchAttendanceRequest,
+    SessionLivenessRequest,
     SessionResponse,
 )
 from app.services import (
@@ -212,6 +213,18 @@ def close_session_endpoint(
 ):
     """Đóng phiên check-in (chỉ khi đang OPEN)."""
     return session_service.close_session(db=db, organizer=organizer, session_id=id)
+
+
+# PUT /sessions/{id}/liveness - Trưởng ban bật / tắt chống giả mạo của một cửa (docs/09 BR-74)
+@router.put("/sessions/{id}/liveness", response_model=SessionResponse, status_code=status.HTTP_200_OK)
+def set_session_liveness_endpoint(
+    id: str,
+    data: SessionLivenessRequest,
+    user: User = Depends(require_ban_to_chuc()),
+    db: Session = Depends(get_db),
+):
+    """Tắt thì cửa đó nhận ra là ghi ngay, không thử thách (người đi qua không phải dừng). Mỗi lần đổi ghi nhật ký."""
+    return session_service.set_session_liveness(db=db, user=user, session_id=id, data=data)
 
 
 # 6. POST /sessions/{id}/confirm - ORGANIZER chủ sự kiện xác nhận danh sách

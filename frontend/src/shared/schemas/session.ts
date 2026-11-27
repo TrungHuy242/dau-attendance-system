@@ -35,6 +35,12 @@ export const sessionSchema = z.object({
   closedAt: isoDateTimeSchema.nullable(),
   confirmedAt: isoDateTimeSchema.nullable(),
   stats: sessionStatsSchema,
+  /**
+   * Chong gia mao theo TUNG CUA (docs/09 muc 3.4, BR-74) — chi phan hoi cho ban to chuc. Man nguoi tham gia
+   * (`/me/sessions/:id`) khong nhan hai truong nay nen mac dinh `true`.
+   */
+  livenessIn: z.boolean().default(true),
+  livenessOut: z.boolean().default(true),
 });
 
 export type Session = z.infer<typeof sessionSchema>;
