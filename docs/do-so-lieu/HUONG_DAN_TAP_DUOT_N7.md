@@ -75,6 +75,22 @@ Làm theo `docs/HUONG_DAN_THU_DIEN_THOAI.md` từ Bước 1 đến Bước 5. T�
 
 **Dừng ở đây nếu điện thoại chưa mở được trang.** Các phần sau đều cần điều này.
 
+### 1.2b Lệnh kiểm tra tự động
+
+Trong `backend/`, khi backend đang chạy:
+
+```powershell
+.venv\Scripts\python -m app.commands.kiem_tra_tap_duot
+```
+
+Lệnh in ĐẠT / CHƯA cho từng mục: đúng CSDL `dau_tapduot`, migration mới nhất, đã bật ghi số liệu và ghi được vào
+thư mục, đủ 3 tệp mô hình, backend trả lời, `VITE_PUBLIC_BASE_URL` là HTTPS và khớp IP Wi-Fi hiện tại, có chứng chỉ gốc.
+Lệnh không in mật khẩu hay chuỗi kết nối. **Còn mục CHƯA thì sửa rồi chạy lại**, chưa bắt đầu buổi tập.
+
+Kịch bản 12 ca ở mục 3.2 và đường đo ở mục 3.3 đã được chạy thử tự động bằng mô hình giả
+(`backend/tests/test_tap_duot_n7.py`). Nếu hôm tập có ca sai, nhiều khả năng nguyên nhân là camera, mạng hoặc ánh sáng,
+không phải logic.
+
 ### 1.3 Phiếu đồng ý
 
 Mỗi bạn đọc và ký phiếu ở `docs/do-so-lieu/HUONG_DAN_BUOI_DO.md` mục 2 trước khi gửi khuôn mặt. Ở buổi này không thử
