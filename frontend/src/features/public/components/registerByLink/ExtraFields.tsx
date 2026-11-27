@@ -23,6 +23,11 @@ interface Props {
   disabled?: boolean;
 }
 
+/** Nhan "Muc khac:" giu tren MOT dong, khong bi o nhap ben canh ep xuong dong (ra soat ban deploy 27/11). */
+const NHAN_KHAC = { flexShrink: 0, whiteSpace: 'nowrap' } as const;
+/** O nhap "Muc khac" lay phan con lai cua hang; minWidth 0 de co lai duoc tren man hep thay vi tran ngang. */
+const O_KHAC = { flex: 1, minWidth: 0 } as const;
+
 /** Mot cau chon mot / chon nhieu, co "Muc khac" (cho nhap chu) neu nguoi tao bat. */
 function CauLuaChon({ q, value, onChange, disabled }: { q: FormQuestion; value: string | string[] | undefined; onChange: (v: string | string[]) => void; disabled?: boolean }) {
   const nhieu = q.type === 'MULTI';
@@ -49,10 +54,10 @@ function CauLuaChon({ q, value, onChange, disabled }: { q: FormQuestion; value: 
         </Checkbox.Group>
         {q.allowOther ? (
           <Flex gap={SPACE.sm} align="center">
-            <Checkbox disabled={disabled} checked={khac} onChange={(e) => { setBat(e.target.checked); dat(chonSan, khacHienTai, e.target.checked); }}>
+            <Checkbox style={NHAN_KHAC} disabled={disabled} checked={khac} onChange={(e) => { setBat(e.target.checked); dat(chonSan, khacHienTai, e.target.checked); }}>
               {L.other}
             </Checkbox>
-            <Input disabled={disabled || !khac} value={khacHienTai} maxLength={FORM_LIMIT.shortAnswer} onChange={(e) => dat(chonSan, e.target.value, true)} />
+            <Input style={O_KHAC} disabled={disabled || !khac} value={khacHienTai} maxLength={FORM_LIMIT.shortAnswer} onChange={(e) => dat(chonSan, e.target.value, true)} />
           </Flex>
         ) : null}
       </Flex>
@@ -77,8 +82,8 @@ function CauLuaChon({ q, value, onChange, disabled }: { q: FormQuestion; value: 
         ))}
         {q.allowOther ? (
           <Flex gap={SPACE.sm} align="center">
-            <Radio value="__khac__">{L.other}</Radio>
-            <Input disabled={disabled || !khac} value={khacHienTai} maxLength={FORM_LIMIT.shortAnswer} onChange={(e) => onChange(e.target.value)} />
+            <Radio style={NHAN_KHAC} value="__khac__">{L.other}</Radio>
+            <Input style={O_KHAC} disabled={disabled || !khac} value={khacHienTai} maxLength={FORM_LIMIT.shortAnswer} onChange={(e) => onChange(e.target.value)} />
           </Flex>
         ) : null}
       </Flex>
