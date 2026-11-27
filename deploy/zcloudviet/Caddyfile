@@ -1,0 +1,19 @@
+# Bo chuyen tiep tren ZCloudViet: daucheckin.zcloudviet.xyz -> app chay tren VPS (Caddy HTTPS o 103-68-84-204.sslip.io).
+# ZCloudViet da lo HTTPS phia nguoi dung, nen o day chi nghe HTTP tai $PORT.
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT} {
+	reverse_proxy https://103-68-84-204.sslip.io {
+		# Caddy tren VPS chon site theo Host + SNI -> phai la ten sslip.io, khong phai ten ZCloudViet.
+		header_up Host {upstream_hostport}
+		# IP that cua nguoi dung (Cloudflare dat CF-Connecting-IP) -> backend gioi han dang ky khach theo IP.
+		header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+		header_up X-Forwarded-Proto https
+		transport http {
+			tls_server_name 103-68-84-204.sslip.io
+		}
+	}
+}

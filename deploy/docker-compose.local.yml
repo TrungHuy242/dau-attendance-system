@@ -1,0 +1,44 @@
+# Chạy thử bản deploy NGAY TRÊN MÁY, với một PostgreSQL trắng riêng (không đụng CSDL dev / test).
+#   docker compose -f deploy/docker-compose.local.yml up --build
+#   mở http://localhost:8080
+#   nạp dữ liệu mẫu:  docker compose -f deploy/docker-compose.local.yml exec app python -m app.commands.seed
+# Dữ liệu nằm trong volume `pgdata_local`; xóa sạch: docker compose -f deploy/docker-compose.local.yml down -v
+#
+# Chỉ dùng thử trên máy: mật khẩu CSDL và JWT_SECRET dưới đây là giá trị THỬ, không dùng cho bản công khai.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: dau
+      POSTGRES_PASSWORD: chi_de_chay_thu_tren_may
+      POSTGRES_DB: dau_diem_danh
+    volumes:
+      - pgdata_local:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dau -d dau_diem_danh"]
+      interval: 2s
+      retries: 30
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://dau:chi_de_chay_thu_tren_may@db:5432/dau_diem_danh
+      # Bắt buộc có trong cấu hình nhưng bản deploy không chạy pytest — trỏ vào database KHÔNG tồn tại để lỡ chạy
+      # test cũng không xóa được dữ liệu.
+      DATABASE_URL_TEST: postgresql://dau:chi_de_chay_thu_tren_may@db:5432/khong_dung_cho_test
+      JWT_SECRET: chuoi_thu_tren_may_khong_dung_cho_ban_cong_khai_0123456789
+      # Chạy bằng http://localhost nên cookie không đặt Secure (trình duyệt sẽ bỏ cookie Secure trên http).
+      ENVIRONMENT: development
+      API_DOCS_ENABLED: "false"
+    ports:
+      - "8080:8080"
+    # Giả lập máy chủ 1 GB RAM — nếu nhận diện khuôn mặt chạy được ở đây thì VPS 1 GB chạy được.
+    mem_limit: 1g
+
+volumes:
+  pgdata_local:

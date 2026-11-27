@@ -1,6 +1,7 @@
 """Lệnh tạo dữ liệu người dùng mẫu ban đầu (Seed Data).
 
-Từ chối chạy khi ENVIRONMENT=production. Chạy lại nhiều lần an toàn không trùng lặp.
+Từ chối chạy khi ENVIRONMENT=production — trừ bản demo công khai (DEMO_DEPLOY=true), và khi đó bắt buộc
+SEED_ADMIN_PASSWORD dài ít nhất 12 ký tự cho tài khoản Admin. Chạy lại nhiều lần an toàn không trùng lặp.
 """
 
 import sys
@@ -144,21 +145,32 @@ MAU_USERS = [
 ]
 
 
+ADMIN_PASSWORD_MIN_LEN = 12
+
+
 def seed_data() -> None:
     """Tạo dữ liệu người dùng và sự kiện mẫu vào database."""
-    if settings.ENVIRONMENT == "production":
+    if settings.ENVIRONMENT == "production" and not settings.DEMO_DEPLOY:
         print("LỖI: Tuyệt đối không chạy lệnh seed dữ liệu trong môi trường production!")
+        sys.exit(1)
+    mk_admin = settings.SEED_ADMIN_PASSWORD or ""
+    if settings.DEMO_DEPLOY and len(mk_admin) < ADMIN_PASSWORD_MIN_LEN:
+        print(f"LỖI: Bản demo công khai cần SEED_ADMIN_PASSWORD dài ít nhất {ADMIN_PASSWORD_MIN_LEN} ký tự cho Admin.")
         sys.exit(1)
 
     db: Session = SessionLocal()
     hashed_pwd = hash_password("123456")
+    hashed_admin = hash_password(mk_admin) if mk_admin else hashed_pwd
 
     try:
         so_luong_moi = 0
         so_luong_cap_nhat = 0
 
         for item in MAU_USERS:
-            mat_khau = hash_password(item["password"]) if "password" in item else hashed_pwd
+            if ROLE_ADMIN in item["roles"]:
+                mat_khau = hashed_admin
+            else:
+                mat_khau = hash_password(item["password"]) if "password" in item else hashed_pwd
             user = db.query(User).filter(User.email == item["email"]).first()
             if not user:
                 user = User(
@@ -381,6 +393,9 @@ def seed_data() -> None:
         db.commit()
         print(f"Seed Registration hoàn tất! Thêm mới: {reg_moi} lượt đăng ký mẫu.")
         print("Mật khẩu chung cho tài khoản mẫu là: 123456 — sinh viên đăng nhập bằng MSSV (vd. 2100000001); riêng 2251220001: mật khẩu là MSSV, bắt đổi lần đầu")
+        if mk_admin:
+            # Không in mật khẩu Admin ra log.
+            print("Riêng Admin: mật khẩu lấy từ SEED_ADMIN_PASSWORD (không in ra đây).")
     finally:
         db.close()
 

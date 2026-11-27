@@ -1,0 +1,38 @@
+# Bản công khai trên VPS: app (FastAPI + trang React) phía sau Caddy — Caddy tự xin và gia hạn chứng chỉ HTTPS.
+# HTTPS là bắt buộc: trình duyệt chỉ cho mở camera (getUserMedia) trên HTTPS.
+#
+# Trên VPS, trong thư mục repo:
+#   cp deploy/env.production.example deploy/.env.production   # rồi điền giá trị thật, KHÔNG commit tệp này
+#   DOMAIN=<ten-mien-cua-anh> docker compose -f deploy/docker-compose.yml up -d --build
+#   nạp dữ liệu demo:  docker compose -f deploy/docker-compose.yml exec app python -m app.commands.seed
+# CSDL: Neon (ngoài VPS) — chuỗi kết nối nằm trong .env.production.
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    env_file: .env.production
+    restart: unless-stopped
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Đặt DOMAIN, vd. DOMAIN=1-2-3-4.sslip.io}
+      # IP của bộ chuyển tiếp được tin (cách nhau dấu cách). Bỏ trống = không tin ai ngoài chính máy.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
