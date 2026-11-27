@@ -68,3 +68,34 @@ def test_may_dev_khong_dat_bien_thi_nhu_cu(chay_seed, session_test: sessionmaker
     monkeypatch.setattr(settings, "SEED_ADMIN_PASSWORD", None)
     chay_seed()
     assert verify_password("123456", _mat_khau(session_test, "admin@dau.edu.vn"))
+
+
+def test_su_kien_mau_co_bieu_mau_dang_ky(chay_seed, session_test: sessionmaker[Session], client, monkeypatch) -> None:
+    """N5: SK-<nam>-006 có biểu mẫu (MSSV + Lớp bắt buộc, 3 câu hỏi riêng, lời cảm ơn), ngưỡng 80 %; lưu qua đúng hàm
+    của máy chủ (có version) nên API công khai đọc được; chạy seed lần hai không lỗi, không tăng version."""
+    from app.core.time import utcnow
+    from app.models.event import Event
+
+    monkeypatch.setattr(settings, "ENVIRONMENT", "development")
+    monkeypatch.setattr(settings, "DEMO_DEPLOY", False)
+    chay_seed()
+    ma = f"SK-{utcnow().year}-006"
+    with session_test() as s:
+        ev = s.query(Event).filter(Event.code == ma).one()
+        ev_id, v1 = ev.id, ev.registration_form["version"]
+        assert ev.min_presence_percent == 80
+
+    # Đi đúng đường màn hình: danh sách công khai -> id từ phản hồi -> chi tiết
+    ds = client.get("/api/public/events").json()
+    ds = ds if isinstance(ds, list) else ds["items"]
+    dong = next(e for e in ds if e["code"] == ma)
+    bm = client.get(f"/api/public/events/{dong['id']}").json()["registrationForm"]
+    assert dong["id"] == ev_id
+    assert bm["fields"]["studentCode"] == "REQUIRED" and bm["fields"]["className"] == "REQUIRED"
+    assert [q["type"] for q in bm["questions"]] == ["SINGLE", "MULTI", "PARAGRAPH"]
+    assert bm["questions"][1]["allowOther"] is True
+    assert bm["thankYou"].startswith("Kết quả tuyển chọn")
+
+    chay_seed()
+    with session_test() as s:
+        assert s.query(Event).filter(Event.code == ma).one().registration_form["version"] == v1

@@ -6,7 +6,7 @@ SEED_ADMIN_PASSWORD dài ít nhất 12 ký tự cho tài khoản Admin. Chạy l
 
 import sys
 from datetime import timedelta
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -31,6 +31,8 @@ from app.models.event import (
 from app.models.event_gift_receipt import EventGiftReceipt
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS, EventMember
 from app.models.registration import Registration
+from app.schemas.registration_form import RegistrationFormConfig
+from app.services.bieu_mau_dang_ky import chuan_bi_cau_hinh_moi
 from app.models.session import CheckinSession
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
 
@@ -146,6 +148,29 @@ MAU_USERS = [
 
 
 ADMIN_PASSWORD_MIN_LEN = 12
+
+
+# Bieu mau mau cho SK-<nam>-006 (docs/09 muc 4) — dang camelCase nhu FE gui len, qua dung ham luu cua may chu.
+BIEU_MAU_MAU = {
+    "fields": {"studentCode": "REQUIRED", "className": "REQUIRED", "faculty": "OPTIONAL", "major": "OFF",
+               "position": "OFF", "club": "OFF"},
+    "questions": [
+        {"id": "q1", "type": "SINGLE", "label": "Bạn đã từng tham gia giao lưu quốc tế chưa?", "required": True,
+         "options": ["Rồi", "Chưa"], "allowOther": False, "hidden": False},
+        {"id": "q2", "type": "MULTI", "label": "Ngôn ngữ bạn có thể giao tiếp", "required": True,
+         "options": ["Tiếng Anh", "Tiếng Hàn", "Tiếng Nhật"], "allowOther": True, "hidden": False},
+        {"id": "q3", "type": "PARAGRAPH", "label": "Câu hỏi bạn muốn gửi tới chương trình", "required": False,
+         "options": [], "allowOther": False, "hidden": False},
+    ],
+    "thankYou": "Kết quả tuyển chọn sẽ được thông báo qua email. Hẹn gặp bạn tại chương trình!",
+}
+
+
+def _bieu_mau(cu: Optional[dict], cau_hinh: Optional[dict]) -> Optional[dict]:
+    """Dang luu cua bieu mau (dat version) — cung ham may chu dung khi tao / sua su kien."""
+    if cau_hinh is None:
+        return None
+    return chuan_bi_cau_hinh_moi(cu, RegistrationFormConfig.model_validate(cau_hinh), co_dang_ky=False)
 
 
 def seed_data() -> None:
@@ -284,6 +309,29 @@ def seed_data() -> None:
                 "audience": AUDIENCE_PUBLIC,
                 "published_at": now - timedelta(days=10),
             },
+            {
+                # N5 (docs/09 muc 4): su kien mau CO bieu mau dang ky, phong theo bieu mau giao luu quoc te that cua
+                # truong (26/11). Ten / noi dung gia. Ngung "du thoi luong" 80 % (BR-66) de demo bao cao ra / vao.
+                "code": f"SK-{year}-006",
+                "name": "Giao lưu sinh viên quốc tế — Robotics và Kiến trúc thông minh",
+                "description": (
+                    "Chương trình giao lưu với đoàn sinh viên trường đối tác.\n"
+                    "**Quyền lợi:**\n"
+                    "- Giấy chứng nhận tham gia\n"
+                    "- Cộng điểm rèn luyện\n"
+                    "**Lưu ý:** tham gia đủ thời lượng chương trình."
+                ),
+                "starts_at": now + timedelta(days=2),
+                "ends_at": now + timedelta(days=2) + timedelta(hours=3),
+                "registration_deadline": now + timedelta(days=1),
+                "venue_name": "Phòng hội thảo quốc tế - Cơ sở 1",
+                "venue_type": VENUE_TYPE_INDOOR,
+                "capacity": 60,
+                "audience": AUDIENCE_PUBLIC,
+                "published_at": now - timedelta(hours=6),
+                "min_presence_percent": 80,
+                "registration_form": BIEU_MAU_MAU,
+            },
         ]
 
         sk_moi = 0
@@ -306,6 +354,8 @@ def seed_data() -> None:
                     organizer_id=organizer.id,
                     has_gifts=ev_data.get("has_gifts", False),
                     gift_quantity=ev_data.get("gift_quantity"),
+                    min_presence_percent=ev_data.get("min_presence_percent"),
+                    registration_form=_bieu_mau(None, ev_data.get("registration_form")),
                 )
                 db.add(event)
                 sk_moi += 1
@@ -323,6 +373,8 @@ def seed_data() -> None:
                 event.organizer_id = organizer.id
                 event.has_gifts = ev_data.get("has_gifts", False)
                 event.gift_quantity = ev_data.get("gift_quantity")
+                event.min_presence_percent = ev_data.get("min_presence_percent")
+                event.registration_form = _bieu_mau(event.registration_form, ev_data.get("registration_form"))
                 sk_cap_nhat += 1
 
         db.commit()
