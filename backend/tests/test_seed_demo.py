@@ -71,7 +71,7 @@ def test_may_dev_khong_dat_bien_thi_nhu_cu(chay_seed, session_test: sessionmaker
 
 
 def test_su_kien_mau_co_bieu_mau_dang_ky(chay_seed, session_test: sessionmaker[Session], client, monkeypatch) -> None:
-    """N5: SK-<nam>-006 có biểu mẫu (MSSV + Lớp bắt buộc, 3 câu hỏi riêng, lời cảm ơn), ngưỡng 80 %; lưu qua đúng hàm
+    """N5: SK-<nam>-BM có biểu mẫu (MSSV + Lớp bắt buộc, 3 câu hỏi riêng, lời cảm ơn), ngưỡng 80 %; lưu qua đúng hàm
     của máy chủ (có version) nên API công khai đọc được; chạy seed lần hai không lỗi, không tăng version."""
     from app.core.time import utcnow
     from app.models.event import Event
@@ -79,7 +79,7 @@ def test_su_kien_mau_co_bieu_mau_dang_ky(chay_seed, session_test: sessionmaker[S
     monkeypatch.setattr(settings, "ENVIRONMENT", "development")
     monkeypatch.setattr(settings, "DEMO_DEPLOY", False)
     chay_seed()
-    ma = f"SK-{utcnow().year}-006"
+    ma = f"SK-{utcnow().year}-BM"
     with session_test() as s:
         ev = s.query(Event).filter(Event.code == ma).one()
         ev_id, v1 = ev.id, ev.registration_form["version"]
@@ -99,3 +99,34 @@ def test_su_kien_mau_co_bieu_mau_dang_ky(chay_seed, session_test: sessionmaker[S
     chay_seed()
     with session_test() as s:
         assert s.query(Event).filter(Event.code == ma).one().registration_form["version"] == v1
+
+
+def test_seed_khong_de_su_kien_nguoi_dung_tao(chay_seed, session_test: sessionmaker[Session], monkeypatch) -> None:
+    """Hồi quy 27/11: bản công khai có sự kiện người dùng tạo mang mã tự sinh SK-<năm>-006. Seed chạy lại KHÔNG được
+    ghi đè nó (sự kiện mẫu có biểu mẫu dùng mã SK-<năm>-BM), và mã tự sinh kế tiếp vẫn là số."""
+    from app.core.time import utcnow
+    from app.models.event import Event
+    from app.services.event_service import generate_event_code
+
+    monkeypatch.setattr(settings, "ENVIRONMENT", "development")
+    monkeypatch.setattr(settings, "DEMO_DEPLOY", False)
+    chay_seed()
+    nam = utcnow().year
+    with session_test() as s:
+        ql = s.query(User).filter(User.email == "quanly.nguyen@dau.edu.vn").one()
+        ma_nguoi_dung = generate_event_code(s)
+        assert ma_nguoi_dung == f"SK-{nam}-006"  # 001..005 của seed, BM không chen vào dãy số
+        mau = s.query(Event).filter(Event.code == f"SK-{nam}-001").one()
+        s.add(Event(
+            code=ma_nguoi_dung, name="Sự kiện người dùng tự tạo", description="Không được bị seed ghi đè",
+            starts_at=mau.starts_at, ends_at=mau.ends_at, registration_deadline=mau.registration_deadline,
+            venue_name="Phòng 101", venue_type=mau.venue_type, capacity=10, audience=mau.audience,
+            organizer_id=ql.id, published_at=mau.published_at,
+        ))
+        s.commit()
+    chay_seed()
+    with session_test() as s:
+        ev = s.query(Event).filter(Event.code == f"SK-{nam}-006").one()
+        assert (ev.name, ev.venue_name, ev.capacity, ev.registration_form) == (
+            "Sự kiện người dùng tự tạo", "Phòng 101", 10, None)
+        assert generate_event_code(s) == f"SK-{nam}-007"

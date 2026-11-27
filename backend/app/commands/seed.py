@@ -150,7 +150,7 @@ MAU_USERS = [
 ADMIN_PASSWORD_MIN_LEN = 12
 
 
-# Bieu mau mau cho SK-<nam>-006 (docs/09 muc 4) — dang camelCase nhu FE gui len, qua dung ham luu cua may chu.
+# Bieu mau mau cho SK-<nam>-BM (docs/09 muc 4) — dang camelCase nhu FE gui len, qua dung ham luu cua may chu.
 BIEU_MAU_MAU = {
     "fields": {"studentCode": "REQUIRED", "className": "REQUIRED", "faculty": "OPTIONAL", "major": "OFF",
                "position": "OFF", "club": "OFF"},
@@ -312,7 +312,9 @@ def seed_data() -> None:
             {
                 # N5 (docs/09 muc 4): su kien mau CO bieu mau dang ky, phong theo bieu mau giao luu quoc te that cua
                 # truong (26/11). Ten / noi dung gia. Ngung "du thoi luong" 80 % (BR-66) de demo bao cao ra / vao.
-                "code": f"SK-{year}-006",
+                # Ma CO CHU, khong phai so: generate_event_code chi sinh SK-<nam>-<so>, nen ma nay khong bao gio trung
+                # su kien nguoi dung tao tren ban cong khai (27/11: ma "SK-<nam>-006" da de nham mot su kien that).
+                "code": f"SK-{year}-BM",
                 "name": "Giao lưu sinh viên quốc tế — Robotics và Kiến trúc thông minh",
                 "description": (
                     "Chương trình giao lưu với đoàn sinh viên trường đối tác.\n"
