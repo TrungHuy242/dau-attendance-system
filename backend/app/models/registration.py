@@ -52,7 +52,7 @@ class Registration(Base):
         nullable=True,
     )
     # Câu trả lời biểu mẫu đăng ký (docs/09 BR-80): {"version", "fields": {...}, "answers": {...}}. NULL = không có ô thêm.
-    form_answers: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
+    form_answers: Mapped[Optional[dict]] = mapped_column(JSONB(none_as_null=True), nullable=True)
 
     event = relationship("Event", foreign_keys=[event_id])
     participant = relationship("User", foreign_keys=[participant_id])
