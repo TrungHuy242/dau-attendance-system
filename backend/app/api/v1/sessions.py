@@ -172,6 +172,8 @@ def recognize_participant_face_endpoint(
         challenge_type=res.challenge.type if res.challenge else None,
         client_rtt_prev_ms=parse_client_rtt(x_client_rtt_ms),
         similarity_score=res.similarity_score,
+        nguon="LAPTOP",
+        huong=data.direction,
     )
     return res
 

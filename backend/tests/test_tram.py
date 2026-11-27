@@ -266,3 +266,38 @@ def test_kiem_dau_vao_tao_tram(
     assert _tao_tram(client, session_id, headers, "OUT", "x" * 61).status_code == 400
     mac_dinh = _tao_tram(client, session_id, headers, "IN", "   ").json()["station"]["label"]
     assert mac_dinh.startswith("Cửa vào")
+
+
+def test_n7_file_do_ghi_nguon_tram_va_huong(
+    client: TestClient,
+    session_test: sessionmaker[Session],
+    fake_face_engine: FakeFaceEngine,  # noqa: F811
+    fake_liveness_engine: FakeLivenessEngine,  # noqa: F811
+    monkeypatch,
+    tmp_path,
+):
+    """N7 (docs/09 mục 3.3): lượt từ trạm ghi `nguon` = tên trạm + 6 ký tự id, `huong` lấy từ trạm (không từ body),
+    session_id của trạm. Laptop ghi LAPTOP. Không có danh tính người trong file."""
+    import csv
+    import glob
+
+    from app.core.do_so_lieu import CSV_HEADER
+
+    monkeypatch.setattr(settings, "MEASURE_LOG_DIR", str(tmp_path))
+    _, part_a, _, _, session_id, headers = _chuan_bi(session_test, client, fake_face_engine)
+    assert _qua_thu_thach(client, session_id, headers, fake_liveness_engine)["outcome"] == "ACCEPTED"
+    tao = _tao_tram(client, session_id, headers, "OUT", "Cửa sau").json()
+    ma_tram = _ghep(client, tao["pairCode"]).json()["stationToken"]
+    _gui_tram(client, ma_tram, huong_body="IN")
+
+    [duong] = glob.glob(str(tmp_path / "do_*.csv"))
+    with open(duong, encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    assert rows[0] == CSV_HEADER
+    nguon = {(r[9], r[10]) for r in rows[1:]}
+    assert ("LAPTOP", "IN") in nguon
+    assert (f"TRAM:Cửa sau ({tao['station']['id'][:6]})", "OUT") in nguon
+    assert all(r[2] == session_id for r in rows[1:])
+    with open(duong, encoding="utf-8") as f:
+        noi_dung = f.read()
+    assert part_a.id not in noi_dung and part_a.email not in noi_dung and part_a.full_name not in noi_dung

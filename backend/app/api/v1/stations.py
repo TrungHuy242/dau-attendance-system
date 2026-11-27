@@ -88,7 +88,7 @@ def station_recognize_endpoint(
 ):
     """Nhận diện từ trạm: phiên + hướng lấy từ trạm, không lấy từ body (BR-71)."""
     t0 = time.perf_counter()
-    res = recognition_service.recognize_by_station(
+    res, tram = recognition_service.recognize_by_station(
         db=db,
         station_token=x_station_token,
         data=data,
@@ -100,9 +100,11 @@ def station_recognize_endpoint(
         outcome=res.outcome,
         latency_ms=res.latency_ms,
         server_ms=round((time.perf_counter() - t0) * 1000, 2),
-        session_id=None,
+        session_id=tram.session_id,
         challenge_type=res.challenge.type if res.challenge else None,
         client_rtt_prev_ms=parse_client_rtt(x_client_rtt_ms),
         similarity_score=res.similarity_score,
+        nguon=f"TRAM:{tram.label} ({tram.id[:6]})",
+        huong=tram.direction,
     )
     return res

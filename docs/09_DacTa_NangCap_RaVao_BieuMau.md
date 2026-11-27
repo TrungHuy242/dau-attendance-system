@@ -130,6 +130,10 @@ Quy tắc cho cách A:
   không danh sách bên cạnh. Mất mạng hoặc mã hết hạn thì báo bằng chữ.
 - **Kỹ thuật LAN:** điện thoại cần HTTPS để mở camera. Dùng mkcert (cài chứng chỉ gốc lên điện thoại, đã có
   `docs/HUONG_DAN_THU_DIEN_THOAI.md`). Cần **đo lại độ trễ** khi 2–3 trạm cùng gửi, vì backend xử lý mô hình tuần tự.
+- **Cách đo (N7):** file đo có thêm cột `nguon` (LAPTOP hoặc `TRAM:<tên> (<6 ký tự id>)`) và `huong`.
+  `tong_hop_do_tre` in thêm bảng theo nguồn và theo số nguồn gửi chồng thời gian (1 / 2 / 3), trên `server_ms`
+  (gồm cả thời gian chờ mô hình). File 9 cột kiểu cũ vẫn đọc được. Kịch bản buổi tập:
+  `docs/do-so-lieu/HUONG_DAN_TAP_DUOT_N7.md`.
 
 ---
 

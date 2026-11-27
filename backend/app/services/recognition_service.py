@@ -57,6 +57,7 @@ from app.models.session import (
     AttendanceRecord,
     CheckinSession,
 )
+from app.models.station import CheckinStation
 from app.models.user import User
 from app.schemas.face_profile import ChallengeCandidateResponse, ChallengeResponse
 from app.schemas.recognition import (
@@ -237,8 +238,10 @@ def recognize_by_station(
     data: RecognizeRequest,
     face_engine: BaseFaceEngine,
     liveness_engine: BaseLivenessEngine,
-) -> RecognizeResponse:
+) -> Tuple[RecognizeResponse, CheckinStation]:
     """Nhận diện từ TRẠM ghép bằng QR (POST /stations/recognize, docs/09 BR-71).
+
+    Trả kèm trạm để endpoint ghi cột `nguon` / `huong` của file đo (N7) mà không phải tra mã trạm lần nữa.
 
     Danh tính của thiết bị là mã trạm (header X-Station-Token), không phải tài khoản. Phiên và HƯỚNG lấy từ trạm —
     `direction` trong body bị bỏ qua: điện thoại ở cửa ra không tự đổi thành cửa vào được. Phần nhận diện dùng chung
@@ -248,7 +251,7 @@ def recognize_by_station(
     tram = xac_thuc_tram(db, station_token)
     res = _nhan_dien(db, tram.session, tram.direction, data, face_engine, liveness_engine, bat_dau, tram.id)
     cham_tin_hieu(db, tram)
-    return res
+    return res, tram
 
 
 def _nhan_dien(
