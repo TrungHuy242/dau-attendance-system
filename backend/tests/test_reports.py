@@ -77,9 +77,18 @@ SUMMARY_FIELDS = {
     "manualRatePercent",
     "manualByReason",
     "faceFalseAcceptCount",
+    # Ra / vào (docs/09 mục 5)
+    "insideCount",
+    "checkedOutCount",
+    "earlyLeaveCount",
+    "noCheckoutCount",
+    "avgPresenceSeconds",
+    "minPresencePercent",
+    "enoughPresenceCount",
 }
 
 ROW_FIELDS = {
+    "recordId",
     "participantId",
     "fullName",
     "organization",
@@ -88,6 +97,14 @@ ROW_FIELDS = {
     "source",
     "manualReason",
     "recordedAt",
+    # Ra / vào (docs/09 mục 5)
+    "lastOutAt",
+    "movementCount",
+    "presenceSeconds",
+    "presenceEstimated",
+    "earlyLeave",
+    "noCheckout",
+    "enoughPresence",
 }
 
 
@@ -278,7 +295,7 @@ def test_schema_du_truong_va_du_6_khoa_manual_reasons(session_test: sessionmaker
     data = res.json()
 
     assert set(data["summary"].keys()) == SUMMARY_FIELDS
-    assert len(data["summary"]) == 15
+    assert len(data["summary"]) == len(SUMMARY_FIELDS)
 
     # manualByReason phải có đủ 6 khóa
     manual_reasons = data["summary"]["manualByReason"]
@@ -462,7 +479,10 @@ def test_su_kien_chua_co_phien(session_test: sessionmaker[Session], client: Test
     lines = [l for l in csv_text.splitlines() if l.strip()]
     # Chỉ có 1 dòng tiêu đề
     assert len(lines) == 1
-    assert lines[0] == "Họ tên,Đơn vị,MSSV,Trạng thái,Nguồn,Nguyên nhân thủ công,Ghi nhận lúc"
+    assert lines[0] == (
+        "Họ tên,Đơn vị,MSSV,Trạng thái,Nguồn,Nguyên nhân thủ công,Ghi nhận lúc,"
+        "Giờ ra cuối,Số lượt ra/vào,Thời gian có mặt (phút),Ghi chú ra/vào"
+    )
 
 
 def test_phan_quyen_xem_va_xuat_bao_cao(session_test: sessionmaker[Session], client: TestClient):
@@ -596,11 +616,14 @@ def test_dinh_dang_csv_va_chong_injection(session_test: sessionmaker[Session], c
     content_without_bom = raw_str[1:]
     reader = list(csv.reader(io.StringIO(content_without_bom)))
     header = reader[0]
-    assert header == ["Họ tên", "Đơn vị", "MSSV", "Trạng thái", "Nguồn", "Nguyên nhân thủ công", "Ghi nhận lúc"]
+    assert header == [
+        "Họ tên", "Đơn vị", "MSSV", "Trạng thái", "Nguồn", "Nguyên nhân thủ công", "Ghi nhận lúc",
+        "Giờ ra cuối", "Số lượt ra/vào", "Thời gian có mặt (phút)", "Ghi chú ra/vào",
+    ]
 
-    # 5. Kiểm tra mọi dòng đều có đủ 7 cột
+    # 5. Kiểm tra mọi dòng đều có đủ 11 cột (7 cột gốc + 4 cột ra / vào, docs/09)
     for row in reader:
-        assert len(row) == 7
+        assert len(row) == 11
 
     # Tìm từng người trong các dòng dữ liệu
     rows_by_name = {r[0]: r for r in reader[1:]}

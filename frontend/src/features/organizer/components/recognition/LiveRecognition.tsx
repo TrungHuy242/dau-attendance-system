@@ -15,6 +15,9 @@ interface Props {
   onResponse: (r: RecognizeResponse) => void;
   /** Dien thoai cam doc: khung 3:4 cho thay tron khuon mat; man ngang: 16:9. */
   aspectRatio?: string;
+  /** Tram dien thoai (docs/09): gui toi `/stations/recognize` kem ma tram, thay cho endpoint cua phien. */
+  url?: string;
+  headers?: Record<string, string>;
 }
 
 /**
@@ -22,7 +25,7 @@ interface Props {
  * THOI render component nay la camera tat va request dang bay bi huy (khi phien bi
  * khoa, khi roi trang) — khong phai nho tat tung thu.
  */
-export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9' }: Props) {
+export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9', url, headers }: Props) {
   const camera = useCamera();
   const dispatch = useRecognitionStore((s) => s.dispatch);
   const phase = useRecognitionStore((s) => s.machine.phase);
@@ -52,7 +55,7 @@ export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9' 
   }, [dispatch]);
 
   const captureBase64 = useCallback(() => camera.captureBase64(), [camera]);
-  useRecognitionLoop({ url: `/sessions/${sessionId}/recognize`, captureBase64, onResponse });
+  useRecognitionLoop({ url: url ?? `/sessions/${sessionId}/recognize`, captureBase64, onResponse, headers });
 
   return <CameraView camera={camera} mirror guideZone={CENTER_ZONE} maxWidth={KHUNG_CAMERA} aspectRatio={aspectRatio} />;
 }

@@ -10,20 +10,23 @@
  * Goi GET /public/events/:id, POST /public/events/:id/guest-registrations, POST /events/:id/registrations.
  */
 import { useState } from 'react';
-import { Alert, Button, Card, Divider, Flex, Skeleton, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Collapse, Divider, Flex, Skeleton, Tag, Typography } from 'antd';
 import { EnvironmentOutlined, LockOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useParams } from 'react-router-dom';
 import { apiErrorMessage, apiErrorStatus } from '@/shared/api/axiosClient';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { RichDescription } from '@/shared/components/RichDescription';
 import { EVENT_AUDIENCE, EVENT_AUDIENCE_LABEL } from '@/shared/constants/events';
 import { REGISTRATION_OUTCOME } from '@/shared/constants/registration';
 import { useNow } from '@/shared/hooks/useNow';
 import type { Event, GuestRegistrationResult } from '@/shared/schemas';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { FONT, PALETTE, SPACE } from '@/shared/theme/tokens';
+import { coOThem } from '@/shared/utils/registrationForm';
 import { DoneStep } from '../components/registerByLink/DoneStep';
 import { InfoStep } from '../components/registerByLink/InfoStep';
+import { SignedInForm } from '../components/registerByLink/SignedInForm';
 import { PUBLIC_DETAIL_LABEL as LD, REGISTER_LINK_LABEL as L } from '../constants/labels';
 import { useMyRegistrations, usePublicEvent, useRegisterEvent } from '../hooks/usePublicEvents';
 import { lyDoKhoa } from '../utils/registrationLock';
@@ -53,6 +56,14 @@ function TomTatSuKien({ e }: { e: Event }) {
       <Typography.Text type="secondary">
         <EnvironmentOutlined /> {e.venueName}
       </Typography.Text>
+      {/* Mo ta nhieu doan nhu bieu mau that (thoi gian, doi tuong, quyen loi, nghia vu, luu y — docs/09 muc 4). */}
+      {e.description ? (
+        <Collapse
+          size="small"
+          defaultActiveKey={['mo-ta']}
+          items={[{ key: 'mo-ta', label: L.aboutTitle, children: <RichDescription text={e.description} /> }]}
+        />
+      ) : null}
     </Flex>
   );
 }
@@ -98,8 +109,9 @@ export function RegisterByLinkPage() {
   };
 
   let than: React.ReactNode;
+  const coThem = coOThem(e.registrationForm);
   if (xong) {
-    than = <DoneStep event={e} {...xong} />;
+    than = <DoneStep event={e} {...xong} thankYou={e.registrationForm?.thankYou} />;
   } else if (user) {
     // Da dang nhap (nguoi cua truong, hoac khach da co phien): danh tinh tu token, khong bieu mau (CLAUDE.md muc 6).
     const mine = cuaToi.data?.find((r) => r.event.id === e.id);
@@ -113,6 +125,17 @@ export function RegisterByLinkPage() {
           showIcon
           message={L.closedTitle}
           description={khoa.text}
+        />
+      );
+    } else if (coThem && e.registrationForm) {
+      // Su kien co o them: nguoi da dang nhap cung dien bieu mau (MSSV dien san tu tai khoan, BR-82).
+      than = (
+        <SignedInForm
+          eventId={e.id}
+          cfg={e.registrationForm}
+          fullName={user.fullName}
+          studentCode={user.studentCode ?? null}
+          onDone={(r) => setXong({ alreadyRegistered: false, registeredAt: r.registeredAt, loai: 'taiKhoan' })}
         />
       );
     } else {
@@ -146,7 +169,7 @@ export function RegisterByLinkPage() {
     ) : (
       <Flex vertical gap={SPACE.sm}>
         {noiBo ? <Typography.Text type="secondary">{L.internalNote}</Typography.Text> : null}
-        <InfoStep eventId={e.id} onDone={xongKhach} />
+        <InfoStep eventId={e.id} formConfig={e.registrationForm} onDone={xongKhach} />
       </Flex>
     );
   }

@@ -14,7 +14,6 @@ from app.core.pagination import LIKE_ESCAPE, like_pattern, paginate, parse_sort
 from app.core.security import hash_password
 from app.core.time import utcnow
 from app.models.event import Event
-from app.models.event_member import EventMember
 from app.models.audit_log import (
     ACTION_USER_CREATE,
     ACTION_USER_GRANT_ORGANIZER,
@@ -352,20 +351,8 @@ def manage_organizer_role(
                 message="Người này đang quản lý sự kiện chưa kết thúc. Đổi người quản lý trước khi thu quyền."
             )
 
-        dang_la_thanh_vien = db.scalar(
-            select(func.count())
-            .select_from(EventMember)
-            .join(Event, EventMember.event_id == Event.id)
-            .where(
-                EventMember.user_id == user.id,
-                Event.ends_at > utcnow(),
-            )
-        ) or 0
-        if dang_la_thanh_vien > 0:
-            raise BusinessRuleException(
-                message="Người này đang là thành viên ban tổ chức sự kiện chưa kết thúc. Rút khỏi ban tổ chức trước khi thu quyền."
-            )
-
+        # Không còn chặn khi đang là thành viên ban tổ chức: từ BR-51 sửa (docs/09 mục 6) thành viên không cần vai trò
+        # ORGANIZER, thu quyền xong người đó vẫn ở ban tổ chức với đúng nhóm cũ.
         user.roles = [ROLE_PARTICIPANT]
         action = ACTION_USER_REVOKE_ORGANIZER
 

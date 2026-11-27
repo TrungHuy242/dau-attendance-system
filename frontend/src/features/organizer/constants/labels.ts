@@ -49,6 +49,33 @@ export const EVENT_FORM_LABEL = {
   giftQuantityPlaceholder: 'Để trống nếu không giới hạn',
   giftQuantityHint: 'Để trống nghĩa là không giới hạn số lượng quà tặng.',
   giftQuantityUnit: 'phần quà',
+  // --- Nguong du thoi luong (docs/09 BR-66) ---
+  minPresence: 'Xét đủ thời lượng (không bắt buộc)',
+  minPresencePlaceholder: 'Ví dụ: 80',
+  minPresenceHint: 'Có mặt từ ngần này phần trăm thời gian sự kiện thì báo cáo ghi "Đủ thời lượng". Để trống là không xét.',
+  // --- Bieu mau dang ky theo mau truong (docs/09 muc 4) ---
+  formTitle: 'Biểu mẫu đăng ký',
+  formIntro: 'Họ tên, email, đơn vị và số điện thoại luôn có. Bật thêm ô hoặc thêm câu hỏi riêng như biểu mẫu của trường.',
+  formEnable: 'Thêm ô / câu hỏi vào biểu mẫu',
+  formFieldsTitle: 'Ô có sẵn',
+  formQuestionsTitle: 'Câu hỏi riêng',
+  formAddQuestion: 'Thêm câu hỏi',
+  formQuestionLabel: 'Câu hỏi',
+  formQuestionPlaceholder: 'Ví dụ: Bạn đã từng tham gia giao lưu quốc tế chưa?',
+  formType: 'Kiểu',
+  formRequired: 'Bắt buộc',
+  formHidden: 'Ẩn câu này',
+  formLockedHint: 'Đã có người đăng ký: không xóa hay đổi kiểu câu này, chỉ ẩn được.',
+  formOptions: 'Lựa chọn',
+  formOptionPlaceholder: (i: number) => `Lựa chọn ${i}`,
+  formAddOption: 'Thêm lựa chọn',
+  formAllowOther: 'Có ô "Mục khác" cho người đăng ký tự ghi',
+  formMoveUp: 'Lên',
+  formMoveDown: 'Xuống',
+  formDelete: 'Xóa',
+  formThankYou: 'Lời cảm ơn sau khi gửi (không bắt buộc)',
+  formThankYouPlaceholder: 'Ví dụ: Kết quả tuyển chọn sẽ được thông báo qua email nhé!',
+  formMax: (n: number) => `Tối đa ${n} câu hỏi`,
 
   save: 'Lưu',
   create: 'Tạo bản nháp',
@@ -68,6 +95,14 @@ export const EVENT_FORM_LABEL = {
 
 /** MH-22 — Chi tiet su kien. */
 export const EVENT_DETAIL_LABEL = {
+  // --- Cau tra loi bieu mau dang ky (docs/09 muc 4) ---
+  colAnswers: 'Câu trả lời',
+  viewAnswers: 'Xem',
+  answersTitle: (ten: string) => `Câu trả lời · ${ten}`,
+  answersEmpty: 'Người này không có câu trả lời nào.',
+  answersHidden: 'đã ẩn',
+  exportRegistrations: 'Xuất danh sách đăng ký',
+  exportRegistrationsFailed: 'Chưa xuất được danh sách đăng ký',
   back: 'Sự kiện tôi quản lý',
   tabOverview: 'Tổng quan',
   time: 'Thời gian',
@@ -137,6 +172,12 @@ export const EVENT_DETAIL_LABEL = {
 /** MH-23 — Man hinh check-in. Cau tren banner noi voi NGUOI THAM GIA, xung "ban". */
 export const RECOGNITION_LABEL = {
   bannerIdle: 'Mời bạn tiếp theo đứng vào khung',
+  /** Tram RA (docs/09). */
+  bannerIdleOut: 'Ra về? Mời bạn đứng vào khung để check-out',
+  bannerCheckedOut: 'Đã check-out — tạm biệt',
+  bannerReentered: 'Đã vào lại — chào mừng quay lại',
+  bannerAlreadyOut: (gio: string) => `đã check-out lúc ${gio}`,
+  bannerNotCheckedIn: 'Chưa check-in — mời gặp ban tổ chức',
   bannerMultiple: 'Mỗi lượt một bạn thôi nhé',
   /** B4 (01/11/2026): nguoi chua dang ky cung nhan cau nay — chi so trong danh sach dang ky, khong kem danh tinh. */
   bannerLow: 'Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức',
@@ -155,9 +196,26 @@ export const RECOGNITION_LABEL = {
 
   recentTitle: '5 lượt gần nhất',
   recentEmpty: 'Chưa có ai',
+  recentIn: 'Vào',
+  recentOut: 'Ra',
+  recentReenter: 'Vào lại',
+
+  /** Tram camera (docs/09 muc 3). */
+  stationLabel: 'Trạm này',
+  stationIn: 'Cửa VÀO',
+  stationOut: 'Cửa RA',
+  stationsButton: 'Trạm điện thoại',
+  stationOutOnly: (gio: string) => `Sự kiện đã kết thúc — trạm chỉ nhận check-out đến ${gio}.`,
+  countIn: 'Đã vào',
+  countInside: 'Đang trong hội trường',
+  countOut: 'Đã ra',
 
   attended: 'Đã check-in',
   notYet: 'Chưa check-in',
+  /** Nhan ben ten nguoi da ra (lot cuoi la RA) trong cot phai. */
+  leftAt: (gio: string) => `Đã ra ${gio}`,
+  pickToMoveOut: 'Bấm vào tên người đang trong hội trường để check-out thủ công',
+  pickToMoveIn: 'Bấm vào tên người đã ra để ghi vào lại thủ công',
   sourceFace: 'Khuôn mặt',
   sourceManual: 'Thủ công',
   /** Bam vao mot nguoi chua check-in la mo luon modal thu cong. */
@@ -167,6 +225,7 @@ export const RECOGNITION_LABEL = {
   resume: 'Tiếp tục',
   spaceHint: 'Phím Space',
   manual: 'Check-in thủ công',
+  manualOut: 'Check-out thủ công',
   soundOn: 'Âm thanh: bật',
   soundOff: 'Âm thanh: tắt',
   end: 'Kết thúc phiên',
@@ -176,6 +235,11 @@ export const RECOGNITION_LABEL = {
   manualParticipantPlaceholder: 'Chọn người chưa check-in',
   manualReasonLabel: 'Nguyên nhân',
   manualOk: 'Ghi nhận',
+  /** Hop ra / vao thu cong (BR-63). */
+  movementOutTitle: 'Check-out thủ công',
+  movementInTitle: 'Ghi vào lại thủ công',
+  movementOutPlaceholder: 'Chọn người đang trong hội trường',
+  movementInPlaceholder: 'Chọn người đã ra',
 
   endTitle: 'Kết thúc phiên check-in?',
   endContent:
@@ -206,7 +270,8 @@ export const MEMBERS_TAB_LABEL = {
   colActions: 'Thao tác',
   addMember: 'Thêm thành viên',
   addMemberTitle: 'Thêm thành viên ban tổ chức',
-  candidatePlaceholder: 'Tìm kiếm theo tên, email, đơn vị...',
+  candidatePlaceholder: 'Tìm theo tên, MSSV, email, đơn vị...',
+  candidateStudent: (mssv: string) => `Sinh viên · MSSV ${mssv}`,
   teamPlaceholder: 'Chọn nhóm',
   addSuccess: 'Đã thêm thành viên vào ban tổ chức',
   updateSuccess: 'Đã cập nhật nhóm',
@@ -220,7 +285,7 @@ export const MEMBERS_TAB_LABEL = {
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
   endedLocked: 'Sự kiện đã kết thúc, không thể thay đổi ban tổ chức.',
   candidateError: 'Lỗi tải ứng viên',
-  candidateEmpty: 'Không tìm thấy người quản lý nào',
+  candidateEmpty: 'Không tìm thấy tài khoản phù hợp',
 } as const;
 
 /** MH-24 — Ket qua check-in va xac nhan (UC-16, UC-17). Man hinh rieng cua nguoi quan ly. */
@@ -312,6 +377,37 @@ export const REPORT_LABEL = {
   export: 'Xuất danh sách',
   exportWithEmail: 'Xuất có email',
   exportContacts: 'Danh sách liên hệ',
+  exportMovements: 'Xuất lượt ra vào',
+  // --- Ra / vao (docs/09 muc 5) ---
+  presenceTitle: 'Ra / vào',
+  insideLabel: 'Đang trong hội trường',
+  checkedOutLabel: 'Đã ra về',
+  earlyLeaveLabel: 'Về sớm',
+  earlyLeaveHint: (phut: number) => `Ra trước giờ kết thúc hơn ${phut} phút`,
+  noCheckoutLabel: 'Không ghi giờ ra',
+  noCheckoutHint: 'Phiên đã đóng mà lượt cuối vẫn là vào',
+  avgPresenceLabel: 'Có mặt trung bình',
+  enoughLabel: (pct: number) => `Đủ ${pct}% thời lượng`,
+  enoughPending: 'Chưa kết luận khi phiên còn mở',
+  flowInsideTitle: 'Đang trong hội trường theo thời gian',
+  flowBarsTitle: (phut: number) => `Lượt vào / ra mỗi ${phut} phút`,
+  flowIn: 'Vào',
+  flowOut: 'Ra',
+  flowEmpty: 'Chưa có lượt vào / ra nào.',
+  flowTable: 'Bảng số liệu',
+  flowAt: 'Từ',
+  colLastOut: 'Giờ ra cuối',
+  colPresence: 'Có mặt',
+  colNotes: 'Ra / vào',
+  estimated: 'ước tính',
+  enoughYes: 'Đủ thời lượng',
+  enoughNo: 'Chưa đủ thời lượng',
+  viewMovements: 'Xem lượt',
+  timelineTitle: (ten: string) => `Lượt ra / vào · ${ten}`,
+  timelineEmpty: 'Người này chưa check-in.',
+  timelineError: 'Không tải được lượt ra / vào',
+  timelineFirst: 'Check-in',
+  timelineBy: (ten: string) => `bởi ${ten}`,
   exportFailed: 'Chưa xuất được file',
 
   registered: 'Đăng ký',
@@ -383,6 +479,8 @@ export const INVITATIONS_TAB_LABEL = {
   colEmail: 'Email',
   colOrganization: 'Đơn vị',
   colStatus: 'Trạng thái',
+  colCheckedIn: 'Giờ vào',
+  colCheckedOut: 'Giờ ra',
   colNote: 'Ghi chú',
   colActions: 'Thao tác',
   actionEdit: 'Sửa',
@@ -465,3 +563,35 @@ export const GIFTS_TAB_LABEL = {
   errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;
 
+
+/** MH-23 (laptop) + MH-23b (dien thoai) — tram camera ghep bang ma QR (docs/09 muc 3). */
+export const STATION_LABEL = {
+  openButton: 'Trạm điện thoại',
+  modalTitle: 'Trạm camera điện thoại',
+  intro: 'Dùng điện thoại làm thêm một camera: chọn cửa, tạo mã, rồi quét mã bằng điện thoại. Điện thoại không cần đăng nhập.',
+  directionLabel: 'Cửa',
+  labelLabel: 'Tên trạm (không bắt buộc)',
+  labelPlaceholder: 'Ví dụ: Cửa sau',
+  create: 'Tạo mã QR',
+  qrHint: (gio: string) => `Quét bằng camera điện thoại. Mã dùng một lần, hết hạn lúc ${gio}.`,
+  qrExpired: 'Mã đã hết hạn — tạo mã mới.',
+  listTitle: 'Các trạm của phiên này',
+  empty: 'Chưa có trạm điện thoại nào.',
+  online: 'Đang chạy',
+  offline: 'Mất tín hiệu',
+  revoke: 'Gỡ',
+  revokeTitle: 'Gỡ trạm này?',
+  revokeContent: 'Điện thoại đang chạy trạm sẽ dừng ngay. Muốn dùng lại thì tạo mã mới.',
+  errorTitle: 'Không tải được danh sách trạm',
+
+  // MH-23b — dien thoai
+  pairing: 'Đang ghép trạm…',
+  pairFailTitle: 'Không ghép được trạm',
+  doorIn: 'CỬA VÀO',
+  doorOut: 'CỬA RA',
+  revokedTitle: 'Trạm đã bị gỡ',
+  revokedDesc: 'Người quản lý đã gỡ trạm này. Muốn chạy tiếp thì nhờ ban tổ chức tạo mã mới.',
+  endedTitle: 'Phiên check-in đã kết thúc',
+  endedDesc: 'Camera đã dừng. Cảm ơn bạn đã hỗ trợ.',
+  reloadHint: 'Mã trạm chỉ giữ trong trang này — tải lại trang thì phải quét mã mới.',
+} as const;

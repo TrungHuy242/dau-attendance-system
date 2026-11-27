@@ -49,6 +49,15 @@ MUOI_LAM_TRUONG_ATTENDANCE = {
     "recordedAt",
     "hasCorrections",
     "identityVerified",
+    # Ra / vào (docs/09 mục 2)
+    "inside",
+    "lastOutAt",
+    "movementCount",
+    "presenceSeconds",
+    "presenceEstimated",
+    "earlyLeave",
+    "noCheckout",
+    "enoughPresence",
 }
 
 MUOI_MOT_TRUONG_SESSION = {
@@ -71,6 +80,8 @@ NAM_TRUONG_STATS = {
     "absent",
     "byFace",
     "byManual",
+    "inside",
+    "checkedOut",
 }
 
 

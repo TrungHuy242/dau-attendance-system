@@ -4,7 +4,8 @@ import { idSchema, isoDateTimeSchema } from './common';
 
 /**
  * Thong tin mot khach moi su kien — docs/08 muc 7, BR-54.
- * Dung 9 truong camelCase khop backend InvitationResponse.
+ * 11 truong camelCase khop backend InvitationResponse. `checkedInAt` / `checkedOutAt` (docs/09 muc 7): gio VAO dau
+ * tien va gio RA khi dang o ngoai; chi danh sach GET tinh, phan hoi them / sua de null.
  * Email nullable vi OPERATIONS chi thay null.
  */
 export const invitationSchema = z.object({
@@ -17,6 +18,8 @@ export const invitationSchema = z.object({
   status: z.enum(INVITATION_STATUS),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
+  checkedInAt: isoDateTimeSchema.nullable().default(null),
+  checkedOutAt: isoDateTimeSchema.nullable().default(null),
 });
 
 export type Invitation = z.infer<typeof invitationSchema>;

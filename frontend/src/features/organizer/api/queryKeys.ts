@@ -1,4 +1,4 @@
-import { scopedKey } from '@/shared/api/queryKeys';
+import { KHOA_SU_KIEN_CUA_TOI, scopedKey } from '@/shared/api/queryKeys';
 
 /**
  * Khoa cache cua khoi Nguoi quan ly su kien. Dat theo cap bac de lam moi dung nhanh,
@@ -10,7 +10,7 @@ import { scopedKey } from '@/shared/api/queryKeys';
 export const organizerKeys = {
   all: () => scopedKey(['organizer']),
   /** MH-20 — su kien cua nguoi dang dang nhap. */
-  myEvents: () => scopedKey(['organizer', 'events']),
+  myEvents: () => scopedKey(KHOA_SU_KIEN_CUA_TOI),
   /** MH-21, MH-22 — mot su kien. */
   event: (eventId: string) => scopedKey(['organizer', 'events', eventId]),
   /** MH-22 — danh sach dang ky kem trang thai ho so khuon mat. */
@@ -35,8 +35,16 @@ export const organizerKeys = {
    */
   sessionAttendance: (sessionId: string) => scopedKey(['organizer', 'sessions', sessionId, 'attendance']),
   sessionVerifications: (sessionId: string) => scopedKey(['organizer', 'sessions', sessionId, 'verifications']),
+  /** MH-23 — tram camera cua phien (docs/09 muc 3). */
+  stations: (sessionId: string) => scopedKey(['organizer', 'sessions', sessionId, 'stations']),
+  /** MH-23b — tram tu xem minh (dien thoai, khong dang nhap). */
+  stationSelf: (stationId: string) => scopedKey(['station', stationId, 'me']),
   /** MH-24 — lich su sua mot ban ghi (BR-19). */
   attendanceChanges: (recordId: string) => scopedKey(['organizer', 'attendance', recordId, 'changes']),
   /** MH-25 — thong ke mot su kien. */
   report: (eventId: string) => scopedKey(['organizer', 'reports', eventId]),
+  /** MH-25 — luot vao / ra theo khoang cho bieu do (docs/09). */
+  reportFlow: (eventId: string) => scopedKey(['organizer', 'reports', eventId, 'flow']),
+  /** MH-25 — dong thoi gian ra / vao cua mot nguoi. */
+  movements: (recordId: string) => scopedKey(['organizer', 'attendance', recordId, 'movements']),
 } as const;

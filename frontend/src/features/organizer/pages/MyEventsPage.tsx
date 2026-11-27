@@ -17,6 +17,7 @@ import { EventStatusTag } from '@/shared/components/EventStatusTag';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { SessionStatusTag } from '@/shared/components/SessionStatusTag';
 import { EVENT_ACCESS_LABEL, EVENT_VENUE_TYPE_LABEL } from '@/shared/constants/events';
+import { useBanToChuc } from '@/shared/hooks/useBanToChuc';
 import type { Event } from '@/shared/schemas';
 import { FONT, FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { RegistrationStateTag } from '@/shared/components/RegistrationStateTag';
@@ -49,6 +50,7 @@ function khoangGio(e: Event) {
 export function MyEventsPage() {
   const navigate = useNavigate();
   const { data, isPending, isError, refetch } = useMyEvents();
+  const { laQuanLy } = useBanToChuc();
   const moChiTiet = (e: Event) => navigate(`/organizer/events/${e.id}`);
 
   const columns: ColumnsType<Event> = [
@@ -113,9 +115,12 @@ export function MyEventsPage() {
     <PageHeader
       title={L.pageTitle}
       extra={
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/organizer/events/new')}>
-          {L.create}
-        </Button>
+        // Sinh vien trong ban to chuc khong tao su kien (docs/09 muc 6) — may chu cung chan.
+        laQuanLy ? (
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/organizer/events/new')}>
+            {L.create}
+          </Button>
+        ) : null
       }
     />
   );
@@ -135,9 +140,11 @@ export function MyEventsPage() {
         {header}
         <Flex vertical align="center" gap={SPACE.sm} style={{ paddingBlock: SPACE.xxl }}>
           <EmptyState description={L.empty} />
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/organizer/events/new')}>
-            {L.create}
-          </Button>
+          {laQuanLy ? (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/organizer/events/new')}>
+              {L.create}
+            </Button>
+          ) : null}
         </Flex>
       </>
     );

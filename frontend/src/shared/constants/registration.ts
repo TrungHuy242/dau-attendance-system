@@ -14,7 +14,7 @@ export type RegistrationOutcome = (typeof REGISTRATION_OUTCOME)[keyof typeof REG
  * duoc — dat `VITE_PUBLIC_BASE_URL=https://192.168.x.x:5173` (dia chi mang LAN cua laptop). De trong thi
  * dung dia chi trang hien tai.
  */
-function diaChiGoc(): string {
+export function diaChiGoc(): string {
   const goc = (import.meta.env.VITE_PUBLIC_BASE_URL as string | undefined)?.trim() || window.location.origin;
   return goc.replace(/\/+$/, '');
 }

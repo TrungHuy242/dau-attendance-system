@@ -1,0 +1,285 @@
+# Nâng cấp sau buổi gặp cô 26/11 — đặc tả (v0.1, 26/11/2026)
+
+> Sau demo 26/11, cô đồng ý hướng đi và yêu cầu thêm: **báo cáo xem được người ra, người vào**, **chạy sự kiện thật**
+> để lấy số liệu báo cáo, và nâng cấp **màn check-in, ban tổ chức, khách mời và quà, báo cáo, biểu mẫu đăng ký**.
+> Anh bổ sung thêm: **dùng điện thoại làm camera thứ hai** để một máy check-in ở cửa vào, một máy check-out ở cửa ra.
+> **Mô hình nhận diện:** tạm giữ YuNet + SFace + MediaPipe. Mô hình tự train (docs/KE_HOACH_TU_TRAIN_MO_HINH.md)
+> cắm vào sau qua `BaseFaceEngine`, không đụng luồng nghiệp vụ.
+>
+> Hạn: khóa code **09/12/2026**. Mã quy tắc mới bắt đầu từ **BR-60**.
+
+---
+
+## 1. Các quyết định đã chốt (26/11)
+
+| # | Câu hỏi | Chốt |
+|---|---|---|
+| Q1 | Có tự train mô hình không | **Có, bắt buộc**, nhưng làm song song. Tính năng làm trên mô hình hiện tại trước. |
+| Q2 | "Người ra người vào" là gì | **Check-in + check-out bằng khuôn mặt**: giờ vào, giờ ra, thời gian có mặt, ai về sớm. |
+| Q3 | Chạy sự kiện thật ở đâu | **Trên laptop của anh, mạng LAN.** Dữ liệu thật không lên bản deploy. |
+| Q4 | Check-out hoạt động thế nào | Một phiên. Mỗi **trạm camera** chọn **Vào** hoặc **Ra**. Có thử thách chống giả mạo. Thủ công thì bắt buộc lý do. Nhãn Về sớm. Không check-out thì **vẫn Có mặt**, chỉ gắn nhãn. |
+| Q5 | Thêm camera | **Điện thoại làm trạm camera thứ hai** (hoặc thứ ba…). |
+| Q6 | Biểu mẫu đăng ký | Làm **giống biểu mẫu thật của trường** (6 mẫu anh gửi 26/11): ô cố định + ô chuẩn bật/tắt + câu hỏi riêng. |
+
+**Chờ anh chốt** (mục 9): con số "đủ thời lượng", cách ghép điện thoại, và cô góp ý cụ thể gì cho màn check-in và khách mời.
+
+---
+
+## 2. Ra / vào: lượt di chuyển (sửa máy trạng thái điểm danh)
+
+### 2.1 Mô hình dữ liệu
+
+Bảng điểm danh hiện chỉ có **giờ vào** (`attendance_records.recorded_at`). Thêm:
+
+| Bảng / cột | Ý nghĩa |
+|---|---|
+| **`attendance_movements`** (bảng mới) | Mỗi lần đi qua trạm là một dòng: `record_id`, `direction` (`IN` / `OUT`), `at`, `source` (`FACE` / `MANUAL`), `station_id`, `similarity_score`, `manual_reason`, `reason_note`, `actor_id` (người bấm, nếu thủ công) |
+| `attendance_records.first_in_at` | = `recorded_at` hiện tại (giữ tên cũ, không đổi cột) |
+| `attendance_records.last_out_at` | Giờ ra gần nhất, `NULL` nếu đang ở trong hoặc chưa ra |
+| `attendance_records.presence_seconds` | Tổng thời gian có mặt, **tính lại** mỗi khi có lượt mới (cộng các đoạn VÀO→RA) |
+
+> Vì sao cần bảng lượt chứ không chỉ một cột giờ ra: người tham gia ra ngoài giữa chừng rồi quay lại là chuyện
+> bình thường. Chỉ giữ một giờ ra thì báo cáo nói sai thời gian có mặt, còn bảng lượt cho cô xem được đúng
+> **"ai ra, ai vào, lúc nào"**. Đó chính là thứ cô yêu cầu.
+
+### 2.2 Quy tắc
+
+| Mã | Quy tắc |
+|---|---|
+| **BR-60** | Trạm **Vào**: chưa có bản ghi thì tạo bản ghi `PRESENT` + lượt `IN` (như hiện nay). Đã có và **đang ở ngoài** (lượt cuối là `OUT`) thì thêm lượt `IN`, banner *"Chào mừng {họ tên} quay lại"*. Đang ở trong thì `ALREADY_RECORDED` như cũ. |
+| **BR-61** | Trạm **Ra**: chưa check-in thì `NOT_CHECKED_IN`, banner trung tính *"Chưa check-in — mời gặp ban tổ chức"*, **không ghi gì**. Đang ở trong thì thêm lượt `OUT`, banner *"Tạm biệt {họ tên} — ra lúc HH:mm"*. Đã ra rồi thì `ALREADY_CHECKED_OUT`, tông trung tính *"Đã check-out lúc HH:mm"*. |
+| **BR-62** | Check-out bằng khuôn mặt **qua thử thách chống giả mạo** như lúc vào (dùng lại máy trạng thái thử thách, không viết cái thứ hai). Hồ sơ "Chờ xác minh" ở trạm Ra thì không xác minh ở đây, chỉ báo *"mời gặp ban tổ chức"*. |
+| **BR-63** | **Check-out thủ công**: bắt buộc chọn nguyên nhân + nhập lý do. Dùng lại `MANUAL_REASON`, thêm `FORGOT_CHECKOUT` *"Quên check-out"*. Không tự check-out thủ công cho mình (giống BR-18, BR-53). |
+| **BR-64** | **Về sớm**: lượt `OUT` cuối cùng sớm hơn `ends_at − EARLY_LEAVE_MINUTES` (mặc định **15**) thì gắn nhãn **"Về sớm"**. |
+| **BR-65** | Đóng phiên mà người còn ở trong (lượt cuối là `IN`): **vẫn `PRESENT`**, gắn nhãn **"Không ghi giờ ra"**. Thời gian có mặt tính đến **giờ kết thúc sự kiện** (không phải giờ đóng phiên), và ghi rõ "ước tính". |
+| **BR-66** | **Đủ thời lượng** *(tùy sự kiện, mặc định tắt)*: người tạo sự kiện đặt `min_presence_percent`. Có mặt ≥ ngưỡng thì nhãn "Đủ thời lượng", thiếu thì "Chưa đủ thời lượng". **Không** tự đổi `PRESENT` thành `ABSENT`; Trưởng ban quyết khi xác nhận phiên. |
+| **BR-67** | Sửa lượt sau khi phiên `CONFIRMED`: bắt buộc lý do, có lịch sử (như BR sửa kết quả hiện nay). Kiểu sửa: thêm, xóa lượt. |
+| **BR-68** | **Chống đếm hai lần**: cùng một người, cùng hướng, trong **60 giây** thì coi là một lượt (người đứng lâu trước camera). |
+
+### 2.2b Chốt khi code N1 (27/11)
+
+- **Lượt vào đầu tiên = `recorded_at` của bản ghi**, không chép vào bảng lượt. Nhờ vậy mọi chỗ đang ghi có mặt
+  (khuôn mặt, thủ công, xác minh giấy tờ, sửa sau xác nhận) giữ nguyên, không phải chuyển dữ liệu cũ.
+- **BR-68 không cần bộ đếm 60 giây riêng**: máy trạng thái đã tự chặn đếm hai lần. Đang trong thì trạm Vào trả
+  `ALREADY_RECORDED`, đã ra thì trạm Ra trả `ALREADY_CHECKED_OUT`, cả hai **không mở thử thách**, không thêm lượt.
+- **Trạm Ra còn chạy `CHECKOUT_GRACE_MINUTES` = 30 phút sau `ends_at`**, kể cả khi phiên đã tự đóng (miễn chưa xác
+  nhận). Giờ tự đóng phiên **không đổi** (vẫn đúng `ends_at`), nên trạm Vào vẫn tắt đúng giờ như trước.
+- **BR-62 (sửa)**: hồ sơ "Chờ xác minh" mà **đã được ghi có mặt** (thủ công, hoặc đã xác minh) vẫn check-out / vào lại
+  bằng khuôn mặt được. Danh tính đã được người quản lý xác nhận lúc vào, còn giờ ra thì không quyết định danh tính.
+  Chưa có mặt thì trạm Ra trả `NOT_CHECKED_IN` như mọi người khác.
+- **Hướng ở pha 2 lấy từ thử thách** (`face_challenges.direction`), không lấy từ request.
+- API mới: `POST /sessions/{id}/attendance/manual-movement` (`direction` IN/OUT + nguyên nhân + lý do),
+  `GET /attendance/{recordId}/movements`. `POST /sessions/{id}/recognize` nhận thêm `direction` (mặc định `IN`).
+  Bản ghi trả thêm `inside, lastOutAt, movementCount, presenceSeconds, presenceEstimated, earlyLeave, noCheckout,
+  enoughPresence`; `stats` thêm `inside, checkedOut`; sự kiện thêm `minPresencePercent`.
+- **BR-67 (sửa lượt sau xác nhận)**: chưa làm ở N1, làm cùng màn báo cáo N4.
+
+### 2.3 Kết quả nhận diện: thêm vào `RECOGNIZE_OUTCOME`
+
+`CHECKED_OUT` · `ALREADY_CHECKED_OUT` · `NOT_CHECKED_IN` · `REENTERED`. Các kết quả cũ giữ nguyên.
+Màn hình **vẫn chỉ hiện họ tên + đơn vị** (BR-16, BR-58).
+
+---
+
+## 3. Nhiều trạm camera: điện thoại làm camera thứ hai
+
+### 3.1 Khái niệm trạm
+
+- **Trạm** = một thiết bị đang chạy màn nhận diện cho **một phiên**, **một hướng** (Vào hoặc Ra).
+- Một phiên có thể có nhiều trạm: laptop ở cửa vào, điện thoại ở cửa ra, thêm một điện thoại nữa khi đông.
+- Mỗi trạm vẫn theo luật camera ở CLAUDE.md mục 7: **mỗi trạm một request tại một thời điểm**, tối đa 3 lần/giây,
+  frame đến lúc đang bận thì bỏ.
+- Hướng của trạm là **trạng thái máy** nên giữ trong Zustand, gửi kèm mỗi lần nhận diện (`direction`).
+- Bảng `checkin_stations`: `session_id`, `direction`, `label` ("Cửa chính", "Cửa sau"), `kind` (`ACCOUNT` / `PAIRED`), `last_seen_at`, `revoked_at`.
+
+### 3.2 Ghép điện thoại: hai cách, **anh chọn một** (mục 9)
+
+| Cách | Làm sao | Ưu | Nhược |
+|---|---|---|---|
+| **A. Ghép bằng mã QR** *(đề xuất)* | Laptop: "Thêm trạm camera", chọn Vào/Ra, hiện **mã QR dùng một lần**. Điện thoại quét thì mở `/tram/<mã>`, thành trạm luôn, **không đăng nhập**. | Nhanh tại cửa. Không phải gõ mật khẩu ban tổ chức lên điện thoại mượn. Mã chỉ làm được một việc là gửi khung hình cho đúng phiên đó. | Thêm bảng mã + endpoint ghép, khoảng nửa ngày |
+| B. Đăng nhập trên điện thoại | Điện thoại đăng nhập bằng tài khoản Nhóm Check-in, mở màn nhận diện, chọn Ra. | Không thêm gì về bảo mật | Gõ mật khẩu tại cửa; điện thoại đó có toàn quyền Nhóm Check-in |
+
+Quy tắc cho cách A:
+
+| Mã | Quy tắc |
+|---|---|
+| **BR-70** | Mã ghép **dùng một lần**, hết hạn sau **10 phút** nếu chưa quét, chỉ lưu **bản băm**. Quét xong thì cấp **mã trạm** gắn với đúng `session_id` + `direction`. |
+| **BR-71** | Mã trạm **chỉ** gọi được endpoint nhận diện của phiên đó. Không đọc danh sách, không check-in thủ công, không xác nhận đúng người. Người quản lý vẫn làm những việc đó trên laptop. |
+| **BR-72** | Mã trạm **hết hiệu lực** khi phiên đóng, hoặc khi người quản lý bấm "Gỡ trạm". Laptop thấy danh sách trạm đang chạy (đèn xanh nếu có tín hiệu trong 30 giây). |
+| **BR-73** | Chỉ Trưởng ban và Nhóm Check-in của **đúng sự kiện** được tạo mã ghép (theo docs/08 mục 4). |
+
+### 3.2b Chốt khi code N3 (27/11)
+
+- API: `POST/GET /sessions/{id}/stations`, `POST /sessions/{id}/stations/{sid}/revoke` (Trưởng ban + Nhóm Check-in),
+  `POST /stations/pair` (công khai), `GET /stations/me`, `POST /stations/recognize` (header `X-Station-Token`).
+- Mã trạm sai / đã gỡ trả **403, không 401**: frontend coi 401 là phiên đăng nhập hết hạn, sẽ đi làm mới token và đẩy về
+  trang đăng nhập — điện thoại trạm không đăng nhập.
+- Hướng của trạm do máy chủ giữ: `direction` trong body của `/stations/recognize` bị bỏ qua (BR-71).
+- Mã trạm **chỉ giữ trong bộ nhớ trang** (như access token): tải lại trang thì phải quét mã mới. Màn điện thoại ghi rõ.
+- Lượt RA / VÀO LẠI qua trạm ghi `attendance_movements.station_id` (báo cáo N4 hiện được "Cửa sau").
+- `last_seen_at` ghi tối đa 10 giây một lần; trạm có tín hiệu trong 30 giây thì laptop hiện "Đang chạy".
+- Lượt nhận diện từ trạm ghi vào bộ đo số liệu cùng loại `RECOGNIZE` với màn người quản lý.
+- Mock e2e: mỗi tab có CSDL mock riêng nên dùng mã `e2e-ra` / `e2e-vao` (chỉ có ở mock). Luồng ghép thật phủ ở
+  pytest `tests/test_tram.py`.
+
+### 3.3 Màn hình
+
+- **MH-23 (laptop)** thêm: công tắc hướng **VÀO / RA** to, rõ, có chữ và icon, không chỉ dựa vào màu; khối "Trạm camera"
+  (danh sách trạm, nút Thêm trạm, Gỡ); bộ đếm **Đã vào · Đã ra · Đang trong hội trường**.
+- **MH-23b `/tram/<mã>` (điện thoại)** *(mới)*: chỉ camera trước + banner + nhãn hướng to ("CỬA RA"), bố cục dọc,
+  không danh sách bên cạnh. Mất mạng hoặc mã hết hạn thì báo bằng chữ.
+- **Kỹ thuật LAN:** điện thoại cần HTTPS để mở camera. Dùng mkcert (cài chứng chỉ gốc lên điện thoại, đã có
+  `docs/HUONG_DAN_THU_DIEN_THOAI.md`). Cần **đo lại độ trễ** khi 2–3 trạm cùng gửi, vì backend xử lý mô hình tuần tự.
+- **Cách đo (N7):** file đo có thêm cột `nguon` (LAPTOP hoặc `TRAM:<tên> (<6 ký tự id>)`) và `huong`.
+  `tong_hop_do_tre` in thêm bảng theo nguồn và theo số nguồn gửi chồng thời gian (1 / 2 / 3), trên `server_ms`
+  (gồm cả thời gian chờ mô hình). File 9 cột kiểu cũ vẫn đọc được. Kịch bản buổi tập:
+  `docs/do-so-lieu/HUONG_DAN_TAP_DUOT_N7.md`.
+
+---
+
+## 4. Biểu mẫu đăng ký theo mẫu thật của trường
+
+### 4.1 Rút ra từ 6 biểu mẫu thật (26/11)
+
+| Biểu mẫu | Ô hỏi |
+|---|---|
+| Giao lưu KoreaTech | Email · Họ tên · Ngành · Lớp · MSSV · SĐT · Đã từng giao lưu quốc tế (chọn một) · Ngôn ngữ giao tiếp (chọn nhiều + Mục khác) · Biết Robotics (chọn một) · Cam kết tham gia đủ (Có/Không) · Câu hỏi cho chương trình (tùy chọn) |
+| Hiến máu nhân đạo | Email · Họ tên · SĐT · Lớp · Số lần đã hiến máu · Nhóm máu |
+| Tập huấn kỹ năng mềm CĐ01 | Email · Tên · Lớp · MSSV · 2 câu chọn một (khảo sát) · Câu hỏi cho chương trình |
+| Tập huấn kỹ năng mềm CĐ03 | Email · Họ tên · MSSV · SĐT · Lớp · Ngành · **Khoa (chọn một, 8 khoa)** · Câu hỏi cho chương trình và diễn giả |
+| Xem phim Mưa Đỏ | Email · Họ tên · Chi đoàn (Lớp) · MSSV · Đơn vị/CLB - Đội, nhóm · SĐT |
+| Lễ kỷ niệm 20 năm | Họ tên sinh viên · Lớp · Chức vụ (Lớp trưởng/Bí thư/Không) |
+
+Phần đầu luôn có **tiêu đề + mô tả dài**: thời gian, địa điểm, đối tượng, quyền lợi, nghĩa vụ, hạn đăng ký, lưu ý.
+Phần cuối có **lời cảm ơn** ("Kết quả tuyển chọn sẽ được thông báo qua email", "Hẹn gặp bạn tại chương trình").
+
+### 4.2 Thiết kế: ba lớp ô
+
+| Lớp | Ô | Ai quyết |
+|---|---|---|
+| **Cố định** | Họ và tên · Email | Luôn có, luôn bắt buộc (cần để khớp tài khoản, BR-41) |
+| **Ô chuẩn** *(bật/tắt, chọn bắt buộc)* | MSSV · Lớp / Chi đoàn · Khoa *(chọn một trong danh sách khoa của trường)* · Ngành · Số điện thoại · Đơn vị / CLB · Chức vụ | Người tạo sự kiện |
+| **Câu hỏi riêng** *(tối đa 10)* | Kiểu: **Trả lời ngắn** · **Đoạn văn** · **Chọn một** · **Chọn nhiều** (có tùy chọn "Mục khác") · bắt buộc / không | Người tạo sự kiện |
+
+Thêm cho sự kiện: **mô tả nhiều đoạn** (xuống dòng, gạch đầu dòng, chữ đậm) và **lời cảm ơn sau khi gửi**.
+
+### 4.3 Quy tắc
+
+| Mã | Quy tắc |
+|---|---|
+| **BR-80** | Cấu hình biểu mẫu lưu theo sự kiện (`events.registration_form`, JSONB). Câu trả lời lưu theo lượt đăng ký (`registrations.form_answers`, JSONB) kèm **phiên bản biểu mẫu** lúc gửi. |
+| **BR-81** | Đã có người đăng ký thì **không xóa, không đổi kiểu** câu hỏi cũ, chỉ thêm câu mới hoặc ẩn câu cũ, để câu trả lời cũ còn đọc được. |
+| **BR-82** | Đã đăng nhập thì **điền sẵn** họ tên, email, MSSV, đơn vị từ tài khoản (họ tên, email khóa không sửa). Giống ô "Lưu lại email" của Google Form. |
+| **BR-83** | Máy chủ kiểm lại toàn bộ: ô bắt buộc, kiểu, lựa chọn có nằm trong danh sách không, độ dài tối đa. **Không tin FE.** |
+| **BR-84** | Ai xem được câu trả lời: Trưởng ban + Nhóm Mời khách (những người vốn thấy email). Nhóm Check-in chỉ thấy họ tên + đơn vị như hiện nay. **Màn check-in không bao giờ hiện câu trả lời** (BR-16). |
+| **BR-85** | Xuất Excel danh sách đăng ký có thêm **mỗi câu hỏi một cột**. |
+| **BR-86** | Nhắc ở ô đồng ý: chỉ thu những ô sự kiện cần (thay **BR-04** cũ "chỉ thu họ tên, email, đơn vị"). Câu trả lời xóa theo cùng thời hạn lưu khách mời (`INVITATION_RETENTION_MONTHS`). |
+
+**Không làm**: rẽ nhánh theo câu trả lời, nhiều trang, tải tệp lên, chấm điểm, tự gửi email kết quả tuyển chọn.
+
+### 4.3b Chốt khi code N5
+
+- **Ô chuẩn còn 6**: MSSV · Lớp / Chi đoàn · Khoa · Ngành · Chức vụ · CLB / Đội, nhóm. **Số điện thoại không thành ô chuẩn**
+  vì biểu mẫu khách đã có sẵn ô SĐT (docs/05). Mỗi ô có 3 mức: Tắt / Không bắt buộc / Bắt buộc. Khoa là ô chọn một
+  trong 8 khoa (lấy từ biểu mẫu CĐ03), danh sách khai ở cả backend lẫn `shared/constants/registrationForm.ts`.
+- Giới hạn (máy chủ kiểm): 10 câu hỏi riêng · 15 lựa chọn mỗi câu · câu hỏi 200 ký tự · lựa chọn 100 · trả lời ngắn 255 ·
+  đoạn văn 2000 · lời cảm ơn 500 · mô tả sự kiện tăng lên 4000 ký tự. Câu chọn một / chọn nhiều cần ít nhất 2 lựa chọn.
+- `registration_form = null` nghĩa là sự kiện dùng biểu mẫu cũ (chỉ các ô cố định). `version` do **máy chủ** đặt và tăng
+  mỗi lần sửa; câu trả lời lưu dạng `{version, fields, answers}`.
+- Lỗi trả theo từng ô: khóa `field.<ô>` / `question.<id>` trong `details` của `VALIDATION_ERROR`, FE tô đúng ô đó.
+- BR-81: đã có người đăng ký thì máy chủ trả `BUSINESS_RULE_VIOLATION` nếu xóa hoặc đổi kiểu câu cũ. FE khóa nút Xóa /
+  ô Kiểu và **khóa luôn công tắc tắt cả biểu mẫu**. Câu đã ẩn vẫn có cột trong file xuất, tiêu đề ghi "(đã ẩn)".
+- BR-82: người đã đăng nhập điền biểu mẫu ngay trên `/dk/:id`. Nút "Đăng ký" ở trang chi tiết chuyển sang đó khi sự kiện
+  có ô thêm. MSSV điền sẵn từ tài khoản và **khóa**.
+- BR-84: danh sách đăng ký trả `formAnswers = null` cho Nhóm Check-in. Cột "Câu trả lời" trong bảng chỉ hiện khi có người
+  đã trả lời.
+- BR-85: xuất **CSV** (giống các file xuất hiện có, Excel mở được), không làm `.xlsx`. Gọi
+  `GET /events/{id}/registrations/export`, chỉ Trưởng ban + Nhóm Mời khách; Admin bị 403. Mỗi lần xuất ghi nhật ký
+  `CONTACT_EXPORT`.
+- Mô tả nhiều đoạn: dòng bắt đầu bằng "- " hoặc "• " thành gạch đầu dòng, `**chữ**` thành chữ đậm. **Không render HTML**
+  (`shared/components/RichDescription.tsx`).
+- Ngưỡng đủ thời lượng (BR-66) nằm ở form sự kiện, ngay trên trình dựng biểu mẫu; để trống là không xét.
+
+---
+
+## 5. Báo cáo: ra / vào
+
+Màn Báo cáo (MH-24) và file xuất thêm:
+
+- Bảng: **Giờ vào đầu · Giờ ra cuối · Số lần ra/vào · Thời gian có mặt · Nhãn** (Về sớm / Không ghi giờ ra / Đủ, Chưa đủ thời lượng).
+- Bấm một người thì hiện **dòng thời gian các lượt**: 08:02 Vào (khuôn mặt, Cửa chính) → 09:40 Ra → 09:55 Vào lại → 11:05 Ra.
+- **Biểu đồ theo giờ** (Recharts, có sẵn): số lượt vào và số lượt ra mỗi 10 phút, cộng đường **"đang trong hội trường"**.
+- Thẻ số: Đã vào · Đã ra · Về sớm · Không ghi giờ ra · Thời gian có mặt trung bình.
+- Excel: thêm sheet **"Lượt ra vào"** (mỗi lượt một dòng) bên cạnh sheet danh sách.
+
+---
+
+## 6. Ban tổ chức
+
+- **Cho sinh viên làm thành viên ban tổ chức** (BR-51 sửa): đúng câu cô gợi ý về Bí thư, Lớp trưởng chi đoàn. Quyền vẫn
+  theo docs/08 mục 4, chỉ trong sự kiện đó. Không thêm vai trò toàn hệ thống.
+- BR-53 giữ nguyên, thêm vào danh sách "không tự làm cho mình": **check-out thủ công cho chính mình**.
+
+### 6b. Chốt khi code N6
+
+- **BR-51 sửa:** thành viên là tài khoản **trường cấp** đang hoạt động (người quản lý, giảng viên hoặc sinh viên), không
+  phải tài khoản khách, không phải Admin, không phải Trưởng ban. Không còn đòi vai trò `ORGANIZER`.
+- **Lớp ngoài của API** (`require_ban_to_chuc`): qua nếu có `ORGANIZER`, hoặc là thành viên của ít nhất một sự kiện.
+  Quyền trong từng sự kiện vẫn do `lay_su_kien_trong_pham_vi` kiểm theo bảng docs/08 mục 4. Thành viên sự kiện A gọi
+  sự kiện B vẫn nhận 403; với bản nháp thì 404.
+- **Chỉ người quản lý tạo sự kiện:** `POST /events` vẫn đòi `ORGANIZER`. Sinh viên trong ban không có nút "Tạo sự kiện",
+  gõ thẳng `/organizer/events/new` thì gặp trang 403.
+- `GET /organizer/events` mở cho mọi tài khoản đã đăng nhập, chỉ trả sự kiện của chính người gọi; không thuộc ban nào
+  thì nhận danh sách rỗng. FE dùng chính danh sách này (chung cache với màn "Sự kiện của tôi") để quyết định có hiện
+  nhóm menu "Ban tổ chức" và có mở khu `/organizer` không.
+- Ô tìm ứng viên tìm được theo **MSSV**. Sinh viên hiện "Sinh viên · MSSV …", không hiện email.
+- **Bỏ chặn thu quyền người quản lý** khi người đó đang là thành viên ban tổ chức: thành viên không còn cần
+  `ORGANIZER`, nên thu quyền xong người đó vẫn ở đúng nhóm cũ. Chặn khi đang là **Trưởng ban** thì giữ nguyên.
+- BR-53 cho check-out thủ công cho chính mình đã có từ N1; N6 thêm test cho sinh viên trong ban.
+
+## 7. Khách mời và quà, màn check-in
+
+**Chờ anh ghi lại cô góp ý cụ thể.** Trong lúc chờ, những phần ăn theo các mục trên sẽ làm luôn:
+- Khách mời: cột **Giờ vào / Giờ ra**. Trạng thái "Đã đến" lấy từ lượt `IN` đầu tiên.
+- Quà: chỉ người đã có lượt `IN` (giữ BR-55).
+- Màn check-in: công tắc Vào/Ra, bộ đếm, khối trạm (mục 3.3).
+
+**Chốt khi code N6:** danh sách khách mời có thêm `checkedInAt` (lượt VÀO đầu tiên) và `checkedOutAt` (lượt RA cuối,
+**chỉ khi khách đang ở ngoài**; vào lại thì trống). Chỉ `GET` danh sách mới tính hai trường này; phản hồi thêm / sửa
+để null. Nhóm Check-in vẫn thấy giờ nhưng không thấy email. Quà không đổi: điều kiện `PRESENT` đã đồng nghĩa với có
+lượt vào (BR-55).
+
+## 8. Mô hình nhận diện: chừa chỗ cho mô hình tự train
+
+- Giữ `BaseFaceEngine`. Thêm cấu hình `FACE_ENGINE` (`sface` / `dau_mobilefacenet`) và **ngưỡng theo từng mô hình**.
+- Mỗi đặc trưng khuôn mặt ghi **tên mô hình** đã sinh ra nó (`embedding_model`). Đổi mô hình thì không so lẫn đặc
+  trưng của hai mô hình. Cần sinh lại đặc trưng (làm ở bước M7 của kế hoạch train).
+- Bước này làm sau cùng, khi mô hình tự train có số trên LFW.
+
+## 9. Anh cần chốt
+
+| # | Câu hỏi | Đề xuất |
+|---|---|---|
+| C1 | Ghép điện thoại | **Cách A: mã QR** |
+| C2 | Ngưỡng "đủ thời lượng" (BR-66) | Tùy sự kiện, mặc định **tắt**, gợi ý 80% khi bật |
+| C3 | `EARLY_LEAVE_MINUTES` | **15 phút** |
+| C4 | Cô góp ý gì cho màn check-in, khách mời và quà | Anh ghi lại 1–2 câu |
+| C5 | Ai code | Xem mục 10 |
+
+## 10. Thứ tự làm và lịch (27/11 → 09/12)
+
+| # | Việc | Ngày | Phụ thuộc |
+|---|---|---|---|
+| N1 | CSDL + máy trạng thái ra/vào (bảng lượt, BR-60…68), test backend | 27–28/11 | — |
+| N2 | Trạm camera + công tắc Vào/Ra trên MH-23 | 29/11 | N1 |
+| N3 | Ghép điện thoại bằng QR + MH-23b | 30/11–01/12 | N2 |
+| N4 | Báo cáo ra/vào + Excel | 02/12 | N1 |
+| N5 | Biểu mẫu đăng ký (cấu hình ở form sự kiện + MH-08 + xuất Excel) | 03–05/12 | — (làm song song được) |
+| N6 | Ban tổ chức cho sinh viên + phần ăn theo ở khách mời / quà | 05/12 | N1 |
+| N7 | **Tập dượt sự kiện thật trên LAN** (2–3 bạn, 2 trạm), đo độ trễ khi nhiều trạm | 06/12 | N1–N4 |
+| N8 | **Sự kiện thật** + số liệu báo cáo, xóa dữ liệu thật sau khi đo | 07/12 | N7 |
+| N9 | Sửa lỗi, toàn bộ test, gộp `main`, tag | 08–09/12 | — |
+| song song | Train mô hình (M1→M6); cắm vào hệ thống (mục 8) nếu kịp và đạt ngưỡng | — | — |
+
+**Cắt nếu trễ** (bỏ từ dưới lên): N6 phần khách mời → biểu đồ theo giờ ở N4 → câu hỏi kiểu "Đoạn văn" ở N5.
+**Không bỏ**: N1, N2, N3 (đúng yêu cầu của cô và anh), N7, N8 (số liệu báo cáo).

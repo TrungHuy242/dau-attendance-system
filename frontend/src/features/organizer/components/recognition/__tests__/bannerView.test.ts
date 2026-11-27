@@ -68,7 +68,7 @@ describe('Banner MH-23 — bang trang thai', () => {
     const s: MachineState = {
       ...coSo(),
       phase: PHASE.SUCCESS,
-      success: { fullName: 'Nguyễn Tuấn Kiệt', organization: 'Khoa Kiến trúc', until: 0 },
+      success: { fullName: 'Nguyễn Tuấn Kiệt', organization: 'Khoa Kiến trúc', until: 0, kind: 'IN' },
     };
     expect(bannerView(s)).toMatchObject({
       tone: 'success',

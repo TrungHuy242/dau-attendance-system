@@ -1,8 +1,20 @@
 import { Flex, Typography } from 'antd';
-import { CheckOutlined } from '@ant-design/icons';
-import type { RecentEntry } from '@/shared/utils/recognitionMachine';
+import { CheckOutlined, LoginOutlined, LogoutOutlined } from '@ant-design/icons';
+import type { ReactNode } from 'react';
+import { SUCCESS_KIND, type RecentEntry, type SuccessKind } from '@/shared/utils/recognitionMachine';
 import { FONT_SIZE, PALETTE, SPACE } from '@/shared/theme/tokens';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
+
+/**
+ * Moi loai luot mot BIEU TUONG + mot CHU rieng (docs/09): in den trang van doc duoc ai vao, ai ra.
+ * Check-in lan dau giu dau tich xanh nhu cu; check-out va vao lai dung mau trung tinh — chung la
+ * luot da ghi nhan, nhung khong phai "mot nguoi moi vua co mat".
+ */
+const LOAI: Record<SuccessKind, { icon: ReactNode; chu: string }> = {
+  [SUCCESS_KIND.IN]: { icon: <CheckOutlined style={{ color: PALETTE.success }} />, chu: L.recentIn },
+  [SUCCESS_KIND.OUT]: { icon: <LogoutOutlined style={{ color: PALETTE.slate }} />, chu: L.recentOut },
+  [SUCCESS_KIND.REENTER]: { icon: <LoginOutlined style={{ color: PALETTE.slate }} />, chu: L.recentReenter },
+};
 
 /**
  * "5 luot gan nhat" — luon hien, KHONG tu mat (CLAUDE.md muc 8). Banner la de doi
@@ -23,7 +35,8 @@ export function RecentStrip({ recent }: { recent: RecentEntry[] }) {
         recent.map((r, i) => (
           <Typography.Text key={`${r.at}-${i}`} style={{ fontSize: FONT_SIZE.lg }}>
             {i > 0 ? <span style={{ color: PALETTE.textTertiary }}> · </span> : null}
-            <CheckOutlined style={{ color: PALETTE.success }} /> {r.fullName}{' '}
+            {LOAI[r.kind].icon}{' '}
+            <span style={{ fontSize: FONT_SIZE.sm, color: PALETTE.textSecondary }}>{LOAI[r.kind].chu}</span> {r.fullName}{' '}
             <span style={{ fontSize: FONT_SIZE.sm, color: PALETTE.textSecondary }}>{r.organization}</span>
           </Typography.Text>
         ))

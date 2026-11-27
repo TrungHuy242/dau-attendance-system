@@ -1,6 +1,6 @@
 """Schemas cho Nhận diện khuôn mặt tại sự kiện và Danh sách chờ xác minh (Chức năng 12, BR-12..BR-16, BR-36)."""
 
-from typing import Optional
+from typing import Literal, Optional
 
 from app.schemas.base import ApiSchema, UtcDateTime
 from app.schemas.face_profile import ChallengeResponse
@@ -23,6 +23,9 @@ class RecognizeRequest(ApiSchema):
 
     image_base64: str = ""
     challenge_id: Optional[str] = None
+    # Hướng của TRẠM gửi khung hình (docs/09 mục 3). Mặc định IN: màn check-in cũ không gửi trường này vẫn chạy
+    # đúng như trước. Ở pha 2, máy chủ dùng hướng đã lưu trong thử thách, không dùng trường này.
+    direction: Literal["IN", "OUT"] = "IN"
 
 
 class RecognizeResponse(ApiSchema):

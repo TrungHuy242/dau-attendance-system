@@ -290,6 +290,8 @@ describe('T6b — Ràng buộc cấu hình quà tặng (MH-21)', () => {
       audience: 'PUBLIC',
       hasGifts: true,
       giftQuantity: 50,
+      minPresencePercent: null,
+      registrationForm: null,
     });
     expect(hopLe.success).toBe(true);
 
@@ -305,6 +307,8 @@ describe('T6b — Ràng buộc cấu hình quà tặng (MH-21)', () => {
       audience: 'PUBLIC',
       hasGifts: false,
       giftQuantity: 50, // Lỗi
+      minPresencePercent: null,
+      registrationForm: null,
     });
     expect(khongBatQuaNhungCoSoLuong.success).toBe(false);
     if (!khongBatQuaNhungCoSoLuong.success) {

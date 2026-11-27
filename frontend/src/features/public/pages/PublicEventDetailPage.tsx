@@ -25,6 +25,7 @@ import { FONT, PALETTE, SPACE, STROKE } from '@/shared/theme/tokens';
 import { RegistrationBox } from '../components/RegistrationBox';
 import { PUBLIC_DETAIL_LABEL as L } from '../constants/labels';
 import { useMyRegistrations, usePublicEvent } from '../hooks/usePublicEvents';
+import { RichDescription } from '@/shared/components/RichDescription';
 
 const mono = (v: string) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 const NGAY_GIO = 'HH:mm DD/MM/YYYY';
@@ -111,7 +112,7 @@ export function PublicEventDetailPage() {
                 <Typography.Title level={5} style={{ marginTop: 0 }}>
                   {L.about}
                 </Typography.Title>
-                <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-line' }}>{e.description}</Typography.Paragraph>
+                <RichDescription text={e.description} />
               </section>
             ) : null}
             {e.audience === EVENT_AUDIENCE.INTERNAL ? (

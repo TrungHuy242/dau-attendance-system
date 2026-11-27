@@ -1,5 +1,13 @@
+import { z } from 'zod';
 import { axiosClient } from '@/shared/api/axiosClient';
-import { eventReportResponseSchema, type EventReportResponse } from '@/shared/schemas';
+import {
+  attendanceMovementSchema,
+  eventFlowResponseSchema,
+  eventReportResponseSchema,
+  type AttendanceMovement,
+  type EventFlowResponse,
+  type EventReportResponse,
+} from '@/shared/schemas';
 
 /** GET /reports/events/:id — chi su kien minh quan ly (may chu tra 403 neu khong). */
 export async function fetchEventReport(eventId: string): Promise<EventReportResponse> {
@@ -54,4 +62,26 @@ export async function downloadEventReportWithEmail(eventId: string, fileName: st
  */
 export async function downloadEventContacts(eventId: string, fileName: string): Promise<void> {
   return taiBlob(`/reports/events/${eventId}/contacts`, fileName);
+}
+
+/** GET /reports/events/:id/flow — luot vao / ra moi khoang 10 phut cho bieu do (docs/09 muc 5). */
+export async function fetchEventFlow(eventId: string): Promise<EventFlowResponse> {
+  const res = await axiosClient.get(`/reports/events/${eventId}/flow`);
+  return eventFlowResponseSchema.parse(res.data);
+}
+
+/** GET /attendance/:recordId/movements — dong thoi gian ra / vao cua mot nguoi. */
+export async function fetchMovements(recordId: string): Promise<AttendanceMovement[]> {
+  const res = await axiosClient.get(`/attendance/${recordId}/movements`);
+  return z.array(attendanceMovementSchema).parse(res.data);
+}
+
+/** GET /reports/events/:id/movements/export — CSV "Luot ra vao", moi luot mot dong. */
+export async function downloadEventMovements(eventId: string, fileName: string): Promise<void> {
+  return taiBlob(`/reports/events/${eventId}/movements/export`, fileName);
+}
+
+/** GET /events/:id/registrations/export — CSV dang ky kem cau tra loi bieu mau (Truong ban + Nhom Moi khach, BR-85). */
+export async function downloadEventRegistrations(eventId: string, fileName: string): Promise<void> {
+  return taiBlob(`/events/${eventId}/registrations/export`, fileName);
 }

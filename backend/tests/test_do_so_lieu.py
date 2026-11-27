@@ -47,7 +47,7 @@ from app.commands.tong_hop_bang_tay import (
 from app.commands.tong_hop_do_tre import tinh_tong_hop_do_tre
 from app.core.config import settings
 from app.core import do_so_lieu
-from app.core.do_so_lieu import CSV_HEADER, ghi_luot, phan_vi
+from app.core.do_so_lieu import CSV_HEADER, CSV_HEADER_CU, ghi_luot, phan_vi
 from app.core.security import hash_password
 from app.core.time import utcnow
 from app.main import app as ung_dung
@@ -328,12 +328,14 @@ def test_tinh_huong_2_va_3_bat_ghi_do_va_khong_chua_pii(
     with open(csv_path, "r", encoding="utf-8") as f:
         reader = list(csv.reader(f))
 
-    # Tình huống 2: Đúng 1 dòng header + 1 dòng data, đúng 9 cột
+    # Tình huống 2: Đúng 1 dòng header + 1 dòng data, đúng 11 cột (N7 thêm nguon, huong)
     assert len(reader) == 2
     header = reader[0]
     data_row = reader[1]
     assert header == CSV_HEADER
-    assert len(data_row) == 9
+    assert len(data_row) == 11
+    assert data_row[9] == "LAPTOP"
+    assert data_row[10] == "IN"
 
     assert data_row[1] == "RECOGNIZE"
     assert data_row[2] == str(info.session_id)
@@ -563,10 +565,11 @@ def test_tinh_huong_9_phan_vi_nearest_rank():
 # TÌNH HUỐNG 10: tong_hop_do_tre trên CSV mẫu viết trong test
 # =========================================================================
 def test_tinh_huong_10_tong_hop_do_tre_csv_mau(tmp_path):
+    # File kiểu CŨ (9 cột, trước N7) vẫn tổng hợp được.
     csv_path = tmp_path / "mau_do_tre.csv"
     with open(csv_path, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(CSV_HEADER)
+        writer.writerow(CSV_HEADER_CU)
         # 10 dòng: 6 ACCEPTED, 4 CHALLENGE_PENDING
         for i in range(1, 11):
             outcome = "ACCEPTED" if i <= 6 else "CHALLENGE_PENDING"
@@ -602,6 +605,49 @@ def test_tinh_huong_10_tong_hop_do_tre_csv_mau(tmp_path):
 
     # client_rtt_prev_ms: chỉ có 5 mẫu (các số chẵn 2, 4, 6, 8, 10: 40, 60, 80, 100, 120)
     assert kq["chi_so"]["client_rtt_prev_ms"]["so_mau"] == 5
+    # File cũ không có cột nguon -> không có bảng theo nguồn
+    assert kq["theo_nguon"] == {} and kq["theo_dong_thoi"] == {}
+
+
+def test_n7_tong_hop_theo_nguon_va_so_nguon_cung_luc(tmp_path):
+    """N7: LAPTOP gửi một mình, rồi LAPTOP + 1 trạm chồng thời gian, rồi 3 nguồn cùng lúc."""
+    csv_path = tmp_path / "n7.csv"
+    dong = [
+        # (ket_thuc, server_ms, nguon) — bắt đầu = ket_thuc - server_ms
+        ("2026-12-06T08:00:00.500Z", 100, "LAPTOP"),          # một mình
+        ("2026-12-06T08:00:10.300Z", 300, "LAPTOP"),          # [10.0, 10.3] chồng TRAM A
+        ("2026-12-06T08:00:10.400Z", 300, "TRAM:Cửa ra (a1b2c3)"),  # [10.1, 10.4]
+        ("2026-12-06T08:00:20.500Z", 500, "LAPTOP"),          # [20.0, 20.5]
+        ("2026-12-06T08:00:20.600Z", 500, "TRAM:Cửa ra (a1b2c3)"),  # [20.1, 20.6]
+        ("2026-12-06T08:00:20.700Z", 500, "TRAM:Cửa sau (d4e5f6)"),  # [20.2, 20.7]
+    ]
+    with open(csv_path, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(CSV_HEADER)
+        for kt, srv, nguon in dong:
+            w.writerow([kt, "RECOGNIZE", "s1", "NO_FACE", "", str(srv - 5), str(srv), "", "", nguon, "IN"])
+    kq = tinh_tong_hop_do_tre(str(csv_path), loai="RECOGNIZE")
+    assert kq["tong_so_luot"] == 6
+    assert set(kq["theo_nguon"]) == {"LAPTOP", "TRAM:Cửa ra (a1b2c3)", "TRAM:Cửa sau (d4e5f6)"}
+    assert kq["theo_nguon"]["LAPTOP"]["so_mau"] == 3
+    dt = kq["theo_dong_thoi"]
+    assert {k: v["so_mau"] for k, v in dt.items()} == {1: 1, 2: 2, 3: 3}
+    assert dt[1]["max"] == 100 and dt[2]["max"] == 300 and dt[3]["p50"] == 500
+
+
+def test_n7_file_trong_ngay_co_tieu_de_cu_thi_ghi_sang_v2(monkeypatch, tmp_path):
+    """Hôm nâng cấp đã có file kiểu cũ: dòng mới ghi sang _v2, không lẫn 9 và 11 cột trong một file."""
+    monkeypatch.setattr(settings, "MEASURE_LOG_DIR", str(tmp_path))
+    luc = datetime(2026, 12, 6, 1, 0, tzinfo=timezone.utc)
+    cu = tmp_path / "do_2026-12-06.csv"
+    with open(cu, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f).writerow(CSV_HEADER_CU)
+    ghi_luot(loai="RECOGNIZE", outcome="NO_FACE", latency_ms=10, server_ms=12, now=luc, nguon="LAPTOP", huong="OUT")
+    with open(tmp_path / "do_2026-12-06_v2.csv", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    assert rows[0] == CSV_HEADER and rows[1][9:] == ["LAPTOP", "OUT"]
+    with open(cu, encoding="utf-8") as f:
+        assert len(list(csv.reader(f))) == 1  # file cũ không bị ghi thêm
 
 
 # =========================================================================

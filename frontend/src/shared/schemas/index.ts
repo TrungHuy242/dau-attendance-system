@@ -5,6 +5,7 @@
 export * from './common';
 export * from './user';
 export * from './event';
+export * from './registrationForm';
 export * from './session';
 export * from './attendance';
 export * from './faceProfile';
@@ -17,3 +18,4 @@ export * from './guestRegistration';
 export * from './eventMember';
 export * from './invitation';
 export * from './gift';
+export * from './station';

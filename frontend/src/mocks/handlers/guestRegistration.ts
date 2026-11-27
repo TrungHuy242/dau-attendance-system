@@ -10,6 +10,8 @@ import { db, findEvent, findUser, registrationsOf } from '../db';
 import { issueAccessToken, refreshCookieHeader, rememberRefresh } from '../session';
 import { bayGio } from '../suKien';
 import { businessRuleViolation, errorResponse, mockDelay, notFound, readJson, validationError } from '../utils';
+import { luuCauTraLoi } from '../bieuMau';
+import type { FormAnswers } from '@/shared/schemas';
 
 /**
  * Dang ky qua link / QR bang MOT bieu mau chung (docs/05 v0.3) — gia lap dung hop dong backend
@@ -41,6 +43,7 @@ export const guestRegistrationHandlers = [
       organization?: string;
       phone?: string | null;
       contactConsent?: boolean;
+      formAnswers?: FormAnswers;
     }>(request);
     const email = body?.email?.trim().toLowerCase() ?? '';
     const details: Record<string, string> = {};
@@ -49,6 +52,10 @@ export const guestRegistrationHandlers = [
     if (!body?.organization?.trim()) details.organization = 'Nhập đơn vị (khoa, trường hoặc cơ quan)';
     if (body?.phone && !/^[0-9+ ]{8,15}$/.test(body.phone.trim())) details.phone = 'Số điện thoại chỉ gồm chữ số, 8–15 ký tự';
     if (Object.keys(details).length) return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
+    // BR-83: kiem cau tra loi bieu mau cua su kien (docs/09 muc 4).
+    const kiemTraLoi = luuCauTraLoi(e.registrationForm, body?.formAnswers);
+    if (!kiemTraLoi.ok) return kiemTraLoi.response;
+    const traLoiKhach = kiemTraLoi.value;
 
     let user: User | undefined = db.users.find((u) => u.email.toLowerCase() === email);
     // Nguyen tac 1 (v0.3): email trung tai khoan truong + ho ten khop -> ghi vao tai khoan do, KHONG cap phien.
@@ -76,6 +83,7 @@ export const guestRegistrationHandlers = [
           registeredAt: luc,
           contactConsent: Boolean(body?.contactConsent),
           contactConsentedAt: body?.contactConsent ? bayGio() : null,
+          formAnswers: traLoiKhach,
         });
       }
       const kq: GuestRegistrationResult = {
@@ -139,6 +147,7 @@ export const guestRegistrationHandlers = [
         registeredAt,
         contactConsent: consent,
         contactConsentedAt: consent ? bayGio() : null,
+        formAnswers: traLoiKhach,
       });
     }
 

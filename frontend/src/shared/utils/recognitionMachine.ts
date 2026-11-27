@@ -1,3 +1,4 @@
+import { MOVEMENT_DIRECTION, type MovementDirection } from '@/shared/constants/attendance';
 import {
   RECOGNIZE_OUTCOME,
   type ChallengeType,
@@ -53,7 +54,9 @@ export type FeedbackOutcome =
   | typeof RECOGNIZE_OUTCOME.LOW_CONFIDENCE
   | typeof RECOGNIZE_OUTCOME.ALREADY_RECORDED
   | typeof RECOGNIZE_OUTCOME.LIVENESS_FAILED
-  | typeof RECOGNIZE_OUTCOME.NEEDS_VERIFICATION;
+  | typeof RECOGNIZE_OUTCOME.NEEDS_VERIFICATION
+  | typeof RECOGNIZE_OUTCOME.ALREADY_CHECKED_OUT
+  | typeof RECOGNIZE_OUTCOME.NOT_CHECKED_IN;
 
 /**
  * Thoi gian GIU mot phan hoi tren banner du nguoi tham gia kip doc.
@@ -74,6 +77,26 @@ export const FEEDBACK_HOLD_MS: Record<FeedbackOutcome, number> = {
    * nhu luot thanh cong (CLAUDE.md muc 8). KHONG khoa vong nhan dien: nguoi ke tiep van check-in.
    */
   NEEDS_VERIFICATION: SUCCESS_LOCK_MS,
+  /** Tram RA (docs/09 BR-61) — trung tinh nhu ALREADY_RECORDED, giu du lau de doc. */
+  ALREADY_CHECKED_OUT: 2500,
+  NOT_CHECKED_IN: 2500,
+};
+
+/**
+ * Loai luot "thanh cong" (khoa 3 giay, vao "5 luot gan nhat"): check-in lan dau, check-out,
+ * vao lai sau khi da ra (docs/09). Banner va dai luot gan nhat doc loai nay de hien dung chu.
+ */
+export const SUCCESS_KIND = {
+  IN: 'IN',
+  OUT: 'OUT',
+  REENTER: 'REENTER',
+} as const;
+export type SuccessKind = (typeof SUCCESS_KIND)[keyof typeof SUCCESS_KIND];
+
+const LOAI_THANH_CONG: Partial<Record<RecognizeOutcome, SuccessKind>> = {
+  [RECOGNIZE_OUTCOME.ACCEPTED]: SUCCESS_KIND.IN,
+  [RECOGNIZE_OUTCOME.CHECKED_OUT]: SUCCESS_KIND.OUT,
+  [RECOGNIZE_OUTCOME.REENTERED]: SUCCESS_KIND.REENTER,
 };
 
 /** "5 luot gan nhat" — luon hien, khong tu mat (CLAUDE.md muc 8). */
@@ -98,10 +121,16 @@ export interface RecentEntry {
   fullName: string;
   organization: string;
   at: number;
+  kind: SuccessKind;
 }
 
 export interface MachineState {
   phase: Phase;
+  /**
+   * Huong cua TRAM nay (docs/09 muc 3): VAO hay RA. Day la TRANG THAI MAY (CLAUDE.md muc 8), gui
+   * kem moi khung hinh. Doi huong giua chung thi bo thu thach / phan hoi dang hien.
+   */
+  direction: MovementDirection;
   pauseReason: PauseReason | null;
   /** MOT request tai mot thoi diem. */
   inFlight: boolean;
@@ -116,11 +145,15 @@ export interface MachineState {
   feedback: {
     outcome: FeedbackOutcome;
     until: number;
-    /** ALREADY_RECORDED: "{ho ten} da diem danh luc HH:mm". NEEDS_VERIFICATION: "Chao {ho ten}". */
+    /**
+     * ALREADY_RECORDED: "{ho ten} da check-in luc HH:mm". ALREADY_CHECKED_OUT: "{ho ten} da check-out
+     * luc HH:mm". NEEDS_VERIFICATION: "Chao {ho ten}".
+     */
     fullName: string | null;
+    /** Moc gio hien tren banner: gio check-in (ALREADY_RECORDED) hoac gio ra cuoi (ALREADY_CHECKED_OUT). */
     recordedAt: string | null;
   } | null;
-  success: { fullName: string; organization: string; until: number } | null;
+  success: { fullName: string; organization: string; until: number; kind: SuccessKind } | null;
   recent: RecentEntry[];
   /** So lan LOI MANG lien tiep. Ve 0 khi co mot phan hoi hop le. */
   consecutiveErrors: number;
@@ -141,11 +174,13 @@ export type MachineEvent =
    */
   | { type: 'REQUEST_FAILED'; at: number; reason: 'NETWORK' | 'REJECTED' }
   | { type: 'SESSION_CLOSED'; at: number }
+  | { type: 'SET_DIRECTION'; direction: MovementDirection; at: number }
   | { type: 'TICK'; at: number };
 
-export function createInitialState(): MachineState {
+export function createInitialState(direction: MovementDirection = MOVEMENT_DIRECTION.IN): MachineState {
   return {
     phase: PHASE.PAUSED,
+    direction,
     pauseReason: PAUSE_REASON.INITIAL,
     inFlight: false,
     lastSentAt: null,
@@ -179,11 +214,16 @@ export function isConnectionLost(state: MachineState): boolean {
   return state.consecutiveErrors >= LOI_TRUOC_KHI_BAO;
 }
 
-/** Than request cho khung ke tiep: co `challengeId` khi dang trong thu thach. */
-export function nextRequest(state: MachineState): { challengeId?: string } {
+/**
+ * Than request cho khung ke tiep: co `challengeId` khi dang trong thu thach; co `direction` khi tram
+ * la tram RA. Tram VAO KHONG gui `direction` (may chu mac dinh VAO) — man gui khuon mat MH-31 dung
+ * chung vong lap nen than request cua no giu nguyen nhu cu.
+ */
+export function nextRequest(state: MachineState): { challengeId?: string; direction?: MovementDirection } {
+  const huong = state.direction === MOVEMENT_DIRECTION.OUT ? { direction: state.direction } : {};
   return state.phase === PHASE.CHALLENGE && state.challenge
-    ? { challengeId: state.challenge.challengeId }
-    : {};
+    ? { challengeId: state.challenge.challengeId, ...huong }
+    : huong;
 }
 
 const LA_PHAN_HOI = new Set<RecognizeOutcome>([
@@ -193,7 +233,16 @@ const LA_PHAN_HOI = new Set<RecognizeOutcome>([
   RECOGNIZE_OUTCOME.ALREADY_RECORDED,
   RECOGNIZE_OUTCOME.LIVENESS_FAILED,
   RECOGNIZE_OUTCOME.NEEDS_VERIFICATION,
+  RECOGNIZE_OUTCOME.ALREADY_CHECKED_OUT,
+  RECOGNIZE_OUTCOME.NOT_CHECKED_IN,
 ]);
+
+/** Luot thanh cong -> muc "5 luot gan nhat"; null neu khong phai luot thanh cong. */
+function mucGanNhat(r: RecognizeResponse, at: number): RecentEntry | null {
+  const kind = LOAI_THANH_CONG[r.outcome];
+  if (!kind || !r.participant) return null;
+  return { fullName: r.participant.fullName, organization: r.participant.organization, at, kind };
+}
 
 function veScanning(s: MachineState): MachineState {
   return { ...s, phase: PHASE.SCANNING, challenge: null, feedback: null, success: null };
@@ -210,25 +259,32 @@ function veFeedback(s: MachineState, r: RecognizeResponse, at: number): MachineS
       outcome,
       until: at + FEEDBACK_HOLD_MS[outcome],
       fullName:
-        outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED || outcome === RECOGNIZE_OUTCOME.NEEDS_VERIFICATION
+        outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED ||
+        outcome === RECOGNIZE_OUTCOME.NEEDS_VERIFICATION ||
+        outcome === RECOGNIZE_OUTCOME.ALREADY_CHECKED_OUT
           ? (r.participant?.fullName ?? null)
           : null,
-      recordedAt: outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED ? (r.record?.recordedAt ?? null) : null,
+      recordedAt:
+        outcome === RECOGNIZE_OUTCOME.ALREADY_RECORDED
+          ? (r.record?.recordedAt ?? null)
+          : outcome === RECOGNIZE_OUTCOME.ALREADY_CHECKED_OUT
+            ? (r.record?.lastOutAt ?? null)
+            : null,
     },
   };
 }
 
 /** Xu ly phan hoi may chu. Chi goi khi pha dang "song" (khong PAUSED/LOCKED). */
 function nhanPhanHoi(s: MachineState, r: RecognizeResponse, at: number): MachineState {
-  if (r.outcome === RECOGNIZE_OUTCOME.ACCEPTED && r.participant) {
-    const organization = r.participant.organization;
+  const muc = mucGanNhat(r, at);
+  if (muc) {
     return {
       ...s,
       phase: PHASE.SUCCESS,
       challenge: null,
       feedback: null,
-      success: { fullName: r.participant.fullName, organization, until: at + SUCCESS_LOCK_MS },
-      recent: [{ fullName: r.participant.fullName, organization, at }, ...s.recent].slice(0, RECENT_LIMIT),
+      success: { fullName: muc.fullName, organization: muc.organization, until: at + SUCCESS_LOCK_MS, kind: muc.kind },
+      recent: [muc, ...s.recent].slice(0, RECENT_LIMIT),
     };
   }
 
@@ -291,6 +347,12 @@ export function recognitionReducer(s: MachineState, e: MachineEvent): MachineSta
     case 'RESUME':
       return s.phase === PHASE.PAUSED ? { ...veScanning(s), pauseReason: null } : s;
 
+    case 'SET_DIRECTION':
+      if (e.direction === s.direction) return s;
+      // Thu thach / phan hoi dang hien la cua huong cu: bo, quet lai. Dang tam dung thi giu tam dung.
+      // SUCCESS cung bo khoa 3 giay: nguoi vua check-in KHONG con dung o tram nay sau khi doi huong.
+      return s.phase === PHASE.PAUSED ? { ...s, direction: e.direction } : { ...veScanning(s), direction: e.direction };
+
     case 'FRAME_SENT':
       // Lop chan thu hai cua "mot request tai mot thoi diem": khung khong hop le thi bo qua.
       if (!canSendFrame(s, e.at)) return s;
@@ -314,14 +376,8 @@ export function recognitionReducer(s: MachineState, e: MachineEvent): MachineSta
       if (s.phase === PHASE.PAUSED) {
         // Ket qua ve muon sau khi da tam dung. Ghi nhan la su that da xay ra o may chu:
         // dua vao "5 luot gan nhat", nhung KHONG doi pha.
-        if (e.response.outcome === RECOGNIZE_OUTCOME.ACCEPTED && e.response.participant) {
-          const r = e.response.participant;
-          return {
-            ...daNhan,
-            recent: [{ fullName: r.fullName, organization: r.organization, at: e.at }, ...s.recent].slice(0, RECENT_LIMIT),
-          };
-        }
-        return daNhan;
+        const muc = mucGanNhat(e.response, e.at);
+        return muc ? { ...daNhan, recent: [muc, ...s.recent].slice(0, RECENT_LIMIT) } : daNhan;
       }
       // SUCCESS khong gui gi nen khong the co phan hoi hop le; bo qua cho chac.
       if (s.phase === PHASE.SUCCESS) return daNhan;

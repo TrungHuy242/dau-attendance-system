@@ -82,6 +82,8 @@ export interface ChallengeState {
   expiresAtMs: number;
   /** Khac null nghia la da dung (ACCEPTED hoac LIVENESS_FAILED). Dung mot lan. */
   usedAt: number | null;
+  /** Huong cua tram da mo thu thach (docs/09). Thieu = VAO. Pha 2 doc o day, khong doc request. */
+  direction?: 'IN' | 'OUT';
 }
 
 const clone = <T>(v: T): T => structuredClone(v);
@@ -226,6 +228,9 @@ export function recomputeSessionStats(sessionId: string): void {
     absent: rows.filter((r) => r.status === 'ABSENT').length,
     byFace: rows.filter((r) => r.source === 'FACE').length,
     byManual: rows.filter((r) => r.source === 'MANUAL').length,
+    // Ra / vao (docs/09): trong so nguoi Co mat, dang o trong / da ra.
+    inside: rows.filter((r) => r.status === 'PRESENT' && r.inside).length,
+    checkedOut: rows.filter((r) => r.status === 'PRESENT' && !r.inside).length,
   };
 }
 

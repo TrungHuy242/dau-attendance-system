@@ -10,6 +10,7 @@ import {
   type GuestRegistrationResult,
   type RegistrationForm,
 } from '@/shared/schemas';
+import type { FormAnswers } from '@/shared/schemas';
 
 /** GET /public/events — MH-05, khong can dang nhap. */
 export async function fetchPublicEvents(q: PublicEventQuery): Promise<Event[]> {
@@ -31,9 +32,12 @@ export async function fetchMyRegistrations(): Promise<MyRegistration[]> {
   return z.array(myRegistrationSchema).parse(res.data);
 }
 
-/** POST /events/:id/registrations — body RONG: danh tinh lay tu token (CLAUDE.md muc 6). */
-export async function registerEvent(eventId: string): Promise<MyRegistration> {
-  const res = await axiosClient.post(`/events/${encodeURIComponent(eventId)}/registrations`);
+/**
+ * POST /events/:id/registrations — danh tinh lay tu token, KHONG tu body (CLAUDE.md muc 6). Body chi mang cau tra
+ * loi bieu mau neu su kien co o them (docs/09 muc 4); khong co thi body rong nhu truoc.
+ */
+export async function registerEvent(eventId: string, formAnswers?: FormAnswers): Promise<MyRegistration> {
+  const res = await axiosClient.post(`/events/${encodeURIComponent(eventId)}/registrations`, formAnswers ? { formAnswers } : undefined);
   return myRegistrationSchema.parse(res.data);
 }
 
@@ -54,6 +58,8 @@ export async function createGuestRegistration(eventId: string, values: Registrat
     phone: values.phone || null,
     // BR-56: thieu dong nay thi tick o dong y van luu false — chi lo ra khi chay backend that (T7, 15/11/2026).
     contactConsent: values.contactConsent,
+    // docs/09 muc 4 — cau tra loi bieu mau (khong co thi khong gui). Thieu dong nay la loi cung loai BR-56 o tren.
+    ...(values.formAnswers ? { formAnswers: values.formAnswers } : {}),
   });
   return guestRegistrationResultSchema.parse(res.data);
 }

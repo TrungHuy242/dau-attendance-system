@@ -30,7 +30,7 @@ HAI_MUOI_MOT_TRUONG = {
     "venueName", "venueType", "capacity", "registrationDeadline",
     "audience", "status", "publishedAt", "organizerId", "organizerName",
     "registeredCount", "checkinSession", "createdAt",
-    "myAccess", "hasGifts", "giftQuantity",
+    "myAccess", "hasGifts", "giftQuantity", "minPresencePercent", "registrationForm",
 }
 
 

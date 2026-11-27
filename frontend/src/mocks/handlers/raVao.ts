@@ -1,0 +1,123 @@
+import { HttpResponse, http } from 'msw';
+import {
+  ATTENDANCE_STATUS,
+  MOVEMENT_DIRECTION,
+  MOVEMENT_MANUAL_REASON,
+  SESSION_STATUS,
+  type MovementDirection,
+  type MovementManualReason,
+} from '@/shared/constants/attendance';
+import { API_ERROR_CODE } from '@/shared/constants/errors';
+import { EVENT_TEAM } from '@/shared/constants/events';
+import { ROLE } from '@/shared/constants/roles';
+import type { AttendanceRecord } from '@/shared/schemas';
+import { primaryRole } from '@/shared/utils/roles';
+import { appendAuditLog, db, findSession, nhanTaiSuKien, recomputeSessionStats } from '../db';
+import { guard, guardSessionScope } from '../session';
+import { bayGio, tuDongDongPhien } from '../suKien';
+import { businessRuleViolation, errorResponse, forbidden, mockDelay, notFound, readJson, validationError } from '../utils';
+
+const MIN_REASON = 5;
+
+/**
+ * Ghi mot luot RA / VAO LAI vao ban ghi mock (docs/09). Mock khong giu bang luot rieng: chi cap nhat
+ * cac truong tom tat ma may chu that tinh ra (inside, lastOutAt, movementCount). Du cho man hinh va e2e.
+ */
+export function ghiLuotMock(banGhi: AttendanceRecord, direction: MovementDirection, them: Partial<LuotMock> = {}): void {
+  const luc = bayGio();
+  banGhi.inside = direction === MOVEMENT_DIRECTION.IN;
+  banGhi.lastOutAt = direction === MOVEMENT_DIRECTION.OUT ? luc : null;
+  banGhi.movementCount += 1;
+  nhatKyLuot.push({
+    recordId: banGhi.id,
+    direction,
+    at: luc,
+    source: 'FACE',
+    manualReason: null,
+    reasonNote: null,
+    actorName: null,
+    ...them,
+  });
+  recomputeSessionStats(banGhi.sessionId);
+}
+
+/** Mot luot SAU luot vao dau (khop bang attendance_movements). Giu trong bo nho cua tab nhu `db`. */
+export interface LuotMock {
+  recordId: string;
+  direction: MovementDirection;
+  at: string;
+  source: 'FACE' | 'MANUAL';
+  manualReason: MovementManualReason | null;
+  reasonNote: string | null;
+  actorName: string | null;
+}
+
+export const nhatKyLuot: LuotMock[] = [];
+
+export const raVaoHandlers = [
+  /** POST /sessions/:id/attendance/manual-movement — BR-63: check-out / vao lai thu cong. */
+  http.post('*/api/sessions/:id/attendance/manual-movement', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ORGANIZER]);
+    if (!g.ok) return g.response;
+
+    const sessionId = String(params.id);
+    const scope = guardSessionScope(g.user, sessionId, [EVENT_TEAM.OPERATIONS]);
+    if (scope) return scope;
+
+    tuDongDongPhien(sessionId);
+    if (findSession(sessionId)!.status === SESSION_STATUS.CONFIRMED) {
+      return errorResponse(API_ERROR_CODE.SESSION_CLOSED, 'Phiên đã xác nhận. Dùng chức năng sửa kết quả kèm lý do.');
+    }
+
+    const body = await readJson<{
+      participantId?: string;
+      direction?: MovementDirection;
+      manualReason?: MovementManualReason;
+      reasonNote?: string;
+    }>(request);
+    const details: Record<string, string> = {};
+    if (!body?.participantId) details.participantId = 'Chưa chọn người tham gia';
+    if (body?.direction !== MOVEMENT_DIRECTION.IN && body?.direction !== MOVEMENT_DIRECTION.OUT) details.direction = 'Chọn Vào hoặc Ra';
+    if (!body?.manualReason || !(body.manualReason in MOVEMENT_MANUAL_REASON)) details.manualReason = 'Chọn một nguyên nhân';
+    if (!body?.reasonNote || body.reasonNote.trim().length < MIN_REASON) {
+      details.reasonNote = `Nhập lý do, tối thiểu ${MIN_REASON} ký tự`;
+    }
+    if (Object.keys(details).length > 0) {
+      return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
+    }
+
+    // BR-53 — khong tu check-out / vao lai thu cong cho chinh minh. Chan o may chu, FE an chi la giao dien.
+    if (body!.participantId === g.user.id) {
+      return forbidden('Không tự check-out / vào lại thủ công cho chính mình ở sự kiện mình quản lý.');
+    }
+    const banGhi = db.attendance.find((r) => r.sessionId === sessionId && r.participantId === body!.participantId);
+    if (!banGhi) return notFound('Người này không có trong danh sách đăng ký của sự kiện.');
+    if (banGhi.status !== ATTENDANCE_STATUS.PRESENT || banGhi.source === null) {
+      return businessRuleViolation('Người này chưa check-in nên chưa có lượt ra / vào.');
+    }
+    if (body!.direction === MOVEMENT_DIRECTION.OUT && !banGhi.inside) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, 'Người này đã check-out — không cần check-out lại.');
+    }
+    if (body!.direction === MOVEMENT_DIRECTION.IN && banGhi.inside) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, 'Người này đang ở trong hội trường — không cần vào lại.');
+    }
+
+    ghiLuotMock(banGhi, body!.direction!, {
+      source: 'MANUAL',
+      manualReason: body!.manualReason!,
+      reasonNote: body!.reasonNote!.trim(),
+      actorName: g.user.fullName,
+    });
+    appendAuditLog({
+      actorName: g.user.fullName,
+      actorRole: primaryRole(g.user.roles),
+      action: 'ATTENDANCE_MOVEMENT_MANUAL',
+      targetType: 'AttendanceRecord',
+      targetId: banGhi.id,
+      targetLabel: nhanTaiSuKien(sessionId, banGhi.fullName, banGhi.organization),
+      reason: body!.reasonNote!.trim(),
+    });
+    return HttpResponse.json(banGhi);
+  }),
+];

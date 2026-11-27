@@ -57,7 +57,7 @@ INVITATION_STATUS = "INVITED" | "REGISTERED" | "ATTENDED" | "GIFT_RECEIVED";  //
 | Mã | Quy tắc |
 |---|---|
 | BR-50 | Mỗi sự kiện có một Trưởng ban và không hoặc nhiều thành viên. Mỗi người tối đa một nhóm trong một sự kiện. Chỉ Trưởng ban thêm, bớt thành viên. Sự kiện đã kết thúc thì không đổi thành viên |
-| BR-51 | Thành viên phải là tài khoản đang hoạt động có vai trò `ORGANIZER`, không phải Trưởng ban. Admin không phải thành viên |
+| BR-51 | Thành viên phải là tài khoản đang hoạt động có vai trò `ORGANIZER`, không phải Trưởng ban. Admin không phải thành viên. **Sửa 27/11/2026:** bỏ điều kiện `ORGANIZER`, sinh viên vào được, tài khoản khách thì không (docs/09 mục 6b) |
 | BR-52 | Quyền theo bảng mục 4. Không có trong bảng là **không được**. Admin giữ quyền xem như hiện tại, không làm việc nghiệp vụ (BR-05) |
 | BR-53 | Xung đột lợi ích (mở rộng BR-18): người thuộc ban tổ chức không tự check-in thủ công, không tự xác nhận đúng người, không tự sửa kết quả, không tự đánh dấu quà cho mình. Máy chủ chặn, 403 |
 | BR-54 | Danh sách khách mời không chiếm chỗ và không tham gia nhận diện. Trạng thái tự tính, khớp theo email. Mỗi email một dòng trong một sự kiện |

@@ -4,6 +4,7 @@ from typing import Literal, Optional
 
 from app.schemas.auth import ThongTinNguoiDangKy, UserResponse
 from app.schemas.base import ApiSchema, UtcDateTime
+from app.schemas.registration_form import FormAnswers
 
 KET_QUA_DA_DANG_KY = "REGISTERED"
 KET_QUA_DANG_KY_TU_TRUOC = "ALREADY_REGISTERED"
@@ -13,6 +14,8 @@ class GuestRegistrationCreate(ThongTinNguoiDangKy):
     """Biểu mẫu khách: họ tên, email, đơn vị, số điện thoại (không bắt buộc) — đúng BR-04, BR-56."""
 
     contact_consent: bool = False
+    # Câu trả lời biểu mẫu của sự kiện (docs/09 mục 4) — máy chủ kiểm lại theo cấu hình (BR-83).
+    form_answers: Optional[FormAnswers] = None
 
 
 class GuestRegistrationResult(ApiSchema):

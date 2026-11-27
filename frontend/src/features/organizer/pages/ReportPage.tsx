@@ -5,29 +5,35 @@
  * MH-25 — Thong ke va xuat danh sach tham gia (UC-18). Chon mot su kien minh quan ly,
  * xem so lieu va danh sach, xuat CSV. Ban toi gian: bang thay bieu do.
  */
-import { App, Button, Card, Flex, Form, Select, Typography } from 'antd';
+import { useState } from 'react';
+import { App, Button, Card, Flex, Form, Select } from 'antd';
 import { DownloadOutlined } from '@ant-design/icons';
-import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useSearchParams } from 'react-router-dom';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
-import { AttendanceStatusTag } from '@/shared/components/AttendanceStatusTag';
 import { DataTable } from '@/shared/components/DataTable';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
-import { SourceTag } from '@/shared/components/SourceTag';
 import { EVENT_STATUS } from '@/shared/constants/events';
 import type { Event, EventReportRow } from '@/shared/schemas';
-import { FONT, SPACE } from '@/shared/theme/tokens';
+import { SPACE } from '@/shared/theme/tokens';
 import { getEventPermissions } from '@/shared/utils/eventAccess';
+import { FlowCharts } from '../components/report/FlowCharts';
+import { MovementTimeline } from '../components/report/MovementTimeline';
+import { PresenceSummary } from '../components/report/PresenceSummary';
 import { ReportSummary } from '../components/report/ReportSummary';
+import { reportColumns } from '../components/report/reportColumns';
 import { REPORT_LABEL as L } from '../constants/labels';
 import { useMyEvents } from '../hooks/useEvents';
-import { useEventReport, useExportContacts, useExportReport, useExportReportWithEmail } from '../hooks/useReport';
+import {
+  useEventReport,
+  useExportContacts,
+  useExportMovements,
+  useExportReport,
+  useExportReportWithEmail,
+} from '../hooks/useReport';
 
-const mono = (v: string | number) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
-const gach = <Typography.Text type="secondary">—</Typography.Text>;
 const LOC_WIDTH = 420;
 
 /** Su kien dang dien ra; khong co thi su kien da bat dau gan nhat; khong co nua thi su kien sap toi gan nhat. */
@@ -39,15 +45,6 @@ function suKienMacDinh(ds: readonly Event[]): Event | undefined {
   if (daBatDau[0]) return daBatDau[0];
   return [...ds].sort((a, b) => dayjs(a.startsAt).diff(b.startsAt))[0];
 }
-
-const columns: ColumnsType<EventReportRow> = [
-  { title: L.fullName, dataIndex: 'fullName', key: 'name', sorter: (a, b) => a.fullName.localeCompare(b.fullName, 'vi'), defaultSortOrder: 'ascend' },
-  { title: L.organization, dataIndex: 'organization', key: 'org' },
-  { title: L.studentCode, dataIndex: 'studentCode', key: 'code', render: (v: string | null) => (v ? mono(v) : gach) },
-  { title: L.status, key: 'status', render: (_, r) => <AttendanceStatusTag status={r.status} /> },
-  { title: L.source, key: 'source', render: (_, r) => (r.source ? <SourceTag source={r.source} /> : gach) },
-  { title: L.recordedAt, dataIndex: 'recordedAt', key: 'at', render: (v: string | null) => (v ? mono(dayjs(v).format('HH:mm DD/MM')) : gach) },
-];
 
 export function ReportPage() {
   const { message } = App.useApp();
@@ -62,6 +59,10 @@ export function ReportPage() {
   const xuat = useExportReport();
   const xuatEmail = useExportReportWithEmail();
   const xuatLienHe = useExportContacts();
+  const xuatLuot = useExportMovements();
+  // Nguoi dang xem dong thoi gian ra / vao (docs/09 muc 5); null = ngan keo dong.
+  const [xemLuot, setXemLuot] = useState<EventReportRow | null>(null);
+  const columns = reportColumns(setXemLuot);
   const suKienHienTai = (cacSuKien.data ?? []).find((e) => e.id === suKienId);
   const permissions = getEventPermissions(suKienHienTai?.myAccess ?? null);
 
@@ -86,6 +87,8 @@ export function ReportPage() {
     than = (
       <Flex vertical gap={SPACE.lg}>
         {bc.data ? <ReportSummary s={bc.data.summary} /> : null}
+        {bc.data ? <PresenceSummary s={bc.data.summary} /> : null}
+        <FlowCharts eventId={suKienId} />
         <Card title={L.rowsTitle} size="small">
           <DataTable<EventReportRow> rowKey="participantId" columns={columns} dataSource={bc.data?.rows} isLoading={bc.isPending} pageSize={20} />
         </Card>
@@ -112,6 +115,19 @@ export function ReportPage() {
                 }
               >
                 {L.export}
+              </Button>
+              <Button
+                icon={<DownloadOutlined />}
+                loading={xuatLuot.isPending}
+                disabled={!bc.data || bc.data.summary.sessionStatus === null}
+                onClick={() =>
+                  xuatLuot.mutate(
+                    { eventId: suKienId, fileName: `luot-ra-vao-${bc.data?.summary.eventCode ?? suKienId}.csv` },
+                    { onError: (e) => message.error(apiErrorMessage(e, L.exportFailed)) },
+                  )
+                }
+              >
+                {L.exportMovements}
               </Button>
               {permissions.canExportWithEmail ? (
                 <Button
@@ -162,6 +178,7 @@ export function ReportPage() {
         </Form.Item>
       </Form>
       {than}
+      <MovementTimeline recordId={xemLuot?.recordId ?? null} fullName={xemLuot?.fullName ?? ''} onClose={() => setXemLuot(null)} />
     </>
   );
 }

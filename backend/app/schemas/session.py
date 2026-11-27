@@ -33,6 +33,9 @@ class SessionStats(ApiSchema):
     absent: int = 0
     by_face: int = 0
     by_manual: int = 0
+    # Ra / vào: trong số người Có mặt, bao nhiêu người lượt cuối là VÀO (inside) / là RA (checked_out)
+    inside: int = 0
+    checked_out: int = 0
 
 
 class CheckinSessionBrief(ApiSchema):
@@ -76,6 +79,65 @@ class AttendanceRecordResponse(ApiSchema):
     recorded_at: Optional[UtcDateTime] = None
     has_corrections: bool = False
     identity_verified: bool = False
+    # Ra / vào (docs/09 mục 2) — tính từ recorded_at + attendance_movements, xem services/ra_vao.py
+    inside: bool = False
+    last_out_at: Optional[UtcDateTime] = None
+    movement_count: int = 0
+    presence_seconds: int = 0
+    presence_estimated: bool = False
+    early_leave: bool = False
+    no_checkout: bool = False
+    enough_presence: Optional[bool] = None
+
+
+MOVEMENT_MANUAL_REASONS = MANUAL_REASONS + ("FORGOT_CHECKOUT",)
+
+
+class ManualMovementRequest(ApiSchema):
+    """Body của check-out / vào lại thủ công (POST /sessions/{id}/attendance/manual-movement, BR-63)."""
+
+    participant_id: str = ""
+    direction: str = ""
+    manual_reason: str = ""
+    reason_note: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def check_all(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            details = {}
+            p_id = data.get("participantId") if "participantId" in data else data.get("participant_id")
+            if not p_id or not str(p_id).strip():
+                details["participantId"] = "Chưa chọn người tham gia"
+            if data.get("direction") not in ("IN", "OUT"):
+                details["direction"] = "Chọn Vào hoặc Ra"
+            m_reason = data.get("manualReason") if "manualReason" in data else data.get("manual_reason")
+            if not m_reason or m_reason not in MOVEMENT_MANUAL_REASONS:
+                details["manualReason"] = "Chọn một nguyên nhân"
+            r_note = data.get("reasonNote") if "reasonNote" in data else data.get("reason_note")
+            if not r_note or len(str(r_note).strip()) < 5:
+                details["reasonNote"] = "Nhập lý do, tối thiểu 5 ký tự"
+            elif len(str(r_note).strip()) > 300:
+                details["reasonNote"] = "Lý do tối đa 300 ký tự"
+            if details:
+                raise ValidationException(details=details)
+        return data
+
+
+class AttendanceMovementResponse(ApiSchema):
+    """Một lượt trong dòng thời gian ra / vào của một người (GET /attendance/{recordId}/movements).
+
+    Phần tử đầu là lượt VÀO đầu tiên (= bản ghi điểm danh, `id` = id bản ghi, `isFirst` = true).
+    """
+
+    id: str
+    direction: str
+    at: UtcDateTime
+    source: str
+    manual_reason: Optional[str] = None
+    reason_note: Optional[str] = None
+    actor_name: Optional[str] = None
+    is_first: bool = False
 
 
 class ManualAttendanceRequest(ApiSchema):

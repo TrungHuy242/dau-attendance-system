@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
-import { RequireAuth, RequireFreshPassword, RequireRole } from './guards';
+import { RequireAuth, RequireFreshPassword, RequireBanToChuc, RequireRole } from './guards';
 import { ROLE } from '@/shared/constants/roles';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
@@ -26,6 +26,7 @@ const EventDetailPage = lazyNamed(() => import('@/features/organizer/pages/Event
 const RecognitionPage = lazyNamed(() => import('@/features/organizer/pages/RecognitionPage'), 'RecognitionPage');
 const ReviewSessionPage = lazyNamed(() => import('@/features/organizer/pages/ReviewSessionPage'), 'ReviewSessionPage');
 const ReportPage = lazyNamed(() => import('@/features/organizer/pages/ReportPage'), 'ReportPage');
+const StationPage = lazyNamed(() => import('@/features/organizer/pages/StationPage'), 'StationPage');
 const ParticipantHomePage = lazyNamed(() => import('@/features/participant/pages/ParticipantHomePage'), 'ParticipantHomePage');
 const FaceProfilePage = lazyNamed(() => import('@/features/participant/pages/FaceProfilePage'), 'FaceProfilePage');
 const HistoryPage = lazyNamed(() => import('@/features/participant/pages/HistoryPage'), 'HistoryPage');
@@ -60,6 +61,8 @@ export const router = createBrowserRouter([
     ],
   },
   { path: '/403', element: <ForbiddenPage /> },
+  // MH-23b — dien thoai lam tram camera, mo bang ma QR, KHONG dang nhap (docs/09 muc 3).
+  { path: '/tram/:code', element: <StationPage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -91,7 +94,8 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            element: <RequireRole allow={[ROLE.ORGANIZER]} />,
+            // Nguoi quan ly + sinh vien trong ban to chuc (docs/09 muc 6). Tao su kien van chi nguoi quan ly.
+            element: <RequireBanToChuc />,
             children: [
               {
                 path: '/organizer',
@@ -99,7 +103,10 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'change-password', element: <ChangePasswordPage /> },
                   { index: true, element: <MyEventsPage /> },
-                  { path: 'events/new', element: <EventFormPage /> },
+                  {
+                    element: <RequireRole allow={[ROLE.ORGANIZER]} />,
+                    children: [{ path: 'events/new', element: <EventFormPage /> }],
+                  },
                   { path: 'events/:eventId', element: <EventDetailPage /> },
                   { path: 'events/:eventId/edit', element: <EventFormPage /> },
                   { path: 'events/:eventId/checkin', element: <RecognitionPage /> },

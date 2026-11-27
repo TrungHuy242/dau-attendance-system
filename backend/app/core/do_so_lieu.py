@@ -27,8 +27,14 @@ COT_TIEU_DE = [
     "server_ms",
     "client_rtt_prev_ms",
     "similarity_score",
+    # N7 (docs/09 mục 3.3): đo độ trễ khi nhiều trạm cùng gửi. `nguon` = LAPTOP (màn người quản lý) hoặc
+    # "TRAM:<tên trạm> (<6 ký tự đầu id>)"; `huong` = IN / OUT. Không phải danh tính người.
+    "nguon",
+    "huong",
 ]
 CSV_HEADER = COT_TIEU_DE
+# Tiêu đề trước N7 (9 cột) — file đo cũ vẫn tổng hợp được.
+CSV_HEADER_CU = COT_TIEU_DE[:9]
 
 _ghi_lock = threading.Lock()
 # Ghi lỗi chỉ cảnh báo MỘT lần: vòng nhận diện gửi tới 3 lượt/giây, thư mục hỏng thì log sẽ ngập.
@@ -74,6 +80,21 @@ def parse_client_rtt(header_val: Optional[str | int]) -> Optional[int]:
 
 
 
+def _file_cung_tieu_de(duong_dan: str) -> str:
+    """File trong ngày đã có với tiêu đề KHÁC (ghi trước khi nâng cấp N7) thì ghi tiếp sang `<tên>_v2.csv`.
+
+    Tránh một file lẫn hai kiểu dòng 9 và 11 cột — lệnh tổng hợp sẽ đọc sai.
+    """
+    if not (os.path.exists(duong_dan) and os.path.getsize(duong_dan) > 0):
+        return duong_dan
+    with open(duong_dan, "r", encoding="utf-8", newline="") as f:
+        dau = next(csv.reader(f), [])
+    if dau == COT_TIEU_DE:
+        return duong_dan
+    goc, duoi = os.path.splitext(duong_dan)
+    return f"{goc}_v2{duoi}"
+
+
 def ghi_luot(
     loai: str,
     outcome: str,
@@ -84,6 +105,8 @@ def ghi_luot(
     client_rtt_prev_ms: Optional[int | float] = None,
     similarity_score: Optional[float] = None,
     now: Optional[datetime] = None,
+    nguon: Optional[str] = None,
+    huong: Optional[str] = None,
 ) -> None:
     """Ghi nhận một lượt gọi nhận diện hoặc liveness vào file CSV theo ngày.
 
@@ -113,10 +136,13 @@ def ghi_luot(
             str(server_ms) if server_ms is not None else "",
             str(client_rtt_prev_ms) if client_rtt_prev_ms is not None else "",
             str(similarity_score) if similarity_score is not None else "",
+            nguon or "",
+            huong or "",
         ]
 
         with _ghi_lock:
             os.makedirs(log_dir, exist_ok=True)
+            duong_dan = _file_cung_tieu_de(duong_dan)
             file_da_co = os.path.exists(duong_dan) and os.path.getsize(duong_dan) > 0
             with open(duong_dan, mode="a", encoding="utf-8", newline="") as f:
                 writer = csv.writer(f)

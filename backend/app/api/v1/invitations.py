@@ -5,9 +5,9 @@ from typing import List
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_roles
+from app.api.deps import require_ban_to_chuc
 from app.db.session import get_db
-from app.models.user import ROLE_ORGANIZER, User
+from app.models.user import User
 from app.schemas.invitation import (
     InvitationCreateRequest,
     InvitationImportRequest,
@@ -29,7 +29,7 @@ router = APIRouter(prefix="/events", tags=["Invitations"])
 @router.get("/{id}/invitations", response_model=List[InvitationResponse])
 def get_invitations_endpoint(
     id: str,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ) -> List[InvitationResponse]:
     """Xem danh sách khách mời (Trưởng ban, OPERATIONS, GUESTS). OPERATIONS không thấy email."""
@@ -44,7 +44,7 @@ def get_invitations_endpoint(
 def create_invitation_endpoint(
     id: str,
     data: InvitationCreateRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ) -> InvitationResponse:
     """Thêm một khách mời (Trưởng ban, GUESTS). Trùng email -> 409."""
@@ -59,7 +59,7 @@ def create_invitation_endpoint(
 def import_invitations_endpoint(
     id: str,
     data: InvitationImportRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ) -> InvitationImportResult:
     """Nhập danh sách khách mời tối đa 200 dòng (Trưởng ban, GUESTS)."""
@@ -71,7 +71,7 @@ def update_invitation_endpoint(
     id: str,
     invitation_id: str,
     data: InvitationUpdateRequest,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ) -> InvitationResponse:
     """Cập nhật thông tin khách mời (Trưởng ban, GUESTS). Trùng email -> 409, không tìm thấy -> 404."""
@@ -86,7 +86,7 @@ def update_invitation_endpoint(
 def delete_invitation_endpoint(
     id: str,
     invitation_id: str,
-    organizer: User = Depends(require_roles([ROLE_ORGANIZER])),
+    organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
 ) -> None:
     """Xóa khách mời khỏi sự kiện (Trưởng ban, GUESTS). Không tìm thấy -> 404."""

@@ -74,6 +74,8 @@ const SK_CUA_A = [
     myAccess: 'LEAD',
     hasGifts: false,
     giftQuantity: null,
+    minPresencePercent: null,
+    registrationForm: null,
   },
 ] satisfies Event[];
 

@@ -5,6 +5,7 @@ import {
   sessionSchema,
   type AttendanceRecord,
   type ManualAttendanceRequest,
+  type ManualMovementRequest,
   type Session,
 } from '@/shared/schemas';
 
@@ -31,6 +32,15 @@ export async function recordManualAttendance(
   body: ManualAttendanceRequest,
 ): Promise<AttendanceRecord> {
   const res = await axiosClient.post(`/sessions/${sessionId}/attendance/manual`, body);
+  return attendanceRecordSchema.parse(res.data);
+}
+
+/**
+ * POST /sessions/:id/attendance/manual-movement — BR-63: check-out (OUT) / vao lai (IN) thu cong,
+ * bat buoc nguyen nhan + ly do. Nguoi quan ly chon nguoi bang tay, co Audit Log — giong check-in thu cong.
+ */
+export async function recordManualMovement(sessionId: string, body: ManualMovementRequest): Promise<AttendanceRecord> {
+  const res = await axiosClient.post(`/sessions/${sessionId}/attendance/manual-movement`, body);
   return attendanceRecordSchema.parse(res.data);
 }
 

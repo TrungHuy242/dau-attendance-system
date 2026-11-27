@@ -13,6 +13,7 @@ import { SPACE } from '@/shared/theme/tokens';
 import { PUBLIC_DETAIL_LABEL as L } from '../constants/labels';
 import { useCancelRegistration, useRegisterEvent } from '../hooks/usePublicEvents';
 import { lyDoKhoa } from '../utils/registrationLock';
+import { coOThem } from '@/shared/utils/registrationForm';
 
 /** MH-06 — khoi Dang ky / Huy dang ky. Danh tinh lay tu token, body rong (CLAUDE.md muc 6). */
 export function RegistrationBox({ event, mine }: { event: Event; mine: MyRegistration | undefined }) {
@@ -74,8 +75,8 @@ export function RegistrationBox({ event, mine }: { event: Event; mine: MyRegistr
     <Card size="small" title={L.boxTitle}>
       <Flex vertical gap={SPACE.sm} align="flex-start">
         {dangKy.isError ? <Alert type="error" showIcon message={apiErrorMessage(dangKy.error)} /> : null}
-        {!user && !khoa ? (
-          // Chua dang nhap: mo bieu mau dang ky qua link (MH-08) — cung duong voi ma QR (docs/05).
+        {(!user || coOThem(event.registrationForm)) && !khoa ? (
+          // Chua dang nhap, hoac su kien co o them (docs/09 muc 4): mo bieu mau MH-08 — cung duong voi ma QR.
           <Button type="primary" icon={<FormOutlined />} onClick={() => navigate(`/dk/${event.id}`)}>
             {L.register}
           </Button>

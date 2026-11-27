@@ -6,6 +6,7 @@ from pydantic import Field, field_validator
 from app.schemas.admin import validate_reason_field
 from app.schemas.base import MAX_TEXT_LENGTH, ApiSchema, UtcDateTime
 from app.schemas.event import EventResponse
+from app.schemas.registration_form import FormAnswers, StoredFormAnswers
 
 
 class MyRegistration(ApiSchema):
@@ -29,6 +30,14 @@ class RegistrationRow(ApiSchema):
     registered_at: UtcDateTime
     face_profile_status: str
     contact_consent: bool = False
+    # BR-84: null với Nhóm Check-in (không thấy câu trả lời, như không thấy email) hoặc khi không có ô thêm.
+    form_answers: Optional[StoredFormAnswers] = None
+
+
+class RegisterEventRequest(ApiSchema):
+    """Body (không bắt buộc) của POST /events/{id}/registrations: câu trả lời biểu mẫu. Danh tính lấy từ token."""
+
+    form_answers: Optional[FormAnswers] = None
 
 
 class ContactConsentWithdrawRequest(ApiSchema):

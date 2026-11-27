@@ -112,6 +112,7 @@ export const verificationHandlers = [
     banGhi.livenessPassed = true;
     banGhi.recordedAt = bayGio();
     banGhi.identityVerified = true;
+    banGhi.inside = true;
     recomputeSessionStats(sessionId);
     v.status = 'MATCHED';
     v.decidedAt = bayGio();

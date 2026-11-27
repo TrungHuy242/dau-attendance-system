@@ -1,11 +1,15 @@
 import { useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
-import type { EventReportResponse } from '@/shared/schemas';
+import type { AttendanceMovement, EventFlowResponse, EventReportResponse } from '@/shared/schemas';
 import { organizerKeys } from '../api/queryKeys';
 import {
   downloadEventContacts,
   downloadEventReport,
+  downloadEventMovements,
+  downloadEventRegistrations,
   downloadEventReportWithEmail,
+  fetchEventFlow,
   fetchEventReport,
+  fetchMovements,
 } from '../api/reportApi';
 
 export function useEventReport(eventId: string | null) {
@@ -31,5 +35,34 @@ export function useExportReportWithEmail() {
 export function useExportContacts() {
   return useScopedMutation<void, unknown, { eventId: string; fileName: string }>({
     mutationFn: ({ eventId, fileName }) => downloadEventContacts(eventId, fileName),
+  });
+}
+
+export function useEventFlow(eventId: string | null) {
+  return useScopedQuery<EventFlowResponse>({
+    queryKey: organizerKeys.reportFlow(eventId ?? ''),
+    queryFn: () => fetchEventFlow(eventId!),
+    enabled: eventId !== null,
+  });
+}
+
+/** Dong thoi gian mot nguoi — chi tai khi mo ngan keo (recordId khac null). */
+export function useMovements(recordId: string | null) {
+  return useScopedQuery<AttendanceMovement[]>({
+    queryKey: organizerKeys.movements(recordId ?? ''),
+    queryFn: () => fetchMovements(recordId!),
+    enabled: recordId !== null,
+  });
+}
+
+export function useExportMovements() {
+  return useScopedMutation<void, unknown, { eventId: string; fileName: string }>({
+    mutationFn: ({ eventId, fileName }) => downloadEventMovements(eventId, fileName),
+  });
+}
+
+export function useExportRegistrations() {
+  return useScopedMutation<void, unknown, { eventId: string; fileName: string }>({
+    mutationFn: ({ eventId, fileName }) => downloadEventRegistrations(eventId, fileName),
   });
 }

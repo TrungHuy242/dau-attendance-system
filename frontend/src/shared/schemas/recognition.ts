@@ -5,6 +5,7 @@ import {
   OUTCOMES_WITH_RECORD,
   RECOGNIZE_OUTCOME,
 } from '@/shared/constants/recognition';
+import { MOVEMENT_DIRECTION } from '@/shared/constants/attendance';
 import { attendanceRecordSchema } from './attendance';
 import { idSchema, isoDateTimeSchema } from './common';
 
@@ -22,6 +23,11 @@ export const recognizeRequestSchema = z.object({
    * biet ung vien la ai, chi cam ma thu thach may chu vua cap (CLAUDE.md muc 6).
    */
   challengeId: idSchema.optional(),
+  /**
+   * Huong cua TRAM (docs/09 muc 3). Khong gui = VAO, nhu man check-in cu. O pha 2 may chu dung
+   * huong da luu trong thu thach, khong dung truong nay.
+   */
+  direction: z.enum(MOVEMENT_DIRECTION).optional(),
 });
 
 export type RecognizeRequest = z.infer<typeof recognizeRequestSchema>;
@@ -91,11 +97,11 @@ export const recognizeResponseSchema = z
     verificationId: idSchema.nullable(),
   })
   .refine((r) => (r.participant !== null) === OUTCOMES_WITH_PARTICIPANT.includes(r.outcome), {
-    message: 'Chi ACCEPTED, ALREADY_RECORDED va NEEDS_VERIFICATION moi kem danh tinh nguoi tham gia',
+    message: 'Chi cac ket qua co ban ghi (ACCEPTED, ALREADY_RECORDED, ra / vao) va NEEDS_VERIFICATION moi kem danh tinh',
     path: ['participant'],
   })
   .refine((r) => (r.record !== null) === OUTCOMES_WITH_RECORD.includes(r.outcome), {
-    message: 'Chi ACCEPTED va ALREADY_RECORDED moi kem ban ghi — NEEDS_VERIFICATION CHUA co ban ghi (BR-36)',
+    message: 'Chi ACCEPTED, ALREADY_RECORDED va cac ket qua ra / vao moi kem ban ghi — NEEDS_VERIFICATION CHUA co (BR-36)',
     path: ['record'],
   })
   .refine((r) => (r.verificationId !== null) === (r.outcome === RECOGNIZE_OUTCOME.NEEDS_VERIFICATION), {

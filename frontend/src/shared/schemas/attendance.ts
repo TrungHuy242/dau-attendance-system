@@ -4,6 +4,8 @@ import {
   ATTENDANCE_STATUS,
   FACE_CORRECTION_KIND,
   MANUAL_REASON,
+  MOVEMENT_DIRECTION,
+  MOVEMENT_MANUAL_REASON,
 } from '@/shared/constants/attendance';
 import { idSchema, isoDateTimeSchema, reasonSchema } from './common';
 
@@ -30,6 +32,26 @@ export const attendanceRecordSchema = z
     hasCorrections: z.boolean(),
     /** BR-36 — ban ghi tao sau khi nguoi quan ly doi chieu giay to tai su kien ("Giay to khop"). */
     identityVerified: z.boolean(),
+    /*
+     * Ra / vao (docs/09 muc 2) — may chu TINH tu recordedAt + cac luot sau. Co gia tri mac dinh:
+     * ban ghi den tu duong khong biet ra / vao (mock cu, may chu cu) van doc duoc.
+     */
+    /** Luot cuoi la VAO (dang o trong hoi truong). */
+    inside: z.boolean().default(false),
+    /** Gio RA cuoi; null neu dang o trong hoac chua ra lan nao. */
+    lastOutAt: isoDateTimeSchema.nullable().default(null),
+    /** So luot SAU luot vao dau (RA, VAO LAI...). */
+    movementCount: z.number().int().nonnegative().default(0),
+    /** Thoi gian co mat (giay), chi tinh phan nam trong gio su kien. */
+    presenceSeconds: z.number().int().nonnegative().default(0),
+    /** BR-65: con o trong khi phien da dong -> tinh toi gio ket thuc, la so UOC TINH. */
+    presenceEstimated: z.boolean().default(false),
+    /** BR-64: RA cuoi som hon gio ket thuc qua EARLY_LEAVE_MINUTES. */
+    earlyLeave: z.boolean().default(false),
+    /** BR-65: phien da dong ma luot cuoi van la VAO. */
+    noCheckout: z.boolean().default(false),
+    /** BR-66: null khi su kien khong dat nguong hoac phien con mo. */
+    enoughPresence: z.boolean().nullable().default(null),
   })
   .refine((r) => r.source !== ATTENDANCE_SOURCE.MANUAL || r.manualReason !== null, {
     message: 'BR-17: nguon MANUAL bat buoc co nguyen nhan',
@@ -45,6 +67,49 @@ export const attendanceRecordSchema = z
   });
 
 export type AttendanceRecord = z.infer<typeof attendanceRecordSchema>;
+
+/** Gia tri "chua co ra / vao" — dung khi dung ban ghi trong mock va test. */
+export const EMPTY_PRESENCE = {
+  inside: false,
+  lastOutAt: null,
+  movementCount: 0,
+  presenceSeconds: 0,
+  presenceEstimated: false,
+  earlyLeave: false,
+  noCheckout: false,
+  enoughPresence: null,
+} as const satisfies Partial<AttendanceRecord>;
+
+/**
+ * POST /sessions/:id/attendance/manual-movement — BR-63: check-out (OUT) hoac vao lai (IN) thu
+ * cong, bat buoc nguyen nhan + ly do. Cung nhu check-in thu cong, nguoi quan ly chon nguoi bang
+ * tay nen FE gui `participantId`; duong nhan dien tu dong thi KHONG BAO GIO gui (CLAUDE.md muc 6).
+ */
+export const manualMovementRequestSchema = z.object({
+  participantId: idSchema,
+  direction: z.enum(MOVEMENT_DIRECTION),
+  manualReason: z.enum(MOVEMENT_MANUAL_REASON),
+  reasonNote: reasonSchema,
+});
+
+export type ManualMovementRequest = z.infer<typeof manualMovementRequestSchema>;
+
+/**
+ * GET /attendance/:recordId/movements — dong thoi gian cua mot nguoi. Phan tu dau la luot VAO
+ * dau tien (`isFirst`, `id` = id ban ghi).
+ */
+export const attendanceMovementSchema = z.object({
+  id: idSchema,
+  direction: z.enum(MOVEMENT_DIRECTION),
+  at: isoDateTimeSchema,
+  source: z.enum(ATTENDANCE_SOURCE),
+  manualReason: z.enum(MOVEMENT_MANUAL_REASON).nullable(),
+  reasonNote: z.string().nullable(),
+  actorName: z.string().nullable(),
+  isFirst: z.boolean(),
+});
+
+export type AttendanceMovement = z.infer<typeof attendanceMovementSchema>;
 
 /** POST /sessions/:id/attendance/manual — BR-17 (nguyen nhan + ly do), BR-21. */
 export const manualAttendanceRequestSchema = z.object({

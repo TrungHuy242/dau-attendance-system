@@ -1,11 +1,12 @@
 import { invalidateScoped, useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
-import type { AttendanceRecord, ManualAttendanceRequest, Session } from '@/shared/schemas';
+import type { AttendanceRecord, ManualAttendanceRequest, ManualMovementRequest, Session } from '@/shared/schemas';
 import { organizerKeys } from '../api/queryKeys';
 import {
   closeSession,
   fetchSession,
   fetchSessionAttendance,
   recordManualAttendance,
+  recordManualMovement,
 } from '../api/recognitionSessionApi';
 
 export function useSession(sessionId: string) {
@@ -37,6 +38,13 @@ export function useManualAttendance(sessionId: string) {
     mutationFn: (body) => recordManualAttendance(sessionId, body),
     // B10: nguoi vua check-in thu cong co the dang cho xac minh — may chu da bo ho khoi khung, tai lai khung do.
     onSuccess: () => invalidateScoped(organizerKeys.sessionVerifications(sessionId)),
+  });
+}
+
+/** Check-out / vao lai thu cong (BR-63). Noi goi tu chen ban ghi tra ve vao bang — khong refetch. */
+export function useManualMovement(sessionId: string) {
+  return useScopedMutation<AttendanceRecord, unknown, ManualMovementRequest>({
+    mutationFn: (body) => recordManualMovement(sessionId, body),
   });
 }
 

@@ -63,6 +63,9 @@ function memberRa(m: EventMemberRecord): EventMember {
   };
 }
 
+/** BR-51 sua: dang hoat dong, khong phai khach, khong phai Admin (Truong ban loai rieng). Khop `_hop_le_lam_thanh_vien`. */
+const hopLeLamThanhVien = (u: User) => u.isActive && !u.isGuest && !hasRole(u, ROLE.ADMIN);
+
 export const eventMemberHandlers = [
   /** GET /events/:id/members — Danh sách thành viên ban tổ chức sự kiện */
   http.get('*/api/events/:id/members', async ({ request, params }) => {
@@ -100,15 +103,16 @@ export const eventMemberHandlers = [
 
     const candidates: EventMemberCandidate[] = db.users
       .filter((u) => {
-        if (!u.isActive) return false;
-        if (!hasRole(u, ROLE.ORGANIZER) || hasRole(u, ROLE.ADMIN)) return false;
+        // BR-51 sua (docs/09 muc 6): tai khoan truong cap (ca sinh vien), khong phai khach, khong phai Admin.
+        if (!hopLeLamThanhVien(u)) return false;
         if (u.id === e.organizerId) return false;
         if (existingMemberUserIds.has(u.id)) return false;
         if (q) {
           const nameMatch = u.fullName.toLowerCase().includes(q);
           const emailMatch = u.email.toLowerCase().includes(q);
           const orgMatch = u.organization.toLowerCase().includes(q);
-          return nameMatch || emailMatch || orgMatch;
+          const mssvMatch = (u.studentCode ?? '').toLowerCase().includes(q);
+          return nameMatch || emailMatch || orgMatch || mssvMatch;
         }
         return true;
       })
@@ -155,7 +159,7 @@ export const eventMemberHandlers = [
 
     const { userId, team } = parsed.data;
     const targetUser = findUser(userId);
-    if (!targetUser || !targetUser.isActive || !hasRole(targetUser, ROLE.ORGANIZER) || hasRole(targetUser, ROLE.ADMIN)) {
+    if (!targetUser || !hopLeLamThanhVien(targetUser)) {
       return businessRuleViolation('Người dùng không hợp lệ hoặc không có quyền quản lý.');
     }
 

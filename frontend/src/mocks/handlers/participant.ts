@@ -15,7 +15,10 @@ import {
 } from '../db';
 import { guard } from '../session';
 import { bayGio, suKienRa } from '../suKien';
-import { businessRuleViolation, errorResponse, mockDelay, notFound } from '../utils';
+import { businessRuleViolation, errorResponse, mockDelay, notFound, readJson } from '../utils';
+import { EMPTY_PRESENCE } from '@/shared/schemas';
+import { luuCauTraLoi } from '../bieuMau';
+import type { FormAnswers } from '@/shared/schemas';
 
 /**
  * Endpoint cua NGUOI THAM GIA — chi du lieu CUA CHINH MINH. Khong co tham so id nguoi
@@ -120,6 +123,10 @@ export const participantHandlers = [
     if (tinhTrang === REGISTRATION_STATE.FULL) {
       return errorResponse(API_ERROR_CODE.CONFLICT, 'Sự kiện đã đủ chỗ.');
     }
+    // BR-83: kiem cau tra loi bieu mau (body khong bat buoc — su kien khong co bieu mau thi dang ky mot cham).
+    const than = await readJson<{ formAnswers?: FormAnswers }>(request);
+    const traLoi = luuCauTraLoi(e.registrationForm, than?.formAnswers);
+    if (!traLoi.ok) return traLoi.response;
 
     const reg = {
       id: `reg-${e.id.slice(3)}-${Date.now().toString(36)}`,
@@ -128,6 +135,7 @@ export const participantHandlers = [
       registeredAt: bayGio(),
       contactConsent: false,
       contactConsentedAt: null,
+      formAnswers: traLoi.value,
     };
     db.registrations.push(reg);
 
@@ -150,6 +158,7 @@ export const participantHandlers = [
         recordedAt: null,
         hasCorrections: false,
         identityVerified: false,
+        ...EMPTY_PRESENCE,
       });
       recomputeSessionStats(phien.id);
     }

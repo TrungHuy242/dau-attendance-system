@@ -10,6 +10,7 @@ import {
   locKetQua,
   REVIEW_FILTER,
 } from '../reviewLogic';
+import { EMPTY_PRESENCE } from '@/shared/schemas';
 
 /**
  * Phu: tom tat, diff khi sua, doc gia tri lich su, gom lich su.
@@ -31,6 +32,7 @@ const banGhi = (them: Partial<AttendanceRecord> = {}): AttendanceRecord => ({
   recordedAt: null,
   hasCorrections: false,
   identityVerified: false,
+  ...EMPTY_PRESENCE,
   ...them,
 });
 

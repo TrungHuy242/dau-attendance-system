@@ -19,6 +19,14 @@ export const RECOGNIZE_OUTCOME = {
    * quan ly doi chieu giay to. Kem danh tinh (ho ten + don vi) de banner chao dung nguoi.
    */
   NEEDS_VERIFICATION: 'NEEDS_VERIFICATION',
+  /** Ra / vao (docs/09 BR-61): tram RA qua thu thach -> them luot RA. Kem nguoi + ban ghi. */
+  CHECKED_OUT: 'CHECKED_OUT',
+  /** Tram RA gap nguoi da ra roi: tong trung tinh, KHONG mo thu thach, khong them luot. */
+  ALREADY_CHECKED_OUT: 'ALREADY_CHECKED_OUT',
+  /** Tram RA gap nguoi chua check-in: tong trung tinh, KHONG kem danh tinh, khong ghi gi. */
+  NOT_CHECKED_IN: 'NOT_CHECKED_IN',
+  /** Tram VAO gap nguoi da ra roi quay lai (BR-60): qua thu thach -> them luot VAO LAI. */
+  REENTERED: 'REENTERED',
 } as const;
 
 export type RecognizeOutcome = (typeof RECOGNIZE_OUTCOME)[keyof typeof RECOGNIZE_OUTCOME];
@@ -32,12 +40,19 @@ export const RECOGNIZE_OUTCOME_LABEL: Record<RecognizeOutcome, string> = {
   CHALLENGE_PENDING: 'Đang chờ thử thách',
   MULTIPLE_FACES: 'Nhiều khuôn mặt trong khung',
   NEEDS_VERIFICATION: 'Chờ xác minh giấy tờ',
+  CHECKED_OUT: 'Đã check-out',
+  ALREADY_CHECKED_OUT: 'Đã check-out trước đó',
+  NOT_CHECKED_IN: 'Chưa check-in',
+  REENTERED: 'Đã vào lại',
 };
 
 /** Ket qua kem BAN GHI diem danh. */
 export const OUTCOMES_WITH_RECORD: RecognizeOutcome[] = [
   RECOGNIZE_OUTCOME.ACCEPTED,
   RECOGNIZE_OUTCOME.ALREADY_RECORDED,
+  RECOGNIZE_OUTCOME.CHECKED_OUT,
+  RECOGNIZE_OUTCOME.ALREADY_CHECKED_OUT,
+  RECOGNIZE_OUTCOME.REENTERED,
 ];
 
 /** Ket qua kem danh tinh nguoi tham gia: hai ket qua co ban ghi + NEEDS_VERIFICATION (chua ban ghi). */

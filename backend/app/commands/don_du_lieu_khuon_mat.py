@@ -17,7 +17,7 @@ if hasattr(sys.stdout, "reconfigure"):
 from app.core.time import iso_utc, utcnow
 from app.db.session import SessionLocal
 from app.services.face_retention_service import don_ho_so_het_han
-from app.services.invitation_retention_service import don_khach_moi_het_han
+from app.services.invitation_retention_service import don_cau_tra_loi_het_han, don_khach_moi_het_han
 
 
 def main() -> None:
@@ -36,6 +36,7 @@ def main() -> None:
     try:
         ket_qua = don_ho_so_het_han(db=session, now=now, dry_run=args.dry_run)
         kq_km = don_khach_moi_het_han(db=session, now=now, dry_run=args.dry_run)
+        kq_tl = don_cau_tra_loi_het_han(db=session, now=now, dry_run=args.dry_run)
 
         che_do = "[DRY-RUN] " if ket_qua.dry_run else ""
         hanh_dong = "sẽ xóa" if ket_qua.dry_run else "đã xóa"
@@ -48,6 +49,7 @@ def main() -> None:
         print(f"- Số thử thách (face_challenges) {hanh_dong}: {ket_qua.so_thu_thach}")
         print(f"- Số vé thử thách (liveness_tokens) {hanh_dong}: {ket_qua.so_ve}")
         print(f"- Số khách mời hết hạn (event_invitations) {hanh_dong}: {kq_km.so_dong}")
+        print(f"- Số câu trả lời biểu mẫu đăng ký hết hạn (BR-86) {hanh_dong}: {kq_tl.so_luot}")
     except Exception as exc:
         print(f"LỖI dọn dẹp dữ liệu khuôn mặt: {exc}", file=sys.stderr)
         sys.exit(1)

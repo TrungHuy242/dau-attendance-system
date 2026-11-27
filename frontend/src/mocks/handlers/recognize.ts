@@ -1,5 +1,13 @@
 import { HttpResponse, http } from 'msw';
-import { ATTENDANCE_SOURCE, ATTENDANCE_STATUS, FACE_PROFILE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
+import {
+  ATTENDANCE_SOURCE,
+  ATTENDANCE_STATUS,
+  CHECKOUT_GRACE_MINUTES,
+  FACE_PROFILE_STATUS,
+  MOVEMENT_DIRECTION,
+  SESSION_STATUS,
+  type MovementDirection,
+} from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { EVENT_TEAM } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
@@ -12,7 +20,8 @@ import {
 import type { AttendanceRecord, Challenge, RecognizeResponse } from '@/shared/schemas';
 import { CENTER_ZONE } from '@/shared/constants/camera';
 import { isFaceInZone } from '@/shared/utils/camera';
-import { db, findFaceProfile, findSession, recomputeSessionStats, type ChallengeState } from '../db';
+import { db, findEvent, findFaceProfile, findSession, recomputeSessionStats, type ChallengeState } from '../db';
+import { ghiLuotMock } from './raVao';
 import { tuDongDongPhien } from '../suKien';
 import {
   CHALLENGE_PERCEPTION,
@@ -73,8 +82,11 @@ function ghiNhan(banGhi: AttendanceRecord, sessionId: string, similarity: number
   banGhi.similarityScore = similarity;
   banGhi.livenessPassed = true;
   banGhi.recordedAt = bayGio();
+  banGhi.inside = true;
   recomputeSessionStats(sessionId);
 }
+
+const nguoiCua = (r: AttendanceRecord) => ({ id: r.participantId, fullName: r.fullName, organization: r.organization });
 
 /**
  * BR-36 — qua thu thach nhung ho so dang CHO XAC MINH: KHONG ghi ban ghi, chi mo (hoac dung lai)
@@ -125,13 +137,41 @@ export const recognizeHandlers = [
     const scope = guardSessionScope(g.user, sessionId, [EVENT_TEAM.OPERATIONS]);
     if (scope) return scope;
 
+    const body = await readJson<ThanNhanDien>(request);
+    return nhanDienMock(sessionId, body, body?.direction ?? MOVEMENT_DIRECTION.IN, batDau);
+  }),
+];
+
+export interface ThanNhanDien {
+  imageBase64?: string;
+  challengeId?: string;
+  direction?: MovementDirection;
+}
+
+/**
+ * Loi nhan dien mock, SAU khi noi goi da xac dinh phien va quyen — dung chung cho man nguoi quan ly va
+ * tram dien thoai (khop backend `_nhan_dien`, docs/09). `huongTram` la huong cua tram; pha 2 theo thu thach.
+ */
+export async function nhanDienMock(
+  sessionId: string,
+  body: ThanNhanDien | null,
+  huongTram: MovementDirection,
+  batDau: number,
+): Promise<Response> {
     tuDongDongPhien(sessionId);
     const session = findSession(sessionId)!;
-    if (session.status !== SESSION_STATUS.OPEN) {
+    // Huong: pha 1 theo tram; pha 2 theo thu thach da luu (khop backend, docs/09).
+    const huong: MovementDirection = body?.challengeId
+      ? (db.challenges.get(body.challengeId)?.direction ?? MOVEMENT_DIRECTION.IN)
+      : huongTram;
+    const suKien = findEvent(session.eventId);
+    const conGiaHanRa =
+      session.status === SESSION_STATUS.CLOSED &&
+      suKien !== undefined &&
+      Date.now() <= Date.parse(suKien.endsAt) + CHECKOUT_GRACE_MINUTES * 60_000;
+    if (session.status !== SESSION_STATUS.OPEN && !(huong === MOVEMENT_DIRECTION.OUT && conGiaHanRa)) {
       return errorResponse(API_ERROR_CODE.SESSION_CLOSED, 'Phiên check-in đã đóng, không ghi nhận thêm được.');
     }
-
-    const body = await readJson<{ imageBase64?: string; challengeId?: string }>(request);
     if (!body?.imageBase64) {
       return validationError('Thiếu khung hình gửi lên.', { imageBase64: 'Bắt buộc' });
     }
@@ -213,6 +253,29 @@ export const recognizeHandlers = [
       const banGhi = db.attendance.find((r) => r.sessionId === sessionId && r.participantId === tt.participantId)!;
       const similarity = Number((0.78 + Math.random() * 0.2).toFixed(3));
 
+      // Ra / vao (docs/09): luot RA, hoac VAO LAI cua nguoi da ra. Kiem lai trang thai nhu backend.
+      if (huong === MOVEMENT_DIRECTION.OUT || (banGhi.source !== null && !banGhi.inside)) {
+        if (banGhi.source === null) {
+          return HttpResponse.json(phanHoi(RECOGNIZE_OUTCOME.NOT_CHECKED_IN, batDau, { message: 'Chưa check-in — mời gặp ban tổ chức.' }));
+        }
+        const ra = huong === MOVEMENT_DIRECTION.OUT;
+        if (ra && !banGhi.inside) {
+          return HttpResponse.json(
+            phanHoi(RECOGNIZE_OUTCOME.ALREADY_CHECKED_OUT, batDau, { participant: nguoiCua(banGhi), message: 'Đã check-out trước đó', record: { ...banGhi } }),
+          );
+        }
+        ghiLuotMock(banGhi, huong);
+        return HttpResponse.json(
+          phanHoi(ra ? RECOGNIZE_OUTCOME.CHECKED_OUT : RECOGNIZE_OUTCOME.REENTERED, batDau, {
+            participant: nguoiCua(banGhi),
+            similarityScore: similarity,
+            livenessPassed: true,
+            message: ra ? `Tạm biệt ${banGhi.fullName}` : `Chào mừng ${banGhi.fullName} quay lại`,
+            record: { ...banGhi },
+          }),
+        );
+      }
+
       // BR-36 — ho so cho xac minh: qua thu thach van CHUA ghi nhan, cho nguoi quan ly doi chieu giay to.
       if (findFaceProfile(tt.participantId)?.status === FACE_PROFILE_STATUS.PENDING_VERIFICATION) {
         return HttpResponse.json(
@@ -285,6 +348,39 @@ export const recognizeHandlers = [
     );
     const chuaDiemDanh = cacDong.filter((r) => r.source === null);
     const daDiemDanh = cacDong.filter((r) => r.source !== null);
+
+    // ---- Tram RA (docs/09 BR-61) ----
+    if (huong === MOVEMENT_DIRECTION.OUT) {
+      const dangTrong = daDiemDanh.filter((r) => r.inside);
+      const daRa = daDiemDanh.filter((r) => !r.inside);
+      // Kich ban ALREADY_RECORDED o tram RA = nguoi da ra dung lai truoc may.
+      const ai = kichBan === 'ALREADY_RECORDED' ? (daRa[0] ?? dangTrong[0]) : (dangTrong[0] ?? daRa[0]);
+      if (!ai) {
+        return HttpResponse.json(
+          chuaDiemDanh.length > 0
+            ? phanHoi(RECOGNIZE_OUTCOME.NOT_CHECKED_IN, batDau, { message: 'Chưa check-in — mời gặp ban tổ chức.' })
+            : phanHoi(RECOGNIZE_OUTCOME.NO_FACE, batDau, { message: 'Không thấy khuôn mặt.' }),
+        );
+      }
+      if (!ai.inside) {
+        return HttpResponse.json(
+          phanHoi(RECOGNIZE_OUTCOME.ALREADY_CHECKED_OUT, batDau, { participant: nguoiCua(ai), message: 'Đã check-out trước đó', record: { ...ai } }),
+        );
+      }
+      const ttRa: ChallengeState = {
+        challengeId: `ch-${crypto.randomUUID()}`,
+        sessionId,
+        participantId: ai.participantId,
+        type: CAC_LOAI_THU_THACH[Math.floor(Math.random() * CAC_LOAI_THU_THACH.length)]!,
+        expiresAtMs: Date.now() + challengeTtlMs(kichBan),
+        usedAt: null,
+        direction: MOVEMENT_DIRECTION.OUT,
+      };
+      db.challenges.set(ttRa.challengeId, ttRa);
+      return HttpResponse.json(
+        phanHoi(RECOGNIZE_OUTCOME.CHALLENGE_PENDING, batDau, { message: 'Đang chờ thử thách.', challenge: thuThachGuiFE(ttRa) }),
+      );
+    }
     const nguoi =
       kichBan === 'ALREADY_RECORDED'
         ? (daDiemDanh[0] ?? chuaDiemDanh[0])
@@ -294,8 +390,8 @@ export const recognizeHandlers = [
       return HttpResponse.json(phanHoi(RECOGNIZE_OUTCOME.NO_FACE, batDau, { message: 'Không thấy khuôn mặt.' }));
     }
 
-    // BR-14 — da co ban ghi thi dung o day, khong mo thu thach.
-    if (nguoi.source !== null) {
+    // BR-14 — da co ban ghi VA dang o trong thi dung o day; da ra roi thi mo thu thach VAO LAI (BR-60).
+    if (nguoi.source !== null && nguoi.inside) {
       return HttpResponse.json(
         phanHoi(RECOGNIZE_OUTCOME.ALREADY_RECORDED, batDau, {
           participant: { id: nguoi.participantId, fullName: nguoi.fullName, organization: nguoi.organization },
@@ -325,5 +421,4 @@ export const recognizeHandlers = [
         challenge: thuThachGuiFE(tt),
       }),
     );
-  }),
-];
+}

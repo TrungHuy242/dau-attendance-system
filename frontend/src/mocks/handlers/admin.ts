@@ -332,18 +332,7 @@ export const adminHandlers = [
           `Người này còn quản lý ${conQuanLy.length} sự kiện chưa kết thúc. Đổi người quản lý các sự kiện đó trước.`,
         );
       }
-      // docs/08 muc 6, khop user_admin_service: con la thanh vien ban to chuc su kien chua ket thuc -> 422.
-      const conLaThanhVien = db.eventMembers.some((m) => {
-        if (m.userId !== user.id) return false;
-        const ev = findEvent(m.eventId);
-        return ev !== undefined && eventStatusAt(ev, Date.now()) !== EVENT_STATUS.ENDED;
-      });
-      if (conLaThanhVien) {
-        return errorResponse(
-          API_ERROR_CODE.BUSINESS_RULE_VIOLATION,
-          'Người này đang là thành viên ban tổ chức sự kiện chưa kết thúc. Rút khỏi ban tổ chức trước khi thu quyền.',
-        );
-      }
+      // Khong con chan khi dang la thanh vien ban to chuc (docs/09 muc 6, BR-51 sua): thanh vien khong can ORGANIZER.
     }
     user.roles = body.grant ? [ROLE.PARTICIPANT, ROLE.ORGANIZER] : [ROLE.PARTICIPANT];
     auditAs(g.user, body.grant ? 'USER_GRANT_ORGANIZER' : 'USER_REVOKE_ORGANIZER', 'User', user.id, user.email, body.reason.trim());

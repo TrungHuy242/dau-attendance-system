@@ -12,6 +12,7 @@ import {
   fetchPublicEvents,
   registerEvent,
 } from '../api/publicApi';
+import type { FormAnswers } from '@/shared/schemas';
 
 export const usePublicEvents = (q: PublicEventQuery) =>
   useScopedQuery<Event[]>({ queryKey: publicKeys.events(q), queryFn: () => fetchPublicEvents(q), placeholderData: (truoc) => truoc });
@@ -33,7 +34,7 @@ export function useMyRegistrations() {
 const lamMoi = (eventId: string) => invalidateScoped(publicKeys.event(eventId), publicKeys.myRegistrations(), publicKeys.eventsAll());
 
 export const useRegisterEvent = (eventId: string) =>
-  useScopedMutation({ mutationFn: () => registerEvent(eventId), onSuccess: () => lamMoi(eventId) });
+  useScopedMutation({ mutationFn: (formAnswers?: FormAnswers) => registerEvent(eventId, formAnswers), onSuccess: () => lamMoi(eventId) });
 
 export const useCancelRegistration = (eventId: string) =>
   useScopedMutation({ mutationFn: () => cancelRegistration(eventId), onSuccess: () => lamMoi(eventId) });

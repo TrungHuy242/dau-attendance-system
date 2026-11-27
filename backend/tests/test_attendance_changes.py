@@ -70,6 +70,15 @@ MUOI_LAM_TRUONG_ATTENDANCE = {
     "recordedAt",
     "hasCorrections",
     "identityVerified",
+    # Ra / vào (docs/09 mục 2)
+    "inside",
+    "lastOutAt",
+    "movementCount",
+    "presenceSeconds",
+    "presenceEstimated",
+    "earlyLeave",
+    "noCheckout",
+    "enoughPresence",
 }
 
 

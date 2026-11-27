@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { REGISTRATION_OUTCOME } from '@/shared/constants/registration';
 import { idSchema, isoDateTimeSchema } from './common';
+import { formAnswersSchema } from './registrationForm';
 import { userSchema } from './user';
 
 /**
@@ -16,6 +17,8 @@ export const registrationFormSchema = z.object({
     .trim()
     .regex(/^$|^[0-9+ ]{8,15}$/, 'Số điện thoại chỉ gồm chữ số, 8–15 ký tự'),
   contactConsent: z.boolean(),
+  /** Cau tra loi bieu mau cua su kien (docs/09 muc 4) — may chu kiem lai (BR-83). */
+  formAnswers: formAnswersSchema.optional(),
 });
 
 export type RegistrationForm = z.infer<typeof registrationFormSchema>;

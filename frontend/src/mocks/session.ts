@@ -131,8 +131,17 @@ export type Guard =
   | { ok: true; user: User }
   | { ok: false; response: Response };
 
-/** Bat buoc dang nhap, va tuy chon gioi han theo vai tro. */
-export function guard(request: Request, allow?: Role[]): Guard {
+/** Thanh vien ban to chuc cua it nhat mot su kien (docs/09 muc 6 — sinh vien lam thanh vien). */
+export const laThanhVienBanToChuc = (userId: string) => db.eventMembers.some((m) => m.userId === userId);
+
+/**
+ * Bat buoc dang nhap, va tuy chon gioi han theo vai tro.
+ *
+ * Khop `require_ban_to_chuc` cua backend: `allow` co ORGANIZER thi THANH VIEN ban to chuc (sinh vien, chi co
+ * PARTICIPANT) cung qua lop ngoai; pham vi tung su kien van do `guardEventScope` kiem. `chiQuanLy` = dung nghia
+ * vai tro (vd tao su kien: sinh vien trong ban khong tao duoc).
+ */
+export function guard(request: Request, allow?: Role[], opts: { chiQuanLy?: boolean } = {}): Guard {
   const user = userFromRequest(request);
   if (!user) {
     return {
@@ -162,7 +171,8 @@ export function guard(request: Request, allow?: Role[]): Guard {
 
   // Vai tro cong don: du MOT vai tro trong `allow` la qua.
   if (allow && !hasAnyRole(user, allow)) {
-    return { ok: false, response: forbidden() };
+    const thanhVien = !opts.chiQuanLy && allow.includes(ROLE.ORGANIZER) && laThanhVienBanToChuc(user.id);
+    if (!thanhVien) return { ok: false, response: forbidden() };
   }
   return { ok: true, user };
 }
@@ -182,18 +192,15 @@ export function guardEventScope(
   const e = findEvent(eventId);
   if (!e) return notFound('Không tìm thấy sự kiện.');
   if (hasRole(user, ROLE.ADMIN)) return null;
-  if (hasRole(user, ROLE.ORGANIZER)) {
-    if (e.organizerId === user.id) return null;
-
-    const member = db.eventMembers.find((m) => m.eventId === e.id && m.userId === user.id);
-    if (member) {
-      if (nhomDuocPhep.includes(member.team)) return null;
-      return forbidden('Bạn không có quyền thực hiện thao tác này.');
-    }
-
-    return e.publishedAt ? forbidden('Bạn không quản lý sự kiện này.') : notFound('Không tìm thấy sự kiện.');
+  if (e.organizerId === user.id) return null;
+  // Thanh vien xet TRUOC vai tro (khop backend): sinh vien trong ban chi co PARTICIPANT.
+  const member = db.eventMembers.find((m) => m.eventId === e.id && m.userId === user.id);
+  if (member) {
+    if (nhomDuocPhep.includes(member.team)) return null;
+    return forbidden('Bạn không có quyền thực hiện thao tác này.');
   }
-  return forbidden();
+  if (!e.publishedAt) return notFound('Không tìm thấy sự kiện.');
+  return hasRole(user, ROLE.ORGANIZER) ? forbidden('Bạn không quản lý sự kiện này.') : forbidden();
 }
 
 /** Pham vi theo phien check-in: lay su kien cua phien roi kiem tiep. */

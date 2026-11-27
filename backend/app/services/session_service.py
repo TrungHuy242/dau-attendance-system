@@ -5,7 +5,7 @@ from typing import List, Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.config import settings
 from app.core.errors import (
@@ -39,7 +39,9 @@ from app.models.session import (
     ATTENDANCE_SOURCE_MANUAL,
     ATTENDANCE_STATUS_ABSENT,
     ATTENDANCE_STATUS_PRESENT,
+    MOVEMENT_DIRECTION_OUT,
     AttendanceChange,
+    AttendanceMovement,
     AttendanceRecord,
     CheckinSession,
     SESSION_STATUS_CLOSED,
@@ -63,6 +65,7 @@ from app.schemas.session import (
 )
 from app.services.audit_service import log_action, nhan_tai_su_kien
 from app.services.event_service import lay_su_kien_trong_pham_vi
+from app.services.ra_vao import KHONG_CO_MAT, TomTatRaVao, tom_tat_ra_vao
 
 
 VN_TZ = timezone(timedelta(hours=7))
@@ -89,8 +92,35 @@ def tu_dong_dong_phien(db: Session, session: CheckinSession) -> CheckinSession:
     return session
 
 
+def _so_nguoi_da_ra(db: Session, session_id: str) -> int:
+    """Số người Có mặt mà lượt CUỐI là RA (docs/09). Lượt vào đầu không nằm trong bảng lượt, nên người chưa có
+    lượt nào vẫn đang ở trong; chỉ cần xét lượt mới nhất của những bản ghi có lượt."""
+    moi_nhat = (
+        select(
+            AttendanceMovement.record_id,
+            AttendanceMovement.direction,
+            func.row_number()
+            .over(
+                partition_by=AttendanceMovement.record_id,
+                order_by=(AttendanceMovement.at.desc(), AttendanceMovement.id.desc()),
+            )
+            .label("thu_tu"),
+        )
+        .join(AttendanceRecord, AttendanceRecord.id == AttendanceMovement.record_id)
+        .where(
+            AttendanceRecord.session_id == session_id,
+            AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT,
+        )
+        .subquery()
+    )
+    stmt = select(func.count()).select_from(moi_nhat).where(
+        moi_nhat.c.thu_tu == 1, moi_nhat.c.direction == MOVEMENT_DIRECTION_OUT
+    )
+    return int(db.execute(stmt).scalar() or 0)
+
+
 def tinh_stats_phien(db: Session, session_id: str) -> SessionStats:
-    """Thống kê điểm danh của phiên bằng một câu SQL duy nhất (Mục 2)."""
+    """Thống kê điểm danh của phiên (Mục 2) + số người đang ở trong / đã ra (docs/09)."""
     stmt = select(
         func.count().label("total"),
         func.count().filter(AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT).label("present"),
@@ -99,24 +129,43 @@ def tinh_stats_phien(db: Session, session_id: str) -> SessionStats:
         func.count().filter(AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT, AttendanceRecord.source == ATTENDANCE_SOURCE_MANUAL).label("by_manual"),
     ).where(AttendanceRecord.session_id == session_id)
     row = db.execute(stmt).one()
+    present = row.present or 0
+    da_ra = _so_nguoi_da_ra(db, session_id)
     return SessionStats(
         total=row.total or 0,
-        present=row.present or 0,
+        present=present,
         absent=row.absent or 0,
         by_face=row.by_face or 0,
         by_manual=row.by_manual or 0,
+        inside=max(0, present - da_ra),
+        checked_out=da_ra,
     )
+
+
+def tom_tat_cua_ban_ghi(att: AttendanceRecord, now: Optional[datetime] = None) -> TomTatRaVao:
+    """Tóm tắt ra / vào của một bản ghi, đọc lượt + sự kiện qua quan hệ ORM.
+
+    Danh sách nhiều bản ghi phải nạp sẵn `movements` (selectinload) để không thành N+1; phiên và sự kiện là chung
+    nên chỉ tốn một lần nạp nhờ identity map.
+    """
+    session = att.session
+    event = session.event if session is not None else None
+    if session is None or event is None:
+        return KHONG_CO_MAT
+    return tom_tat_ra_vao(att, list(att.movements), event, session.status, now or utcnow())
 
 
 def to_attendance_response(
     att: AttendanceRecord,
     user: Optional[User] = None,
+    tom_tat: Optional[TomTatRaVao] = None,
 ) -> AttendanceRecordResponse:
-    """Chuyển đổi AttendanceRecord ORM và User sang AttendanceRecordResponse đủ 15 trường."""
+    """Chuyển đổi AttendanceRecord ORM và User sang AttendanceRecordResponse (15 trường gốc + ra / vào)."""
     u = user or getattr(att, "participant", None)
     full_name = u.full_name if u else ""
     organization = u.organization if u else ""
     student_code = u.student_code if u else None
+    tt = tom_tat if tom_tat is not None else tom_tat_cua_ban_ghi(att)
 
     return AttendanceRecordResponse(
         id=att.id,
@@ -134,6 +183,14 @@ def to_attendance_response(
         recorded_at=att.recorded_at,
         has_corrections=att.has_corrections,
         identity_verified=att.identity_verified,
+        inside=tt.inside,
+        last_out_at=tt.last_out_at,
+        movement_count=tt.movement_count,
+        presence_seconds=tt.presence_seconds,
+        presence_estimated=tt.presence_estimated,
+        early_leave=tt.early_leave,
+        no_checkout=tt.no_checkout,
+        enough_presence=tt.enough_presence,
     )
 
 
@@ -314,12 +371,17 @@ def get_session_attendance(db: Session, user: User, session_id: str) -> List[Att
     records = (
         db.query(AttendanceRecord, User)
         .join(User, AttendanceRecord.participant_id == User.id)
+        .options(selectinload(AttendanceRecord.movements))
         .filter(AttendanceRecord.session_id == session.id)
         .order_by(User.full_name.asc())
         .all()
     )
 
-    return [to_attendance_response(att, u) for att, u in records]
+    now = utcnow()
+    return [
+        to_attendance_response(att, u, tom_tat_ra_vao(att, list(att.movements), session.event, session.status, now))
+        for att, u in records
+    ]
 
 
 def get_session_verifications(

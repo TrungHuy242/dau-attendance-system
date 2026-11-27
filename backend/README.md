@@ -679,6 +679,10 @@ Hồ sơ khuôn mặt bị xóa khi thỏa mãn đồng thời cả 3 điều ki
 Khi xóa: đặt `embedding = null`, `version = 0`, `has_consent = false`, `updated_at = now`. Nếu hồ sơ đang `DISABLED` thì giữ nguyên `DISABLED` (chống lách luật BR-28); trường hợp còn lại về `NOT_ENROLLED`, `method = null`. Đồng thời xóa dòng chờ xác minh `face_verifications`. Bản ghi điểm danh và tài khoản được giữ nguyên.
 Dọn kèm: xóa các dòng `face_challenges` và `liveness_tokens` có `expires_at < now - 1 ngày`.
 
+Cùng lệnh còn dọn theo `INVITATION_RETENTION_MONTHS` (mặc định 12 tháng kể từ giờ kết thúc sự kiện):
+- danh sách khách mời `event_invitations` (BR-57);
+- câu trả lời biểu mẫu đăng ký `registrations.form_answers` về `NULL` (BR-86, docs/09 mục 4.3). Lượt đăng ký vẫn giữ.
+
 ### 23.2. Câu lệnh chạy
 Khuyên chạy kiểm tra thử với `--dry-run` trước khi xóa thật:
 
@@ -723,8 +727,8 @@ MEASURE_LOG_DIR=../do_lieu
 Khởi động lại backend. Khi có đường dẫn, máy chủ tự tạo thư mục nếu chưa có và tự động ghi các lượt nhận diện vào file `{MEASURE_LOG_DIR}/do_<YYYY-MM-DD>.csv` — ngày theo **giờ Việt Nam** (chia theo UTC sẽ cắt đôi buổi check-in sáng vì 0 giờ UTC là 7 giờ sáng VN); cột `thoi_diem` bên trong vẫn là UTC. Ghi lỗi (thư mục không ghi được, đĩa đầy) không làm hỏng request và chỉ cảnh báo một lần trong log. Khi để trống, module ghi đo thoát ngay ở dòng đầu, không mở file, không làm chậm request.
 
 ### 24.2. Ý nghĩa các cột trong file CSV đo tự động
-File CSV gồm đúng 9 cột:
-`thoi_diem,loai,session_id,outcome,challenge_type,latency_ms,server_ms,client_rtt_prev_ms,similarity_score`
+File CSV gồm 11 cột (từ N7; file cũ 9 cột thiếu hai cột cuối vẫn tổng hợp được):
+`thoi_diem,loai,session_id,outcome,challenge_type,latency_ms,server_ms,client_rtt_prev_ms,similarity_score,nguon,huong`
 
 - `thoi_diem`: Thời điểm xử lý theo chuẩn ISO 8601 UTC.
 - `loai`: Phân loại lượt đo (`RECOGNIZE` hoặc `LIVENESS`).
@@ -735,6 +739,10 @@ File CSV gồm đúng 9 cột:
 - `server_ms`: Tổng thời gian thực thi của cả hàm endpoint (từ lúc router FastAPI nhận request tới khi chuẩn bị trả response).
 - `client_rtt_prev_ms`: Thời gian khứ hồi (Round-Trip Time) của **lượt trước** do trình duyệt đo bằng `performance.now()`. Trình duyệt gửi lên qua header `X-Client-Rtt-Ms` ở lượt kế tiếp; lượt đầu tiên hoặc khi có lỗi mạng sẽ để trống.
 - `similarity_score`: Điểm tương đồng Cosine chuẩn hóa trong khoảng $[0, 1]$ (để trống nếu không có).
+- `nguon`: Nơi gửi khung hình — `LAPTOP` (màn MH-23 của người quản lý) hoặc `TRAM:<tên trạm> (<6 ký tự đầu id trạm>)`; để trống ở `LIVENESS`.
+- `huong`: `IN` / `OUT` — hướng của trạm (với trạm điện thoại lấy từ trạm, không lấy từ body).
+
+Nếu file của ngày hôm đó đã có với tiêu đề 9 cột cũ, các dòng mới ghi sang `do_<YYYY-MM-DD>_v2.csv` để không lẫn hai kiểu dòng.
 
 > **Cam kết bảo vệ quyền riêng tư:** File đo tự động **tuyệt đối không lưu ảnh, không chuỗi base64, không vector đặc trưng khuôn mặt, không họ tên, email hay id người dùng**. Thư mục `do_lieu/` đã được cấu hình trong `.gitignore` để không đưa lên git.
 
@@ -748,6 +756,9 @@ Lệnh sẽ in:
 - Tổng số lượt đo;
 - Số lượt và tỷ lệ phần trăm theo từng `outcome`;
 - Với mỗi chỉ số `latency_ms`, `server_ms`, `client_rtt_prev_ms`: số mẫu hợp lệ, phân vị $p50$, phân vị $p95$ (tính theo phương pháp nearest-rank) và giá trị lớn nhất ($max$).
+- File có cột `nguon`: thêm bảng `server_ms` **theo nguồn** và **theo số nguồn gửi chồng thời gian** (1 / 2 / 3 nguồn). Backend chạy mô hình tuần tự nên bảng sau cho thấy nhiều trạm làm mỗi lượt chậm đi bao nhiêu (docs/09 mục 3.3).
+
+Trước buổi tập dượt / sự kiện thật, chạy `python -m app.commands.kiem_tra_tap_duot` để kiểm CSDL, ghi số liệu, mô hình, địa chỉ mã QR (xem `docs/do-so-lieu/HUONG_DAN_TAP_DUOT_N7.md`).
 
 #### 2. Lệnh tổng hợp từ bảng ghi tay thực địa:
 Các file bảng ghi tay mẫu đặt tại `docs/do-so-lieu/`:
