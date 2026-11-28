@@ -45,6 +45,10 @@ export const organizerKeys = {
   /** MH-24 — lich su sua mot ban ghi (BR-19). */
   attendanceChanges: (recordId: string) => scopedKey(['organizer', 'attendance', recordId, 'changes']),
   /** MH-25 — thong ke mot su kien. */
+  /** Tien to: moi bao cao / nhat ky ra-vao (lam moi sau khi sua luot, BR-67). */
+  reportsAll: () => scopedKey(['organizer', 'reports']),
+  /** Tien to: moi phien + ket qua (lam moi sau khi sua luot, BR-67). */
+  sessionsAll: () => scopedKey(['organizer', 'sessions']),
   report: (eventId: string) => scopedKey(['organizer', 'reports', eventId]),
   /** MH-25 — luot vao / ra theo khoang cho bieu do (docs/09). */
   reportFlow: (eventId: string) => scopedKey(['organizer', 'reports', eventId, 'flow']),

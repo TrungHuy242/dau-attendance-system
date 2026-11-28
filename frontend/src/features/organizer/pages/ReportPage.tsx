@@ -18,6 +18,7 @@ import { PageHeader } from '@/shared/components/PageHeader';
 import { EVENT_STATUS } from '@/shared/constants/events';
 import type { Event, EventReportRow } from '@/shared/schemas';
 import { SPACE } from '@/shared/theme/tokens';
+import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { getEventPermissions } from '@/shared/utils/eventAccess';
 import { FlowCharts } from '../components/report/FlowCharts';
 import { MovementTimeline } from '../components/report/MovementTimeline';
@@ -178,7 +179,12 @@ export function ReportPage() {
         </Form.Item>
       </Form>
       {than}
-      <MovementTimeline recordId={xemLuot?.recordId ?? null} fullName={xemLuot?.fullName ?? ''} onClose={() => setXemLuot(null)} />
+      <MovementTimeline
+        recordId={xemLuot?.recordId ?? null}
+        fullName={xemLuot?.fullName ?? ''}
+        onClose={() => setXemLuot(null)}
+        canEdit={permissions.canEditAttendance && bc.data?.summary.sessionStatus === SESSION_STATUS.CONFIRMED}
+      />
     </>
   );
 }

@@ -1,7 +1,10 @@
-import { useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
+import { invalidateScoped, useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
+import type { MovementDirection } from '@/shared/constants/attendance';
 import type { AttendanceMovement, EventFlowResponse, EventReportResponse, MovementLogRow } from '@/shared/schemas';
 import { organizerKeys } from '../api/queryKeys';
 import {
+  addMovement,
+  deleteMovement,
   downloadEventContacts,
   downloadEventReport,
   downloadEventMovements,
@@ -62,6 +65,25 @@ export function useEventMovements(eventId: string) {
     queryKey: organizerKeys.eventMovements(eventId),
     queryFn: () => fetchEventMovements(eventId),
     refetchInterval: 10_000,
+  });
+}
+
+/** BR-67: them / xoa luot sau xac nhan. Thanh cong thi tai lai dong thoi gian + moi bao cao / nhat ky (cung tien to). */
+function lamMoiSauSua(recordId: string) {
+  return invalidateScoped(organizerKeys.movements(recordId), organizerKeys.reportsAll(), organizerKeys.sessionsAll());
+}
+
+export function useAddMovement(recordId: string) {
+  return useScopedMutation<AttendanceMovement[], unknown, { direction: MovementDirection; at: string; reason: string }>({
+    mutationFn: (body) => addMovement(recordId, body),
+    onSuccess: () => lamMoiSauSua(recordId),
+  });
+}
+
+export function useDeleteMovement(recordId: string) {
+  return useScopedMutation<AttendanceMovement[], unknown, { movementId: string; reason: string }>({
+    mutationFn: ({ movementId, reason }) => deleteMovement(recordId, movementId, reason),
+    onSuccess: () => lamMoiSauSua(recordId),
   });
 }
 

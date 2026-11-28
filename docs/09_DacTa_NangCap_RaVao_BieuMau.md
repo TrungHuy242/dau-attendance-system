@@ -53,7 +53,7 @@ Bảng điểm danh hiện chỉ có **giờ vào** (`attendance_records.recorde
 | **BR-64** | **Về sớm**: lượt `OUT` cuối cùng sớm hơn `ends_at − EARLY_LEAVE_MINUTES` (mặc định **15**) thì gắn nhãn **"Về sớm"**. |
 | **BR-65** | Đóng phiên mà người còn ở trong (lượt cuối là `IN`): **vẫn `PRESENT`**, gắn nhãn **"Không ghi giờ ra"**. Thời gian có mặt tính đến **giờ kết thúc sự kiện** (không phải giờ đóng phiên), và ghi rõ "ước tính". |
 | **BR-66** | **Đủ thời lượng** *(tùy sự kiện, mặc định tắt)*: người tạo sự kiện đặt `min_presence_percent`. Có mặt ≥ ngưỡng thì nhãn "Đủ thời lượng", thiếu thì "Chưa đủ thời lượng". **Không** tự đổi `PRESENT` thành `ABSENT`; Trưởng ban quyết khi xác nhận phiên. |
-| **BR-67** | Sửa lượt sau khi phiên `CONFIRMED`: bắt buộc lý do, có lịch sử (như BR sửa kết quả hiện nay). Kiểu sửa: thêm, xóa lượt. |
+| **BR-67** | Sửa lượt sau khi phiên `CONFIRMED`: bắt buộc lý do, có lịch sử (như BR sửa kết quả hiện nay). Kiểu sửa: thêm, xóa lượt. *(Đã làm 28/11, xem 2.2b.)* |
 | **BR-68** | **Chống đếm hai lần**: cùng một người, cùng hướng, trong **60 giây** thì coi là một lượt (người đứng lâu trước camera). |
 
 ### 2.2b Chốt khi code N1 (27/11)
@@ -72,7 +72,16 @@ Bảng điểm danh hiện chỉ có **giờ vào** (`attendance_records.recorde
   `GET /attendance/{recordId}/movements`. `POST /sessions/{id}/recognize` nhận thêm `direction` (mặc định `IN`).
   Bản ghi trả thêm `inside, lastOutAt, movementCount, presenceSeconds, presenceEstimated, earlyLeave, noCheckout,
   enoughPresence`; `stats` thêm `inside, checkedOut`; sự kiện thêm `minPresencePercent`.
-- **BR-67 (sửa lượt sau xác nhận)**: chưa làm ở N1, làm cùng màn báo cáo N4.
+- **BR-67 (sửa lượt sau xác nhận)**: đã làm 28/11 (sau N11). Chốt khi code:
+  - API: `POST /attendance/{recordId}/movements` (`direction` IN/OUT + `at` + `reason`) và
+    `DELETE /attendance/{recordId}/movements/{movementId}` (body `reason`). Cả hai trả dòng thời gian mới.
+  - **Chỉ Trưởng ban** (như sửa kết quả); Nhóm Check-in, Nhóm Mời khách, Admin → 403. Phiên chưa `CONFIRMED` → 409
+    (khi phiên còn chạy thì dùng check-out / vào lại thủ công ở màn check-in). Không sửa lượt của chính mình (BR-53).
+  - Chỉ bản ghi `PRESENT`. Lượt thêm phải **sau lượt check-in** và **không ở tương lai**. Sau khi sửa, dãy lượt phải
+    **xen kẽ vào / ra**, không thì từ chối kèm câu giải thích. **Lượt check-in đầu tiên không xóa ở đây** (sửa ở "Sửa kết quả").
+  - Mỗi lần sửa ghi một dòng lịch sử (`field = "movement"`, giá trị cũ / mới dạng *"Ra · 14:05 28/11"*) và một dòng
+    nhật ký `ATTENDANCE_MOVEMENT_EDIT`. Lượt thêm có nguồn `MANUAL`, kèm lý do và người thêm.
+  - Giao diện: nút "Thêm lượt" và link "Xóa" ở dòng thời gian một người, mở từ MH-25 hoặc trang Nhật ký ra/vào.
 
 ### 2.3 Kết quả nhận diện: thêm vào `RECOGNIZE_OUTCOME`
 

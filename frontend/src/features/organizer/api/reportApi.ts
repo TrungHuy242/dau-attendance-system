@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { axiosClient } from '@/shared/api/axiosClient';
+import type { MovementDirection } from '@/shared/constants/attendance';
 import {
   attendanceMovementSchema,
   eventFlowResponseSchema,
@@ -82,6 +83,21 @@ export async function fetchMovements(recordId: string): Promise<AttendanceMoveme
 export async function fetchEventMovements(eventId: string): Promise<MovementLogRow[]> {
   const res = await axiosClient.get(`/reports/events/${eventId}/movements`);
   return z.array(movementLogRowSchema).parse(res.data);
+}
+
+/** POST /attendance/:recordId/movements — Truong ban them luot SAU khi phien da xac nhan (docs/09 BR-67). */
+export async function addMovement(
+  recordId: string,
+  body: { direction: MovementDirection; at: string; reason: string },
+): Promise<AttendanceMovement[]> {
+  const res = await axiosClient.post(`/attendance/${recordId}/movements`, body);
+  return z.array(attendanceMovementSchema).parse(res.data);
+}
+
+/** DELETE /attendance/:recordId/movements/:movementId — xoa mot luot, bat buoc ly do (BR-67). */
+export async function deleteMovement(recordId: string, movementId: string, reason: string): Promise<AttendanceMovement[]> {
+  const res = await axiosClient.delete(`/attendance/${recordId}/movements/${movementId}`, { data: { reason } });
+  return z.array(attendanceMovementSchema).parse(res.data);
 }
 
 /** GET /reports/events/:id/movements/export — CSV "Luot ra vao", moi luot mot dong. */

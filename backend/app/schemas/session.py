@@ -1,7 +1,7 @@
 """Schemas dữ liệu cho Phiên check-in và Điểm danh thủ công (Chức năng 7)."""
 
 from typing import Any, Literal, Optional
-from pydantic import model_validator
+from pydantic import Field, field_validator, model_validator
 
 from app.core.errors import ValidationException
 from app.schemas.base import ApiSchema, UtcDateTime
@@ -236,3 +236,33 @@ class AttendanceChangeResponse(ApiSchema):
     changed_at: UtcDateTime
 
 
+
+
+class MovementAddRequest(ApiSchema):
+    """POST /attendance/{record_id}/movements — Trưởng ban thêm một lượt SAU khi phiên đã xác nhận (docs/09 BR-67)."""
+
+    direction: Literal["IN", "OUT"]
+    at: UtcDateTime
+    reason: str = Field(..., max_length=300)
+
+    @field_validator("reason")
+    @classmethod
+    def validate_reason(cls, v: str) -> str:
+        v = v.strip()
+        if len(v) < 5:
+            raise ValueError("Lý do tối thiểu 5 ký tự")
+        return v
+
+
+class MovementDeleteRequest(ApiSchema):
+    """DELETE /attendance/{record_id}/movements/{movement_id} — bắt buộc lý do (BR-67)."""
+
+    reason: str = Field(..., max_length=300)
+
+    @field_validator("reason")
+    @classmethod
+    def validate_reason(cls, v: str) -> str:
+        v = v.strip()
+        if len(v) < 5:
+            raise ValueError("Lý do tối thiểu 5 ký tự")
+        return v

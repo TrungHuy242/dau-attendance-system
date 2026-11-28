@@ -12,11 +12,13 @@ import {
   ATTENDANCE_SOURCE_LABEL,
   MOVEMENT_DIRECTION,
   MOVEMENT_DIRECTION_LABEL,
+  SESSION_STATUS,
   type AttendanceSource,
   type MovementDirection,
 } from '@/shared/constants/attendance';
 import type { MovementLogRow } from '@/shared/schemas';
 import { SPACE } from '@/shared/theme/tokens';
+import { getEventPermissions } from '@/shared/utils/eventAccess';
 import { MovementTimeline } from '../components/report/MovementTimeline';
 import { movementLogColumns, tenCua } from '../components/report/movementLogColumns';
 import { MOVEMENT_LOG_LABEL as L } from '../constants/labels';
@@ -60,6 +62,10 @@ export function MovementLogPage() {
   }, [ds, tim, huong, nguon, cua]);
 
   const ten = suKien.data ? `${suKien.data.code} · ${suKien.data.name}` : '';
+  // BR-67: chi Truong ban, chi khi phien da xac nhan (may chu van kiem).
+  const duocSua =
+    getEventPermissions(suKien.data?.myAccess ?? null).canEditAttendance &&
+    suKien.data?.checkinSession?.status === SESSION_STATUS.CONFIRMED;
   const header = (
     <PageHeader
       title={L.pageTitle}
@@ -152,7 +158,12 @@ export function MovementLogPage() {
         emptyDescription={ds.length === 0 ? L.empty : L.emptyFiltered}
         pageSize={20}
       />
-      <MovementTimeline recordId={xem?.recordId ?? null} fullName={xem?.fullName ?? ''} onClose={() => setXem(null)} />
+      <MovementTimeline
+        recordId={xem?.recordId ?? null}
+        fullName={xem?.fullName ?? ''}
+        onClose={() => setXem(null)}
+        canEdit={duocSua}
+      />
     </Flex>
   );
 }

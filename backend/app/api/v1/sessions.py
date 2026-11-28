@@ -27,6 +27,8 @@ from app.schemas.session import (
     AttendanceRecordResponse,
     ManualAttendanceRequest,
     ManualMovementRequest,
+    MovementAddRequest,
+    MovementDeleteRequest,
     PatchAttendanceRequest,
     SessionLivenessRequest,
     SessionResponse,
@@ -36,6 +38,7 @@ from app.services import (
     ra_vao_service,
     recognition_service,
     session_service,
+    sua_luot_service,
 )
 
 router = APIRouter(tags=["Phiên check-in"])
@@ -311,3 +314,34 @@ def get_attendance_movements_endpoint(
 ):
     """Lượt vào đầu tiên + các lượt ra / vào lại, theo thứ tự thời gian."""
     return ra_vao_service.get_attendance_movements(db=db, user=user, record_id=record_id)
+
+
+# BR-67 — Trưởng ban thêm / xóa lượt ra / vào SAU khi phiên đã xác nhận (bắt buộc lý do, có lịch sử)
+@router.post(
+    "/attendance/{record_id}/movements",
+    response_model=List[AttendanceMovementResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+def add_attendance_movement_endpoint(
+    record_id: str,
+    data: MovementAddRequest,
+    user: User = Depends(require_ban_to_chuc()),
+    db: Session = Depends(get_db),
+):
+    """Trả dòng thời gian mới của người đó."""
+    return sua_luot_service.them_luot(db=db, user=user, record_id=record_id, data=data)
+
+
+@router.delete(
+    "/attendance/{record_id}/movements/{movement_id}",
+    response_model=List[AttendanceMovementResponse],
+)
+def delete_attendance_movement_endpoint(
+    record_id: str,
+    movement_id: str,
+    data: MovementDeleteRequest,
+    user: User = Depends(require_ban_to_chuc()),
+    db: Session = Depends(get_db),
+):
+    """Xóa một lượt (không phải lượt check-in đầu tiên). Trả dòng thời gian mới."""
+    return sua_luot_service.xoa_luot(db=db, user=user, record_id=record_id, movement_id=movement_id, data=data)

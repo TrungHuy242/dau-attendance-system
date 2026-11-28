@@ -12,6 +12,7 @@ import { eventMemberHandlers } from './eventMembers';
 import { invitationHandlers } from './invitations';
 import { giftHandlers } from './gifts';
 import { raVaoHandlers } from './raVao';
+import { suaLuotHandlers } from './suaLuot';
 import { tramHandlers } from './tram';
 import { xemTrucTiepHandlers } from './xemTrucTiep';
 import { baoCaoRaVaoHandlers } from './baoCaoRaVao';
@@ -29,6 +30,7 @@ export const handlers = [
   ...reportHandlers,
   ...recognizeHandlers,
   ...raVaoHandlers,
+  ...suaLuotHandlers,
   ...tramHandlers,
   ...xemTrucTiepHandlers,
   ...verificationHandlers,
