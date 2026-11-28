@@ -1,5 +1,7 @@
 """API Router cho Báo cáo sự kiện và Xuất danh sách CSV (Chức năng 14 - UC-18, BR-20, BR-21)."""
 
+from typing import List
+
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
@@ -9,10 +11,11 @@ from app.db.session import get_db
 from app.models.audit_log import ACTION_CONTACT_EXPORT, ACTION_REPORT_EXPORT, TARGET_TYPE_EVENT
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS
 from app.models.user import ROLE_ADMIN, User
-from app.schemas.report import EventFlowResponse, EventReportResponse
+from app.schemas.report import EventFlowResponse, EventReportResponse, MovementLogRow
 from app.services.audit_service import log_action
 from app.services.event_service import lay_su_kien_trong_pham_vi
 from app.services.report_service import (
+    lay_luot_ra_vao,
     tao_file_csv_bao_cao,
     tao_file_csv_lien_he,
     tao_file_csv_luot_ra_vao,
@@ -174,6 +177,19 @@ def get_event_flow(
         db=db, event_id=id, user=user, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS)
     )
     return tinh_luong_ra_vao(db=db, event=event)
+
+
+@router.get("/events/{id}/movements", response_model=List[MovementLogRow])
+def list_event_movements(
+    id: str,
+    user: User = Depends(require_ban_to_chuc(admin=True)),
+    db: Session = Depends(get_db),
+):
+    """Nhật ký ra/vào của sự kiện (docs/09 mục 5b): mọi lượt vào / ra theo thời gian. Quyền như xem báo cáo."""
+    event = lay_su_kien_trong_pham_vi(
+        db=db, event_id=id, user=user, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS, EVENT_TEAM_GUESTS)
+    )
+    return lay_luot_ra_vao(db=db, event=event)
 
 
 @router.get("/events/{id}/movements/export", status_code=status.HTTP_200_OK)

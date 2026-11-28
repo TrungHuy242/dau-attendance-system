@@ -3,6 +3,7 @@ import {
   ATTENDANCE_SOURCE,
   ATTENDANCE_STATUS,
   MANUAL_REASON,
+  MOVEMENT_DIRECTION,
   SESSION_STATUS,
 } from '@/shared/constants/attendance';
 import { idSchema, isoDateTimeSchema } from './common';
@@ -111,3 +112,23 @@ export const eventFlowResponseSchema = z.object({
 
 export type EventFlowBucket = z.infer<typeof eventFlowBucketSchema>;
 export type EventFlowResponse = z.infer<typeof eventFlowResponseSchema>;
+
+/** Mot luot vao / ra trong "Nhat ky ra/vao" cua su kien (GET /reports/events/:id/movements, docs/09 muc 5b). */
+export const movementLogRowSchema = z
+  .object({
+    recordId: idSchema,
+    participantId: idSchema,
+    fullName: z.string(),
+    organization: z.string(),
+    direction: z.enum(MOVEMENT_DIRECTION),
+    at: isoDateTimeSchema,
+    source: z.enum(ATTENDANCE_SOURCE),
+    /** Luot VAO dau tien (check-in) — lay tu ban ghi diem danh, khong tu bang luot. */
+    firstIn: z.boolean(),
+    stationLabel: z.string().nullable(),
+    manualReason: z.string().nullable(),
+    reasonNote: z.string().nullable(),
+    actorName: z.string().nullable(),
+  })
+  .strict();
+export type MovementLogRow = z.infer<typeof movementLogRowSchema>;

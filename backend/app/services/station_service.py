@@ -86,9 +86,9 @@ def _ket_qua_moi_nhat(station_id: str) -> Optional[StationLastResult]:
     return StationLastResult(outcome=kq.outcome, full_name=kq.full_name, organization=kq.organization, at=kq.luc)
 
 
-def chong_gia_mao_cua(phien: CheckinSession, huong: str) -> bool:
-    """Cửa này đang bật chống giả mạo? (BR-74)"""
-    return phien.liveness_out if huong == MOVEMENT_DIRECTION_OUT else phien.liveness_in
+def che_do_chong_gia_mao(phien: CheckinSession, huong: str) -> str:
+    """Chế độ chống giả mạo của cửa này: PASSIVE | ACTION | OFF (BR-74, BR-77)."""
+    return phien.liveness_mode_out if huong == MOVEMENT_DIRECTION_OUT else phien.liveness_mode_in
 
 
 def _to_self(st: CheckinStation, now: datetime) -> StationSelfResponse:
@@ -103,7 +103,7 @@ def _to_self(st: CheckinStation, now: datetime) -> StationSelfResponse:
         event_name=su_kien.name,
         ends_at=su_kien.ends_at,
         session_status=phien.status,
-        liveness=chong_gia_mao_cua(phien, st.direction),
+        liveness_mode=che_do_chong_gia_mao(phien, st.direction),
     )
 
 
@@ -120,6 +120,11 @@ def _phien_trong_pham_vi(db: Session, user: User, session_id: str, for_update: b
     # BR-73: chỉ Trưởng ban + Nhóm Check-in của ĐÚNG sự kiện (Nhóm Mời khách không quản lý camera).
     lay_su_kien_trong_pham_vi(db, phien.event_id, user, for_update=for_update, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS,))
     return phien
+
+
+def get_station_list_scope(db: Session, user: User, session_id: str) -> CheckinSession:
+    """Kiểm người này xem được camera / trạm của phiên (Trưởng ban + Nhóm Check-in, BR-73) — dùng cho WebSocket."""
+    return _phien_trong_pham_vi(db, user, session_id, for_update=False)
 
 
 def create_station(db: Session, user: User, session_id: str, data: StationCreateRequest) -> StationCreateResponse:

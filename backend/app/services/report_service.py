@@ -32,6 +32,7 @@ from app.models.session import (
 from app.models.user import User
 from app.models.station import CheckinStation
 from app.schemas.report import (
+    MovementLogRow,
     EventFlowBucket,
     EventFlowResponse,
     EventReportResponse,
@@ -441,6 +442,42 @@ def tao_file_csv_lien_he(db: Session, event: Event) -> str:
 MOVEMENT_DIRECTION_LABEL = {MOVEMENT_DIRECTION_IN: "Vào", MOVEMENT_DIRECTION_OUT: "Ra"}
 
 
+def lay_luot_ra_vao(db: Session, event: Event) -> List[MovementLogRow]:
+    """Mọi lượt vào / ra của người Có mặt, theo thời gian (docs/09 mục 5, 5b). Lượt đầu = lượt check-in.
+
+    Dùng chung cho trang "Nhật ký ra/vào" (JSON) và file CSV "Lượt ra vào".
+    """
+    session = db.query(CheckinSession).filter(CheckinSession.event_id == event.id).first()
+    if not session:
+        return []
+    tu_dong_dong_phien(db, session)
+    records = (
+        db.query(AttendanceRecord, User)
+        .join(User, AttendanceRecord.participant_id == User.id)
+        .options(selectinload(AttendanceRecord.movements))
+        .filter(AttendanceRecord.session_id == session.id, AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT)
+        .all()
+    )
+    ten_tram = {t.id: t.label for t in db.query(CheckinStation).filter(CheckinStation.session_id == session.id).all()}
+    dong: List[MovementLogRow] = []
+    for r, u in records:
+        if r.recorded_at is None or r.source is None:
+            continue
+        chung = dict(record_id=r.id, participant_id=u.id, full_name=u.full_name, organization=u.organization)
+        dong.append(MovementLogRow(
+            **chung, direction=MOVEMENT_DIRECTION_IN, at=r.recorded_at, source=r.source, first_in=True,
+            manual_reason=r.manual_reason, reason_note=r.reason_note,
+        ))
+        for m in r.movements:
+            dong.append(MovementLogRow(
+                **chung, direction=m.direction, at=m.at, source=m.source, first_in=False,
+                station_label=ten_tram.get(m.station_id) if m.station_id else None,
+                manual_reason=m.manual_reason, reason_note=m.reason_note, actor_name=m.actor_name,
+            ))
+    dong.sort(key=lambda x: (x.at, x.full_name))
+    return dong
+
+
 def tao_file_csv_luot_ra_vao(db: Session, event: Event) -> str:
     """CSV "Lượt ra vào" (docs/09 mục 5): mỗi lượt một dòng, theo thời gian. Lượt đầu = lượt check-in.
 
@@ -450,38 +487,17 @@ def tao_file_csv_luot_ra_vao(db: Session, event: Event) -> str:
     output = io.StringIO()
     writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
     writer.writerow(["Họ tên", "Đơn vị", "Hướng", "Thời điểm", "Nguồn", "Trạm", "Nguyên nhân thủ công", "Lý do", "Người ghi"])
-
-    session = db.query(CheckinSession).filter(CheckinSession.event_id == event.id).first()
-    if session:
-        tu_dong_dong_phien(db, session)
-        records = (
-            db.query(AttendanceRecord, User)
-            .join(User, AttendanceRecord.participant_id == User.id)
-            .options(selectinload(AttendanceRecord.movements))
-            .filter(AttendanceRecord.session_id == session.id, AttendanceRecord.status == ATTENDANCE_STATUS_PRESENT)
-            .all()
-        )
-        ten_tram = {
-            t.id: t.label for t in db.query(CheckinStation).filter(CheckinStation.session_id == session.id).all()
-        }
-        dong: List[tuple] = []
-        for r, u in records:
-            if r.recorded_at is None or r.source is None:
-                continue
-            dong.append((r.recorded_at, u, MOVEMENT_DIRECTION_IN, r.source, None, r.manual_reason, r.reason_note, None))
-            for m in r.movements:
-                dong.append((m.at, u, m.direction, m.source, m.station_id, m.manual_reason, m.reason_note, m.actor_name))
-        dong.sort(key=lambda x: (x[0], x[1].full_name))
-        for luc, u, huong, nguon, tram_id, nn, ly_do, nguoi in dong:
-            writer.writerow([
-                sanitize_csv_cell(u.full_name),
-                sanitize_csv_cell(u.organization),
-                MOVEMENT_DIRECTION_LABEL.get(huong, huong),
-                dinh_dang_gio_vn(luc),
-                ATTENDANCE_SOURCE_LABEL.get(nguon, nguon),
-                sanitize_csv_cell(ten_tram.get(tram_id, "")) if tram_id else "",
-                MANUAL_REASON_LABEL.get(nn, "Quên check-out" if nn == "FORGOT_CHECKOUT" else "") if nn else "",
-                sanitize_csv_cell(ly_do or ""),
-                sanitize_csv_cell(nguoi or ""),
-            ])
+    for x in lay_luot_ra_vao(db, event):
+        nn = x.manual_reason
+        writer.writerow([
+            sanitize_csv_cell(x.full_name),
+            sanitize_csv_cell(x.organization),
+            MOVEMENT_DIRECTION_LABEL.get(x.direction, x.direction),
+            dinh_dang_gio_vn(x.at),
+            ATTENDANCE_SOURCE_LABEL.get(x.source, x.source),
+            sanitize_csv_cell(x.station_label or ""),
+            MANUAL_REASON_LABEL.get(nn, "Quên check-out" if nn == "FORGOT_CHECKOUT" else "") if nn else "",
+            sanitize_csv_cell(x.reason_note or ""),
+            sanitize_csv_cell(x.actor_name or ""),
+        ])
     return "\ufeff" + output.getvalue()

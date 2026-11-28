@@ -189,6 +189,22 @@ Không cần bấm giờ tay. Chỉ cần tạo đủ ba tình huống, **mỗi 
 Ai đã check-in thì đứng trước trạm VÀO sẽ nhận ngay "Đã check-in lúc …", không qua thử thách. Vẫn đúng mục đích: mỗi
 khung hình vẫn đi qua mô hình nhận diện. Đứng trước trạm RA khi đã ra thì tương tự.
 
+
+### 3.4 Đo chống giả mạo thụ động (N11)
+
+Đặt cả hai cửa ở chế độ **Thụ động**. Ghi mỗi lượt vào `do_lieu/n7/thu_dong.csv` theo cột của
+`docs/do-so-lieu/mau_chong_gia_mao.csv` (`luot,loai_tan_cong,nguoi_bi_gia,ket_qua_cuoi,outcome_cuoi,ghi_chu`).
+
+| Loại | Số lượt | Đúng là |
+|---|---|---|
+| Người thật đi qua cửa, **không dừng** | 10 | Được ghi trong khoảng 1–2 giây, không phải làm động tác |
+| `ANH_IN` ảnh in A4 của một bạn đã đăng ký | 10 | "Chưa xác nhận được người thật…", không có họ tên |
+| `ANH_MAN_HINH` ảnh trên điện thoại | 10 | Như trên |
+| `VIDEO` video của bạn đó trên điện thoại / máy tính bảng | 10 | Như trên (loại khó nhất — ghi lại số lượt lọt) |
+
+Lọt một lượt thì người bị giả đã có bản ghi: đổi sang ảnh của người khác. Tỉ lệ chặn của từng loại là con số đưa vào báo
+cáo. Nếu lọt nhiều, thử tăng `PASSIVE_LIVENESS_THRESHOLD` trong `backend/.env` (ví dụ 0.9) rồi đo lại, ghi cả hai mức.
+
 ---
 
 ## 4. Kết thúc sự kiện

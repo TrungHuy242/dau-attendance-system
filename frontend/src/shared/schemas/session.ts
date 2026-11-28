@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LIVENESS_MODE } from '@/shared/constants/attendance';
 import { SESSION_STATUS } from '@/shared/constants/attendance';
 import { idSchema, isoDateTimeSchema } from './common';
 
@@ -36,11 +37,11 @@ export const sessionSchema = z.object({
   confirmedAt: isoDateTimeSchema.nullable(),
   stats: sessionStatsSchema,
   /**
-   * Chong gia mao theo TUNG CUA (docs/09 muc 3.4, BR-74) — chi phan hoi cho ban to chuc. Man nguoi tham gia
-   * (`/me/sessions/:id`) khong nhan hai truong nay nen mac dinh `true`.
+   * Che do chong gia mao theo TUNG CUA (docs/09 muc 3.4-3.5, BR-74, BR-77) — chi phan hoi cho ban to chuc. Man
+   * nguoi tham gia (`/me/sessions/:id`) khong nhan hai truong nay nen mac dinh PASSIVE.
    */
-  livenessIn: z.boolean().default(true),
-  livenessOut: z.boolean().default(true),
+  livenessModeIn: z.enum(LIVENESS_MODE).default(LIVENESS_MODE.PASSIVE),
+  livenessModeOut: z.enum(LIVENESS_MODE).default(LIVENESS_MODE.PASSIVE),
 });
 
 export type Session = z.infer<typeof sessionSchema>;

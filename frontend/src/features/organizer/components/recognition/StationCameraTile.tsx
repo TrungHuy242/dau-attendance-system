@@ -1,20 +1,22 @@
 import { useEffect, useMemo } from 'react';
-import { Flex, Tag, Typography } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
+import { Flex, Typography } from 'antd';
 import dayjs from 'dayjs';
-import { MOVEMENT_DIRECTION } from '@/shared/constants/attendance';
+import { MOVEMENT_DIRECTION, type LivenessMode } from '@/shared/constants/attendance';
 import { RECOGNIZE_OUTCOME_LABEL } from '@/shared/constants/recognition';
 import type { Station } from '@/shared/schemas';
 import { FONT, FONT_SIZE, PALETTE, RADIUS, SPACE, STROKE } from '@/shared/theme/tokens';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 import { useStationFrame } from '../../hooks/useStations';
 import { DoorLabel } from './DoorLabel';
+import { LivenessModeTag } from './LivenessControls';
 
 interface Props {
   sessionId: string;
   station: Station;
-  /** Chong gia mao cua cua tram nay dang bat? (BR-74) */
-  liveness: boolean;
+  /** Che do chong gia mao cua cua tram nay (BR-74, BR-77). */
+  livenessMode: LivenessMode;
+  /** Khung moi nhat tu luong truc tiep (BR-78) — co thi dung, khong thi hoi may chu ~1 hinh / giay. */
+  liveUrl?: string;
 }
 
 /**
@@ -23,11 +25,13 @@ interface Props {
  *
  * Anh chi la object URL TRONG BO NHO: thu hoi ngay khi co khung moi hoac o dong (CLAUDE.md muc 7 — khong luu anh).
  */
-export function StationCameraTile({ sessionId, station, liveness }: Props) {
-  const khung = useStationFrame(sessionId, station.id, station.online);
-  const blob = station.hasFrame ? khung.data : undefined;
-  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
-  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
+export function StationCameraTile({ sessionId, station, livenessMode, liveUrl }: Props) {
+  // Co luong truc tiep thi thoi hoi may chu (do ton request); mat luong thi tu hoi lai.
+  const khung = useStationFrame(sessionId, station.id, station.online && !liveUrl);
+  const blob = station.hasFrame && !liveUrl ? khung.data : undefined;
+  const urlHoi = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
+  useEffect(() => () => (urlHoi ? URL.revokeObjectURL(urlHoi) : undefined), [urlHoi]);
+  const url = liveUrl ?? urlHoi;
   const kq = station.lastResult;
 
   return (
@@ -56,8 +60,8 @@ export function StationCameraTile({ sessionId, station, liveness }: Props) {
           <img
             src={url}
             alt={`${station.direction === MOVEMENT_DIRECTION.OUT ? L.doorOut : L.doorIn} · ${station.label}`}
-            // contain: dien thoai chup DOC (3:4) — hien tron khung, khong cat mat nguoi o mep.
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }}
+            // cover: lap kin o, bang o camera laptop (anh yeu cau 28/11); mat nguoi thuong o giua khung nen khong mat.
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
           />
         ) : (
           <Typography.Text type="secondary">{L.tileNoFrame}</Typography.Text>
@@ -77,11 +81,9 @@ export function StationCameraTile({ sessionId, station, liveness }: Props) {
         ) : (
           <Typography.Text type="secondary">{L.tileNoResult}</Typography.Text>
         )}
-        {liveness ? null : (
-          <Tag color="warning" icon={<WarningOutlined />} style={{ alignSelf: 'flex-start' }}>
-            {L.livenessOff}
-          </Tag>
-        )}
+        <span style={{ alignSelf: 'flex-start' }}>
+          <LivenessModeTag mode={livenessMode} />
+        </span>
       </Flex>
     </Flex>
   );

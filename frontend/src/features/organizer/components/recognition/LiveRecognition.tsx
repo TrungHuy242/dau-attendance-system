@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react';
+import { useGuiLuongXem } from '@/shared/api/previewSocket';
 import { useRecognitionLoop } from '@/shared/api/recognitionClient';
 import { CameraView } from '@/shared/components/CameraView';
 import { CENTER_ZONE } from '@/shared/constants/camera';
@@ -18,6 +19,8 @@ interface Props {
   /** Tram dien thoai (docs/09): gui toi `/stations/recognize` kem ma tram, thay cho endpoint cua phien. */
   url?: string;
   headers?: Record<string, string>;
+  /** Tram dien thoai: gui them luong hinh xem truoc (~10 hinh / giay) toi man quan ly (docs/09 BR-78). */
+  previewToken?: string;
 }
 
 /**
@@ -25,8 +28,9 @@ interface Props {
  * THOI render component nay la camera tat va request dang bay bi huy (khi phien bi
  * khoa, khi roi trang) — khong phai nho tat tung thu.
  */
-export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9', url, headers }: Props) {
+export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9', url, headers, previewToken }: Props) {
   const camera = useCamera();
+  useGuiLuongXem(camera.videoRef, previewToken ?? null);
   const dispatch = useRecognitionStore((s) => s.dispatch);
   const phase = useRecognitionStore((s) => s.machine.phase);
   const pauseReason = useRecognitionStore((s) => s.machine.pauseReason);

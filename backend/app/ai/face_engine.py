@@ -4,7 +4,7 @@ import logging
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -41,6 +41,8 @@ class KetQuaPhanTich:
 
     van_de: Optional[str] = None
     dac_trung: Optional[np.ndarray] = None
+    # Khung mặt đã dùng (x, y, w, h) — chống giả mạo thụ động cắt vùng quanh khung này (BR-77). Engine giả: None.
+    khung: Optional[Tuple[float, float, float, float]] = None
 
 
 # Mặt to nhất phải lớn hơn mặt thứ hai ít nhất từng này lần (diện tích khung) mới được chọn: người đứng ngay cửa so
@@ -183,7 +185,9 @@ class FaceEngine(BaseFaceEngine):
         if norm > 0:
             vec = vec / norm
 
-        return KetQuaPhanTich(van_de=None, dac_trung=vec)
+        return KetQuaPhanTich(
+            van_de=None, dac_trung=vec, khung=(float(face[0]), float(face[1]), float(face[2]), float(face[3]))
+        )
 
     def do_giong(self, a: np.ndarray, b: np.ndarray) -> float:
         """Tính độ tương đồng cosine giữa 2 vector đặc trưng 128 chiều."""

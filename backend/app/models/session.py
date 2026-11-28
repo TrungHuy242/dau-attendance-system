@@ -4,9 +4,10 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, UniqueConstraint, true
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.config import settings
 from app.core.time import utcnow
 from app.db.base import Base
 
@@ -60,6 +61,13 @@ MOVEMENT_DIRECTION_IN = "IN"
 MOVEMENT_DIRECTION_OUT = "OUT"
 VALID_MOVEMENT_DIRECTIONS = {MOVEMENT_DIRECTION_IN, MOVEMENT_DIRECTION_OUT}
 
+# Chế độ chống giả mạo của MỘT cửa (docs/09 mục 3.4–3.5, BR-74, BR-77):
+# PASSIVE = mô hình thụ động, đi qua là nhận nhưng chặn ảnh in / màn hình; ACTION = thử thách động tác; OFF = tắt.
+LIVENESS_MODE_PASSIVE = "PASSIVE"
+LIVENESS_MODE_ACTION = "ACTION"
+LIVENESS_MODE_OFF = "OFF"
+VALID_LIVENESS_MODES = {LIVENESS_MODE_PASSIVE, LIVENESS_MODE_ACTION, LIVENESS_MODE_OFF}
+
 # BR-63: nguyên nhân của lượt ra / vào lại thủ công = 6 nguyên nhân cũ + "Quên check-out". Để riêng, KHÔNG thêm vào
 # ALL_MANUAL_REASONS: báo cáo manualByReason (NFR-01) đếm đúng 6 khóa của lượt check-in.
 MOVEMENT_REASON_FORGOT_CHECKOUT = "FORGOT_CHECKOUT"
@@ -111,10 +119,14 @@ class CheckinSession(Base):
         DateTime(timezone=True),
         nullable=True,
     )
-    # Chống giả mạo (thử thách cử động) theo TỪNG CỬA (docs/09 mục 3.4, BR-74). Tắt thì nhận ra là ghi ngay — người
-    # đi qua cửa không phải dừng làm động tác. Chỉ Trưởng ban đổi; gửi khuôn mặt (MH-31) luôn có thử thách.
-    liveness_in: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
-    liveness_out: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    # Chống giả mạo theo TỪNG CỬA (docs/09 mục 3.4–3.5, BR-74, BR-77): PASSIVE | ACTION | OFF. Chỉ Trưởng ban đổi;
+    # gửi khuôn mặt (MH-31) luôn có thử thách. Phiên mới lấy theo DEFAULT_LIVENESS_MODE (mặc định PASSIVE).
+    liveness_mode_in: Mapped[str] = mapped_column(
+        String(10), nullable=False, default=lambda: settings.DEFAULT_LIVENESS_MODE, server_default=LIVENESS_MODE_PASSIVE
+    )
+    liveness_mode_out: Mapped[str] = mapped_column(
+        String(10), nullable=False, default=lambda: settings.DEFAULT_LIVENESS_MODE, server_default=LIVENESS_MODE_PASSIVE
+    )
 
     event = relationship("Event", foreign_keys=[event_id])
     opened_by = relationship("User", foreign_keys=[opened_by_id])

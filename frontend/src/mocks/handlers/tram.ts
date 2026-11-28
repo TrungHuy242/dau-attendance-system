@@ -1,5 +1,11 @@
 import { HttpResponse, http } from 'msw';
-import { MOVEMENT_DIRECTION, SESSION_STATUS, type MovementDirection } from '@/shared/constants/attendance';
+import {
+  LIVENESS_MODE_LABEL,
+  MOVEMENT_DIRECTION,
+  SESSION_STATUS,
+  type LivenessMode,
+  type MovementDirection,
+} from '@/shared/constants/attendance';
 import { API_ERROR_CODE } from '@/shared/constants/errors';
 import { EVENT_TEAM } from '@/shared/constants/events';
 import { ROLE } from '@/shared/constants/roles';
@@ -64,14 +70,14 @@ function tuXem(t: TramMock): StationSelf {
     eventName: e.name,
     endsAt: e.endsAt,
     sessionStatus: phien.status,
-    liveness: t.station.direction === MOVEMENT_DIRECTION.OUT ? phien.livenessOut : phien.livenessIn,
+    livenessMode: t.station.direction === MOVEMENT_DIRECTION.OUT ? phien.livenessModeOut : phien.livenessModeIn,
   };
 }
 
 function taoTram(sessionId: string, direction: MovementDirection, label: string | undefined, nguoiTao: string): TramMock {
   const t: TramMock = {
     station: {
-      id: `st-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(), // dung 36 ky tu nhu uuid cua backend (luong xem truc tiep dung 36 byte ma tram)
       sessionId,
       direction,
       label: label || `${direction === MOVEMENT_DIRECTION.OUT ? 'Cửa ra' : 'Cửa vào'} · trạm ${cacTram.filter((x) => x.station.sessionId === sessionId).length + 1}`,
@@ -93,6 +99,9 @@ function taoTram(sessionId: string, direction: MovementDirection, label: string 
   cacTram.unshift(t);
   return t;
 }
+
+/** Ma tram con hieu luc -> tram (cho luong xem truc tiep WebSocket gia lap, docs/09 BR-78). */
+export const tramConHieuLuc = (ma: string) => cacTram.find((t) => t.token === ma && !t.station.revokedAt)?.station;
 
 const tramTheoMa = (request: Request) => {
   const ma = request.headers.get(STATION_TOKEN_HEADER);
@@ -210,7 +219,7 @@ export const tramHandlers = [
     return new HttpResponse(bytes, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } });
   }),
 
-  /** PUT /sessions/:id/liveness — Truong ban bat / tat chong gia mao mot cua (BR-74). */
+  /** PUT /sessions/:id/liveness — Truong ban doi che do chong gia mao mot cua (BR-74, BR-77). */
   http.put('*/api/sessions/:id/liveness', async ({ request, params }) => {
     await mockDelay();
     const g = guard(request, [ROLE.ORGANIZER]);
@@ -220,8 +229,9 @@ export const tramHandlers = [
     const scope = guardSessionScope(g.user, sessionId);
     if (scope) return scope;
     tuDongDongPhien(sessionId);
-    const body = await readJson<{ direction?: MovementDirection; enabled?: unknown }>(request);
-    if ((body?.direction !== MOVEMENT_DIRECTION.IN && body?.direction !== MOVEMENT_DIRECTION.OUT) || typeof body.enabled !== 'boolean') {
+    const body = await readJson<{ direction?: MovementDirection; mode?: LivenessMode }>(request);
+    const cheDo = body?.mode;
+    if ((body?.direction !== MOVEMENT_DIRECTION.IN && body?.direction !== MOVEMENT_DIRECTION.OUT) || !cheDo || !(cheDo in LIVENESS_MODE_LABEL)) {
       return validationError('Dữ liệu nhập chưa hợp lệ.', { direction: 'Chọn Vào hoặc Ra' });
     }
     const phien = findSession(sessionId)!;
@@ -229,9 +239,9 @@ export const tramHandlers = [
       return errorResponse(API_ERROR_CODE.CONFLICT, 'Phiên đã xác nhận, không đổi cài đặt camera được nữa.');
     }
     const ra = body.direction === MOVEMENT_DIRECTION.OUT;
-    if ((ra ? phien.livenessOut : phien.livenessIn) !== body.enabled) {
-      if (ra) phien.livenessOut = body.enabled;
-      else phien.livenessIn = body.enabled;
+    if ((ra ? phien.livenessModeOut : phien.livenessModeIn) !== cheDo) {
+      if (ra) phien.livenessModeOut = cheDo;
+      else phien.livenessModeIn = cheDo;
       appendAuditLog({
         action: 'SESSION_LIVENESS_CHANGE',
         actorName: g.user.fullName,
@@ -239,7 +249,7 @@ export const tramHandlers = [
         targetType: 'Session',
         targetId: phien.id,
         targetLabel: `${phien.eventCode} · ${phien.eventName}`,
-        reason: `${body.enabled ? 'Bật' : 'Tắt'} chống giả mạo cửa ${ra ? 'RA' : 'VÀO'}`,
+        reason: `Chống giả mạo cửa ${ra ? 'RA' : 'VÀO'}: ${LIVENESS_MODE_LABEL[cheDo]}`,
       });
     }
     return HttpResponse.json(phien);

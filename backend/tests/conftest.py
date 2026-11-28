@@ -16,8 +16,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.ai.chong_gia_mao_thu_dong import BasePassiveLivenessEngine, get_passive_liveness_engine
 from app.core.config import settings
 from app.db.session import get_db, make_engine
+from app.services import khung_that
 from app.main import app as ung_dung
 from app.services.auth_service import xoa_gioi_han_dang_nhap
 
@@ -28,6 +30,31 @@ GOC_BACKEND = Path(__file__).resolve().parents[1]
 def bo_dem_dang_nhap_sach() -> None:
     """Bộ đếm đăng nhập sai nằm trong bộ nhớ tiến trình: không để lần sai của test này khóa test sau."""
     xoa_gioi_han_dang_nhap()
+
+
+class FakePassiveLivenessEngine(BasePassiveLivenessEngine):
+    """Chống giả mạo thụ động giả (BR-77): test đặt `diem` để giả lập mặt thật (cao) hoặc ảnh in / màn hình (thấp)."""
+
+    def __init__(self) -> None:
+        self.diem = 0.99
+        self.so_lan = 0
+
+    def diem_that(self, anh, khung) -> float:  # noqa: ANN001
+        self.so_lan += 1
+        return self.diem
+
+
+@pytest.fixture(autouse=True)
+def fake_passive_engine(monkeypatch: pytest.MonkeyPatch) -> Generator[FakePassiveLivenessEngine, None, None]:
+    """Mọi test: không nạp mô hình MiniFASNet thật. Phiên mới mặc định ACTION (có động tác) như lúc các test cũ được
+    viết — test của chế độ thụ động (N11) đặt chế độ tường minh."""
+    monkeypatch.setattr(settings, "DEFAULT_LIVENESS_MODE", "ACTION")
+    khung_that.xoa_het()
+    engine = FakePassiveLivenessEngine()
+    ung_dung.dependency_overrides[get_passive_liveness_engine] = lambda: engine
+    yield engine
+    ung_dung.dependency_overrides.pop(get_passive_liveness_engine, None)
+    khung_that.xoa_het()
 
 
 @pytest.fixture(scope="session")

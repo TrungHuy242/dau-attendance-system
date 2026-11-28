@@ -211,9 +211,10 @@ export const RECOGNITION_LABEL = {
   // Chu thuong: khac han nut chon huong "Cua VAO / Cua RA" cua laptop ngay phia tren (khong nham hai cho).
   livenessIn: 'Cửa vào',
   livenessOut: 'Cửa ra',
-  livenessOn: 'Bật',
   livenessOff: 'Đang tắt — đi qua là nhận',
-  livenessHint: 'Tắt thì cửa đó nhận ra là ghi ngay, người đi qua không phải dừng làm động tác. Chỉ Trưởng ban đổi được.',
+  livenessHint:
+    'Thụ động: đi qua là nhận, vẫn chặn ảnh in và ảnh trên màn hình. Có động tác: phải chớp mắt / quay đầu. Tắt: nhận ra là ghi ngay, không chặn giả mạo. Chỉ Trưởng ban đổi được.',
+  livenessPassiveHint: 'Đi qua là nhận — vẫn chặn ảnh và màn hình',
   livenessFailed: 'Không đổi được cài đặt chống giả mạo',
   laptopCamera: 'Camera laptop',
   laptopCameraOff: 'Laptop chỉ giám sát (tắt camera laptop)',
@@ -614,4 +615,32 @@ export const STATION_LABEL = {
   endedTitle: 'Phiên check-in đã kết thúc',
   endedDesc: 'Camera đã dừng. Cảm ơn bạn đã hỗ trợ.',
   reloadHint: 'Mã trạm chỉ giữ trong trang này — tải lại trang thì phải quét mã mới.',
+} as const;
+
+/** Trang "Nhat ky ra/vao" cua su kien (docs/09 muc 5b, N11). */
+export const MOVEMENT_LOG_LABEL = {
+  pageTitle: 'Nhật ký ra/vào',
+  pageDescription: (ten: string) => `${ten} — mọi lượt vào / ra theo thời gian. Bấm tên để xem cả hành trình của người đó.`,
+  openButton: 'Nhật ký ra/vào',
+  back: 'Về sự kiện',
+  exportCsv: 'Xuất CSV',
+  exportFailed: 'Không xuất được file',
+  searchPlaceholder: 'Tìm theo họ tên',
+  directionAll: 'Tất cả',
+  sourceAll: 'Mọi nguồn',
+  doorAll: 'Mọi cửa',
+  doorLaptop: 'Màn laptop',
+  doorFirstIn: 'Lượt check-in',
+  colTime: 'Thời điểm',
+  colPerson: 'Người',
+  colDirection: 'Hướng',
+  colDoor: 'Cửa / trạm',
+  colSource: 'Nguồn',
+  colActor: 'Người ghi / lý do',
+  firstIn: 'Vào (check-in)',
+  empty: 'Chưa có lượt vào / ra nào.',
+  emptyFiltered: 'Không có lượt nào khớp bộ lọc.',
+  count: (n: number, tong: number) => (n === tong ? `${tong} lượt` : `${n} / ${tong} lượt`),
+  errorTitle: 'Không tải được nhật ký ra/vào',
+  errorDescription: 'Chưa lấy được dữ liệu từ máy chủ. Bạn thử lại giúp nhé.',
 } as const;

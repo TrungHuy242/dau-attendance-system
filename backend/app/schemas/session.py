@@ -65,16 +65,16 @@ class SessionResponse(SessionBaseResponse):
     """Phiên cho BAN TỔ CHỨC: thêm cài đặt camera. Người tham gia (`/me/sessions/{id}`) chỉ nhận `SessionBaseResponse`
     — không lộ cửa nào đang tắt chống giả mạo (BR-74)."""
 
-    # Chống giả mạo theo từng cửa (docs/09 mục 3.4, BR-74). Mặc định bật.
-    liveness_in: bool = True
-    liveness_out: bool = True
+    # Chống giả mạo theo từng cửa (docs/09 mục 3.4–3.5, BR-74, BR-77): PASSIVE | ACTION | OFF.
+    liveness_mode_in: str = "PASSIVE"
+    liveness_mode_out: str = "PASSIVE"
 
 
 class SessionLivenessRequest(ApiSchema):
-    """PUT /sessions/{id}/liveness — Trưởng ban bật / tắt chống giả mạo của MỘT cửa (BR-74)."""
+    """PUT /sessions/{id}/liveness — Trưởng ban đổi chế độ chống giả mạo của MỘT cửa (BR-74, BR-77)."""
 
     direction: Literal["IN", "OUT"]
-    enabled: bool
+    mode: Literal["PASSIVE", "ACTION", "OFF"]
 
 
 class AttendanceRecordResponse(ApiSchema):

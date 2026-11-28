@@ -1,5 +1,5 @@
 import { useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
-import type { AttendanceMovement, EventFlowResponse, EventReportResponse } from '@/shared/schemas';
+import type { AttendanceMovement, EventFlowResponse, EventReportResponse, MovementLogRow } from '@/shared/schemas';
 import { organizerKeys } from '../api/queryKeys';
 import {
   downloadEventContacts,
@@ -8,6 +8,7 @@ import {
   downloadEventRegistrations,
   downloadEventReportWithEmail,
   fetchEventFlow,
+  fetchEventMovements,
   fetchEventReport,
   fetchMovements,
 } from '../api/reportApi';
@@ -52,6 +53,15 @@ export function useMovements(recordId: string | null) {
     queryKey: organizerKeys.movements(recordId ?? ''),
     queryFn: () => fetchMovements(recordId!),
     enabled: recordId !== null,
+  });
+}
+
+/** Nhat ky ra/vao cua su kien (docs/09 muc 5b). Dang chay su kien thi lam moi moi 10 giay. */
+export function useEventMovements(eventId: string) {
+  return useScopedQuery<MovementLogRow[]>({
+    queryKey: organizerKeys.eventMovements(eventId),
+    queryFn: () => fetchEventMovements(eventId),
+    refetchInterval: 10_000,
   });
 }
 

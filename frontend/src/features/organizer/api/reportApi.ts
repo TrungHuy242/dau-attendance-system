@@ -4,9 +4,11 @@ import {
   attendanceMovementSchema,
   eventFlowResponseSchema,
   eventReportResponseSchema,
+  movementLogRowSchema,
   type AttendanceMovement,
   type EventFlowResponse,
   type EventReportResponse,
+  type MovementLogRow,
 } from '@/shared/schemas';
 
 /** GET /reports/events/:id — chi su kien minh quan ly (may chu tra 403 neu khong). */
@@ -74,6 +76,12 @@ export async function fetchEventFlow(eventId: string): Promise<EventFlowResponse
 export async function fetchMovements(recordId: string): Promise<AttendanceMovement[]> {
   const res = await axiosClient.get(`/attendance/${recordId}/movements`);
   return z.array(attendanceMovementSchema).parse(res.data);
+}
+
+/** GET /reports/events/:id/movements — "Nhat ky ra/vao": moi luot vao / ra theo thoi gian (docs/09 muc 5b). */
+export async function fetchEventMovements(eventId: string): Promise<MovementLogRow[]> {
+  const res = await axiosClient.get(`/reports/events/${eventId}/movements`);
+  return z.array(movementLogRowSchema).parse(res.data);
 }
 
 /** GET /reports/events/:id/movements/export — CSV "Luot ra vao", moi luot mot dong. */

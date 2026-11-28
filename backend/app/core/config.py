@@ -148,6 +148,16 @@ class Settings(BaseSettings):
             raise ValueError("INVITATION_RETENTION_MONTHS phải lớn hơn hoặc bằng 1.")
         return v
 
+    # Chống giả mạo THỤ ĐỘNG ở cửa sự kiện (docs/09 mục 3.5, N11, BR-77): MiniFASNetV2 đoán mặt thật / ảnh in / màn
+    # hình từ MỘT khung, không cần động tác. Phải đạt ngưỡng ở ít nhất PASSIVE_LIVENESS_FRAMES khung trong
+    # PASSIVE_LIVENESS_WINDOW_SECONDS mới ghi nhận — một khung may mắn của tấm ảnh không đủ.
+    PASSIVE_LIVENESS_MODEL_FILENAME: str = "minifasnet_v2.onnx"
+    PASSIVE_LIVENESS_THRESHOLD: float = 0.8
+    PASSIVE_LIVENESS_FRAMES: int = 2
+    PASSIVE_LIVENESS_WINDOW_SECONDS: float = 3.0
+    # Chế độ chống giả mạo mặc định của PHIÊN MỚI ở mỗi cửa: PASSIVE (thụ động) | ACTION (có động tác) | OFF.
+    DEFAULT_LIVENESS_MODE: str = "PASSIVE"
+
     # Cấu hình Liveness & Thử thách chống giả mạo (MediaPipe Face Landmarker - Chức năng 11 & 12)
     LIVENESS_MODEL_FILENAME: str = "face_landmarker.task"
     LIVENESS_BLINK_SCORE: float = 0.5

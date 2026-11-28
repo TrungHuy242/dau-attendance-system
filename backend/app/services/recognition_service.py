@@ -20,6 +20,7 @@ import numpy as np
 from sqlalchemy.orm import Session, undefer
 
 from app.ai.anh import doc_anh_base64
+from app.ai.chong_gia_mao_thu_dong import BasePassiveLivenessEngine
 from app.ai.face_engine import ISSUE_MULTIPLE_FACES, UPLOAD_QUALITY_ISSUE_LABELS, BaseFaceEngine
 from app.ai.liveness import (
     CAC_LOAI_THU_THACH,
@@ -32,6 +33,7 @@ from app.ai.liveness import (
 from app.core.config import settings
 from app.core.errors import (
     BusinessRuleException,
+    InternalServerException,
     NotFoundException,
     SessionClosedException,
     ValidationException,
@@ -51,6 +53,9 @@ from app.models.identity_verification import (
 )
 from app.models.session import (
     ATTENDANCE_STATUS_PRESENT,
+    LIVENESS_MODE_ACTION,
+    LIVENESS_MODE_OFF,
+    LIVENESS_MODE_PASSIVE,
     MOVEMENT_DIRECTION_IN,
     MOVEMENT_DIRECTION_OUT,
     SESSION_STATUS_OPEN,
@@ -59,6 +64,7 @@ from app.models.session import (
 )
 from app.models.station import CheckinStation
 from app.models.user import User
+from app.services import khung_that
 from app.schemas.face_profile import ChallengeCandidateResponse, ChallengeResponse
 from app.schemas.recognition import (
     RecognizedParticipantBrief,
@@ -107,6 +113,10 @@ _HO_SO_DUNG_DUOC = (FACE_PROFILE_ACTIVE, FACE_PROFILE_PENDING_VERIFICATION)
 
 MSG_DOI_NGUOI = "Khuôn mặt không còn là người vừa được nhận ra."
 MSG_DANG_CHO = "Đang chờ thử thách"
+# BR-77 — chống giả mạo thụ động: khung bị mô hình cho là ảnh in / màn hình (không kèm danh tính).
+MSG_KHONG_PHAI_NGUOI_THAT = "Chưa xác nhận được người thật — không dùng ảnh hay màn hình để điểm danh."
+# BR-77 — khung đạt đầu tiên của người này: chờ thêm khung đạt nữa rồi mới ghi.
+MSG_GIU_YEN = "Đang xác nhận người thật…"
 # Người đã đăng ký mà máy chưa nhận ra (ngược sáng…) và người CHƯA đăng ký đều nhận câu này — B4 (01/11/2026):
 # chỉ so trong danh sách đăng ký (đề cương), không so cả CSDL để báo "chưa đăng ký".
 MSG_DO_TUONG_DONG_THAP = "Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức."
@@ -218,6 +228,7 @@ def recognize_participant_face(
     data: RecognizeRequest,
     face_engine: BaseFaceEngine,
     liveness_engine: BaseLivenessEngine,
+    passive_engine: Optional[BasePassiveLivenessEngine] = None,
 ) -> RecognizeResponse:
     """Quy trình nhận diện 2 pha tại sự kiện (POST /sessions/{id}/recognize - BR-12..BR-16)."""
     bat_dau = time.perf_counter()
@@ -229,7 +240,7 @@ def recognize_participant_face(
     lay_su_kien_trong_pham_vi(
         db, session.event_id, organizer, for_update=False, nhom_duoc_phep=(EVENT_TEAM_OPERATIONS,)
     )
-    return _nhan_dien(db, session, data.direction, data, face_engine, liveness_engine, bat_dau, None)
+    return _nhan_dien(db, session, data.direction, data, face_engine, liveness_engine, bat_dau, None, passive_engine)
 
 
 def recognize_by_station(
@@ -238,6 +249,7 @@ def recognize_by_station(
     data: RecognizeRequest,
     face_engine: BaseFaceEngine,
     liveness_engine: BaseLivenessEngine,
+    passive_engine: Optional[BasePassiveLivenessEngine] = None,
 ) -> Tuple[RecognizeResponse, CheckinStation]:
     """Nhận diện từ TRẠM ghép bằng QR (POST /stations/recognize, docs/09 BR-71).
 
@@ -249,7 +261,9 @@ def recognize_by_station(
     """
     bat_dau = time.perf_counter()
     tram = xac_thuc_tram(db, station_token)
-    res = _nhan_dien(db, tram.session, tram.direction, data, face_engine, liveness_engine, bat_dau, tram.id)
+    res = _nhan_dien(
+        db, tram.session, tram.direction, data, face_engine, liveness_engine, bat_dau, tram.id, passive_engine
+    )
     cham_tin_hieu(db, tram)
     return res, tram
 
@@ -263,6 +277,7 @@ def _nhan_dien(
     liveness_engine: BaseLivenessEngine,
     bat_dau: float,
     station_id: Optional[str],
+    passive_engine: Optional[BasePassiveLivenessEngine] = None,
 ) -> RecognizeResponse:
     """Lõi nhận diện, SAU khi nơi gọi đã xác định được phiên và quyền (tài khoản hoặc mã trạm)."""
     tu_dong_dong_phien(db, session)
@@ -285,10 +300,10 @@ def _nhan_dien(
     anh = doc_anh_base64(data.image_base64)
 
     if not data.challenge_id:
-        # BR-74: cửa đang tắt chống giả mạo -> nhận ra là ghi ngay, không mở thử thách.
-        co_thu_thach = session.liveness_out if huong == MOVEMENT_DIRECTION_OUT else session.liveness_in
+        # BR-74 / BR-77: chế độ chống giả mạo của CỬA này quyết định pha 1 (thụ động / có động tác / tắt).
+        che_do = session.liveness_mode_out if huong == MOVEMENT_DIRECTION_OUT else session.liveness_mode_in
         return _pha_1_tim_nguoi(
-            db, session, huong, anh, face_engine, liveness_engine, bat_dau, station_id, co_thu_thach
+            db, session, huong, anh, face_engine, liveness_engine, bat_dau, station_id, che_do, passive_engine
         )
     return _pha_2_thu_thach(
         db, session, data.challenge_id, huong, anh, face_engine, liveness_engine, bat_dau, station_id
@@ -304,9 +319,10 @@ def _pha_1_tim_nguoi(
     liveness_engine: BaseLivenessEngine,
     bat_dau: float,
     station_id: Optional[str] = None,
-    co_thu_thach: bool = True,
+    che_do: str = LIVENESS_MODE_ACTION,
+    passive_engine: Optional[BasePassiveLivenessEngine] = None,
 ) -> RecognizeResponse:
-    if co_thu_thach:
+    if che_do == LIVENESS_MODE_ACTION:
         kq_do = liveness_engine.do(anh)
         if kq_do.so_mat > 1:
             return _phan_hoi_nhan_dien(RECOGNIZE_MULTIPLE_FACES, bat_dau, "Nhiều khuôn mặt trong khung hình.")
@@ -318,8 +334,8 @@ def _pha_1_tim_nguoi(
             return _phan_hoi_nhan_dien(RECOGNIZE_NO_FACE, bat_dau, "Nhìn thẳng vào camera, mở mắt.")
         kq_mat = face_engine.phan_tich(anh)
     else:
-        # BR-74 / BR-75: không có thử thách nên không cần đứng giữa khung hay nhìn thẳng — người đang ĐI qua cửa vẫn
-        # nhận được. Nhiều mặt thì lấy mặt to hẳn (người sát camera), hai mặt gần bằng nhau thì vẫn từ chối.
+        # BR-74 / BR-75 / BR-77: không có thử thách động tác nên không cần đứng giữa khung hay nhìn thẳng — người đang
+        # ĐI qua cửa vẫn nhận được. Nhiều mặt thì lấy mặt to hẳn (người sát camera), gần bằng nhau thì vẫn từ chối.
         kq_mat = face_engine.phan_tich_mat_lon_nhat(anh)
         if kq_mat.van_de == ISSUE_MULTIPLE_FACES:
             return _phan_hoi_nhan_dien(RECOGNIZE_MULTIPLE_FACES, bat_dau, "Nhiều khuôn mặt trong khung hình.")
@@ -328,6 +344,13 @@ def _pha_1_tim_nguoi(
         msg = UPLOAD_QUALITY_ISSUE_LABELS.get(kq_mat.van_de or "", "Chất lượng ảnh không đạt yêu cầu.")
         return _phan_hoi_nhan_dien(RECOGNIZE_NO_FACE, bat_dau, msg)
     dac_trung = kq_mat.dac_trung
+
+    if che_do == LIVENESS_MODE_PASSIVE:
+        # BR-77: chấm khung này TRƯỚC khi so khớp — ảnh in / màn hình bị chặn mà không lộ là giống ai.
+        if passive_engine is None:
+            raise InternalServerException(message="Chưa nạp mô hình chống giả mạo.")
+        if passive_engine.diem_that(anh, kq_mat.khung) < settings.PASSIVE_LIVENESS_THRESHOLD:
+            return _phan_hoi_nhan_dien(RECOGNIZE_LIVENESS_FAILED, bat_dau, MSG_KHONG_PHAI_NGUOI_THAT, liveness_passed=False)
 
     # BR-12: CHỈ so trong danh sách đăng ký của ĐÚNG phiên này. undefer: lấy đặc trưng của cả nhóm trong CÙNG
     # câu truy vấn — cột khai báo deferred(), không undefer thì mỗi hồ sơ tốn thêm một câu (N+1) ở 3 khung/giây.
@@ -380,10 +403,19 @@ def _pha_1_tim_nguoi(
     elif ban_ghi.source is not None and _dang_o_trong(ban_ghi):
         return _da_check_in(bat_dau, ban_ghi, nguoi, nhat)
     # Còn lại đều mở thử thách: check-in lần đầu, VÀO LẠI sau khi đã ra (BR-60), RA khi đang trong (BR-62).
-    # Trừ khi cửa đang tắt chống giả mạo (BR-74): ghi ngay, đánh dấu không qua thử thách.
-    if not co_thu_thach:
+    # Trừ khi cửa không dùng thử thách động tác:
+    # - OFF (BR-74): ghi ngay, đánh dấu KHÔNG qua chống giả mạo.
+    # - PASSIVE (BR-77): khung này đã đạt mô hình thụ động; cần đủ PASSIVE_LIVENESS_FRAMES khung đạt của CÙNG người
+    #   trong cửa sổ thời gian rồi mới ghi — một khung may mắn của tấm ảnh không đủ.
+    if che_do == LIVENESS_MODE_OFF:
         return _ghi_khi_dat(
             db, session, nguoi.id, nguoi, ho_so.status, huong, utcnow(), nhat, station_id, bat_dau, co_thu_thach=False
+        )
+    if che_do == LIVENESS_MODE_PASSIVE:
+        if not khung_that.ghi_va_du(session.id, nguoi.id, huong, utcnow()):
+            return _phan_hoi_nhan_dien(RECOGNIZE_NO_FACE, bat_dau, MSG_GIU_YEN, similarity_score=nhat)
+        return _ghi_khi_dat(
+            db, session, nguoi.id, nguoi, ho_so.status, huong, utcnow(), nhat, station_id, bat_dau, co_thu_thach=True
         )
 
     now = utcnow()

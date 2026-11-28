@@ -55,8 +55,10 @@ def test_chon_mat_lon_nhat() -> None:
     assert chon_mat([_mat(120, 120), _mat(100, 100)], True) is None  # gần bằng nhau: không đoán
 
 
-def _dat(client: TestClient, session_id: str, headers: dict, huong: str, bat: bool):
-    return client.put(f"/api/sessions/{session_id}/liveness", headers=headers, json={"direction": huong, "enabled": bat})
+def _dat(client: TestClient, session_id: str, headers: dict, huong: str, bat: bool, che_do: str = ""):
+    """bat=True -> ACTION (có động tác), False -> OFF; `che_do` ghi đè (vd PASSIVE)."""
+    mode = che_do or ("ACTION" if bat else "OFF")
+    return client.put(f"/api/sessions/{session_id}/liveness", headers=headers, json={"direction": huong, "mode": mode})
 
 
 def test_bat_tat_chong_gia_mao_quyen_va_nhat_ky(
@@ -66,16 +68,16 @@ def test_bat_tat_chong_gia_mao_quyen_va_nhat_ky(
 ):
     organizer, _, _, event_id, session_id, headers = _chuan_bi(session_test, client, fake_face_engine)
     phien = client.get(f"/api/sessions/{session_id}", headers=headers).json()
-    assert (phien["livenessIn"], phien["livenessOut"]) == (True, True)  # mặc định bật
+    assert (phien["livenessModeIn"], phien["livenessModeOut"]) == ("ACTION", "ACTION")  # test: mặc định ACTION
 
     r = _dat(client, session_id, headers, "OUT", False)
     assert r.status_code == 200, r.text
-    assert (r.json()["livenessIn"], r.json()["livenessOut"]) == (True, False)
+    assert (r.json()["livenessModeIn"], r.json()["livenessModeOut"]) == ("ACTION", "OFF")
     assert _dat(client, session_id, headers, "OUT", False).status_code == 200  # gửi lại: không đổi gì
     assert _dat(client, session_id, headers, "SIDEWAYS", True).status_code == 400  # quy uoc du an: sai du lieu -> 400
     with session_test() as s:
         nk = s.query(AuditLog).filter(AuditLog.action == ACTION_SESSION_LIVENESS).all()
-        assert [n.reason for n in nk] == ["Tắt chống giả mạo cửa RA"]
+        assert [n.reason for n in nk] == ["Chống giả mạo cửa RA: Tắt"]
 
     # Chỉ Trưởng ban: Nhóm Check-in, Nhóm Mời khách, Admin đều 403
     ops = tao_user(session_test, email="ops.n10@dau.edu.vn", full_name="Vận Hành", roles=[ROLE_PARTICIPANT, ROLE_ORGANIZER])
@@ -130,10 +132,10 @@ def test_cua_ra_tat_chong_gia_mao_tram_check_out_ngay(
     _, part_a, _, _, session_id, headers = _chuan_bi(session_test, client, fake_face_engine)
     assert _qua_thu_thach(client, session_id, headers, fake_liveness_engine)["outcome"] == "ACCEPTED"
     ma_tram = _ghep(client, _tao_tram(client, session_id, headers, "OUT", "Cửa ra").json()["pairCode"]).json()["stationToken"]
-    assert client.get("/api/stations/me", headers={"X-Station-Token": ma_tram}).json()["liveness"] is True
+    assert client.get("/api/stations/me", headers={"X-Station-Token": ma_tram}).json()["livenessMode"] == "ACTION"
 
     assert _dat(client, session_id, headers, "OUT", False).status_code == 200
-    assert client.get("/api/stations/me", headers={"X-Station-Token": ma_tram}).json()["liveness"] is False
+    assert client.get("/api/stations/me", headers={"X-Station-Token": ma_tram}).json()["livenessMode"] == "OFF"
     res = _gui_tram(client, ma_tram).json()
     assert res["outcome"] == "CHECKED_OUT" and res["challenge"] is None, res
     # Cửa VÀO vẫn bật: vào lại phải qua thử thách

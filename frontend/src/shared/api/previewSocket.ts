@@ -1,0 +1,138 @@
+/**
+ * LUONG HINH XEM TRUC TIEP tu tram dien thoai toi man quan ly — docs/09 muc 3.6, N11, BR-78.
+ *
+ * VI SAO KHONG DI QUA TanStack Query: day la LUONG WebSocket lien tuc (~10 hinh / giay), khong phai mot lan hoi -
+ * dap. Query giu du lieu trong cache; o day khong giu gi ngoai khung moi nhat cua moi tram (object URL trong bo
+ * nho, thu hoi ngay khi co khung moi — CLAUDE.md muc 7: khong luu anh).
+ *
+ * Tach HAN khoi vong nhan dien (`recognitionClient`, van POST mot request tai mot thoi diem, tran 3 lan / giay):
+ * luong nay chi de NHIN, anh nho (canh dai ~320px), khong qua mo hinh, may chu chi chuyen tiep.
+ *
+ * Token gui trong TIN NHAN DAU, khong dat tren URL (URL hay lot vao log cua proxy).
+ */
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useAuthStore } from '@/shared/stores/authStore';
+
+/** Nhip gui khung xem truoc tu dien thoai (~10 hinh / giay). May chu chan tren 15. */
+const NHIP_GUI_MS = 100;
+/** Canh dai anh xem truoc va chat luong JPEG — du nhin, nhe mang (~10-20 KB / khung). */
+const CANH_DAI = 320;
+const CHAT_LUONG = 0.6;
+/** Mang cham: con dong cho gui qua muc nay thi bo khung (khong xep hang). */
+const TOI_DA_CHO_GUI = 200_000;
+/** Mat ket noi thi thu lai sau. */
+const THU_LAI_MS = 2000;
+/** 36 byte dau cua moi goi tu may chu = ma tram (uuid). */
+const DO_DAI_MA_TRAM = 36;
+
+export const wsUrl = (duong: string) =>
+  `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/api${duong}`;
+
+/** Chup mot khung NHO tu the video dang chay (khong mo camera lan hai). */
+function chupKhungNho(video: HTMLVideoElement, canvas: HTMLCanvasElement): Promise<Blob | null> {
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+  if (!w || !h) return Promise.resolve(null);
+  const ty = Math.min(1, CANH_DAI / Math.max(w, h));
+  canvas.width = Math.round(w * ty);
+  canvas.height = Math.round(h * ty);
+  canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
+  return new Promise((ok) => canvas.toBlob((b) => ok(b), 'image/jpeg', CHAT_LUONG));
+}
+
+/**
+ * Dien thoai (MH-23b): gui luong hinh xem truoc cua camera dang chay toi man quan ly. `stationToken` null = tat.
+ * Mat ket noi tu thu lai; tram bi go thi may chu dong (4403) va khong thu lai nua.
+ */
+export function useGuiLuongXem(videoRef: RefObject<HTMLVideoElement | null>, stationToken: string | null) {
+  useEffect(() => {
+    if (!stationToken) return undefined;
+    let dung = false;
+    let ws: WebSocket | null = null;
+    let hen: ReturnType<typeof setTimeout> | undefined;
+    let nhip: ReturnType<typeof setInterval> | undefined;
+    const canvas = document.createElement('canvas');
+
+    const mo = () => {
+      ws = new WebSocket(wsUrl('/ws/stations/preview'));
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => ws?.send(JSON.stringify({ stationToken }));
+      ws.onmessage = () => {
+        // Tin nhan duy nhat may chu gui la {"ok": true} sau khi xac thuc -> bat dau gui khung.
+        if (nhip) return;
+        let dangChup = false;
+        nhip = setInterval(() => {
+          const video = videoRef.current;
+          if (!video || !ws || ws.readyState !== WebSocket.OPEN || dangChup || ws.bufferedAmount > TOI_DA_CHO_GUI) return;
+          dangChup = true;
+          void chupKhungNho(video, canvas).then((b) => {
+            dangChup = false;
+            if (b && ws?.readyState === WebSocket.OPEN) ws.send(b);
+          });
+        }, NHIP_GUI_MS);
+      };
+      ws.onclose = (e) => {
+        if (nhip) clearInterval(nhip);
+        nhip = undefined;
+        if (!dung && e.code !== 4403) hen = setTimeout(mo, THU_LAI_MS);
+      };
+    };
+    mo();
+    return () => {
+      dung = true;
+      if (hen) clearTimeout(hen);
+      if (nhip) clearInterval(nhip);
+      ws?.close();
+    };
+  }, [videoRef, stationToken]);
+}
+
+/**
+ * Man quan ly (MH-23): nhan luong hinh cua moi tram trong phien. Tra { maTram: objectURL } cua khung MOI NHAT —
+ * URL cu thu hoi ngay khi co khung moi va khi roi man. `enabled` false = dong ket noi.
+ */
+export function useXemLuongTram(sessionId: string, enabled: boolean): Record<string, string> {
+  const [anh, setAnh] = useState<Record<string, string>>({});
+  const anhRef = useRef<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let dung = false;
+    let ws: WebSocket | null = null;
+    let hen: ReturnType<typeof setTimeout> | undefined;
+    const giaiMa = new TextDecoder('ascii');
+
+    const mo = () => {
+      ws = new WebSocket(wsUrl(`/ws/sessions/${sessionId}/preview`));
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => ws?.send(JSON.stringify({ accessToken: useAuthStore.getState().accessToken ?? '' }));
+      const nhanGoi = (buf: ArrayBuffer) => {
+        if (dung || buf.byteLength <= DO_DAI_MA_TRAM) return;
+        const ma = giaiMa.decode(buf.slice(0, DO_DAI_MA_TRAM));
+        const url = URL.createObjectURL(new Blob([buf.slice(DO_DAI_MA_TRAM)], { type: 'image/jpeg' }));
+        const cu = anhRef.current[ma];
+        anhRef.current = { ...anhRef.current, [ma]: url };
+        setAnh(anhRef.current);
+        if (cu) URL.revokeObjectURL(cu);
+      };
+      ws.onmessage = (e) => {
+        // binaryType = arraybuffer; Blob chi de phong trinh duyet / proxy giao kieu khac.
+        if (e.data instanceof ArrayBuffer) nhanGoi(e.data);
+        else if (e.data instanceof Blob) void e.data.arrayBuffer().then(nhanGoi);
+      };
+      ws.onclose = (e) => {
+        if (!dung && e.code !== 4403 && e.code !== 4401) hen = setTimeout(mo, THU_LAI_MS);
+      };
+    };
+    mo();
+    return () => {
+      dung = true;
+      if (hen) clearTimeout(hen);
+      ws?.close();
+      Object.values(anhRef.current).forEach((u) => URL.revokeObjectURL(u));
+      anhRef.current = {};
+    };
+  }, [sessionId, enabled]);
+
+  return enabled ? anh : {};
+}

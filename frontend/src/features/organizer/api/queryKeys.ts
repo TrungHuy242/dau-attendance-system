@@ -48,6 +48,8 @@ export const organizerKeys = {
   report: (eventId: string) => scopedKey(['organizer', 'reports', eventId]),
   /** MH-25 — luot vao / ra theo khoang cho bieu do (docs/09). */
   reportFlow: (eventId: string) => scopedKey(['organizer', 'reports', eventId, 'flow']),
+  /** Nhat ky ra/vao cua su kien (docs/09 muc 5b). */
+  eventMovements: (eventId: string) => scopedKey(['organizer', 'reports', eventId, 'movements']),
   /** MH-25 — dong thoi gian ra / vao cua mot nguoi. */
   movements: (recordId: string) => scopedKey(['organizer', 'attendance', recordId, 'movements']),
 } as const;

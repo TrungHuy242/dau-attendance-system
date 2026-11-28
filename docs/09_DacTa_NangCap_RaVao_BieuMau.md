@@ -159,6 +159,29 @@ lấy mặt to nhất.
 **Không làm:** video trực tiếp (WebRTC), chống giả mạo không cần động tác (cần mô hình riêng — hướng phát triển cùng mô
 hình tự train), xem camera laptop từ điện thoại.
 
+
+### 3.5 Chống giả mạo thụ động, 3 chế độ theo cửa (N11, 28/11)
+
+Anh yêu cầu (28/11): chống giả mạo **không cần người dừng lại làm động tác**, nhưng vẫn phân biệt được ảnh in và ảnh trên
+điện thoại. Anh chọn: dùng tạm MiniFASNet, mỗi cửa có 3 chế độ, mặc định Thụ động.
+
+| Mã | Quy tắc |
+|---|---|
+| **BR-77** | Mỗi cửa có một chế độ: **PASSIVE** (thụ động, mặc định của phiên mới), **ACTION** (thử thách động tác như cũ), **OFF** (tắt). Thay hai cờ bật/tắt của BR-74; phiên đã có giữ nguyên hành vi (bật → ACTION, tắt → OFF). PASSIVE: mô hình MiniFASNetV2 chấm khung **trước khi so khớp**; dưới `PASSIVE_LIVENESS_THRESHOLD` (0,8) → `LIVENESS_FAILED`, không lộ là giống ai. Mặt thật phải đạt ở ít nhất `PASSIVE_LIVENESS_FRAMES` (2) khung trong `PASSIVE_LIVENESS_WINDOW_SECONDS` (3 giây) mới ghi — một khung may mắn của tấm ảnh không đủ. Không cần đứng giữa khung, không cần nhìn thẳng; nhiều mặt thì lấy mặt to nhất (BR-75). Bản ghi `livenessPassed = true` (OFF: false). Gửi khuôn mặt (MH-31) vẫn luôn có thử thách động tác. |
+
+**Mô hình:** MiniFASNetV2 của minivision-ai/Silent-Face-Anti-Spoofing (Apache-2.0), bản ONNX từ kho mirror
+`yakhyo/uniface-weights` (tải ở `tai_mo_hinh`, kiểm SHA-256), chạy bằng OpenCV DNN như YuNet/SFace, khoảng 3 ms/khung.
+Tiền xử lý đúng mã gốc: cắt quanh khung mặt ×2,7 (chạm mép thì dịch), 80×80, BGR, **không** chia 255, lớp 1 = mặt thật.
+Chừa chỗ thay mô hình tự train (`BasePassiveLivenessEngine`).
+
+### 3.6 Luồng hình xem trực tiếp camera điện thoại (N11, 28/11)
+
+| Mã | Quy tắc |
+|---|---|
+| **BR-78** | Điện thoại gửi thêm **luồng ảnh nhỏ** (~320 px, ~10 hình/giây) qua WebSocket `/api/ws/stations/preview`; máy chủ chuyển thẳng tới màn quản lý của đúng phiên (`/api/ws/sessions/{id}/preview`). Token gửi trong **tin nhắn đầu**, không đặt trên URL. Quyền như BR-76 (Trưởng ban + Nhóm Check-in). Không lưu gì; mỗi màn có hàng đợi 2 khung, chậm thì bỏ khung cũ; máy chủ chặn trên 15 hình/giây và ảnh quá 200 KB. Tách hẳn khỏi vòng nhận diện (vẫn POST, một request tại một thời điểm). Mất luồng thì ô camera tự quay về hỏi khung mỗi giây (BR-76). |
+
+Ô camera điện thoại cùng cỡ với ô laptop, ảnh lấp kín khung (cover).
+
 ---
 
 ## 4. Biểu mẫu đăng ký theo mẫu thật của trường
@@ -237,6 +260,14 @@ Màn Báo cáo (MH-24) và file xuất thêm:
 - Excel: thêm sheet **"Lượt ra vào"** (mỗi lượt một dòng) bên cạnh sheet danh sách.
 
 ---
+
+### 5b. Nhật ký ra/vào (N11, 28/11)
+
+Trang `/organizer/events/:id/movements`, mở từ nút **Nhật ký ra/vào** ở MH-22: mọi lượt vào / ra theo thời gian (lượt
+check-in lấy từ bản ghi, các lượt sau từ `attendance_movements`), lọc theo tên / hướng / nguồn / cửa, bấm tên mở dòng thời
+gian của người đó, xuất CSV. API `GET /reports/events/{id}/movements` — quyền như xem báo cáo (Trưởng ban, hai nhóm,
+Admin). Không email / SĐT / MSSV.
+
 
 ## 6. Ban tổ chức
 

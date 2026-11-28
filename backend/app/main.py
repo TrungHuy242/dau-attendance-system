@@ -24,6 +24,7 @@ from app.api.v1.guest_registrations import router as guest_registrations_router
 from app.api.v1.invitations import router as invitations_router
 from app.api.v1.gifts import router as gifts_router
 from app.api.v1.stations import router as stations_router
+from app.api.v1.xem_truc_tiep import router as xem_truc_tiep_router
 
 
 logging.basicConfig(
@@ -96,6 +97,7 @@ def create_app() -> FastAPI:
     app.include_router(invitations_router, prefix=settings.API_PREFIX)
     app.include_router(gifts_router, prefix=settings.API_PREFIX)
     app.include_router(stations_router, prefix=settings.API_PREFIX)
+    app.include_router(xem_truc_tiep_router, prefix=settings.API_PREFIX)
 
     # 4. Bản deploy: phục vụ luôn trang React (gắn cuối cùng để không che route API nào).
     if settings.FRONTEND_DIST_DIR:

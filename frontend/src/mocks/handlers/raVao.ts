@@ -13,7 +13,7 @@ import { ROLE } from '@/shared/constants/roles';
 import type { AttendanceRecord } from '@/shared/schemas';
 import { primaryRole } from '@/shared/utils/roles';
 import { appendAuditLog, db, findSession, nhanTaiSuKien, recomputeSessionStats } from '../db';
-import { guard, guardSessionScope } from '../session';
+import { guard, guardEventScope, guardSessionScope } from '../session';
 import { bayGio, tuDongDongPhien } from '../suKien';
 import { businessRuleViolation, errorResponse, forbidden, mockDelay, notFound, readJson, validationError } from '../utils';
 
@@ -55,6 +55,36 @@ export interface LuotMock {
 export const nhatKyLuot: LuotMock[] = [];
 
 export const raVaoHandlers = [
+  /** GET /reports/events/:id/movements — "Nhat ky ra/vao" (docs/09 muc 5b): luot vao dau + cac luot sau, theo thoi gian. */
+  http.get('*/api/reports/events/:id/movements', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ORGANIZER, ROLE.ADMIN]);
+    if (!g.ok) return g.response;
+    const eventId = String(params.id);
+    const scope = guardEventScope(g.user, eventId, [EVENT_TEAM.OPERATIONS, EVENT_TEAM.GUESTS]);
+    if (scope) return scope;
+    const phien = db.sessions.find((s) => s.eventId === eventId);
+    if (!phien) return HttpResponse.json([]);
+    const banGhi = db.attendance.filter(
+      (r) => r.sessionId === phien.id && r.status === ATTENDANCE_STATUS.PRESENT && r.recordedAt && r.source,
+    );
+    const theoId = new Map(banGhi.map((r) => [r.id, r]));
+    const chung = (r: AttendanceRecord) => ({ recordId: r.id, participantId: r.participantId, fullName: r.fullName, organization: r.organization });
+    const dong = [
+      ...banGhi.map((r) => ({
+        ...chung(r), direction: MOVEMENT_DIRECTION.IN, at: r.recordedAt!, source: r.source!, firstIn: true,
+        stationLabel: null, manualReason: r.manualReason, reasonNote: r.reasonNote, actorName: null,
+      })),
+      ...nhatKyLuot
+        .filter((l) => theoId.has(l.recordId))
+        .map((l) => ({
+          ...chung(theoId.get(l.recordId)!), direction: l.direction, at: l.at, source: l.source, firstIn: false,
+          stationLabel: null, manualReason: l.manualReason, reasonNote: l.reasonNote, actorName: l.actorName,
+        })),
+    ].sort((a, b) => a.at.localeCompare(b.at) || a.fullName.localeCompare(b.fullName, 'vi'));
+    return HttpResponse.json(dong);
+  }),
+
   /** POST /sessions/:id/attendance/manual-movement — BR-63: check-out / vao lai thu cong. */
   http.post('*/api/sessions/:id/attendance/manual-movement', async ({ request, params }) => {
     await mockDelay();

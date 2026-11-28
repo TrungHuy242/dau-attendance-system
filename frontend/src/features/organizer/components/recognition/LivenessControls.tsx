@@ -1,52 +1,68 @@
-import { App, Flex, Switch, Tag, Tooltip, Typography } from 'antd';
+import { App, Flex, Select, Tag, Tooltip, Typography } from 'antd';
 import { SafetyCertificateOutlined, WarningOutlined } from '@ant-design/icons';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
-import { MOVEMENT_DIRECTION, type MovementDirection } from '@/shared/constants/attendance';
+import {
+  LIVENESS_MODE,
+  LIVENESS_MODE_LABEL,
+  MOVEMENT_DIRECTION,
+  type LivenessMode,
+  type MovementDirection,
+} from '@/shared/constants/attendance';
 import { SPACE } from '@/shared/theme/tokens';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 import { useSetLiveness } from '../../hooks/useRecognitionSession';
 
+/** Rong o chon che do — vua "Có động tác". */
+const O_CHON = 140;
+
 interface Props {
   sessionId: string;
-  livenessIn: boolean;
-  livenessOut: boolean;
+  modeIn: LivenessMode;
+  modeOut: LivenessMode;
   /** Chi Truong ban (BR-74). Nguoi khac chi thay trang thai — may chu cung chan. */
   canEdit: boolean;
-  disabled: boolean;
+}
+
+/** Nhan che do: OFF dung mau canh bao (mau am chi danh cho canh bao, design.md), luon kem CHU + bieu tuong. */
+export function LivenessModeTag({ mode }: { mode: LivenessMode }) {
+  if (mode === LIVENESS_MODE.OFF) {
+    return (
+      <Tag color="warning" icon={<WarningOutlined />}>
+        {L.livenessOff}
+      </Tag>
+    );
+  }
+  return <Tag icon={<SafetyCertificateOutlined />}>{LIVENESS_MODE_LABEL[mode]}</Tag>;
 }
 
 /**
- * Chong gia mao theo TUNG CUA (docs/09 muc 3.4, BR-74). Cua dang tat hien nhan canh bao bang CHU + bieu tuong
- * (mau am chi danh cho canh bao, design.md) de ai nhin man cung biet cua do khong doi lam dong tac.
+ * Che do chong gia mao theo TUNG CUA (docs/09 muc 3.4-3.5, BR-74, BR-77): Thu dong (di qua la nhan, van chan anh in /
+ * man hinh) · Co dong tac · Tat. Doi la ghi nhat ky.
  */
-export function LivenessControls({ sessionId, livenessIn, livenessOut, canEdit, disabled }: Props) {
+export function LivenessControls({ sessionId, modeIn, modeOut, canEdit }: Props) {
   const { message } = App.useApp();
   const doi = useSetLiveness(sessionId);
 
-  const cua = (direction: MovementDirection, bat: boolean) => (
-    <Flex key={direction} align="center" gap={SPACE.xs}>
-      <Typography.Text>{direction === MOVEMENT_DIRECTION.OUT ? L.livenessOut : L.livenessIn}</Typography.Text>
-      {canEdit ? (
-        <Switch
-          size="small"
-          checked={bat}
-          disabled={disabled}
-          loading={doi.isPending && doi.variables?.direction === direction}
-          aria-label={`${L.livenessTitle} ${direction === MOVEMENT_DIRECTION.OUT ? L.livenessOut : L.livenessIn}`}
-          onChange={(enabled) =>
-            doi.mutate({ direction, enabled }, { onError: (e) => message.error(apiErrorMessage(e) || L.livenessFailed) })
-          }
-        />
-      ) : null}
-      {bat ? (
-        canEdit ? null : <Tag icon={<SafetyCertificateOutlined />}>{L.livenessOn}</Tag>
-      ) : (
-        <Tag color="warning" icon={<WarningOutlined />}>
-          {L.livenessOff}
-        </Tag>
-      )}
-    </Flex>
-  );
+  const cua = (direction: MovementDirection, mode: LivenessMode) => {
+    const ten = direction === MOVEMENT_DIRECTION.OUT ? L.livenessOut : L.livenessIn;
+    return (
+      <Flex key={direction} align="center" gap={SPACE.xs}>
+        <Typography.Text>{ten}</Typography.Text>
+        {canEdit ? (
+          <Select<LivenessMode>
+            size="small"
+            value={mode}
+            style={{ width: O_CHON }}
+            aria-label={`${L.livenessTitle} ${ten}`}
+            loading={doi.isPending && doi.variables?.direction === direction}
+            onChange={(m) => doi.mutate({ direction, mode: m }, { onError: (e) => message.error(apiErrorMessage(e) || L.livenessFailed) })}
+            options={(Object.keys(LIVENESS_MODE_LABEL) as LivenessMode[]).map((m) => ({ value: m, label: LIVENESS_MODE_LABEL[m] }))}
+          />
+        ) : null}
+        {canEdit && mode !== LIVENESS_MODE.OFF ? null : <LivenessModeTag mode={mode} />}
+      </Flex>
+    );
+  };
 
   return (
     <Flex align="center" gap={SPACE.base} wrap>
@@ -55,8 +71,8 @@ export function LivenessControls({ sessionId, livenessIn, livenessOut, canEdit, 
           <SafetyCertificateOutlined /> {L.livenessTitle}
         </Typography.Text>
       </Tooltip>
-      {cua(MOVEMENT_DIRECTION.IN, livenessIn)}
-      {cua(MOVEMENT_DIRECTION.OUT, livenessOut)}
+      {cua(MOVEMENT_DIRECTION.IN, modeIn)}
+      {cua(MOVEMENT_DIRECTION.OUT, modeOut)}
     </Flex>
   );
 }

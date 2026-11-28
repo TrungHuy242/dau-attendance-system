@@ -5,6 +5,7 @@ import { STATION_STATUS } from '@/shared/constants/station';
 import type { RecognizeResponse, Session } from '@/shared/schemas';
 import { FONT_SIZE, PALETTE, RADIUS, SPACE, STROKE } from '@/shared/theme/tokens';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
+import { useXemLuongTram } from '@/shared/api/previewSocket';
 import { useStations } from '../../hooks/useStations';
 import { DoorLabel } from './DoorLabel';
 import { LiveRecognition } from './LiveRecognition';
@@ -33,8 +34,9 @@ interface Props {
 }
 
 /**
- * Khu camera cua MH-23 (docs/09 muc 3.4, N10):
- * - Chong gia mao theo tung cua (Truong ban bat / tat).
+ * Khu camera cua MH-23 (docs/09 muc 3.4-3.6, N10-N11):
+ * - Che do chong gia mao theo tung cua: Thu dong / Co dong tac / Tat (Truong ban doi).
+ * - O dien thoai: luong hinh truc tiep qua WebSocket, du phong hoi khung moi giay.
  * - "Camera laptop" bat / tat: tat thi laptop CHI GIAM SAT, chay duoc kieu 2 dien thoai lam 2 cua.
  * - Co tram dien thoai dang chay (hoac laptop chi giam sat) -> LUOI: moi camera mot o, ghi ro CUA VAO / CUA RA.
  *   Chua co tram nao -> giu nguyen bo cuc cu (mot camera lon).
@@ -44,20 +46,16 @@ export function CameraCuaPanel({ sessionId, session, direction, canSetLiveness, 
   const tram = useStations(sessionId, !doc, NHIP_TRAM_MS);
   const dangChay = (tram.data ?? []).filter((t) => t.status === STATION_STATUS.ACTIVE);
   const luoi = !doc && (dangChay.length > 0 || !camLaptop);
-  const chongGiaMao = (d: MovementDirection) => (d === MOVEMENT_DIRECTION.OUT ? session.livenessOut : session.livenessIn);
+  const cheDo = (d: MovementDirection) => (d === MOVEMENT_DIRECTION.OUT ? session.livenessModeOut : session.livenessModeIn);
+  // BR-78: luong hinh truc tiep (~10 hinh / giay) qua WebSocket khi co tram dang chay; o tram tu du phong hoi 1 hinh / giay.
+  const anhTrucTiep = useXemLuongTram(sessionId, luoi && dangChay.length > 0);
 
   const camMay = <LiveRecognition sessionId={sessionId} onResponse={onResponse} aspectRatio={luoi ? TI_LE_O : doc ? '3 / 4' : '16 / 9'} />;
 
   return (
     <Flex vertical gap={SPACE.sm} style={{ minWidth: 0 }}>
       <Flex align="center" justify="space-between" gap={SPACE.base} wrap>
-        <LivenessControls
-          sessionId={sessionId}
-          livenessIn={session.livenessIn}
-          livenessOut={session.livenessOut}
-          canEdit={canSetLiveness}
-          disabled={false}
-        />
+        <LivenessControls sessionId={sessionId} modeIn={session.livenessModeIn} modeOut={session.livenessModeOut} canEdit={canSetLiveness} />
         {doc ? null : (
           <Flex align="center" gap={SPACE.xs}>
             <Switch size="small" checked={camLaptop} onChange={setCamLaptop} aria-label={L.laptopCamera} />
@@ -93,7 +91,7 @@ export function CameraCuaPanel({ sessionId, session, direction, canSetLiveness, 
             </Flex>
           ) : null}
           {dangChay.map((t) => (
-            <StationCameraTile key={t.id} sessionId={sessionId} station={t} liveness={chongGiaMao(t.direction)} />
+            <StationCameraTile key={t.id} sessionId={sessionId} station={t} livenessMode={cheDo(t.direction)} liveUrl={anhTrucTiep[t.id]} />
           ))}
           {!camLaptop && dangChay.length === 0 ? (
             <Typography.Text type="secondary" style={{ gridColumn: '1 / -1' }}>

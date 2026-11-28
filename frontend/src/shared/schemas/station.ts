@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { RECOGNIZE_OUTCOME } from '@/shared/constants/recognition';
-import { MOVEMENT_DIRECTION, SESSION_STATUS } from '@/shared/constants/attendance';
+import { LIVENESS_MODE, MOVEMENT_DIRECTION, SESSION_STATUS } from '@/shared/constants/attendance';
 import { STATION_STATUS } from '@/shared/constants/station';
 import { idSchema, isoDateTimeSchema } from './common';
 
@@ -63,8 +63,8 @@ export const stationSelfSchema = z
     eventName: z.string().min(1),
     endsAt: isoDateTimeSchema,
     sessionStatus: z.enum(SESSION_STATUS),
-    /** Chong gia mao cua CUA tram nay dang bat? (BR-74) Tat = di qua la nhan, man dien thoai bao bang chu. */
-    liveness: z.boolean(),
+    /** Che do chong gia mao cua CUA tram nay (BR-74, BR-77) — man dien thoai bao bang chu. */
+    livenessMode: z.enum(LIVENESS_MODE),
   })
   .strict();
 export type StationSelf = z.infer<typeof stationSelfSchema>;

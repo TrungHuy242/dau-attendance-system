@@ -25,6 +25,7 @@ const EventFormPage = lazyNamed(() => import('@/features/organizer/pages/EventFo
 const EventDetailPage = lazyNamed(() => import('@/features/organizer/pages/EventDetailPage'), 'EventDetailPage');
 const RecognitionPage = lazyNamed(() => import('@/features/organizer/pages/RecognitionPage'), 'RecognitionPage');
 const ReviewSessionPage = lazyNamed(() => import('@/features/organizer/pages/ReviewSessionPage'), 'ReviewSessionPage');
+const MovementLogPage = lazyNamed(() => import('@/features/organizer/pages/MovementLogPage'), 'MovementLogPage');
 const ReportPage = lazyNamed(() => import('@/features/organizer/pages/ReportPage'), 'ReportPage');
 const StationPage = lazyNamed(() => import('@/features/organizer/pages/StationPage'), 'StationPage');
 const ParticipantHomePage = lazyNamed(() => import('@/features/participant/pages/ParticipantHomePage'), 'ParticipantHomePage');
@@ -111,6 +112,7 @@ export const router = createBrowserRouter([
                   { path: 'events/:eventId/edit', element: <EventFormPage /> },
                   { path: 'events/:eventId/checkin', element: <RecognitionPage /> },
                   { path: 'events/:eventId/results', element: <ReviewSessionPage /> },
+                  { path: 'events/:eventId/movements', element: <MovementLogPage /> },
                   { path: 'reports', element: <ReportPage /> },
                 ],
               },

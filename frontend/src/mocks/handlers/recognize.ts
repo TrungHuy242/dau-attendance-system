@@ -1,5 +1,7 @@
 import { HttpResponse, http } from 'msw';
 import {
+  LIVENESS_MODE,
+  type LivenessMode,
   ATTENDANCE_SOURCE,
   ATTENDANCE_STATUS,
   CHECKOUT_GRACE_MINUTES,
@@ -157,8 +159,11 @@ export async function nhanDienMock(
   body: ThanNhanDien | null,
   huongTram: MovementDirection,
   batDau: number,
-  /** Cua dang TAT chong gia mao (docs/09 BR-74): coi thu thach vua mo la da dat, ghi ngay. Chi goi noi bo. */
-  boQuaThuThach = false,
+  /**
+   * Cua KHONG dung thu thach dong tac (docs/09 BR-74, BR-77): coi thu thach vua mo la da dat, ghi ngay. PASSIVE ->
+   * livenessPassed true (mo hinh thu dong da cho qua); OFF -> false. Chi goi noi bo.
+   */
+  boQuaThuThach: LivenessMode | null = null,
 ): Promise<Response> {
     tuDongDongPhien(sessionId);
     const session = findSession(sessionId)!;
@@ -271,7 +276,7 @@ export async function nhanDienMock(
           phanHoi(ra ? RECOGNIZE_OUTCOME.CHECKED_OUT : RECOGNIZE_OUTCOME.REENTERED, batDau, {
             participant: nguoiCua(banGhi),
             similarityScore: similarity,
-            livenessPassed: !boQuaThuThach,
+            livenessPassed: boQuaThuThach !== LIVENESS_MODE.OFF,
             message: ra ? `Tạm biệt ${banGhi.fullName}` : `Chào mừng ${banGhi.fullName} quay lại`,
             record: { ...banGhi },
           }),
@@ -284,20 +289,20 @@ export async function nhanDienMock(
           phanHoi(RECOGNIZE_OUTCOME.NEEDS_VERIFICATION, batDau, {
             participant: { id: banGhi.participantId, fullName: banGhi.fullName, organization: banGhi.organization },
             similarityScore: similarity,
-            livenessPassed: !boQuaThuThach,
+            livenessPassed: boQuaThuThach !== LIVENESS_MODE.OFF,
             message: 'Mời gặp ban tổ chức để xác nhận.',
             verificationId: moLuotXacMinh(sessionId, tt.participantId, similarity),
           }),
         );
       }
       ghiNhan(banGhi, sessionId, similarity);
-      banGhi.livenessPassed = !boQuaThuThach; // BR-74: bao cao phan biet luot khong qua thu thach
+      banGhi.livenessPassed = boQuaThuThach !== LIVENESS_MODE.OFF; // BR-74: bao cao phan biet luot khong qua chong gia mao
 
       return HttpResponse.json(
         phanHoi(RECOGNIZE_OUTCOME.ACCEPTED, batDau, {
           participant: { id: banGhi.participantId, fullName: banGhi.fullName, organization: banGhi.organization },
           similarityScore: similarity,
-          livenessPassed: !boQuaThuThach,
+          livenessPassed: boQuaThuThach !== LIVENESS_MODE.OFF,
           message: 'Đã ghi nhận',
           record: { ...banGhi },
         }),
@@ -380,7 +385,7 @@ export async function nhanDienMock(
         direction: MOVEMENT_DIRECTION.OUT,
       };
       db.challenges.set(ttRa.challengeId, ttRa);
-      if (session.livenessOut === false) return nhanDienMock(sessionId, { ...body, challengeId: ttRa.challengeId }, huongTram, batDau, true);
+      if (session.livenessModeOut !== LIVENESS_MODE.ACTION) return nhanDienMock(sessionId, { ...body, challengeId: ttRa.challengeId }, huongTram, batDau, session.livenessModeOut);
       return HttpResponse.json(
         phanHoi(RECOGNIZE_OUTCOME.CHALLENGE_PENDING, batDau, { message: 'Đang chờ thử thách.', challenge: thuThachGuiFE(ttRa) }),
       );
@@ -417,7 +422,7 @@ export async function nhanDienMock(
       usedAt: null,
     };
     db.challenges.set(tt.challengeId, tt);
-    if (session.livenessIn === false) return nhanDienMock(sessionId, { ...body, challengeId: tt.challengeId }, huongTram, batDau, true);
+    if (session.livenessModeIn !== LIVENESS_MODE.ACTION) return nhanDienMock(sessionId, { ...body, challengeId: tt.challengeId }, huongTram, batDau, session.livenessModeIn);
 
     return HttpResponse.json(
       phanHoi(RECOGNIZE_OUTCOME.CHALLENGE_PENDING, batDau, {

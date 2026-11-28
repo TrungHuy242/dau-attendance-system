@@ -29,17 +29,21 @@ const dienThoaiGuiKhung = (page, ma) =>
 
 const browser = await moTrinhDuyet();
 
-console.log('MH-23 (Truong ban): cong tac chong gia mao tung cua');
+console.log('MH-23 (Truong ban): che do chong gia mao tung cua');
 {
   const { ctx, page, loi } = await moTrang(browser, { email: QL, vao: '/organizer/events/ev-01/checkin' });
   await choXong(page);
   await page.getByText('Chống giả mạo', { exact: false }).first().waitFor({ timeout: 20000 });
-  const congTac = page.getByRole('switch', { name: /Chống giả mạo/ });
-  khang((await congTac.count()) === 2, `Truong ban thay 2 cong tac (Cua VAO, Cua RA) — ${await congTac.count()}`);
-  khang((await chu(page)).includes('Đang tắt — đi qua là nhận') === false, 'mac dinh: ca hai cua deu bat');
-  await page.getByRole('switch', { name: 'Chống giả mạo Cửa ra' }).click();
+  const oChon = page.getByRole('combobox', { name: /Chống giả mạo/ });
+  khang((await oChon.count()) === 2, `Truong ban thay 2 o chon che do (Cua vao, Cua ra) — ${await oChon.count()}`);
+  khang((await chu(page)).includes('Đang tắt — đi qua là nhận') === false, 'chua cua nao tat');
+  // AntD: nhan gia tri dang chon de len o input -> bam vao khung bao ngoai cua Select.
+  await page.locator('.ant-select', { has: page.getByRole('combobox', { name: 'Chống giả mạo Cửa ra' }) }).click();
+  const moDanh = page.locator('.ant-select-dropdown:visible');
+  khang((await moDanh.innerText()).includes('Thụ động') && (await moDanh.innerText()).includes('Có động tác'), 'co du 3 che do: Thu dong / Co dong tac / Tat');
+  await moDanh.getByText('Tắt', { exact: true }).click();
   await page.getByText('Đang tắt — đi qua là nhận').first().waitFor({ timeout: 10000 });
-  khang(true, 'tat Cua RA -> hien nhan canh bao bang chu');
+  khang(true, 'chon Tat o Cua ra -> hien nhan canh bao bang chu');
 
   console.log('Dien thoai (gia lap) lam tram Cua RA gui khung hinh -> man laptop thanh luoi 2 camera');
   const kq = await dienThoaiGuiKhung(page, 'e2e-ra');
@@ -51,6 +55,34 @@ console.log('MH-23 (Truong ban): cong tac chong gia mao tung cua');
   khang(t.includes('Cửa sau') && t.includes('Laptop'), 'o camera ghi ten tram va o Laptop');
   khang(await anhTram.evaluate((img) => img.complete && img.naturalWidth > 0), 'o Cua RA hien hinh tu dien thoai');
   await page.waitForTimeout(2500); // cho lan lam moi danh sach tram co ket qua moi nhat
+
+  console.log('Luong hinh truc tiep (WebSocket): dien thoai gui khung DO -> o Cua RA doi sang do');
+  await page.evaluate(async (ma) => {
+    const c = document.createElement('canvas');
+    c.width = 160; c.height = 120;
+    const g = c.getContext('2d'); g.fillStyle = '#e02020'; g.fillRect(0, 0, 160, 120);
+    const anh = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9));
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws/stations/preview`);
+    await new Promise((ok) => { ws.onopen = ok; });
+    ws.send(JSON.stringify({ stationToken: ma }));
+    await new Promise((ok) => { ws.onmessage = ok; });
+    for (let i = 0; i < 5; i++) { ws.send(anh); await new Promise((r) => setTimeout(r, 150)); }
+    window.__wsDienThoai = ws;
+  }, kq.token);
+  const doMau = () => page.locator('img[alt^="CỬA RA"]').evaluate((img) => {
+    const c = document.createElement('canvas'); c.width = 4; c.height = 4;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, 4, 4);
+    const [r, gg, b] = g.getImageData(1, 1, 1, 1).data; return { r, g: gg, b };
+  });
+  await page.waitForFunction(() => {
+    const img = document.querySelector('img[alt^="CỬA RA"]');
+    if (!img || !img.complete) return false;
+    const c = document.createElement('canvas'); c.width = 4; c.height = 4;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, 4, 4);
+    const [r, , b] = g.getImageData(1, 1, 1, 1).data; return r > 180 && b < 90;
+  }, null, { timeout: 10000 });
+  const mau = await doMau();
+  khang(mau.r > 180 && mau.b < 90, `o Cua RA hien khung tu luong truc tiep (mau do: ${JSON.stringify(mau)})`);
   await chup(page, 'E2E_MH-23_N10_1_luoi-hai-camera');
 
   console.log('Tat "Camera laptop" -> laptop chi giam sat');
@@ -75,7 +107,8 @@ console.log('MH-23 (Nhom Check-in): chi thay trang thai, khong co cong tac');
   const { ctx, page, loi } = await moTrang(browser, { email: QL_OPS, vao: '/organizer/events/ev-01/checkin' });
   await choXong(page);
   await page.getByText('Chống giả mạo', { exact: false }).first().waitFor({ timeout: 20000 });
-  khang((await page.getByRole('switch', { name: /Chống giả mạo/ }).count()) === 0, 'Nhom Check-in khong co cong tac chong gia mao');
+  khang((await page.getByRole('combobox', { name: /Chống giả mạo/ }).count()) === 0, 'Nhom Check-in khong co o chon che do chong gia mao');
+  khang((await chu(page)).includes('Có động tác'), 'Nhom Check-in thay nhan che do hien tai');
   khang((await page.getByRole('switch', { name: 'Camera laptop' }).count()) === 1, 'Nhom Check-in van tat / bat camera laptop duoc');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);
   await ctx.close();

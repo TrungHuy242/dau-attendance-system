@@ -30,6 +30,12 @@ MODELS = {
         "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
         "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
     },
+    # Chống giả mạo THỤ ĐỘNG (docs/09 mục 3.5, N11): MiniFASNetV2 của minivision-ai/Silent-Face-Anti-Spoofing
+    # (Apache-2.0), bản ONNX từ kho mirror yakhyo/uniface-weights. Dùng tạm — chừa chỗ thay mô hình tự train.
+    "minifasnet_v2.onnx": {
+        "url": "https://huggingface.co/yakhyo/uniface-weights/resolve/main/minifasnet_v2.onnx",
+        "sha256": "b32929adc2d9c34b9486f8c4c7bc97c1b69bc0ea9befefc380e4faae4e463907",
+    },
 }
 
 

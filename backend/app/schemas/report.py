@@ -91,3 +91,24 @@ class EventReportResponse(ApiSchema):
 
     summary: EventReportSummary
     rows: List[EventReportRow]
+
+
+class MovementLogRow(ApiSchema):
+    """Một lượt vào / ra trong "Nhật ký ra/vào" của sự kiện (docs/09 mục 5b, N11).
+
+    Lượt VÀO đầu tiên lấy từ bản ghi điểm danh (`first_in = true`), các lượt sau từ `attendance_movements`.
+    Không email / SĐT / MSSV — trang này để rà dòng người, không để liên hệ.
+    """
+
+    record_id: str
+    participant_id: str
+    full_name: str
+    organization: str
+    direction: str
+    at: UtcDateTime
+    source: str
+    first_in: bool
+    station_label: Optional[str] = None
+    manual_reason: Optional[str] = None
+    reason_note: Optional[str] = None
+    actor_name: Optional[str] = None

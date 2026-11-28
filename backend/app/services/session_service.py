@@ -224,15 +224,18 @@ def to_session_response(
         closed_at=session.closed_at,
         confirmed_at=session.confirmed_at,
         stats=stats,
-        liveness_in=session.liveness_in,
-        liveness_out=session.liveness_out,
+        liveness_mode_in=session.liveness_mode_in,
+        liveness_mode_out=session.liveness_mode_out,
     )
+
+
+TEN_CHE_DO = {"PASSIVE": "Thụ động", "ACTION": "Có động tác", "OFF": "Tắt"}
 
 
 def set_session_liveness(
     db: Session, user: User, session_id: str, data: SessionLivenessRequest
 ) -> SessionResponse:
-    """Bật / tắt chống giả mạo của MỘT cửa (PUT /sessions/{id}/liveness, docs/09 BR-74).
+    """Đổi chế độ chống giả mạo của MỘT cửa (PUT /sessions/{id}/liveness, docs/09 BR-74, BR-77).
 
     Chỉ Trưởng ban (Nhóm Check-in, Nhóm Mời khách, Admin -> 403). Phiên đã xác nhận -> 409. Đổi thật mới ghi nhật ký;
     gửi lại đúng giá trị đang có thì không đổi gì.
@@ -251,9 +254,9 @@ def set_session_liveness(
     if session.status == SESSION_STATUS_CONFIRMED:
         raise ConflictException(message="Phiên đã xác nhận, không đổi cài đặt camera được nữa.")
 
-    cot = "liveness_out" if data.direction == MOVEMENT_DIRECTION_OUT else "liveness_in"
-    if getattr(session, cot) != data.enabled:
-        setattr(session, cot, data.enabled)
+    cot = "liveness_mode_out" if data.direction == MOVEMENT_DIRECTION_OUT else "liveness_mode_in"
+    if getattr(session, cot) != data.mode:
+        setattr(session, cot, data.mode)
         cua = "RA" if data.direction == MOVEMENT_DIRECTION_OUT else "VÀO"
         log_action(
             db=db,
@@ -262,7 +265,7 @@ def set_session_liveness(
             target_type=TARGET_TYPE_SESSION,
             target_id=session.id,
             target_label=f"{session.event.code} · {session.event.name}",
-            reason=f"{'Bật' if data.enabled else 'Tắt'} chống giả mạo cửa {cua}",
+            reason=f"Chống giả mạo cửa {cua}: {TEN_CHE_DO[data.mode]}",
         )
         db.commit()
         db.refresh(session)

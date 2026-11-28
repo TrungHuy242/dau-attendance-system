@@ -78,8 +78,8 @@ class StationSelfResponse(ApiSchema):
     event_name: str
     ends_at: UtcDateTime
     session_status: str
-    # Chống giả mạo của CỬA trạm này đang bật? (BR-74) — màn điện thoại báo "đi qua là nhận" khi tắt.
-    liveness: bool = True
+    # Chế độ chống giả mạo của CỬA trạm này (BR-74, BR-77): PASSIVE | ACTION | OFF — màn điện thoại báo bằng chữ.
+    liveness_mode: str = "PASSIVE"
 
 
 class StationPairResponse(ApiSchema):

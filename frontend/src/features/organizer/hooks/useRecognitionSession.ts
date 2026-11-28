@@ -1,5 +1,5 @@
 import { invalidateScoped, useScopedMutation, useScopedQuery } from '@/shared/api/scopedQuery';
-import type { MovementDirection } from '@/shared/constants/attendance';
+import type { LivenessMode, MovementDirection } from '@/shared/constants/attendance';
 import type { AttendanceRecord, ManualAttendanceRequest, ManualMovementRequest, Session } from '@/shared/schemas';
 import { organizerKeys } from '../api/queryKeys';
 import {
@@ -59,10 +59,10 @@ export function useCloseSession(sessionId: string) {
   });
 }
 
-/** Bat / tat chong gia mao mot cua (docs/09 BR-74). Thanh cong thi ghi thang phien moi vao cache, khong goi lai. */
+/** Doi che do chong gia mao mot cua (docs/09 BR-74, BR-77). Thanh cong thi tai lai phien. */
 export function useSetLiveness(sessionId: string) {
-  return useScopedMutation<Session, unknown, { direction: MovementDirection; enabled: boolean }>({
-    mutationFn: ({ direction, enabled }) => setSessionLiveness(sessionId, direction, enabled),
+  return useScopedMutation<Session, unknown, { direction: MovementDirection; mode: LivenessMode }>({
+    mutationFn: ({ direction, mode }) => setSessionLiveness(sessionId, direction, mode),
     onSuccess: () => invalidateScoped(organizerKeys.session(sessionId)),
   });
 }

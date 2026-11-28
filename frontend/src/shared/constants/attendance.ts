@@ -121,6 +121,24 @@ export const MOVEMENT_DIRECTION = {
   OUT: 'OUT',
 } as const;
 
+/**
+ * Che do chong gia mao cua MOT cua (docs/09 muc 3.4-3.5, BR-74, BR-77). Khop backend `LIVENESS_MODE_*`.
+ * PASSIVE: mo hinh thu dong — di qua la nhan, van chan anh in / man hinh. ACTION: thu thach dong tac. OFF: tat.
+ */
+export const LIVENESS_MODE = {
+  PASSIVE: 'PASSIVE',
+  ACTION: 'ACTION',
+  OFF: 'OFF',
+} as const;
+
+export type LivenessMode = (typeof LIVENESS_MODE)[keyof typeof LIVENESS_MODE];
+
+export const LIVENESS_MODE_LABEL: Record<LivenessMode, string> = {
+  PASSIVE: 'Thụ động',
+  ACTION: 'Có động tác',
+  OFF: 'Tắt',
+};
+
 export type MovementDirection = (typeof MOVEMENT_DIRECTION)[keyof typeof MOVEMENT_DIRECTION];
 
 export const MOVEMENT_DIRECTION_LABEL: Record<MovementDirection, string> = {

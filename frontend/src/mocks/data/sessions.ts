@@ -1,3 +1,4 @@
+import { LIVENESS_MODE } from '@/shared/constants/attendance';
 import { ATTENDANCE_SOURCE, ATTENDANCE_STATUS, SESSION_STATUS } from '@/shared/constants/attendance';
 import type { Session } from '@/shared/schemas';
 import { attendanceRecords } from './attendance';
@@ -74,8 +75,8 @@ export const sessions: Session[] = EVENT_SEEDS.flatMap((e) => {
         inside: rows.filter((r) => r.status === 'PRESENT' && r.inside).length,
         checkedOut: rows.filter((r) => r.status === 'PRESENT' && !r.inside).length,
       },
-      livenessIn: true,
-      livenessOut: true,
+      livenessModeIn: LIVENESS_MODE.ACTION,
+      livenessModeOut: LIVENESS_MODE.ACTION,
     },
   ];
 });

@@ -6,6 +6,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Header, Response, status
 from sqlalchemy.orm import Session
 
+from app.ai.chong_gia_mao_thu_dong import BasePassiveLivenessEngine, get_passive_liveness_engine
 from app.ai.face_engine import BaseFaceEngine, get_face_engine
 from app.ai.liveness import BaseLivenessEngine, get_liveness_engine
 from app.api.deps import require_ban_to_chuc
@@ -100,6 +101,7 @@ def station_recognize_endpoint(
     db: Session = Depends(get_db),
     face_engine: BaseFaceEngine = Depends(get_face_engine),
     liveness_engine: BaseLivenessEngine = Depends(get_liveness_engine),
+    passive_engine: BasePassiveLivenessEngine = Depends(get_passive_liveness_engine),
     x_station_token: Optional[str] = Header(default=None, alias="X-Station-Token"),
     x_client_rtt_ms: Optional[str] = Header(default=None, alias="X-Client-Rtt-Ms"),
 ):
@@ -111,6 +113,7 @@ def station_recognize_endpoint(
         data=data,
         face_engine=face_engine,
         liveness_engine=liveness_engine,
+        passive_engine=passive_engine,
     )
     # BR-76: giữ khung + kết quả mới nhất trong bộ nhớ để màn quản lý thấy camera của cửa này (chỉ họ tên + đơn vị).
     now = utcnow()

@@ -14,7 +14,8 @@ export default defineConfig({
     proxy: {
       // xfwd: gui kem X-Forwarded-For de backend biet IP that cua dien thoai — gioi han so yeu cau gui ma
       // theo IP (dang ky qua link / QR, docs/05). Thieu no thi moi may deu thanh 127.0.0.1, dung chung mot han muc.
-      '/api': { target: API_TARGET, changeOrigin: true, secure: false, xfwd: true },
+      // ws: luong hinh xem truc tiep tu tram dien thoai qua WebSocket (/api/ws/..., docs/09 muc 3.6).
+      '/api': { target: API_TARGET, changeOrigin: true, secure: false, xfwd: true, ws: true },
     },
   },
   resolve: {

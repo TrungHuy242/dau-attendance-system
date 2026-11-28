@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Button, Flex, Result, Tag, Typography } from 'antd';
 import { CaretRightOutlined, LockOutlined, LoginOutlined, LogoutOutlined, PauseOutlined, WarningOutlined } from '@ant-design/icons';
-import { MOVEMENT_DIRECTION, SESSION_STATUS } from '@/shared/constants/attendance';
+import { LIVENESS_MODE, MOVEMENT_DIRECTION, SESSION_STATUS } from '@/shared/constants/attendance';
 import { STATION_STATUS, STATION_TOKEN_HEADER } from '@/shared/constants/station';
 import type { StationSelf } from '@/shared/schemas';
 import { useRecognitionStore } from '@/shared/stores/recognitionStore';
@@ -67,10 +67,14 @@ export function StationRunner({ token, initial }: Props) {
       </Flex>
 
       {/* BR-74: cua nay dang tat chong gia mao -> bao bang CHU de ban to chuc dung canh may biet. */}
-      {!dung && !st.liveness ? (
+      {!dung && st.livenessMode === LIVENESS_MODE.OFF ? (
         <Tag color="warning" icon={<WarningOutlined />} style={{ alignSelf: 'flex-start' }}>
           {RL.livenessOff}
         </Tag>
+      ) : null}
+      {/* BR-77: thu dong — nguoi dung truoc may khong can lam dong tac. */}
+      {!dung && st.livenessMode === LIVENESS_MODE.PASSIVE ? (
+        <Typography.Text type="secondary">{RL.livenessPassiveHint}</Typography.Text>
       ) : null}
 
       {dung ? (
@@ -82,6 +86,7 @@ export function StationRunner({ token, initial }: Props) {
           headers={{ [STATION_TOKEN_HEADER]: token }}
           onResponse={() => undefined}
           aspectRatio="3 / 4"
+          previewToken={token}
         />
       )}
       {dung ? null : <RecognitionBanner view={bannerView(machine)} compact />}
