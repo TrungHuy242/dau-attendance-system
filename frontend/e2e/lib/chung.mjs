@@ -161,5 +161,14 @@ export async function vaoCheckin(browser, opts = {}) {
   else await t.page.locator('[role="status"]').first().waitFor({ timeout: 20000 });
   return t;
 }
-/** Khoang cach (ms) giua cac lan GUI lien tiep. */
-export const khoangGui = (req) => req.slice(1).map((q, i) => q.bd - req[i].bd);
+/**
+ * Khoang cach (ms) giua cac lan GUI lien tiep — lay gio bat dau request do CHINH trinh duyet ghi
+ * (`request.timing().startTime`), khong lay gio Node nhan su kien `request`: may ban thi su kien den tre vai chuc ms,
+ * hai su kien sat nhau lam khoang do duoc nho hon khoang that (28/11: do ra 305ms trong khi vong gui giu >= 334ms).
+ * Trinh duyet chua ghi duoc gio thi lui ve gio Node.
+ */
+const gioGui = (q) => {
+  const t = q.r.timing?.().startTime;
+  return typeof t === 'number' && t > 0 ? t : q.bd;
+};
+export const khoangGui = (req) => req.slice(1).map((q, i) => Math.round(gioGui(q) - gioGui(req[i])));

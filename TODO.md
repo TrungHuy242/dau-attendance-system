@@ -213,7 +213,13 @@ CLAUDE.md mục 10).
 **Không đặt làm ngưỡng chặn.** Ép đạt một tỷ lệ sẽ đẩy đi viết test cho `tokens.ts` và component
 hiển thị — nơi test không phát hiện được gì. Con số này để **biết vùng nào mỏng**, không để đạt.
 
-- [ ] Đo lại sau khi đủ màn hình của đề tài mới, trước khi viết chương kiểm thử.
+- [x] Đo lại **28/11/2026** (`vitest run --coverage`, 712/714 test; 2 test đỏ ở `lienHeQua` do file dở dang
+      `mocks/handlers/reports.ts`): dòng **80,3%**, câu lệnh 78,2%, nhánh 73,0%, hàm 71,6%.
+      **Cách đọc:** chưa cấu hình `coverage.include` nên mẫu số chỉ gồm file mà test nạp vào (tầng logic), KHÔNG gồm
+      màn hình `.tsx` — giao diện kiểm bằng e2e Playwright (21 bộ, 600 bước, 28/11 đạt hết) và ảnh chụp.
+      Theo vùng (dòng): `mocks/handlers` 78,0% · `shared/utils` 91,3% · `shared/schemas` 93,8% · `shared/constants` 94,3%
+      · `shared/api` 85,0% · `shared/stores` 82,4% · hook / api của `features/*` 50–83%.
+      Backend: 792 test pytest đạt; chưa đo độ phủ (máy chưa cài `pytest-cov`).
 
 ---
 
@@ -238,19 +244,22 @@ chỉ cho `INSERT` ở tầng CSDL. Mock chỉ mô phỏng được phía API.
 - [x] **Tách chunk bằng `React.lazy` theo route.** Đã chuyển toàn bộ trang sang `React.lazy` bọc `Suspense` và `Skeleton`. Entry JS giảm từ 1.703,55 kB xuống 172,66 kB (gzip 54,22 kB), 107 chunk, hết cảnh báo chunk > 500 kB (Đợt A - A2).
 - [x] `StyleguidePage` đã được đưa vào nhánh `import.meta.env.DEV`, hoàn toàn không xuất hiện trong bundle production (Đợt A - A2).
 - [x] **Khi menu có divider/submenu:** Đã thêm hàm `locItems` lọc bỏ mục không có `key` trước khi đưa vào Menu trong `AppShell.tsx` (Đợt A - A3).
-- [ ] **Màn gửi khuôn mặt (MH-31):** dựng lại kiểm Playwright cho 4 đường thu hồi object URL của
-      ảnh xem trước (gửi / hủy / chụp lại / rời trang, BR-30). Logic đã có test ở
-      `previewUrl.test.ts`; chưa có màn hình gọi `usePreviewUrl`.
-- [ ] **e2e chập chờn `checkin-luong-chinh.mjs`, bước "khoa 3 giay sau ACCEPTED"** — 23/10/2026: trượt
+- [x] **Màn gửi khuôn mặt (MH-31):** 4 đường thu hồi object URL (gửi / hủy / chụp lại hoặc chọn ảnh khác / rời
+      trang, BR-30) đã kiểm ở `e2e/nguoi-tham-gia.mjs` cho cả chụp trực tiếp và tải ảnh lên (rà lại 28/11).
+- [x] **XONG 28/11** — bước "khóa 3 giây" 5/5 đạt (~3,1 s); bước "khoảng gửi ≥ 334ms" từng trượt (đo 305ms) vì lấy giờ
+      Node nhận sự kiện: `khoangGui` nay lấy `request.timing().startTime` của trình duyệt, 6/6 đạt (nhỏ nhất 358–385ms).
+      Ghi chép cũ: **e2e chập chờn `checkin-luong-chinh.mjs`, bước "khoa 3 giay sau ACCEPTED"** — 23/10/2026: trượt
       (2,6–2,8 s, ngưỡng 2,8 s) trên dev server đã chạy lâu / máy đang gánh backend; code cũ trượt 1/7,
       server mới bật đạt 8/8 (2943–3028 ms). Thời điểm sự kiện `response` của Playwright đến muộn khi máy bận.
-- [ ] **e2e chập chờn `checkin-xac-minh.mjs`** — 21/10/2026: bước "khung chờ xác minh NẰM DƯỚI
+- [x] **XONG 28/11** — đúng là do đo hai `boundingBox()` rời nhau trong lúc banner đổi người / đổi chiều cao; nay đo cả
+      hai trong cùng một lần vẽ, 8/8 đạt. Ghi chép cũ: **e2e chập chờn `checkin-xac-minh.mjs`** — 21/10/2026: bước "khung chờ xác minh NẰM DƯỚI
       banner" và "'Không khớp' -> KHÔNG vào danh sách Đã check-in" lúc đạt lúc trượt. Có từ TRƯỚC Đợt A
       (commit `4161441` trượt 1/3 lượt), sau Đợt A khoảng 4/8. Nghi so vị trí bounding box ngay sau
       `choBanner` khi bố cục chưa ổn định. Chưa sửa.
 - [ ] **Test chập chờn `UC-01: sai mat khau tra 401...`** — đỏ MỘT lần ngày 24/09/2026 với
       `TypeError: Body is unusable: Body has already been read` trong lượt chạy toàn bộ. Chạy
       riêng 3/3 xanh. Chưa tìm ra nguyên nhân. Nếu đỏ lại, ghi thời điểm và file nào chạy cùng lúc.
+      28/11: chạy toàn bộ vitest nhiều lượt không tái hiện.
 - [x] **`AppShell` ở màn hẹp:** Dưới mốc `lg`, ẩn Sider và chuyển sang dùng `Drawer` mở từ nút ☰ trên Header (`aria-label="Mở menu"`), không còn bị nút nổi đè lên nội dung (Đợt A - A3).
 - [x] **Trước demo:** Đã nhúng InterVariable.woff2 và JetBrainsMono-Regular/Medium.woff2 kèm file giấy phép SIL OFL vào `public/fonts/`, khai báo `@font-face` trong `src/shared/theme/fonts.css`, gỡ bỏ liên kết Google Fonts trong `index.html` (Đợt A - A1).
 
@@ -287,7 +296,8 @@ hồ sơ "Chờ xác minh", và xác nhận đúng người một ca trùng thì
       luôn bước dọn dữ liệu của bộ test (chạy bằng `postgres`). Máy anh chưa chuyển — 3 bước ở README mục 4.1.
 - [x] **B10 — XONG 01/11** (hộp kết thúc phiên báo số người chờ; check-in thủ công rời khung chờ; đã có phiên thì khóa giờ bắt đầu, giờ kết thúc chỉ kéo dài) — cảnh báo khi đóng phiên còn lượt chờ xác minh; đã có phiên thì chỉ cho kéo dài giờ kết thúc.
 - [ ] **B8** — đã tách `FACE_DUPLICATE_THRESHOLD` (A1, 06/11, mặc định vẫn 0.363); còn chốt giá trị bằng số liệu đo.
-- [ ] **B7** (sau buổi đo) — nhiều khuôn mặt trong khung: chọn mặt lớn nhất nếu ≥ 2 lần mặt thứ hai và ở giữa khung.
+- [x] **B7 — XONG ở N10 (BR-75)**: nhiều khuôn mặt thì lấy mặt to gấp ≥ 2 lần mặt thứ hai (`face_engine.py`). Không
+      đòi "ở giữa khung" nữa vì camera cửa nhận người đang đi (BR-74).
 - [x] **Tài liệu — XONG 04/11**: `docs/THONG_SO_CHO_BAO_CAO.md` (thông số đối chiếu code), `docs/QUYET_DINH_THIET_KE.md`
       (ADR-01..08), `docs/GIOI_HAN_DA_BIET.md` (GH-01..03, bảng rủi ro R-01..09, cách vận hành walk-in / mất mạng).
       Sửa chỗ cũ ở docs/03, 04, 05, KICH_BAN, README backend + frontend.
@@ -303,7 +313,10 @@ hồ sơ "Chờ xác minh", và xác nhận đúng người một ca trùng thì
 
 Nộp báo cáo 09/12, bảo vệ 31/12. Chi tiết: `docs/08_DacTa_BanToChuc.md` mục 1.
 
-- [ ] **Đợt A** (đến 08/11): `docs/KE_HOACH_ANTIGRAVITY.md` A1 đến A4.
-- [ ] **Buổi đo** (đến 15/11): camera thật, điện thoại, đo số liệu, tag `v1.0-do-so-lieu`.
-- [ ] **Đợt T** (16–28/11): ban tổ chức, khách mời, quà, email liên hệ, `docs/08_DacTa_BanToChuc.md` T0 đến T7. Mốc cắt 25/11.
-- [ ] **Chốt** (29/11–02/12): test toàn bộ, đo lại nhanh độ trễ, tag `v1.1`.
+- [x] **Đợt A** (đến 08/11): `docs/KE_HOACH_ANTIGRAVITY.md` A1 đến A4.
+- [x] **Buổi đo** (đến 15/11): camera thật, điện thoại, đo số liệu, tag `v1.0-do-so-lieu` (đã gắn).
+- [x] **Đợt T** (16–28/11): ban tổ chức, khách mời, quà, email liên hệ, `docs/08_DacTa_BanToChuc.md` T0 đến T7. Mốc cắt 25/11.
+- [ ] **Chốt** (29/11–02/12): ~~test toàn bộ~~ (xong 28/11: pytest 792/792, vitest 712/714, e2e 21 bộ / 600 bước),
+      đo lại nhanh độ trễ (cần camera thật, làm cùng N7), tag phiên bản cuối (đã dùng đến `v1.4`).
+- [x] **Nâng cấp ra/vào + biểu mẫu** (docs/09, N1–N11 + BR-67): xong 28/11. Còn N7 tập dượt camera thật, N8 sự kiện
+      thật — cần người thật.

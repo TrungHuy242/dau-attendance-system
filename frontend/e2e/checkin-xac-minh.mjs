@@ -107,9 +107,14 @@ console.log('MH-23 dien thoai doc — khung cho xac minh duoi banner');
     ds.filter((d) => d.getBoundingClientRect().right > window.innerWidth + 1).length,
   );
   khang(tran === 0, `banner "xuat trinh giay to" khong tran ngang o 390px (${tran} phan tu tran)`);
-  const ban = await page.locator('[role="status"]').first().boundingBox();
-  const k = await khung(page).boundingBox();
-  khang(ban && k && k.y >= ban.y + ban.height - 1, `khung cho xac minh NAM DUOI banner (banner ${Math.round(ban?.y ?? -1)}, khung ${Math.round(k?.y ?? -1)})`);
+  // Do banner va khung trong CUNG mot lan ve: banner doi nguoi moi 3 giay va doi chieu cao, hai lan `boundingBox()`
+  // rieng re co the roi vao hai bo cuc khac nhau (truoc day chap chon ~1/5 luot).
+  const { banDay, banY, kY } = await page.evaluate(() => {
+    const b = document.querySelector('[role="status"]')?.getBoundingClientRect();
+    const k = document.querySelector('[data-testid="khung-cho-xac-minh"]')?.getBoundingClientRect();
+    return { banDay: b ? b.bottom : null, banY: b ? b.top : null, kY: k ? k.top : null };
+  });
+  khang(banDay !== null && kY !== null && kY >= banDay - 1, `khung cho xac minh NAM DUOI banner (banner ${Math.round(banY ?? -1)}–${Math.round(banDay ?? -1)}, khung ${Math.round(kY ?? -1)})`);
   khang(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'khong cuon ngang o 390px');
   await khung(page).scrollIntoViewIfNeeded();
   await chup(page, 'V11_26_MH-23-dien-thoai-khung', true);
