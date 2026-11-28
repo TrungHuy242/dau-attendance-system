@@ -17,9 +17,14 @@
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useAuthStore } from '@/shared/stores/authStore';
+import { nhanDienDangBay } from './recognitionClient';
 
-/** Nhip KIEM gui khung (~10 hinh / giay khi mang nhanh; mang cham thi tu cham theo xac nhan). May chu chan tren 15. */
-const NHIP_GUI_MS = 100;
+/**
+ * Nhip KIEM gui khung xem (~6 hinh / giay khi mang nhanh; mang cham thi tu cham theo xac nhan). May chu chan tren 15.
+ * N13: tu 10 xuong ~6 va NHUONG khi khung nhan dien dang tai len — dien thoai di 4G / Wi-Fi yeu, hai luong gianh duong
+ * tai len lam nhan dien cham (do 28/11). Nhin thua hon mot chut nhung khong tre; nhan dien quan trong hon.
+ */
+const NHIP_GUI_MS = 160;
 /** Canh dai anh xem truoc va chat luong JPEG — du nhin, nhe mang (~10-20 KB / khung). */
 const CANH_DAI = 320;
 const CHAT_LUONG = 0.6;
@@ -81,6 +86,7 @@ export function useGuiLuongXem(videoRef: RefObject<HTMLVideoElement | null>, sta
           const video = videoRef.current;
           const bayGio = Date.now();
           if (guiLuc && bayGio - guiLuc < HET_HAN_XAC_NHAN_MS) return; // con khung tren duong: KHONG gui them
+          if (nhanDienDangBay()) return; // N13: khung nhan dien dang tai len -> nhuong duong
           if (!video || !ws || ws.readyState !== WebSocket.OPEN || dangChup || ws.bufferedAmount > TOI_DA_CHO_GUI) return;
           dangChup = true;
           // Chup NGAY luc duoc gui -> luon la khung moi nhat cua camera.

@@ -54,7 +54,8 @@ console.log('MH-23 dien thoai — thu thach chong gia mao');
   await choBanner(page, /hãy chớp mắt|quay đầu sang/);
   // Treo moi request nhan dien sau do: vong lap chi gui MOT request mot luc, nen banner
   // dung yen o trang thai thu thach du lau de chup (khong doi sang "Da check-in").
-  await page.route(/\/api\/sessions\/[^/]+\/recognize$/, () => {});
+  // N13: o pha thu thach challengeId nam tren query -> khop ca "?...".
+  await page.route(/\/api\/sessions\/[^/]+\/recognize(\?|$)/, () => {});
   const t = await page.locator('[role="status"]').first().innerText();
   khang(/Chào/.test(t) && !/\d{10}|@/.test(t), `thu thach: chao kem ten, khong MSSV / email (${t.replace(/\s+/g, ' ')})`);
   await chup(page, 'DOT3B_01_MH-23-dien-thoai-thu-thach', true);

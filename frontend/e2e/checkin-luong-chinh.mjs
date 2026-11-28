@@ -58,7 +58,8 @@ console.log('Thu thach -> Da diem danh, roi KHOA 3 giay');
   const moc = await page.evaluate(() =>
     performance
       .getEntriesByType('resource')
-      .filter((e) => /\/recognize$/.test(e.name))
+      // N13: khung nhi phan mang huong / challengeId tren query -> khop ca "?..." sau duong dan.
+      .filter((e) => /\/recognize(\?|$)/.test(e.name))
       .map((e) => [e.startTime, e.responseEnd]),
   );
   const gian = iA >= 0 && moc[iA + 1] ? Math.round(moc[iA + 1][0] - moc[iA][1]) : null;

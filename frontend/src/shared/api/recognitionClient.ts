@@ -10,6 +10,10 @@
  *
  * File nay KHONG tu quyet gi: moi quyet dinh "co duoc gui khong" la cua reducer
  * thuan `recognitionMachine` (da test bang Vitest). O day chi hoi va lam theo.
+ *
+ * N13 (28/11/2026) — `binary`: gui thang byte JPEG (`Content-Type: image/jpeg`), huong + challengeId tren query,
+ * nho hon ~25 % so voi base64 trong JSON (mang toi VPS la nut that, do 28/11). Chi bat cho nhan dien su kien (laptop,
+ * tram); MH-31 van JSON. `nhanDienDangBay()` cho luong xem truc tiep biet de NHUONG duong tai len.
  */
 import { useEffect, useRef } from 'react';
 import axios from 'axios';
@@ -48,9 +52,23 @@ interface Options {
    * khong dang nhap nen khong co Authorization.
    */
   headers?: Record<string, string>;
+  /** N13: gui khung nhi phan (endpoint nhan dien su kien ho tro). Mac dinh JSON base64 (MH-31). */
+  binary?: boolean;
 }
 
 const parseMacDinh = (data: unknown) => recognizeResponseSchema.parse(data);
+
+/** Co khung nhan dien dang tai len khong — luong xem truc tiep (previewSocket) tam nhuong khi dang co. */
+let soDangBay = 0;
+export const nhanDienDangBay = () => soDangBay > 0;
+
+/** data URL JPEG -> byte (atob: ~1 ms cho 50 KB, re hon nhieu so voi gui them 33 % base64 qua mang). */
+export function sangNhiPhan(dataUrl: string): Uint8Array {
+  const chuoi = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+  const ra = new Uint8Array(chuoi.length);
+  for (let i = 0; i < chuoi.length; i += 1) ra[i] = chuoi.charCodeAt(i);
+  return ra;
+}
 
 function maLoi(err: unknown): string | null {
   if (!axios.isAxiosError(err)) return null;
@@ -58,7 +76,7 @@ function maLoi(err: unknown): string | null {
   return typeof data?.code === 'string' ? data.code : null;
 }
 
-export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, onResponse, headers }: Options) {
+export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, onResponse, headers, binary = false }: Options) {
   // Ref de nhip dem luon goi ban MOI NHAT cua callback ma khong phai dung lai interval.
   const chupRef = useRef(captureBase64);
   const nhanRef = useRef(onResponse);
@@ -99,18 +117,22 @@ export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, o
       const anh = chupRef.current();
       if (!anh) return;
 
-      const than = { imageBase64: anh, ...nextRequest(may) };
+      const thamSo = nextRequest(may);
+      const than = binary ? sangNhiPhan(anh) : { imageBase64: anh, ...thamSo };
       dispatch({ type: 'FRAME_SENT', at: bayGio });
 
       const ctrl = new AbortController();
       dangBay = ctrl;
+      soDangBay += 1;
       const t0 = performance.now();
       axiosClient
         .post(url, than, {
           signal: ctrl.signal,
           timeout: TIMEOUT_NHAN_DIEN_MS,
+          params: binary ? thamSo : undefined,
           headers: {
             ...headerRef.current,
+            ...(binary ? { 'Content-Type': 'image/jpeg' } : {}),
             ...(lastRttMs !== null ? { 'X-Client-Rtt-Ms': String(lastRttMs) } : {}),
           },
         })
@@ -139,6 +161,7 @@ export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, o
           d({ type: 'REQUEST_FAILED', at: Date.now(), reason: matMang ? 'NETWORK' : 'REJECTED' });
         })
         .finally(() => {
+          soDangBay -= 1;
           if (dangBay === ctrl) dangBay = null;
         });
     }, NHIP_KIEM_MS);
@@ -149,5 +172,5 @@ export function useRecognitionLoop({ url, parse = parseMacDinh, captureBase64, o
       window.clearInterval(nhip);
       dangBay?.abort();
     };
-  }, [url]);
+  }, [url, binary]);
 }

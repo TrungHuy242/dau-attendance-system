@@ -19,7 +19,7 @@ import { guard, guardSessionScope } from '../session';
 import { bayGio, tuDongDongPhien } from '../suKien';
 import { delayMs, errorResponse, forbidden, mockDelay, notFound, readJson, validationError } from '../utils';
 import { recognizeDelayMs } from '../scenario';
-import { nhanDienMock, type ThanNhanDien } from './recognize';
+import { docThanNhanDien, nhanDienMock } from './recognize';
 
 /**
  * Tram camera ghep bang ma QR (docs/09 muc 3) — mock. Giu trong bo nho cua tab nhu `db`.
@@ -188,7 +188,7 @@ export const tramHandlers = [
     if (!t) return forbidden('Trạm không hợp lệ — nhờ ban tổ chức tạo mã mới.');
     if (t.station.revokedAt) return forbidden('Trạm đã bị gỡ — nhờ ban tổ chức tạo mã mới.');
     t.station.lastSeenAt = bayGio();
-    const than = await readJson<ThanNhanDien>(request);
+    const than = await docThanNhanDien(request);
     // BR-76: giu khung moi nhat cho man quan ly.
     const b64 = (than?.imageBase64 ?? '').replace(/^data:[^,]*,/, '');
     if (b64) t.khung = { b64, luc: Date.now() };

@@ -6,6 +6,11 @@
 /** JPEG chat luong ~0.8, canh dai toi da 640px. */
 export const CAMERA_JPEG_QUALITY = 0.8;
 export const CAMERA_MAX_EDGE = 640;
+/**
+ * N13 (28/11/2026): vong nhan dien MH-23 (laptop + tram dien thoai) nen 0.7 — khung nhe hon ~25-30 %, mang toi VPS la
+ * nut that (do 28/11). Van 640px nen khong mat mat o xa. Anh gui khuon mat (MH-31) giu 0.8: anh ho so can net.
+ */
+export const RECOGNITION_JPEG_QUALITY = 0.7;
 
 /**
  * Cac ly do camera khong chay duoc. Moi ly do mot cach xu ly khac nhau cho nguoi

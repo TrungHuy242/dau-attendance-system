@@ -10,6 +10,7 @@ from app.ai.chong_gia_mao_thu_dong import BasePassiveLivenessEngine, get_passive
 from app.ai.face_engine import BaseFaceEngine, get_face_engine
 from app.ai.liveness import BaseLivenessEngine, get_liveness_engine
 from app.api.deps import require_ban_to_chuc
+from app.api.v1.khung_nhan_dien import doc_yeu_cau_nhan_dien
 from app.core.do_so_lieu import ghi_luot, parse_client_rtt
 from app.db.session import get_db
 from app.models.user import User
@@ -150,7 +151,7 @@ def mismatch_verification_endpoint(
 )
 def recognize_participant_face_endpoint(
     id: str,
-    data: RecognizeRequest,
+    data: RecognizeRequest = Depends(doc_yeu_cau_nhan_dien),  # N13: nhị phân image/jpeg hoặc JSON
     organizer: User = Depends(require_ban_to_chuc()),
     db: Session = Depends(get_db),
     face_engine: BaseFaceEngine = Depends(get_face_engine),

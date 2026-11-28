@@ -57,6 +57,7 @@ export function LuotRaVaoPanel({ eventId }: { eventId: string }) {
             return (
               <Flex
                 key={`${r.recordId}-${r.at}-${r.direction}`}
+                data-at={r.at}
                 vertical
                 gap={2}
                 style={{ padding: `${SPACE.xs}px 0`, borderBottom: `${STROKE.hairline}px solid ${PALETTE.border}` }}

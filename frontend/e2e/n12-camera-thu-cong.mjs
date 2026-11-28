@@ -40,8 +40,9 @@ console.log('Check-in thu cong khong ghi ly do -> the "Luot ra/vao" co luot do')
   const dong = ds.locator(':scope > div').filter({ hasText: ten }).first();
   const t = await dong.innerText();
   khang(t.includes('Vào (check-in)') && t.includes('Thủ công'), `the "Luot ra/vao" co luot vua ghi: Vao (check-in) · Thu cong (${t.replace(/\n/g, ' | ')})`);
-  const gio = await ds.locator(':scope > div span').evaluateAll((s) => s.map((x) => x.textContent ?? '').filter((x) => /^\d{2}:\d{2}:\d{2}$/.test(x)));
-  khang(gio.every((g, i) => i === 0 || gio[i - 1] >= g), `moi nhat o tren (${gio.slice(0, 4).join(', ')}…)`);
+  // So theo THOI DIEM day du (data-at), khong so chuoi HH:mm:ss — chay qua nua dem thi "00:25" < "23:50" (29/11).
+  const luc = await ds.locator(':scope > div[data-at]').evaluateAll((d) => d.map((x) => Date.parse(x.getAttribute('data-at') ?? '')));
+  khang(luc.length > 0 && luc.every((t, i) => i === 0 || luc[i - 1] >= t), `moi nhat o tren (${luc.length} luot)`);
   khang(!/@|\b\d{10}\b/.test(await ds.innerText()), 'danh sach luot khong co email / MSSV (BR-16)');
   await chup(page, 'E2E_N12_2_the-luot-ra-vao');
   khang(loiThat(loi).length === 0, `console sach (${loiThat(loi).join(' | ')})`);

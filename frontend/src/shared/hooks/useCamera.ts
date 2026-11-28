@@ -118,10 +118,13 @@ export function useCamera() {
    * khong ai xem anh, tao ra roi bo la lang phi. Canvas lat guong bang CSS KHONG
    * anh huong: `drawImage` doc tu the video, ra khung hinh goc chua lat.
    */
-  const captureBase64 = useCallback((): string | null => {
-    const canvas = veKhung();
-    return canvas ? canvas.toDataURL('image/jpeg', CAMERA_JPEG_QUALITY) : null;
-  }, [veKhung]);
+  const captureBase64 = useCallback(
+    (chatLuong: number = CAMERA_JPEG_QUALITY): string | null => {
+      const canvas = veKhung();
+      return canvas ? canvas.toDataURL('image/jpeg', chatLuong) : null;
+    },
+    [veKhung],
+  );
 
   return { videoRef, state, retry, captureFrame, captureBase64 };
 }

@@ -20,7 +20,9 @@ const { ctx, page, req, loi } = await vaoCheckin(browser, { kichBan: 'CHAIN_ACCE
   await choBanner(page, /Đã check-in$/);
   const sau = await demTram(page);
   khang(sau.vao === truoc.vao + 1 && sau.trong === truoc.trong + 1, `check-in tang Da vao + Dang trong (${JSON.stringify(sau)})`);
-  khang(req.every((q) => !q.r.postData()?.includes('direction')), 'tram VAO KHONG gui direction (than request nhu cu)');
+  // N13: khung gui NHI PHAN (image/jpeg), huong tren query; tram VAO khong gui direction (mac dinh IN).
+  khang(req.length > 0 && req.every((q) => q.r.headers()['content-type'] === 'image/jpeg'), `khung nhan dien gui nhi phan image/jpeg (${req.length} request)`);
+  khang(req.every((q) => !new URL(q.r.url()).searchParams.has('direction')), 'tram VAO KHONG gui direction');
   await chup(page, 'E2E_MH-23_RV1_tram-vao');
 }
 
@@ -34,7 +36,7 @@ console.log('Doi sang tram RA: banner moi, gui direction=OUT, check-out qua thu 
   khang(!/\d{10}|@/.test(bn), `banner check-out: ho ten + don vi, khong MSSV / email (${bn.replace(/\n/g, ' | ')})`);
   const sau = await demTram(page);
   khang(sau.ra === truoc.ra + 1 && sau.trong === truoc.trong - 1 && sau.vao === truoc.vao, `check-out: Da ra +1, Dang trong -1 (${JSON.stringify(sau)})`);
-  const guiRa = req.filter((q) => q.r.postData()?.includes('"direction":"OUT"'));
+  const guiRa = req.filter((q) => new URL(q.r.url()).searchParams.get('direction') === 'OUT');
   khang(guiRa.length > 0, `tram RA gui direction=OUT (${guiRa.length} request)`);
   const t = await chu(page);
   khang(/Ra\s+\S/.test(t.split('5 lượt gần nhất')[1] ?? ''), '"5 luot gan nhat" co luot mang chu "Ra"');

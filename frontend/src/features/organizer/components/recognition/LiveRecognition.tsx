@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useGuiLuongXem } from '@/shared/api/previewSocket';
 import { useRecognitionLoop } from '@/shared/api/recognitionClient';
 import { CameraView } from '@/shared/components/CameraView';
-import { CENTER_ZONE } from '@/shared/constants/camera';
+import { CENTER_ZONE, RECOGNITION_JPEG_QUALITY } from '@/shared/constants/camera';
 import { useCamera } from '@/shared/hooks/useCamera';
 import type { RecognizeResponse } from '@/shared/schemas';
 import { useRecognitionStore } from '@/shared/stores/recognitionStore';
@@ -58,8 +58,9 @@ export function LiveRecognition({ sessionId, onResponse, aspectRatio = '16 / 9',
     return () => document.removeEventListener('visibilitychange', khiDoi);
   }, [dispatch]);
 
-  const captureBase64 = useCallback(() => camera.captureBase64(), [camera]);
-  useRecognitionLoop({ url: url ?? `/sessions/${sessionId}/recognize`, captureBase64, onResponse, headers });
+  // N13: khung nhan dien nen nhe hon anh ho so va gui nhi phan (mang toi may chu la nut that).
+  const captureBase64 = useCallback(() => camera.captureBase64(RECOGNITION_JPEG_QUALITY), [camera]);
+  useRecognitionLoop({ url: url ?? `/sessions/${sessionId}/recognize`, captureBase64, onResponse, headers, binary: true });
 
   return <CameraView camera={camera} mirror guideZone={CENTER_ZONE} maxWidth={KHUNG_CAMERA} aspectRatio={aspectRatio} />;
 }

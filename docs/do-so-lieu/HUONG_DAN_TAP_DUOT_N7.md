@@ -61,6 +61,16 @@ deploy**. Tạo một CSDL riêng rồi xóa nó sau buổi tập.
 
 ### 1.2 Chạy backend và frontend cho mạng LAN
 
+**Cách nhanh (N13, 28/11):** sau khi xong mục 1.1 và đã cài chứng chỉ gốc lên điện thoại, chạy ở thư mục gốc repo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\chay_lan.ps1                    # buổi tập (CSDL dau_tapduot)
+powershell -ExecutionPolicy Bypass -File scripts\chay_lan.ps1 -Csdl dau_sukien   # sự kiện thật N8
+```
+
+Script tự tìm IP Wi-Fi, đặt `VITE_PUBLIC_BASE_URL`, mở backend và frontend ở hai cửa sổ riêng, rồi chạy lệnh kiểm tra
+mục 1.2b. Script không đọc hay in `backend/.env`. Muốn làm tay thì theo các bước dưới.
+
 Làm theo `docs/HUONG_DAN_THU_DIEN_THOAI.md` từ Bước 1 đến Bước 5. Tóm tắt:
 
 1. Backend: `.venv\Scripts\python -m uvicorn app.main:app --port 8000` trong `backend/`. Không thêm `--host 0.0.0.0`.

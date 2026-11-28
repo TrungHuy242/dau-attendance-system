@@ -139,10 +139,29 @@ export const recognizeHandlers = [
     const scope = guardSessionScope(g.user, sessionId, [EVENT_TEAM.OPERATIONS]);
     if (scope) return scope;
 
-    const body = await readJson<ThanNhanDien>(request);
+    const body = await docThanNhanDien(request);
     return nhanDienMock(sessionId, body, body?.direction ?? MOVEMENT_DIRECTION.IN, batDau);
   }),
 ];
+
+/**
+ * N13 — khop `khung_nhan_dien.py` cua backend: body `image/jpeg` (nhi phan, huong + challengeId tren query) hoac JSON
+ * {imageBase64, ...} nhu cu. Nhi phan thi doi sang data URL de phan con lai cua mock khong doi.
+ */
+export async function docThanNhanDien(request: Request): Promise<ThanNhanDien | null> {
+  const loai = (request.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+  if (loai !== 'image/jpeg' && loai !== 'image/png') return readJson<ThanNhanDien>(request);
+  const byte = new Uint8Array(await request.arrayBuffer());
+  let chuoi = '';
+  for (let i = 0; i < byte.length; i += 1) chuoi += String.fromCharCode(byte[i]!);
+  const q = new URL(request.url).searchParams;
+  const huong = q.get('direction');
+  return {
+    imageBase64: byte.length ? `data:${loai};base64,${btoa(chuoi)}` : '',
+    challengeId: q.get('challengeId') ?? undefined,
+    direction: huong === MOVEMENT_DIRECTION.OUT ? MOVEMENT_DIRECTION.OUT : MOVEMENT_DIRECTION.IN,
+  };
+}
 
 export interface ThanNhanDien {
   imageBase64?: string;

@@ -15,6 +15,12 @@ services:
     restart: unless-stopped
     expose:
       - "8080"
+    # N13 (28/11/2026): ghi số liệu đo mỗi lượt nhận diện (thời gian máy chủ + RTT phía trình duyệt; KHÔNG ảnh, không
+    # danh tính — app/core/do_so_lieu.py) để biết chậm ở mạng hay ở máy chủ. Tệp CSV theo ngày trong volume do_lieu.
+    environment:
+      MEASURE_LOG_DIR: /app/do_lieu
+    volumes:
+      - do_lieu:/app/do_lieu
 
   caddy:
     image: caddy:2-alpine
@@ -36,3 +42,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  do_lieu:

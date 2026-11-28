@@ -42,8 +42,8 @@ COPY backend/alembic ./alembic
 COPY backend/app ./app
 COPY --from=frontend /src/frontend/dist ./frontend_dist
 
-# Không chạy bằng root.
-RUN useradd --create-home --uid 10001 dau && chown -R dau:dau /app
+# Không chạy bằng root. /app/do_lieu: thư mục số liệu đo (N13) — tạo sẵn để volume nhận quyền của user dau.
+RUN mkdir -p /app/do_lieu && useradd --create-home --uid 10001 dau && chown -R dau:dau /app
 USER dau
 
 ENV ENVIRONMENT=production \

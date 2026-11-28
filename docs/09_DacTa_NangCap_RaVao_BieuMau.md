@@ -366,3 +366,21 @@ Anh test trên link công khai (laptop + điện thoại, SK-001) và báo 5 đi
 SFace 70 ms, chống giả mạo MiniFASNet 7 ms → ~110 ms một khung có mặt. Hai camera × 3 khung/giây ≈ 70 % CPU, nên lúc
 đông người camera vẫn có thể chậm. Ở sự kiện thật (N8) nên chạy máy chủ trên laptop trong mạng LAN (CPU nhanh hơn nhiều),
 hoặc nâng VPS lên 2 CPU.
+
+### 11b. N13 — tối ưu đường mạng cho camera điện thoại (28/11/2026, tối)
+
+Anh test lại N12 vẫn thấy điện thoại giật và khó nhận. Đo trên bản thật lúc đó: điện thoại chỉ gửi **~1,2 khung/giây**
+(laptop 1,0–1,3; trần 3), CPU VPS gần như rảnh (load 0,1). Từ máy anh: ping VPS ~130 ms, đẩy một khung ~100 KB mất
+0,5–2,5 giây. VPS → Neon 31 ms × 3–12 truy vấn mỗi lượt. **Nút thắt là đường mạng, không phải mô hình.** Ở chế độ Thụ
+động cần 2 khung đạt trong 3 giây, nên người đi ngang camera (~2 giây trong khung) thường chỉ kịp 1–2 khung.
+
+Anh chọn (28/11): (1) khung nhẹ hơn, (2) ưu tiên nhận diện, (3) bật ghi số liệu đo trên VPS, (4) chuẩn bị chạy LAN.
+
+| Việc | Làm gì |
+|---|---|
+| Khung nhẹ hơn | Vòng nhận diện (laptop + trạm) gửi **byte JPEG** (`Content-Type: image/jpeg`), `direction` / `challengeId` trên query — bỏ 33 % phình của base64. JPEG nén 0,7 thay vì 0,8 (MH-31 vẫn 0,8). Vẫn 640 px. Máy chủ nhận cả JSON cũ (`khung_nhan_dien.py`), kiểm ảnh vẫn chỉ ở `doc_anh_base64` |
+| Ưu tiên nhận diện | Luồng xem trực tiếp từ điện thoại **nhường** khi khung nhận diện đang tải lên, nhịp ~6 hình/giây (trước 10) |
+| Số liệu đo | VPS bật `MEASURE_LOG_DIR=/app/do_lieu` (volume `do_lieu`): mỗi lượt ghi thời gian máy chủ + RTT trình duyệt, không ảnh, không danh tính. Đọc bằng `python -m app.commands.tong_hop_do_tre <file.csv>` |
+| Chạy LAN | `scripts/chay_lan.ps1` (xem hướng dẫn N7 mục 1.2). Khuyên dùng cho N8 |
+
+Không làm: nới chế độ Thụ động còn 1 khung (anh không chọn — giữ độ chặn ảnh giả).
