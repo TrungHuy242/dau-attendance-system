@@ -125,11 +125,25 @@ class FaceEngine(BaseFaceEngine):
             return self._phan_tich_khong_khoa(anh)
 
     def phan_tich_mat_lon_nhat(self, anh: np.ndarray) -> KetQuaPhanTich:
+        # Camera cửa (người đang đi): ngưỡng mặt nhỏ / độ nét riêng, nới hơn lúc gửi khuôn mặt (N12).
         with self._khoa:
-            return self._phan_tich_khong_khoa(anh, lay_mat_lon_nhat=True)
+            return self._phan_tich_khong_khoa(
+                anh,
+                lay_mat_lon_nhat=True,
+                mat_toi_thieu=settings.FACE_MIN_SIZE_PX_CUA,
+                net_toi_thieu=settings.FACE_BLUR_MIN_VARIANCE_CUA,
+            )
 
-    def _phan_tich_khong_khoa(self, anh: np.ndarray, lay_mat_lon_nhat: bool = False) -> KetQuaPhanTich:
-        """Thân của phan_tich — CHỈ gọi khi đang giữ self._khoa."""
+    def _phan_tich_khong_khoa(
+        self,
+        anh: np.ndarray,
+        lay_mat_lon_nhat: bool = False,
+        mat_toi_thieu: Optional[int] = None,
+        net_toi_thieu: Optional[float] = None,
+    ) -> KetQuaPhanTich:
+        """Thân của phan_tich — CHỈ gọi khi đang giữ self._khoa. Ngưỡng None = ngưỡng gửi khuôn mặt (chặt)."""
+        mat_toi_thieu = settings.FACE_MIN_SIZE_PX if mat_toi_thieu is None else mat_toi_thieu
+        net_toi_thieu = settings.FACE_BLUR_MIN_VARIANCE if net_toi_thieu is None else net_toi_thieu
         h, w = anh.shape[:2]
         self.detector.setInputSize((w, h))
 
@@ -156,8 +170,8 @@ class FaceEngine(BaseFaceEngine):
         w_box = float(face[2])
         h_box = float(face[3])
 
-        # 3. Cạnh ngắn của khung mặt nhỏ hơn FACE_MIN_SIZE_PX (80 px)
-        if min(w_box, h_box) < settings.FACE_MIN_SIZE_PX:
+        # 3. Cạnh ngắn của khung mặt nhỏ hơn ngưỡng (gửi khuôn mặt 80 px, camera cửa 48 px)
+        if min(w_box, h_box) < mat_toi_thieu:
             return KetQuaPhanTich(van_de=ISSUE_TOO_SMALL)
 
         # 4. Kiểm tra độ mờ bằng phương sai Laplacian trên vùng khuôn mặt
@@ -172,7 +186,7 @@ class FaceEngine(BaseFaceEngine):
             return KetQuaPhanTich(van_de=ISSUE_BLURRY)
 
         laplacian_var = float(cv2.Laplacian(face_roi, cv2.CV_64F).var())
-        if laplacian_var < settings.FACE_BLUR_MIN_VARIANCE:
+        if laplacian_var < net_toi_thieu:
             return KetQuaPhanTich(van_de=ISSUE_BLURRY)
 
         # 5. Đạt cả 4 bước -> Căn chỉnh (alignCrop) và trích xuất đặc trưng (feature)

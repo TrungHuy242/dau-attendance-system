@@ -29,7 +29,7 @@ export function movementLogColumns(onOpenPerson: (r: MovementLogRow) => void): C
       dataIndex: 'at',
       key: 'at',
       width: 150,
-      sorter: (a, b) => a.at.localeCompare(b.at),
+      sorter: (a, b) => Date.parse(a.at) - Date.parse(b.at), // theo thoi diem, khong so chuoi (mui gio khac nhau)
       defaultSortOrder: 'descend',
       render: (v: string) => mono(dayjs(v).format('HH:mm:ss DD/MM')),
     },

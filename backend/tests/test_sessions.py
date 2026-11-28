@@ -565,24 +565,15 @@ def test_manual_attendance_validations_and_edge_cases(
     assert "manualReason" in res_err2.json()["details"]
     assert res_err2.json()["details"]["manualReason"] == "Chọn một nguyên nhân"
 
-    # Thiếu reasonNote
+    # N12 (28/11): lý do chữ TÙY CHỌN — thiếu lý do không còn là lỗi (xem test_ly_do_thu_cong_tuy_chon.py);
+    # chỉ chặn lý do quá 300 ký tự.
     res_err3 = client.post(
         f"/api/sessions/{session_id}/attendance/manual",
-        json={"participantId": p1.id, "manualReason": "MANUAL_CHOICE"},
+        json={"participantId": p1.id, "manualReason": "MANUAL_CHOICE", "reasonNote": "x" * 301},
         headers=headers_org,
     )
     assert res_err3.status_code == 400
-    assert "reasonNote" in res_err3.json()["details"]
-    assert res_err3.json()["details"]["reasonNote"] == "Nhập lý do, tối thiểu 5 ký tự"
-
-    # reasonNote quá ngắn (< 5 ký tự)
-    res_err4 = client.post(
-        f"/api/sessions/{session_id}/attendance/manual",
-        json={"participantId": p1.id, "manualReason": "MANUAL_CHOICE", "reasonNote": "abc "},
-        headers=headers_org,
-    )
-    assert res_err4.status_code == 400
-    assert res_err4.json()["details"]["reasonNote"] == "Nhập lý do, tối thiểu 5 ký tự"
+    assert res_err3.json()["details"]["reasonNote"] == "Lý do tối đa 300 ký tự"
 
     # 2. Tự điểm danh cho chính mình (BR-18) -> 403
     res_self = client.post(

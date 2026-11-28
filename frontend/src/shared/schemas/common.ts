@@ -17,6 +17,12 @@ export const reasonSchema = z
   .min(5, 'Nhập lý do, tối thiểu 5 ký tự')
   .max(300, 'Lý do tối đa 300 ký tự');
 
+/**
+ * N12 (28/11/2026): ly do chu TUY CHON cua check-in / check-out / vao lai thu cong (nguyen nhan van bat buoc).
+ * Rong = khong ghi; may chu luu NULL.
+ */
+export const optionalReasonSchema = z.string().trim().max(300, 'Lý do tối đa 300 ký tự');
+
 /** Bao loi chung cho moi ma 4xx/5xx. */
 export const apiErrorSchema = z.object({
   code: z.enum(API_ERROR_CODE),

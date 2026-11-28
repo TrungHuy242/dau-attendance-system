@@ -17,6 +17,7 @@ from app.core.errors import (
     NotFoundException,
     SessionClosedException,
 )
+from app.core.constants import ly_do_nhat_ky_thu_cong
 from app.core.time import utcnow
 from app.models.audit_log import ACTION_ATTENDANCE_MOVEMENT_MANUAL, TARGET_TYPE_ATTENDANCE
 from app.models.event_member import EVENT_TEAM_GUESTS, EVENT_TEAM_OPERATIONS
@@ -112,7 +113,7 @@ def manual_movement(
     if data.direction == MOVEMENT_DIRECTION_IN and dang_trong:
         raise ConflictException(message=MSG_DANG_O_TRONG)
 
-    ghi_chu = data.reason_note.strip()
+    ghi_chu = (data.reason_note or "").strip() or None  # N12: lý do tùy chọn
     luot = AttendanceMovement(
         record_id=record.id,
         direction=data.direction,
@@ -136,7 +137,7 @@ def manual_movement(
         target_label=nhan_tai_su_kien(
             session.event.code, nguoi.full_name if nguoi else "", nguoi.organization if nguoi else ""
         ),
-        reason=ghi_chu,
+        reason=ly_do_nhat_ky_thu_cong(data.manual_reason, ghi_chu),
     )
     db.commit()
     db.refresh(record)

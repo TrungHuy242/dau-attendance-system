@@ -15,10 +15,10 @@ import { RECOGNITION_LABEL as L } from '../../constants/labels';
 import { useCheckinResponse } from '../../hooks/useCheckinResponse';
 import { usePhimTamDung } from '../../hooks/usePhimTamDung';
 import { useCloseSession, useSession, useSessionAttendance } from '../../hooks/useRecognitionSession';
-import { AttendanceSidebar } from './AttendanceSidebar';
 import { CameraCuaPanel } from './CameraCuaPanel';
 import { CheckinDialogs, type MoHopRaVao, type MoHopThuCong } from './CheckinDialogs';
 import { ControlBar } from './ControlBar';
+import { CotPhaiCheckin } from './CotPhaiCheckin';
 import { EndSessionDialog } from './EndSessionDialog';
 import { VerificationPanel } from './VerificationPanel';
 import { RecentStrip } from './RecentStrip';
@@ -185,17 +185,18 @@ export function CheckinView({ sessionId, eventId, endsAt, canSetLiveness }: Prop
             {camVaBanner}
           </Flex>
           {/* Cot phai TU CUON ben trong, khong day ca trang dai ra. */}
-          <Flex vertical gap={SPACE.base} style={{ flex: `0 0 ${COT_PHAI}px`, minWidth: 0, overflowY: 'auto' }}>
-            <VerificationPanel sessionId={sessionId} disabled={daKhoa} />
-            <AttendanceSidebar
+          <div style={{ flex: `0 0 ${COT_PHAI}px`, minWidth: 0, overflowY: 'auto' }}>
+            <CotPhaiCheckin
+              sessionId={sessionId}
+              eventId={eventId}
               eventCode={buoi.data.eventCode}
               records={bang.data}
-              pickDisabled={daKhoa}
-              onPickParticipant={moThuCong}
+              locked={daKhoa}
               direction={huong}
+              onPickParticipant={moThuCong}
               onPickMovement={(pid) => moRaVao(huong, pid)}
             />
-          </Flex>
+          </div>
         </Flex>
       )}
 

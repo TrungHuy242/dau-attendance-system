@@ -49,7 +49,7 @@ Bảng điểm danh hiện chỉ có **giờ vào** (`attendance_records.recorde
 | **BR-60** | Trạm **Vào**: chưa có bản ghi thì tạo bản ghi `PRESENT` + lượt `IN` (như hiện nay). Đã có và **đang ở ngoài** (lượt cuối là `OUT`) thì thêm lượt `IN`, banner *"Chào mừng {họ tên} quay lại"*. Đang ở trong thì `ALREADY_RECORDED` như cũ. |
 | **BR-61** | Trạm **Ra**: chưa check-in thì `NOT_CHECKED_IN`, banner trung tính *"Chưa check-in — mời gặp ban tổ chức"*, **không ghi gì**. Đang ở trong thì thêm lượt `OUT`, banner *"Tạm biệt {họ tên} — ra lúc HH:mm"*. Đã ra rồi thì `ALREADY_CHECKED_OUT`, tông trung tính *"Đã check-out lúc HH:mm"*. |
 | **BR-62** | Check-out bằng khuôn mặt **qua thử thách chống giả mạo** như lúc vào (dùng lại máy trạng thái thử thách, không viết cái thứ hai). Hồ sơ "Chờ xác minh" ở trạm Ra thì không xác minh ở đây, chỉ báo *"mời gặp ban tổ chức"*. |
-| **BR-63** | **Check-out thủ công**: bắt buộc chọn nguyên nhân + nhập lý do. Dùng lại `MANUAL_REASON`, thêm `FORGOT_CHECKOUT` *"Quên check-out"*. Không tự check-out thủ công cho mình (giống BR-18, BR-53). |
+| **BR-63** | **Check-out thủ công**: bắt buộc chọn nguyên nhân; lý do chữ tùy chọn (sửa 28/11, N12 — mục 11). Dùng lại `MANUAL_REASON`, thêm `FORGOT_CHECKOUT` *"Quên check-out"*. Không tự check-out thủ công cho mình (giống BR-18, BR-53). |
 | **BR-64** | **Về sớm**: lượt `OUT` cuối cùng sớm hơn `ends_at − EARLY_LEAVE_MINUTES` (mặc định **15**) thì gắn nhãn **"Về sớm"**. |
 | **BR-65** | Đóng phiên mà người còn ở trong (lượt cuối là `IN`): **vẫn `PRESENT`**, gắn nhãn **"Không ghi giờ ra"**. Thời gian có mặt tính đến **giờ kết thúc sự kiện** (không phải giờ đóng phiên), và ghi rõ "ước tính". |
 | **BR-66** | **Đủ thời lượng** *(tùy sự kiện, mặc định tắt)*: người tạo sự kiện đặt `min_presence_percent`. Có mặt ≥ ngưỡng thì nhãn "Đủ thời lượng", thiếu thì "Chưa đủ thời lượng". **Không** tự đổi `PRESENT` thành `ABSENT`; Trưởng ban quyết khi xác nhận phiên. |
@@ -347,3 +347,22 @@ lượt vào (BR-55).
 
 **Cắt nếu trễ** (bỏ từ dưới lên): N6 phần khách mời → biểu đồ theo giờ ở N4 → câu hỏi kiểu "Đoạn văn" ở N5.
 **Không bỏ**: N1, N2, N3 (đúng yêu cầu của cô và anh), N7, N8 (số liệu báo cáo).
+
+---
+
+## 11. N12 — sửa sau buổi test tay camera (28/11/2026)
+
+Anh test trên link công khai (laptop + điện thoại, SK-001) và báo 5 điểm. Đã chốt và làm:
+
+| Vấn đề anh gặp | Nguyên nhân tìm được | Cách sửa |
+|---|---|---|
+| Hình điện thoại trên màn quản lý trễ 5–6 giây | Luồng hình gửi đều ~10 khung/giây, khung cũ xếp trong bộ đệm WebSocket, máy chủ, Caddy, proxy | **Xác nhận từng khung**: điện thoại chỉ gửi khung kế khi máy chủ trả `"k"`; máy chủ chỉ gửi khung **mới nhất** của một trạm khi màn quản lý trả `"k:<mã trạm>"`. Mỗi chặng một khung trên đường, không dồn (cùng nguyên tắc vòng nhận diện) |
+| Hình điện thoại bị phóng to, khung dọc | Ô camera dùng `cover` cắt ảnh dọc 3:4 vào ô 16:9; trang trạm khóa bố cục dọc | Ô camera hiện **đủ khung** (`contain`). Trang trạm: máy **xoay ngang** → bố cục ngang, camera 16:9 như laptop; để dọc → nhắc xoay ngang; nút **Toàn màn hình** khóa chiều ngang trên máy hỗ trợ (Chrome Android) |
+| Người đi cách camera ~1 m khó bắt mặt | Ảnh 640 px, ngưỡng mặt tối thiểu 80 px (điện thoại dọc chỉ ~360 px ngang → mặt ~40 px) | Camera cửa (chế độ Thụ động / Tắt): `FACE_MIN_SIZE_PX_CUA = 48`, `FACE_BLUR_MIN_VARIANCE_CUA = 35`. Gửi khuôn mặt (MH-31) và chế độ Có động tác giữ 80 px / 60. Ảnh vẫn 640 px (CLAUDE.md mục 7). Giá trị tạm, chốt bằng số liệu N7 |
+| "Chỉ thấy 5 lượt ở dưới, không thấy danh sách" | Dải "5 lượt gần nhất" chỉ giữ 5 lượt của laptop đó | Cột phải màn check-in thêm thẻ **"Lượt ra/vào"**: đủ mọi lượt của phiên (cả trạm điện thoại, cả thủ công), mới nhất ở trên, tìm theo tên. Dải 5 lượt vẫn giữ |
+| Check-in thủ công không cần lý do khi nguyên nhân đã đủ | — | **Nguyên nhân vẫn bắt buộc, lý do chữ tùy chọn** cho check-in / check-out / vào lại thủ công (BR-17, BR-63). Sửa kết quả / sửa lượt sau xác nhận (BR-19, BR-67) **vẫn bắt buộc** lý do. Nhật ký dùng tên nguyên nhân khi không có ghi chú |
+
+**Giới hạn còn lại — CPU của VPS.** Đo trên VPS (1 CPU, 28/11, ảnh giả): dò mặt YuNet 34 ms (640 px), trích đặc trưng
+SFace 70 ms, chống giả mạo MiniFASNet 7 ms → ~110 ms một khung có mặt. Hai camera × 3 khung/giây ≈ 70 % CPU, nên lúc
+đông người camera vẫn có thể chậm. Ở sự kiện thật (N8) nên chạy máy chủ trên laptop trong mạng LAN (CPU nhanh hơn nhiều),
+hoặc nâng VPS lên 2 CPU.

@@ -305,7 +305,7 @@ ACTIVE / PENDING_VERIFICATION ──(người dùng tự xóa)──> NOT_ENROLL
 | BR-14 | [ĐX] | Mỗi người tối đa một lượt check-in mỗi sự kiện; lần sau trả `ALREADY_RECORDED` |
 | BR-15 | [CHỐT] | *(Sửa 01/11/2026, khớp đề cương: chỉ so trong danh sách đã đăng ký, không so cả CSDL.)* Người chưa đăng ký đứng trước camera không được nhận ra → `LOW_CONFIDENCE`, chữ "Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức". Không nói người đó là ai. Bỏ kết quả `NOT_REGISTERED`: so cả CSDL làm người đã đăng ký đứng ngược sáng bị báo nhầm "chưa đăng ký" |
 | BR-16 | [CHỐT] | Màn hình check-in là không gian công khai: lượt thành công hiện **họ tên + đơn vị**. Không email, không số điện thoại, không MSSV (khách không có MSSV) |
-| BR-17 | [CHỐT] | Check-in thủ công: ORGANIZER của sự kiện, bắt buộc chọn nguyên nhân + ghi lý do, nguồn `MANUAL` |
+| BR-17 | [CHỐT] | Check-in thủ công: ORGANIZER của sự kiện, bắt buộc chọn nguyên nhân, nguồn `MANUAL`. Lý do chữ **tùy chọn** (sửa 28/11/2026, N12 — docs/09 mục 11) |
 | BR-18 | [CHỐT] | ORGANIZER **không** check-in thủ công và **không** sửa kết quả của **chính mình** ở sự kiện mình quản lý (xung đột lợi ích). Chặn ở máy chủ: 403 |
 | BR-19 | [CHỐT] | Sửa kết quả sau `CONFIRMED`: bắt buộc lý do, lưu lịch sử cũ → mới, người, thời gian |
 | BR-20 | [CHỐT] | Kết quả thủ công hoặc đã sửa **không** tính là AI nhận đúng; lượt AI thất bại trước đó vẫn tính vào đánh giá |

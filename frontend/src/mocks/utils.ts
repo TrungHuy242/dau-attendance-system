@@ -43,6 +43,17 @@ export function errorResponse(
   return HttpResponse.json(body, { status: HTTP_STATUS[code] });
 }
 
+/**
+ * N12 (28/11/2026) — ly do chu cua thao tac thu cong luc phien dang chay la TUY CHON (khop `_kiem_ly_do_tuy_chon` cua
+ * backend): tra loi neu qua 300 ky tu, gia tri luu (rong -> null).
+ */
+export function lyDoTuyChon(ghiChu: unknown): { loi: string | null; giaTri: string | null } {
+  if (ghiChu !== undefined && ghiChu !== null && typeof ghiChu !== 'string') return { loi: 'Lý do phải là chữ', giaTri: null };
+  const t = (ghiChu ?? '').trim();
+  if (t.length > 300) return { loi: 'Lý do tối đa 300 ký tự', giaTri: null };
+  return { loi: null, giaTri: t || null };
+}
+
 export const notFound = (what = 'Không tìm thấy dữ liệu yêu cầu.') =>
   errorResponse(API_ERROR_CODE.NOT_FOUND, what);
 

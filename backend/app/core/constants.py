@@ -49,7 +49,18 @@ MANUAL_REASON_LABEL = {
     MANUAL_REASON_MANUAL_CHOICE: "Người quản lý chủ động chọn",
 }
 
+def ly_do_nhat_ky_thu_cong(manual_reason: str, reason_note: "str | None") -> str:
+    """Câu ghi vào nhật ký cho thao tác thủ công (N12: lý do chữ tùy chọn) — có ghi chú thì dùng ghi chú, không thì tên
+    nguyên nhân, để dòng nhật ký không bao giờ trống."""
+    if reason_note:
+        return reason_note
+    if manual_reason == "FORGOT_CHECKOUT":
+        return "Quên check-out"
+    return MANUAL_REASON_LABEL.get(manual_reason, manual_reason)
+
+
 __all__ = [
+    "ly_do_nhat_ky_thu_cong",
     "MIN_PASSWORD_LENGTH",
     "ALL_MANUAL_REASONS",
     "ATTENDANCE_STATUS_LABEL",

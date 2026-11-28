@@ -5,6 +5,7 @@ import {
   ATTENDANCE_STATUS,
   FACE_CORRECTION_KIND,
   MANUAL_REASON,
+  MANUAL_REASON_LABEL,
   SESSION_STATUS,
   type FaceCorrectionKind,
   type ManualReason,
@@ -34,6 +35,7 @@ import {
   businessRuleViolation,
   errorResponse,
   forbidden,
+  lyDoTuyChon,
   mockDelay,
   notFound,
   readJson,
@@ -478,9 +480,9 @@ export const organizerHandlers = [
     if (!body?.manualReason || !(body.manualReason in MANUAL_REASON)) {
       details.manualReason = 'Chọn một nguyên nhân';
     }
-    if (!body?.reasonNote || body.reasonNote.trim().length < MIN_REASON) {
-      details.reasonNote = `Nhập lý do, tối thiểu ${MIN_REASON} ký tự`;
-    }
+    // N12: ly do chu tuy chon — nguyen nhan da du.
+    const ghiChu = lyDoTuyChon(body?.reasonNote);
+    if (ghiChu.loi) details.reasonNote = ghiChu.loi;
     if (Object.keys(details).length > 0) {
       return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
     }
@@ -501,7 +503,7 @@ export const organizerHandlers = [
     record.status = ATTENDANCE_STATUS.PRESENT;
     record.source = ATTENDANCE_SOURCE.MANUAL;
     record.manualReason = body!.manualReason!;
-    record.reasonNote = body!.reasonNote!.trim();
+    record.reasonNote = ghiChu.giaTri;
     // BR-17: diem tuong dong phai null khi check-in thu cong.
     record.similarityScore = null;
     record.livenessPassed = null;
@@ -515,7 +517,7 @@ export const organizerHandlers = [
       'AttendanceRecord',
       record.id,
       nhanTaiSuKien(sessionId, record.fullName, record.organization),
-      record.reasonNote,
+      record.reasonNote ?? MANUAL_REASON_LABEL[record.manualReason!],
     );
     return HttpResponse.json(record);
   }),

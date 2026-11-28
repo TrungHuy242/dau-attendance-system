@@ -99,13 +99,36 @@ describe('MH-24 — dong va xac nhan phien', () => {
 });
 
 describe('BR-17 — check-in thu cong', () => {
-  it('BR-17: thieu ly do hoac nguyen nhan -> 400 kem loi theo tung truong', async () => {
+  it('BR-17 + N12: thieu nguyen nhan -> 400; ly do chu tuy chon (thieu khong loi, qua 300 ky tu thi loi)', async () => {
     const { accessToken } = await login(QL_CHINH);
     const res = await goi(accessToken, '/sessions/ses-01/attendance/manual', 'POST', { participantId: 'u-sv-030' });
     expect(res.status).toBe(400);
     const { details } = (await res.json()) as { details: Record<string, string> };
-    expect(details.reasonNote).toBeTruthy();
     expect(details.manualReason).toBeTruthy();
+    expect(details.reasonNote).toBeUndefined();
+
+    const dai = await goi(accessToken, '/sessions/ses-01/attendance/manual', 'POST', {
+      participantId: 'u-sv-030',
+      manualReason: 'CAMERA_ERROR',
+      reasonNote: 'x'.repeat(301),
+    });
+    expect(dai.status).toBe(400);
+    expect(((await dai.json()) as { details: Record<string, string> }).details.reasonNote).toBe('Lý do tối đa 300 ký tự');
+  });
+
+  it('N12: chi chon nguyen nhan, khong ghi ly do -> ghi nhan, reasonNote null', async () => {
+    const { accessToken } = await login(QL_CHINH);
+    const bang = await docBang(accessToken, 'ses-01');
+    const chua = bang.find((r) => r.status !== 'PRESENT' && r.participantId !== 'u-gv-01');
+    expect(chua).toBeTruthy();
+    const res = await goi(accessToken, '/sessions/ses-01/attendance/manual', 'POST', {
+      participantId: chua!.participantId,
+      manualReason: 'CAMERA_ERROR',
+    });
+    expect(res.status).toBe(200);
+    const rec = (await res.json()) as { source: string; reasonNote: string | null };
+    expect(rec.source).toBe('MANUAL');
+    expect(rec.reasonNote).toBeNull();
   });
 
   it('BR-17: day du -> ghi nhan nguon MANUAL, diem tuong dong ve null', async () => {

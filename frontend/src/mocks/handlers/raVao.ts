@@ -3,6 +3,7 @@ import {
   ATTENDANCE_STATUS,
   MOVEMENT_DIRECTION,
   MOVEMENT_MANUAL_REASON,
+  MOVEMENT_MANUAL_REASON_LABEL,
   SESSION_STATUS,
   type MovementDirection,
   type MovementManualReason,
@@ -15,9 +16,7 @@ import { primaryRole } from '@/shared/utils/roles';
 import { appendAuditLog, db, findSession, nhanTaiSuKien, recomputeSessionStats } from '../db';
 import { guard, guardEventScope, guardSessionScope } from '../session';
 import { bayGio, tuDongDongPhien } from '../suKien';
-import { businessRuleViolation, errorResponse, forbidden, mockDelay, notFound, readJson, validationError } from '../utils';
-
-const MIN_REASON = 5;
+import { businessRuleViolation, errorResponse, forbidden, lyDoTuyChon, mockDelay, notFound, readJson, validationError } from '../utils';
 
 /**
  * Ghi mot luot RA / VAO LAI vao ban ghi mock (docs/09). Mock khong giu bang luot rieng: chi cap nhat
@@ -110,9 +109,9 @@ export const raVaoHandlers = [
     if (!body?.participantId) details.participantId = 'Chưa chọn người tham gia';
     if (body?.direction !== MOVEMENT_DIRECTION.IN && body?.direction !== MOVEMENT_DIRECTION.OUT) details.direction = 'Chọn Vào hoặc Ra';
     if (!body?.manualReason || !(body.manualReason in MOVEMENT_MANUAL_REASON)) details.manualReason = 'Chọn một nguyên nhân';
-    if (!body?.reasonNote || body.reasonNote.trim().length < MIN_REASON) {
-      details.reasonNote = `Nhập lý do, tối thiểu ${MIN_REASON} ký tự`;
-    }
+    // N12: ly do chu tuy chon — nguyen nhan da du.
+    const ghiChu = lyDoTuyChon(body?.reasonNote);
+    if (ghiChu.loi) details.reasonNote = ghiChu.loi;
     if (Object.keys(details).length > 0) {
       return validationError('Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.', details);
     }
@@ -136,7 +135,7 @@ export const raVaoHandlers = [
     ghiLuotMock(banGhi, body!.direction!, {
       source: 'MANUAL',
       manualReason: body!.manualReason!,
-      reasonNote: body!.reasonNote!.trim(),
+      reasonNote: ghiChu.giaTri,
       actorName: g.user.fullName,
     });
     appendAuditLog({
@@ -146,7 +145,7 @@ export const raVaoHandlers = [
       targetType: 'AttendanceRecord',
       targetId: banGhi.id,
       targetLabel: nhanTaiSuKien(sessionId, banGhi.fullName, banGhi.organization),
-      reason: body!.reasonNote!.trim(),
+      reason: ghiChu.giaTri ?? MOVEMENT_MANUAL_REASON_LABEL[body!.manualReason!],
     });
     return HttpResponse.json(banGhi);
   }),

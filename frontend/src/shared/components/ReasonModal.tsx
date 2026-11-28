@@ -9,12 +9,20 @@ import { SPACE } from '@/shared/theme/tokens';
 /** Tối thiểu 5 ký tự để chặn lý do kiểu "ok", "x" — phải là câu người khác đọc hiểu được. */
 const MIN_REASON_LENGTH = 5;
 
+const MAX_REASON_LENGTH = 300;
+
 const reasonSchema = z.object({
   category: z.string().optional(),
   reason: z
     .string()
     .trim()
     .min(MIN_REASON_LENGTH, `Nhập lý do, tối thiểu ${MIN_REASON_LENGTH} ký tự`),
+});
+
+/** N12: thao tac thu cong luc phien dang chay — nguyen nhan da noi du, ly do chu de trong duoc. */
+const reasonOptionalSchema = z.object({
+  category: z.string().optional(),
+  reason: z.string().trim().max(MAX_REASON_LENGTH),
 });
 
 export type ReasonFormValues = z.infer<typeof reasonSchema>;
@@ -47,6 +55,11 @@ interface ReasonModalProps {
    */
   okDisabled?: boolean;
   danger?: boolean;
+  /**
+   * N12 (28/11/2026): ly do chu TUY CHON — chi dung cho check-in / check-out / vao lai thu cong khi phien dang chay
+   * (nguyen nhan van bat buoc). Sua ket qua / sua luot sau xac nhan, vo hieu hoa ho so... van bat buoc ly do.
+   */
+  reasonOptional?: boolean;
   confirmLoading?: boolean;
   onSubmit: (values: ReasonFormValues) => void;
   onCancel: () => void;
@@ -70,6 +83,7 @@ export function ReasonModal({
   okText = 'Xác nhận',
   okDisabled = false,
   danger = false,
+  reasonOptional = false,
   confirmLoading = false,
   onSubmit,
   onCancel,
@@ -78,12 +92,12 @@ export function ReasonModal({
 
   const schema = useMemo(
     () =>
-      reasonSchema.superRefine((values, ctx) => {
+      (reasonOptional ? reasonOptionalSchema : reasonSchema).superRefine((values, ctx) => {
         if (requireCategory && !values.category) {
           ctx.addIssue({ code: 'custom', message: 'Chọn một nguyên nhân', path: ['category'] });
         }
       }),
-    [requireCategory],
+    [requireCategory, reasonOptional],
   );
 
   const { control, handleSubmit, reset } = useForm<ReasonFormValues>({
@@ -161,8 +175,8 @@ export function ReasonModal({
           render={({ field, fieldState }) => (
             <Form.Item
               htmlFor="lydo-reason"
-              label="Lý do"
-              required
+              label={reasonOptional ? 'Lý do (không bắt buộc)' : 'Lý do'}
+              required={!reasonOptional}
               validateStatus={fieldState.error ? 'error' : undefined}
               help={fieldState.error?.message}
             >
@@ -170,9 +184,9 @@ export function ReasonModal({
                 id="lydo-reason"
                 {...field}
                 rows={3}
-                maxLength={300}
+                maxLength={MAX_REASON_LENGTH}
                 showCount
-                placeholder="Ghi rõ lý do để người khác đọc lại hiểu được"
+                placeholder={reasonOptional ? 'Ghi thêm nếu cần' : 'Ghi rõ lý do để người khác đọc lại hiểu được'}
               />
             </Form.Item>
           )}

@@ -42,6 +42,8 @@ export const xemTrucTiepHandlers = [
       }
       const t = tram;
       void sangBuffer(e.data).then((anh) => {
+        // N12: luon xac nhan tung khung (khop backend) — dien thoai cho "k" moi gui khung ke.
+        client.send('k');
         if (!anh) return;
         const goi = new Uint8Array(36 + anh.byteLength);
         goi.set(new TextEncoder().encode(t.id.padEnd(36).slice(0, 36)), 0);

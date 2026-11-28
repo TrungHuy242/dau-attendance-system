@@ -1,8 +1,10 @@
 """WebSocket xem trực tiếp camera trạm điện thoại trên màn quản lý (docs/09 mục 3.6, N11, BR-78).
 
 Hai đầu:
-- `/ws/stations/preview`: ĐIỆN THOẠI gửi ảnh nhỏ (byte JPEG). Tin nhắn đầu: {"stationToken": "..."}.
+- `/ws/stations/preview`: ĐIỆN THOẠI gửi ảnh nhỏ (byte JPEG). Tin nhắn đầu: {"stationToken": "..."}. Mỗi khung nhận
+  được (kể cả khung bị bỏ) máy chủ trả "k"; điện thoại chỉ gửi khung tiếp sau khi nhận "k" (N12 — không dồn khung).
 - `/ws/sessions/{id}/preview`: MÀN QUẢN LÝ nhận ảnh của mọi trạm trong phiên. Tin nhắn đầu: {"accessToken": "..."}.
+  Vẽ xong một khung thì gửi "k:<mã trạm>"; máy chủ chỉ gửi khung mới nhất của trạm đó sau khi nhận (N12).
 
 Token gửi trong TIN NHẮN ĐẦU, không đặt trên URL (URL hay lọt vào log của proxy). Quyền như xem khung hình trạm
 (BR-76): Trưởng ban + Nhóm Check-in của đúng sự kiện. Không lưu gì.
@@ -35,6 +37,11 @@ TRAN_HINH_GIAY = 15
 TOI_DA_BYTE = 200_000
 # Bao lâu kiểm lại trạm còn hiệu lực (bị gỡ thì đóng luồng).
 KIEM_LAI_TRAM_GIAY = 5
+# N12: xác nhận từng khung (xem luong_xem_truc_tiep). Màn quản lý gửi XAC_NHAN_MAN + mã trạm.
+XAC_NHAN_DIEN_THOAI = "k"
+XAC_NHAN_MAN = "k:"
+# Người gửi kiểm lại hạn xác nhận ít nhất mỗi ngần này giây (màn không trả lời thì không kẹt mãi).
+NHIP_KIEM_GIAY = 1.0
 
 
 def lay_nha_may_phien() -> Callable:
@@ -99,10 +106,16 @@ async def dien_thoai_gui_hinh(ws: WebSocket, nha_may: Callable = Depends(lay_nha
                 if await run_in_threadpool(_tram_theo_ma, nha_may, token) is None:
                     await ws.close(code=DONG_KHONG_CO_QUYEN)  # trạm vừa bị gỡ
                     return
-            if bay_gio - lan_cuoi < 1 / TRAN_HINH_GIAY or len(anh) > TOI_DA_BYTE or not khung_hinh_tram.la_anh_hop_le(anh):
-                continue
-            lan_cuoi = bay_gio
-            tram_chuyen_hinh.phat(session_id, station_id, anh)
+            hop_le = (
+                bay_gio - lan_cuoi >= 1 / TRAN_HINH_GIAY
+                and len(anh) <= TOI_DA_BYTE
+                and khung_hinh_tram.la_anh_hop_le(anh)
+            )
+            if hop_le:
+                lan_cuoi = bay_gio
+                tram_chuyen_hinh.phat(session_id, station_id, anh)
+            # Luôn xác nhận (kể cả khung bị bỏ): điện thoại chờ "k" mới gửi khung kế, không bao giờ dồn.
+            await ws.send_text(XAC_NHAN_DIEN_THOAI)
     except WebSocketDisconnect:
         return
 
@@ -120,12 +133,20 @@ async def man_quan_ly_xem(ws: WebSocket, session_id: str, nha_may: Callable = De
 
     async def gui() -> None:
         while True:
-            await ws.send_bytes(await kn.hang_doi.get())
+            try:
+                await asyncio.wait_for(kn.co_moi.wait(), timeout=NHIP_KIEM_GIAY)
+            except asyncio.TimeoutError:
+                pass
+            kn.co_moi.clear()
+            for goi in kn.lay_de_gui():
+                await ws.send_bytes(goi)
 
     nguoi_gui = asyncio.create_task(gui())
     try:
         while True:
-            await ws.receive_text()  # chỉ để biết khi nào màn đóng; nội dung bỏ qua
+            tin = await ws.receive_text()
+            if tin.startswith(XAC_NHAN_MAN):
+                kn.xac_nhan(tin[len(XAC_NHAN_MAN) :])
     except WebSocketDisconnect:
         pass
     finally:

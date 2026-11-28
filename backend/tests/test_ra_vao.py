@@ -501,9 +501,10 @@ def test_ra_vao_thu_cong_kiem_dau_vao(
     res = client.post(
         f"/api/sessions/{session_id}/attendance/manual-movement",
         headers=headers,
-        json={"participantId": part_a.id, "direction": "UP", "manualReason": "XYZ", "reasonNote": "abc"},
+        json={"participantId": part_a.id, "direction": "UP", "manualReason": "XYZ", "reasonNote": "x" * 301},
     )
     assert res.status_code == 400
+    # N12: lý do ngắn / trống không còn là lỗi; chỉ chặn quá 300 ký tự.
     assert set(res.json()["details"].keys()) == {"direction", "manualReason", "reasonNote"}
 
     # BR-53: không làm cho chính mình

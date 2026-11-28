@@ -107,6 +107,20 @@ class AttendanceRecordResponse(ApiSchema):
 
 
 MOVEMENT_MANUAL_REASONS = MANUAL_REASONS + ("FORGOT_CHECKOUT",)
+LY_DO_TOI_DA = 300
+
+
+def _kiem_ly_do_tuy_chon(data: dict, details: dict) -> None:
+    """N12 (28/11/2026): lý do chữ của check-in / check-out / vào lại thủ công là TÙY CHỌN — nguyên nhân đã chọn là đủ.
+
+    Có ghi thì tối đa 300 ký tự; để trống thì lưu rỗng (dịch vụ đổi thành NULL). Sửa kết quả / sửa lượt SAU KHI XÁC NHẬN
+    vẫn bắt buộc lý do (schema riêng, không qua hàm này).
+    """
+    r_note = data.get("reasonNote") if "reasonNote" in data else data.get("reason_note")
+    if r_note is not None and not isinstance(r_note, str):
+        details["reasonNote"] = "Lý do phải là chữ"
+    elif r_note and len(r_note.strip()) > LY_DO_TOI_DA:
+        details["reasonNote"] = "Lý do tối đa 300 ký tự"
 
 
 class ManualMovementRequest(ApiSchema):
@@ -115,7 +129,7 @@ class ManualMovementRequest(ApiSchema):
     participant_id: str = ""
     direction: str = ""
     manual_reason: str = ""
-    reason_note: str = ""
+    reason_note: Optional[str] = None
 
     @model_validator(mode="before")
     @classmethod
@@ -130,11 +144,7 @@ class ManualMovementRequest(ApiSchema):
             m_reason = data.get("manualReason") if "manualReason" in data else data.get("manual_reason")
             if not m_reason or m_reason not in MOVEMENT_MANUAL_REASONS:
                 details["manualReason"] = "Chọn một nguyên nhân"
-            r_note = data.get("reasonNote") if "reasonNote" in data else data.get("reason_note")
-            if not r_note or len(str(r_note).strip()) < 5:
-                details["reasonNote"] = "Nhập lý do, tối thiểu 5 ký tự"
-            elif len(str(r_note).strip()) > 300:
-                details["reasonNote"] = "Lý do tối đa 300 ký tự"
+            _kiem_ly_do_tuy_chon(data, details)
             if details:
                 raise ValidationException(details=details)
         return data
@@ -161,7 +171,7 @@ class ManualAttendanceRequest(ApiSchema):
 
     participant_id: str = ""
     manual_reason: str = ""
-    reason_note: str = ""
+    reason_note: Optional[str] = None
 
     @model_validator(mode="before")
     @classmethod
@@ -176,11 +186,7 @@ class ManualAttendanceRequest(ApiSchema):
             if not m_reason or m_reason not in MANUAL_REASONS:
                 details["manualReason"] = "Chọn một nguyên nhân"
 
-            r_note = data.get("reasonNote") if "reasonNote" in data else data.get("reason_note")
-            if not r_note or not str(r_note).strip() or len(str(r_note).strip()) < 5:
-                details["reasonNote"] = "Nhập lý do, tối thiểu 5 ký tự"
-            elif len(str(r_note).strip()) > 300:
-                details["reasonNote"] = "Lý do tối đa 300 ký tự"
+            _kiem_ly_do_tuy_chon(data, details)
 
             if details:
                 raise ValidationException(details=details)

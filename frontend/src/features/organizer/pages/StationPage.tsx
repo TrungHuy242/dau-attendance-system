@@ -11,17 +11,20 @@ import { Flex, Result, Skeleton, Typography } from 'antd';
 import { DisconnectOutlined } from '@ant-design/icons';
 import { useParams } from 'react-router-dom';
 import { apiErrorMessage } from '@/shared/api/axiosClient';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { PALETTE, SPACE } from '@/shared/theme/tokens';
 import { StationRunner } from '../components/station/StationRunner';
 import { STATION_LABEL as L } from '../constants/labels';
 import { usePairStation } from '../hooks/useStations';
 
-/** Be ngang toi da: man tram la man dien thoai, mo tren laptop thi van giu bo cuc doc. */
+/** Be ngang toi da: man doc giu hep (mo tren laptop van nhu dien thoai); xoay ngang thi rong cho camera 16:9 (N12). */
 const RONG_TOI_DA = 480;
+const RONG_TOI_DA_NGANG = 1200;
 
 export function StationPage() {
   const { code = '' } = useParams();
   const ghep = usePairStation();
+  const ngang = useMediaQuery('(orientation: landscape)');
   // Ma ghep dung MOT lan: StrictMode chay effect hai lan o dev — ref giu de chi gui mot request.
   const daGui = useRef(false);
 
@@ -37,7 +40,7 @@ export function StationPage() {
       style={{ minHeight: '100vh', background: PALETTE.bgLayout, padding: SPACE.base }}
       align="center"
     >
-      <div style={{ width: '100%', maxWidth: RONG_TOI_DA }}>
+      <div style={{ width: '100%', maxWidth: ngang ? RONG_TOI_DA_NGANG : RONG_TOI_DA }}>
         {ghep.isSuccess ? (
           <StationRunner token={ghep.data.stationToken} initial={ghep.data.station} />
         ) : ghep.isError ? (

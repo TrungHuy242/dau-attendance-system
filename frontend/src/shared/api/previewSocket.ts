@@ -9,17 +9,27 @@
  * luong nay chi de NHIN, anh nho (canh dai ~320px), khong qua mo hinh, may chu chi chuyen tiep.
  *
  * Token gui trong TIN NHAN DAU, khong dat tren URL (URL hay lot vao log cua proxy).
+ *
+ * N12 (28/11/2026) — XAC NHAN TUNG KHUNG, KHONG DON: ban N11 gui deu 10 khung / giay, khung cu xep trong bo dem cua
+ * WebSocket, may chu, Caddy, proxy nen hinh tre 5-6 giay. Nay moi chang chi co MOT khung tren duong: dien thoai gui
+ * khung ke khi may chu da tra "k"; man quan ly nhan khung xong tra "k:<ma tram>" thi may chu moi gui khung moi nhat.
+ * Dung "don dep" ve gui deu theo nhip: do tre se quay lai.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useAuthStore } from '@/shared/stores/authStore';
 
-/** Nhip gui khung xem truoc tu dien thoai (~10 hinh / giay). May chu chan tren 15. */
+/** Nhip KIEM gui khung (~10 hinh / giay khi mang nhanh; mang cham thi tu cham theo xac nhan). May chu chan tren 15. */
 const NHIP_GUI_MS = 100;
 /** Canh dai anh xem truoc va chat luong JPEG — du nhin, nhe mang (~10-20 KB / khung). */
 const CANH_DAI = 320;
 const CHAT_LUONG = 0.6;
-/** Mang cham: con dong cho gui qua muc nay thi bo khung (khong xep hang). */
-const TOI_DA_CHO_GUI = 200_000;
+/** Mang cham: con dong cho gui qua muc nay thi bo khung (khong xep hang) — lop an toan thu hai, sau xac nhan. */
+const TOI_DA_CHO_GUI = 64_000;
+/** May chu khong tra "k" sau ngan nay ms (mat goi) thi coi nhu da nhan, khong ket luong. */
+const HET_HAN_XAC_NHAN_MS = 2000;
+/** Tin xac nhan (khop backend xem_truc_tiep.py). */
+const XAC_NHAN_DIEN_THOAI = 'k';
+const XAC_NHAN_MAN = 'k:';
 /** Mat ket noi thi thu lai sau. */
 const THU_LAI_MS = 2000;
 /** 36 byte dau cua moi goi tu may chu = ma tram (uuid). */
@@ -57,17 +67,29 @@ export function useGuiLuongXem(videoRef: RefObject<HTMLVideoElement | null>, sta
       ws = new WebSocket(wsUrl('/ws/stations/preview'));
       ws.binaryType = 'arraybuffer';
       ws.onopen = () => ws?.send(JSON.stringify({ stationToken }));
-      ws.onmessage = () => {
-        // Tin nhan duy nhat may chu gui la {"ok": true} sau khi xac thuc -> bat dau gui khung.
+      // Moc gui khung dang cho xac nhan (0 = khong co khung nao tren duong).
+      let guiLuc = 0;
+      let dangChup = false;
+      ws.onmessage = (e) => {
+        if (e.data === XAC_NHAN_DIEN_THOAI) {
+          guiLuc = 0; // may chu da nhan khung truoc -> duoc gui khung moi nhat
+          return;
+        }
+        // Tin con lai la {"ok": true} sau khi xac thuc -> bat dau vong gui.
         if (nhip) return;
-        let dangChup = false;
         nhip = setInterval(() => {
           const video = videoRef.current;
+          const bayGio = Date.now();
+          if (guiLuc && bayGio - guiLuc < HET_HAN_XAC_NHAN_MS) return; // con khung tren duong: KHONG gui them
           if (!video || !ws || ws.readyState !== WebSocket.OPEN || dangChup || ws.bufferedAmount > TOI_DA_CHO_GUI) return;
           dangChup = true;
+          // Chup NGAY luc duoc gui -> luon la khung moi nhat cua camera.
           void chupKhungNho(video, canvas).then((b) => {
             dangChup = false;
-            if (b && ws?.readyState === WebSocket.OPEN) ws.send(b);
+            if (b && ws?.readyState === WebSocket.OPEN) {
+              guiLuc = Date.now();
+              ws.send(b);
+            }
           });
         }, NHIP_GUI_MS);
       };
@@ -114,6 +136,8 @@ export function useXemLuongTram(sessionId: string, enabled: boolean): Record<str
         anhRef.current = { ...anhRef.current, [ma]: url };
         setAnh(anhRef.current);
         if (cu) URL.revokeObjectURL(cu);
+        // N12: bao may chu da nhan khung cua tram nay -> may chu gui khung MOI NHAT tiep theo (khong don).
+        if (ws?.readyState === WebSocket.OPEN) ws.send(`${XAC_NHAN_MAN}${ma}`);
       };
       ws.onmessage = (e) => {
         // binaryType = arraybuffer; Blob chi de phong trinh duyet / proxy giao kieu khac.

@@ -60,8 +60,9 @@ export function StationCameraTile({ sessionId, station, livenessMode, liveUrl }:
           <img
             src={url}
             alt={`${station.direction === MOVEMENT_DIRECTION.OUT ? L.doorOut : L.doorIn} · ${station.label}`}
-            // cover: lap kin o, bang o camera laptop (anh yeu cau 28/11); mat nguoi thuong o giua khung nen khong mat.
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+            // contain: hien DU khung, khong cat (N12, test 28/11: "cover" cat anh doc cua dien thoai thanh vung hep
+            // nhu bi phong to). Dien thoai xoay ngang thi anh 16:9 lap kin o, giong o laptop.
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }}
           />
         ) : (
           <Typography.Text type="secondary">{L.tileNoFrame}</Typography.Text>

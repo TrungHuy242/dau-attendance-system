@@ -114,6 +114,11 @@ class Settings(BaseSettings):
     FACE_DETECT_SCORE: float = 0.9
     FACE_MIN_SIZE_PX: int = 80
     FACE_BLUR_MIN_VARIANCE: float = 60.0
+    # N12 (28/11/2026): camera CỬA (chế độ Thụ động / Tắt — người ĐI qua, không dừng) nhận mặt nhỏ hơn và hơi nhòe
+    # hơn: ảnh 640 px, người cách camera ~1-2 m thì mặt chỉ còn ~50-70 px. Gửi khuôn mặt (MH-31) và chế độ Có động
+    # tác vẫn dùng hai ngưỡng trên. Giá trị tạm, chốt bằng số liệu đo ở N7.
+    FACE_MIN_SIZE_PX_CUA: int = 48
+    FACE_BLUR_MIN_VARIANCE_CUA: float = 35.0
     FACE_MATCH_THRESHOLD: float = 0.363
     # Ngưỡng kiểm trùng hồ sơ (B8): so một người với toàn bộ hồ sơ trong trường, số phép so lớn hơn hẳn check-in
     # (chỉ so trong danh sách đăng ký của một sự kiện), nên tách khỏi FACE_MATCH_THRESHOLD. Mặc định giữ 0.363.

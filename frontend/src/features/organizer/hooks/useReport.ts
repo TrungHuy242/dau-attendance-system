@@ -60,11 +60,12 @@ export function useMovements(recordId: string | null) {
 }
 
 /** Nhat ky ra/vao cua su kien (docs/09 muc 5b). Dang chay su kien thi lam moi moi 10 giay. */
-export function useEventMovements(eventId: string) {
+/** `lamMoiMs`: trang nhat ky 10 giay; the "Luot ra/vao" tren man check-in (N12) hoi nhanh hon vi phien dang chay. */
+export function useEventMovements(eventId: string, lamMoiMs = 10_000) {
   return useScopedQuery<MovementLogRow[]>({
     queryKey: organizerKeys.eventMovements(eventId),
     queryFn: () => fetchEventMovements(eventId),
-    refetchInterval: 10_000,
+    refetchInterval: lamMoiMs,
   });
 }
 

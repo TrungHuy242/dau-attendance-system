@@ -46,6 +46,7 @@ export function ManualMovementModal({ direction, candidates, initialParticipantI
       title={ra ? L.movementOutTitle : L.movementInTitle}
       categoryLabel={L.manualReasonLabel}
       categoryOptions={NGUYEN_NHAN}
+      reasonOptional
       okText={L.manualOk}
       okDisabled={!participantId}
       confirmLoading={submitting}

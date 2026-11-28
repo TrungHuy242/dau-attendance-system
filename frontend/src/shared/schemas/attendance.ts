@@ -7,7 +7,7 @@ import {
   MOVEMENT_DIRECTION,
   MOVEMENT_MANUAL_REASON,
 } from '@/shared/constants/attendance';
-import { idSchema, isoDateTimeSchema, reasonSchema } from './common';
+import { idSchema, isoDateTimeSchema, optionalReasonSchema, reasonSchema } from './common';
 
 export const attendanceRecordSchema = z
   .object({
@@ -82,14 +82,14 @@ export const EMPTY_PRESENCE = {
 
 /**
  * POST /sessions/:id/attendance/manual-movement — BR-63: check-out (OUT) hoac vao lai (IN) thu
- * cong, bat buoc nguyen nhan + ly do. Cung nhu check-in thu cong, nguoi quan ly chon nguoi bang
+ * cong, bat buoc nguyen nhan; ly do chu tuy chon (N12). Cung nhu check-in thu cong, nguoi quan ly chon nguoi bang
  * tay nen FE gui `participantId`; duong nhan dien tu dong thi KHONG BAO GIO gui (CLAUDE.md muc 6).
  */
 export const manualMovementRequestSchema = z.object({
   participantId: idSchema,
   direction: z.enum(MOVEMENT_DIRECTION),
   manualReason: z.enum(MOVEMENT_MANUAL_REASON),
-  reasonNote: reasonSchema,
+  reasonNote: optionalReasonSchema,
 });
 
 export type ManualMovementRequest = z.infer<typeof manualMovementRequestSchema>;
@@ -111,11 +111,11 @@ export const attendanceMovementSchema = z.object({
 
 export type AttendanceMovement = z.infer<typeof attendanceMovementSchema>;
 
-/** POST /sessions/:id/attendance/manual — BR-17 (nguyen nhan + ly do), BR-21. */
+/** POST /sessions/:id/attendance/manual — BR-17 (nguyen nhan bat buoc, ly do chu tuy chon tu N12), BR-21. */
 export const manualAttendanceRequestSchema = z.object({
   participantId: idSchema,
   manualReason: z.enum(MANUAL_REASON),
-  reasonNote: reasonSchema,
+  reasonNote: optionalReasonSchema,
 });
 
 export type ManualAttendanceRequest = z.infer<typeof manualAttendanceRequestSchema>;

@@ -176,7 +176,9 @@ INVITATION_STATUS = "INVITED" | "REGISTERED" | "ATTENDED" | "GIFT_RECEIVED";  //
 
 Mã quy tắc theo file 04 mục 6.
 
-- Check-in thủ công bắt buộc chọn nguyên nhân + nhập lý do. Hiển thị rõ nhãn nguồn `Thủ công` khác với `Khuôn mặt`.
+- Check-in / check-out / vào lại thủ công **bắt buộc chọn nguyên nhân**; ô lý do chữ **không bắt buộc** (người dùng chọn
+  28/11/2026, N12 — nguyên nhân đã nói đủ, ai muốn thì ghi thêm). Nhật ký dùng tên nguyên nhân khi không có ghi chú.
+  Hiển thị rõ nhãn nguồn `Thủ công` khác với `Khuôn mặt`.
 - Sửa kết quả sau khi phiên đã **xác nhận** (`CONFIRMED`): bắt buộc lý do, hiển thị lịch sử thay đổi.
 - Mỗi sự kiện **một** phiên check-in. Nút "Mở phiên" chỉ bật trong khung
   [bắt đầu − 30 phút, kết thúc]; ngoài khung thì khóa **kèm lý do bằng chữ** (BR-11).

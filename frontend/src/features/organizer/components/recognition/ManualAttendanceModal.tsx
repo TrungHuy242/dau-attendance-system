@@ -58,6 +58,7 @@ export function ManualAttendanceModal({
       title={L.manualTitle}
       categoryLabel={L.manualReasonLabel}
       categoryOptions={NGUYEN_NHAN}
+      reasonOptional
       okText={L.manualOk}
       okDisabled={!participantId}
       confirmLoading={submitting}

@@ -16,6 +16,7 @@ from app.core.errors import (
     SessionClosedException,
     ValidationException,
 )
+from app.core.constants import ly_do_nhat_ky_thu_cong
 from app.core.time import utcnow
 from app.models.audit_log import (
     ACTION_ATTENDANCE_MANUAL,
@@ -536,7 +537,8 @@ def manual_attendance(
     att_rec.status = ATTENDANCE_STATUS_PRESENT
     att_rec.source = ATTENDANCE_SOURCE_MANUAL
     att_rec.manual_reason = data.manual_reason
-    att_rec.reason_note = data.reason_note.strip()
+    ghi_chu = (data.reason_note or "").strip() or None  # N12: lý do tùy chọn, nguyên nhân vẫn bắt buộc
+    att_rec.reason_note = ghi_chu
     att_rec.similarity_score = None
     att_rec.liveness_passed = None
     att_rec.recorded_at = utcnow()
@@ -552,7 +554,7 @@ def manual_attendance(
         target_type=TARGET_TYPE_ATTENDANCE,
         target_id=att_rec.id,
         target_label=nhan_tai_su_kien(session.event.code, p_name, p_org),
-        reason=data.reason_note.strip(),
+        reason=ly_do_nhat_ky_thu_cong(data.manual_reason, ghi_chu),
     )
     db.commit()
     db.refresh(att_rec)

@@ -230,6 +230,14 @@ export const RECOGNITION_LABEL = {
   countIn: 'Đã vào',
   countInside: 'Đang trong hội trường',
   countOut: 'Đã ra',
+  /** N12: cot phai co 2 the — nguoi tham gia / DU cac luot ra-vao (khong chi 5 luot gan nhat). */
+  tabPeople: 'Người tham gia',
+  tabMovements: 'Lượt ra/vào',
+  movementsSearch: 'Tìm theo họ tên',
+  movementsEmpty: 'Chưa có lượt vào / ra nào.',
+  movementsEmptyFiltered: 'Không có lượt nào khớp tên này.',
+  movementsError: 'Không tải được danh sách lượt',
+  movementsCount: (n: number) => `${n} lượt — mới nhất ở trên`,
 
   attended: 'Đã check-in',
   notYet: 'Chưa check-in',
@@ -629,6 +637,10 @@ export const STATION_LABEL = {
   endedTitle: 'Phiên check-in đã kết thúc',
   endedDesc: 'Camera đã dừng. Cảm ơn bạn đã hỗ trợ.',
   reloadHint: 'Mã trạm chỉ giữ trong trang này — tải lại trang thì phải quét mã mới.',
+  /** N12: camera dien thoai lay khung NGANG nhu laptop. */
+  rotateHint: 'Xoay ngang điện thoại để camera lấy khung ngang giống laptop, bắt được người đi qua cửa rộng hơn.',
+  fullscreen: 'Toàn màn hình',
+  exitFullscreen: 'Thoát toàn màn hình',
 } as const;
 
 /** Trang "Nhat ky ra/vao" cua su kien (docs/09 muc 5b, N11). */
