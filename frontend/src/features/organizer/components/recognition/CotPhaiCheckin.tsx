@@ -18,6 +18,8 @@ interface Props {
   records: AttendanceRecord[];
   locked: boolean;
   direction: MovementDirection;
+  /** BR-79: phien chi check-in thi the luot goi la "Luot check-in" (khong co luot ra). */
+  checkoutEnabled: boolean;
   onPickParticipant: (participantId: string) => void;
   onPickMovement: (participantId: string) => void;
 }
@@ -27,7 +29,17 @@ interface Props {
  * de check-in / check-out thu cong) va "Luot ra/vao" (N12: DU cac luot cua phien). Tach khoi CheckinView de file do duoi
  * 250 dong. The luot chi gan khi dang mo (khong hoi may chu khi khong ai xem).
  */
-export function CotPhaiCheckin({ sessionId, eventId, eventCode, records, locked, direction, onPickParticipant, onPickMovement }: Props) {
+export function CotPhaiCheckin({
+  sessionId,
+  eventId,
+  eventCode,
+  records,
+  locked,
+  direction,
+  checkoutEnabled,
+  onPickParticipant,
+  onPickMovement,
+}: Props) {
   const [the, setThe] = useState(THE_NGUOI);
 
   return (
@@ -52,7 +64,7 @@ export function CotPhaiCheckin({ sessionId, eventId, eventCode, records, locked,
               />
             ),
           },
-          { key: THE_LUOT, label: L.tabMovements, children: the === THE_LUOT ? <LuotRaVaoPanel eventId={eventId} /> : null },
+          { key: THE_LUOT, label: checkoutEnabled ? L.tabMovements : L.tabCheckins, children: the === THE_LUOT ? <LuotRaVaoPanel eventId={eventId} /> : null },
         ]}
       />
     </Flex>

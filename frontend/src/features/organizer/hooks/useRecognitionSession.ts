@@ -8,6 +8,7 @@ import {
   fetchSessionAttendance,
   recordManualAttendance,
   recordManualMovement,
+  setSessionCheckout,
   setSessionLiveness,
 } from '../api/recognitionSessionApi';
 
@@ -60,6 +61,14 @@ export function useCloseSession(sessionId: string) {
 }
 
 /** Doi che do chong gia mao mot cua (docs/09 BR-74, BR-77). Thanh cong thi tai lai phien. */
+/** Bat / tat check-out cua phien (BR-79). Doi xong tai lai phien de man check-in an / hien cua RA. */
+export function useSetCheckout(sessionId: string) {
+  return useScopedMutation<Session, unknown, boolean>({
+    mutationFn: (enabled) => setSessionCheckout(sessionId, enabled),
+    onSuccess: () => invalidateScoped(organizerKeys.session(sessionId)),
+  });
+}
+
 export function useSetLiveness(sessionId: string) {
   return useScopedMutation<Session, unknown, { direction: MovementDirection; mode: LivenessMode }>({
     mutationFn: ({ direction, mode }) => setSessionLiveness(sessionId, direction, mode),

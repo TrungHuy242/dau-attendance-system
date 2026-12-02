@@ -77,6 +77,8 @@ export const sessions: Session[] = EVENT_SEEDS.flatMap((e) => {
       },
       livenessModeIn: LIVENESS_MODE.ACTION,
       livenessModeOut: LIVENESS_MODE.ACTION,
+      // Phien seed co san luot ra / vao (e2e ra-vao, tram, bao cao) -> bat. Phien MO MOI theo mac dinh that: chi check-in.
+      checkoutEnabled: true,
     },
   ];
 });

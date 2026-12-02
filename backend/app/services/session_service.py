@@ -21,6 +21,7 @@ from app.core.time import utcnow
 from app.models.audit_log import (
     ACTION_ATTENDANCE_MANUAL,
     ACTION_ATTENDANCE_UPDATE,
+    ACTION_SESSION_CHECKOUT,
     ACTION_SESSION_CLOSE,
     ACTION_SESSION_CONFIRM,
     ACTION_SESSION_LIVENESS,
@@ -52,6 +53,7 @@ from app.models.session import (
     VALID_FACE_CORRECTIONS,
     VALID_MANUAL_REASONS,
 )
+from app.models.station import CheckinStation
 from app.models.user import User
 from app.schemas.recognition import SessionVerificationResponse
 from app.schemas.session import (
@@ -62,6 +64,7 @@ from app.schemas.session import (
     MyAttendanceSessionBrief,
     MySessionDetailResponse,
     PatchAttendanceRequest,
+    SessionCheckoutRequest,
     SessionLivenessRequest,
     SessionResponse,
     SessionStats,
@@ -155,7 +158,7 @@ def tom_tat_cua_ban_ghi(att: AttendanceRecord, now: Optional[datetime] = None) -
     event = session.event if session is not None else None
     if session is None or event is None:
         return KHONG_CO_MAT
-    return tom_tat_ra_vao(att, list(att.movements), event, session.status, now or utcnow())
+    return tom_tat_ra_vao(att, list(att.movements), event, session.status, now or utcnow(), session.checkout_enabled)
 
 
 def to_attendance_response(
@@ -227,6 +230,7 @@ def to_session_response(
         stats=stats,
         liveness_mode_in=session.liveness_mode_in,
         liveness_mode_out=session.liveness_mode_out,
+        checkout_enabled=session.checkout_enabled,
     )
 
 
@@ -270,6 +274,70 @@ def set_session_liveness(
         )
         db.commit()
         db.refresh(session)
+    return to_session_response(session, db)
+
+
+def set_session_checkout(
+    db: Session, user: User, session_id: str, data: SessionCheckoutRequest
+) -> SessionResponse:
+    """Bật / tắt theo dõi check-out của phiên (PUT /sessions/{id}/checkout, docs/09 mục 3.7, BR-79).
+
+    Quyền như chống giả mạo: chỉ Trưởng ban; phiên đã xác nhận -> 409. TẮT bị chặn (409, kèm lý do) khi đã có lượt RA
+    hoặc còn trạm cửa RA chưa gỡ — để dữ liệu ra / vào không nửa vời. Gửi lại đúng giá trị đang có thì không đổi gì.
+    """
+    session = (
+        db.query(CheckinSession)
+        .options(joinedload(CheckinSession.event))
+        .filter(CheckinSession.id == session_id)
+        .with_for_update(of=CheckinSession)
+        .first()
+    )
+    if not session:
+        raise NotFoundException(message="Không tìm thấy phiên check-in.")
+    tu_dong_dong_phien(db, session)
+    lay_su_kien_trong_pham_vi(db, session.event_id, user, for_update=True)
+    if session.status == SESSION_STATUS_CONFIRMED:
+        raise ConflictException(message="Phiên đã xác nhận, không đổi cài đặt camera được nữa.")
+    if session.checkout_enabled == data.enabled:
+        return to_session_response(session, db)
+
+    if not data.enabled:
+        so_luot_ra = (
+            db.query(func.count(AttendanceMovement.id))
+            .join(AttendanceRecord, AttendanceRecord.id == AttendanceMovement.record_id)
+            .filter(AttendanceRecord.session_id == session.id, AttendanceMovement.direction == MOVEMENT_DIRECTION_OUT)
+            .scalar()
+            or 0
+        )
+        if so_luot_ra:
+            raise ConflictException(message=f"Đã có {so_luot_ra} lượt ra — không tắt check-out được nữa.")
+        now = utcnow()
+        tram_ra = (
+            db.query(func.count(CheckinStation.id))
+            .filter(
+                CheckinStation.session_id == session.id,
+                CheckinStation.direction == MOVEMENT_DIRECTION_OUT,
+                CheckinStation.revoked_at.is_(None),
+                (CheckinStation.paired_at.isnot(None)) | (CheckinStation.pair_expires_at >= now),
+            )
+            .scalar()
+            or 0
+        )
+        if tram_ra:
+            raise ConflictException(message="Còn trạm cửa RA chưa gỡ — gỡ trạm đó trước khi tắt check-out.")
+
+    session.checkout_enabled = data.enabled
+    log_action(
+        db=db,
+        actor=user,
+        action=ACTION_SESSION_CHECKOUT,
+        target_type=TARGET_TYPE_SESSION,
+        target_id=session.id,
+        target_label=f"{session.event.code} · {session.event.name}",
+        reason="Bật check-out (theo dõi ra / vào)" if data.enabled else "Tắt check-out (chỉ check-in)",
+    )
+    db.commit()
+    db.refresh(session)
     return to_session_response(session, db)
 
 
@@ -427,7 +495,9 @@ def get_session_attendance(db: Session, user: User, session_id: str) -> List[Att
 
     now = utcnow()
     return [
-        to_attendance_response(att, u, tom_tat_ra_vao(att, list(att.movements), session.event, session.status, now))
+        to_attendance_response(
+            att, u, tom_tat_ra_vao(att, list(att.movements), session.event, session.status, now, session.checkout_enabled)
+        )
         for att, u in records
     ]
 

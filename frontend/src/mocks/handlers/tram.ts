@@ -13,13 +13,14 @@ import { STATION_PAIR_TTL_MINUTES, STATION_STATUS, STATION_TOKEN_HEADER, type St
 import { RECOGNIZE_OUTCOME, type RecognizeOutcome } from '@/shared/constants/recognition';
 import type { Station, StationSelf } from '@/shared/schemas';
 import { primaryRole } from '@/shared/utils/roles';
-import { appendAuditLog, findEvent, findSession } from '../db';
+import { appendAuditLog, db, findEvent, findSession } from '../db';
 import { SESSION_OPEN_ID as SES_MO_MOCK } from '../data/events';
 import { guard, guardSessionScope } from '../session';
 import { bayGio, tuDongDongPhien } from '../suKien';
 import { delayMs, errorResponse, forbidden, mockDelay, notFound, readJson, validationError } from '../utils';
 import { recognizeDelayMs } from '../scenario';
 import { docThanNhanDien, nhanDienMock } from './recognize';
+import { MSG_CHI_CHECK_IN, nhatKyLuot } from './raVao';
 
 /**
  * Tram camera ghep bang ma QR (docs/09 muc 3) — mock. Giu trong bo nho cua tab nhu `db`.
@@ -121,6 +122,9 @@ export const tramHandlers = [
     if (body?.direction !== MOVEMENT_DIRECTION.IN && body?.direction !== MOVEMENT_DIRECTION.OUT) {
       return validationError('Dữ liệu nhập chưa hợp lệ.', { direction: 'Chọn Vào hoặc Ra' });
     }
+    if (body.direction === MOVEMENT_DIRECTION.OUT && !findSession(sessionId)!.checkoutEnabled) {
+      return errorResponse(API_ERROR_CODE.BUSINESS_RULE_VIOLATION, MSG_CHI_CHECK_IN); // BR-79
+    }
     if (findSession(sessionId)!.status !== SESSION_STATUS.OPEN) {
       return errorResponse(API_ERROR_CODE.SESSION_CLOSED, 'Phiên check-in đã đóng, không thêm trạm được nữa.');
     }
@@ -217,6 +221,44 @@ export const tramHandlers = [
     if (t.station.revokedAt || !coKhung(t)) return notFound('Trạm chưa gửi hình nào gần đây.');
     const bytes = Uint8Array.from(atob(t.khung!.b64), (c) => c.charCodeAt(0));
     return new HttpResponse(bytes, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } });
+  }),
+
+  /** PUT /sessions/:id/checkout — Truong ban bat / tat theo doi check-out (BR-79). Da co luot ra / con tram RA -> 409. */
+  http.put('*/api/sessions/:id/checkout', async ({ request, params }) => {
+    await mockDelay();
+    const g = guard(request, [ROLE.ORGANIZER]);
+    if (!g.ok) return g.response;
+    const sessionId = String(params.id);
+    const scope = guardSessionScope(g.user, sessionId); // chi Truong ban, khop backend
+    if (scope) return scope;
+    tuDongDongPhien(sessionId);
+    const body = await readJson<{ enabled?: boolean }>(request);
+    if (typeof body?.enabled !== 'boolean') return validationError('Dữ liệu nhập chưa hợp lệ.', { enabled: 'Bắt buộc' });
+    const phien = findSession(sessionId)!;
+    if (phien.status === SESSION_STATUS.CONFIRMED) {
+      return errorResponse(API_ERROR_CODE.CONFLICT, 'Phiên đã xác nhận, không đổi cài đặt camera được nữa.');
+    }
+    if (phien.checkoutEnabled === body.enabled) return HttpResponse.json(phien);
+    if (!body.enabled) {
+      const banGhi = new Set(db.attendance.filter((a) => a.sessionId === sessionId).map((a) => a.id));
+      const soLuotRa = nhatKyLuot.filter((l) => banGhi.has(l.recordId) && l.direction === MOVEMENT_DIRECTION.OUT).length;
+      if (soLuotRa > 0) return errorResponse(API_ERROR_CODE.CONFLICT, `Đã có ${soLuotRa} lượt ra — không tắt check-out được nữa.`);
+      const conTramRa = cacTram.some(
+        (t) => t.station.sessionId === sessionId && t.station.direction === MOVEMENT_DIRECTION.OUT && trangThai(t) !== STATION_STATUS.REVOKED && trangThai(t) !== STATION_STATUS.EXPIRED,
+      );
+      if (conTramRa) return errorResponse(API_ERROR_CODE.CONFLICT, 'Còn trạm cửa RA chưa gỡ — gỡ trạm đó trước khi tắt check-out.');
+    }
+    phien.checkoutEnabled = body.enabled;
+    appendAuditLog({
+      action: 'SESSION_CHECKOUT_CHANGE',
+      actorName: g.user.fullName,
+      actorRole: primaryRole(g.user.roles),
+      targetType: 'Session',
+      targetId: phien.id,
+      targetLabel: `${phien.eventCode} · ${phien.eventName}`,
+      reason: body.enabled ? 'Bật check-out (theo dõi ra / vào)' : 'Tắt check-out (chỉ check-in)',
+    });
+    return HttpResponse.json(phien);
   }),
 
   /** PUT /sessions/:id/liveness — Truong ban doi che do chong gia mao mot cua (BR-74, BR-77). */

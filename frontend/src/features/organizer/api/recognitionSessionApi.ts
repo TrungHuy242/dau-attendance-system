@@ -51,6 +51,12 @@ export async function closeSession(sessionId: string): Promise<Session> {
   return sessionSchema.parse(res.data);
 }
 
+/** PUT /sessions/:id/checkout — Truong ban bat / tat theo doi check-out (docs/09 BR-79). Da co luot ra thi may chu 409. */
+export async function setSessionCheckout(sessionId: string, enabled: boolean): Promise<Session> {
+  const res = await axiosClient.put(`/sessions/${sessionId}/checkout`, { enabled });
+  return sessionSchema.parse(res.data);
+}
+
 /** PUT /sessions/:id/liveness — Truong ban doi che do chong gia mao MOT cua (docs/09 BR-74, BR-77). May chu chan nguoi khac. */
 export async function setSessionLiveness(sessionId: string, direction: MovementDirection, mode: LivenessMode): Promise<Session> {
   const res = await axiosClient.put(`/sessions/${sessionId}/liveness`, { direction, mode });

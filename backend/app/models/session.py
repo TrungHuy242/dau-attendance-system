@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.config import settings
@@ -126,6 +126,12 @@ class CheckinSession(Base):
     )
     liveness_mode_out: Mapped[str] = mapped_column(
         String(10), nullable=False, default=lambda: settings.DEFAULT_LIVENESS_MODE, server_default=LIVENESS_MODE_PASSIVE
+    )
+    # Có theo dõi check-out không (docs/09 mục 3.7, BR-79). Tắt (mặc định): phiên CHỈ check-in — không cửa RA, không
+    # check-out thủ công, báo cáo không gắn nhãn "Về sớm" / "Không ghi giờ ra". Chỉ Trưởng ban đổi; đã có lượt ra thì
+    # không tắt được nữa.
+    checkout_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=lambda: settings.DEFAULT_CHECKOUT_ENABLED, server_default=false()
     )
 
     event = relationship("Event", foreign_keys=[event_id])

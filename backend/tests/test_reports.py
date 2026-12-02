@@ -82,6 +82,7 @@ SUMMARY_FIELDS = {
     "checkedOutCount",
     "earlyLeaveCount",
     "noCheckoutCount",
+    "checkoutEnabled",  # BR-79
     "avgPresenceSeconds",
     "minPresencePercent",
     "enoughPresenceCount",

@@ -68,6 +68,14 @@ class SessionResponse(SessionBaseResponse):
     # Chống giả mạo theo từng cửa (docs/09 mục 3.4–3.5, BR-74, BR-77): PASSIVE | ACTION | OFF.
     liveness_mode_in: str = "PASSIVE"
     liveness_mode_out: str = "PASSIVE"
+    # Có theo dõi check-out không (docs/09 mục 3.7, BR-79). False = phiên chỉ check-in.
+    checkout_enabled: bool = False
+
+
+class SessionCheckoutRequest(ApiSchema):
+    """PUT /sessions/{id}/checkout — Trưởng ban bật / tắt theo dõi check-out (BR-79)."""
+
+    enabled: bool
 
 
 class SessionLivenessRequest(ApiSchema):

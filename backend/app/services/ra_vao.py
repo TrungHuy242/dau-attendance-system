@@ -72,8 +72,13 @@ def tom_tat_ra_vao(
     event: Event,
     session_status: str,
     now: datetime,
+    co_check_out: bool = True,
 ) -> TomTatRaVao:
-    """Tóm tắt ra / vào. Người không Có mặt (Vắng, kể cả bị sửa thành Vắng sau xác nhận) -> toàn giá trị rỗng."""
+    """Tóm tắt ra / vào. Người không Có mặt (Vắng, kể cả bị sửa thành Vắng sau xác nhận) -> toàn giá trị rỗng.
+
+    `co_check_out = False` (phiên chỉ check-in, BR-79): không ai có giờ ra nên KHÔNG gắn "Về sớm" / "Không ghi giờ
+    ra" và không xét "Đủ thời lượng" — thời gian có mặt chỉ là ước tính từ lúc check-in tới giờ kết thúc.
+    """
     if record.status != ATTENDANCE_STATUS_PRESENT:
         return KHONG_CO_MAT
     tl = dong_thoi_gian(record, movements)
@@ -104,10 +109,11 @@ def tom_tat_ra_vao(
     early_leave = (
         last_out_at is not None and last_out_at < cuoi - timedelta(minutes=settings.EARLY_LEAVE_MINUTES)
     )
-    no_checkout = inside and not con_dien_ra
+    no_checkout = co_check_out and inside and not con_dien_ra
+    early_leave = co_check_out and early_leave
 
     enough: Optional[bool] = None
-    if event.min_presence_percent is not None and not con_dien_ra:
+    if co_check_out and event.min_presence_percent is not None and not con_dien_ra:
         thoi_luong = max(0.0, (cuoi - dau).total_seconds())
         enough = thoi_luong > 0 and giay * 100 >= event.min_presence_percent * thoi_luong
 
@@ -127,6 +133,9 @@ def luot_cuoi(record: AttendanceRecord, movements: Sequence[AttendanceMovement])
     """(hướng, thời điểm) của lượt cuối; None nếu chưa check-in."""
     tl = dong_thoi_gian(record, movements)
     return tl[-1] if tl else None
+
+
+MSG_CHI_CHECK_IN = "Phiên này chỉ check-in. Trưởng ban bật \"Có check-out\" ở màn check-in trước khi ghi lượt ra."
 
 
 def tram_ra_con_mo(session_status: str, event: Event, now: datetime) -> bool:

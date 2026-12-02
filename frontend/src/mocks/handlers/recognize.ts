@@ -23,7 +23,7 @@ import type { AttendanceRecord, Challenge, RecognizeResponse } from '@/shared/sc
 import { CENTER_ZONE } from '@/shared/constants/camera';
 import { isFaceInZone } from '@/shared/utils/camera';
 import { db, findEvent, findFaceProfile, findSession, recomputeSessionStats, type ChallengeState } from '../db';
-import { ghiLuotMock } from './raVao';
+import { MSG_CHI_CHECK_IN, ghiLuotMock } from './raVao';
 import { tuDongDongPhien } from '../suKien';
 import {
   CHALLENGE_PERCEPTION,
@@ -197,6 +197,9 @@ export async function nhanDienMock(
       Date.now() <= Date.parse(suKien.endsAt) + CHECKOUT_GRACE_MINUTES * 60_000;
     if (session.status !== SESSION_STATUS.OPEN && !(huong === MOVEMENT_DIRECTION.OUT && conGiaHanRa)) {
       return errorResponse(API_ERROR_CODE.SESSION_CLOSED, 'Phiên check-in đã đóng, không ghi nhận thêm được.');
+    }
+    if (huong === MOVEMENT_DIRECTION.OUT && !session.checkoutEnabled) {
+      return errorResponse(API_ERROR_CODE.BUSINESS_RULE_VIOLATION, MSG_CHI_CHECK_IN); // BR-79, khop backend
     }
     if (!body?.imageBase64) {
       return validationError('Thiếu khung hình gửi lên.', { imageBase64: 'Bắt buộc' });

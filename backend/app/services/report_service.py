@@ -138,7 +138,7 @@ def tinh_bao_cao(db: Session, event: Event) -> EventReportResponse:
     du_thoi_luong: List[bool] = []
 
     for record, user in records:
-        tt = tom_tat_ra_vao(record, list(record.movements), event, session.status, now)
+        tt = tom_tat_ra_vao(record, list(record.movements), event, session.status, now, session.checkout_enabled)
         if record.status == ATTENDANCE_STATUS_PRESENT:
             if tt.inside:
                 inside_count += 1
@@ -224,6 +224,7 @@ def tinh_bao_cao(db: Session, event: Event) -> EventReportResponse:
         checked_out_count=checked_out_count,
         early_leave_count=early_leave_count,
         no_checkout_count=no_checkout_count,
+        checkout_enabled=session.checkout_enabled,
         avg_presence_seconds=tong_co_mat_giay // present_count if present_count else 0,
         min_presence_percent=event.min_presence_percent,
         enough_presence_count=sum(du_thoi_luong) if du_thoi_luong else None,

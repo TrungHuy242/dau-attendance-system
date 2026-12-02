@@ -42,6 +42,11 @@ export const sessionSchema = z.object({
    */
   livenessModeIn: z.enum(LIVENESS_MODE).default(LIVENESS_MODE.PASSIVE),
   livenessModeOut: z.enum(LIVENESS_MODE).default(LIVENESS_MODE.PASSIVE),
+  /**
+   * Co theo doi check-out khong (docs/09 muc 3.7, BR-79). Mac dinh false = phien CHI check-in: khong cua RA, khong
+   * check-out thu cong. Chi Truong ban doi; may chu chan moi duong RA khi tat (an cong tac khong phai phan quyen).
+   */
+  checkoutEnabled: z.boolean().default(false),
 });
 
 export type Session = z.infer<typeof sessionSchema>;

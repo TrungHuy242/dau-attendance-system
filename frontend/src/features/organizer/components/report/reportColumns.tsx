@@ -14,9 +14,12 @@ import { NhanRaVao } from './NhanRaVao';
 const mono = (v: string | number) => <span style={{ fontFamily: FONT.mono, fontVariantNumeric: 'tabular-nums' }}>{v}</span>;
 const gach = <Typography.Text type="secondary">—</Typography.Text>;
 
+/** Cot ra / vao — an khi phien chi check-in (BR-79): khong ai co gio ra, thoi gian co mat chi la uoc tinh. */
+const COT_RA_VAO = new Set(['out', 'presence', 'notes']);
+
 /** Cot bang MH-25 (tach khoi ReportPage de trang khong vuot 250 dong — CLAUDE.md muc 4). */
-export function reportColumns(onViewMovements: (r: EventReportRow) => void): ColumnsType<EventReportRow> {
-  return [
+export function reportColumns(onViewMovements: (r: EventReportRow) => void, coRa = true): ColumnsType<EventReportRow> {
+  const cot: ColumnsType<EventReportRow> = [
     { title: L.fullName, dataIndex: 'fullName', key: 'name', sorter: (a, b) => a.fullName.localeCompare(b.fullName, 'vi'), defaultSortOrder: 'ascend' },
     { title: L.organization, dataIndex: 'organization', key: 'org' },
     { title: L.studentCode, dataIndex: 'studentCode', key: 'code', render: (v: string | null) => (v ? mono(v) : gach) },
@@ -51,4 +54,5 @@ export function reportColumns(onViewMovements: (r: EventReportRow) => void): Col
         ) : null,
     },
   ];
+  return coRa ? cot : cot.filter((c) => !COT_RA_VAO.has(String(c.key)));
 }

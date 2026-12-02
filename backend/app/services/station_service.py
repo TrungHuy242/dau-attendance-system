@@ -16,7 +16,13 @@ from typing import List, Optional
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import settings
-from app.core.errors import ForbiddenException, NotFoundException, SessionClosedException, ValidationException
+from app.core.errors import (
+    BusinessRuleException,
+    ForbiddenException,
+    NotFoundException,
+    SessionClosedException,
+    ValidationException,
+)
 from app.core.time import utcnow
 from app.models.audit_log import ACTION_STATION_CREATE, ACTION_STATION_REVOKE, TARGET_TYPE_STATION
 from app.models.event_member import EVENT_TEAM_OPERATIONS
@@ -34,7 +40,7 @@ from app.schemas.station import (
 from app.services import khung_hinh_tram
 from app.services.audit_service import log_action
 from app.services.event_service import lay_su_kien_trong_pham_vi
-from app.services.ra_vao import tram_ra_con_mo
+from app.services.ra_vao import MSG_CHI_CHECK_IN, tram_ra_con_mo
 from app.services.session_service import tu_dong_dong_phien
 
 MSG_MA_GHEP_SAI = "Mã ghép không hợp lệ hoặc đã được dùng — nhờ ban tổ chức tạo mã mới."
@@ -133,6 +139,8 @@ def create_station(db: Session, user: User, session_id: str, data: StationCreate
     now = utcnow()
     if phien.status == SESSION_STATUS_CONFIRMED:
         raise SessionClosedException(message=MSG_PHIEN_XONG)
+    if data.direction == MOVEMENT_DIRECTION_OUT and not phien.checkout_enabled:
+        raise BusinessRuleException(message=MSG_CHI_CHECK_IN)  # BR-79
     con_mo = phien.status == SESSION_STATUS_OPEN or (
         data.direction == MOVEMENT_DIRECTION_OUT and tram_ra_con_mo(phien.status, phien.event, now)
     )

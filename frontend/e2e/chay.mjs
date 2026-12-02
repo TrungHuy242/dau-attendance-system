@@ -15,7 +15,9 @@ const BO = ['checkin-luong-chinh', 'checkin-ngoai-le', 'giao-dien-dau', 'phan-tr
   // Nang cap sau 26/11 (docs/09): N2-N6
   'ra-vao', 'tram', 'bao-cao-ra-vao', 'bieu-mau', 'ban-to-chuc-sinh-vien', 'camera-cua', 'nhat-ky-ra-vao',
   // N12 (28/11): ly do thu cong tuy chon, the Luot ra/vao, tram dien thoai ngang
-  'n12-camera-thu-cong'];
+  'n12-camera-thu-cong',
+  // BR-79 (02/12): mac dinh chi check-in, cong tac "Co check-out"
+  'che-do-check-out'];
 
 const loc = process.argv.slice(2);
 const chon = loc.length ? BO.filter((b) => loc.some((l) => b.includes(l))) : BO;

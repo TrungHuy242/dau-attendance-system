@@ -401,6 +401,7 @@ export const organizerHandlers = [
       stats: { total: dangKy.length, present: 0, absent: dangKy.length, byFace: 0, byManual: 0, inside: 0, checkedOut: 0 },
       livenessModeIn: LIVENESS_MODE.ACTION,
       livenessModeOut: LIVENESS_MODE.ACTION,
+      checkoutEnabled: false, // BR-79: phien moi chi check-in
     };
     db.sessions.push(session);
 

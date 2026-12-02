@@ -218,6 +218,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   SESSION_CLOSE: 'Đóng phiên check-in',
   SESSION_CONFIRM: 'Xác nhận danh sách tham gia',
   SESSION_LIVENESS_CHANGE: 'Bật / tắt chống giả mạo một cửa',
+  SESSION_CHECKOUT_CHANGE: 'Bật / tắt check-out của phiên',
   ATTENDANCE_MOVEMENT_MANUAL: 'Check-out / vào lại thủ công',
   STATION_CREATE: 'Tạo trạm camera điện thoại',
   STATION_REVOKE: 'Gỡ trạm camera điện thoại',

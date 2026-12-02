@@ -162,6 +162,9 @@ class Settings(BaseSettings):
     PASSIVE_LIVENESS_WINDOW_SECONDS: float = 3.0
     # Chế độ chống giả mạo mặc định của PHIÊN MỚI ở mỗi cửa: PASSIVE (thụ động) | ACTION (có động tác) | OFF.
     DEFAULT_LIVENESS_MODE: str = "PASSIVE"
+    # Phiên MỚI có theo dõi check-out (cửa RA) không — mặc định KHÔNG: chỉ check-in (docs/09 mục 3.7, BR-79). Trưởng
+    # ban bật ở màn check-in khi cần ra / vào.
+    DEFAULT_CHECKOUT_ENABLED: bool = False
 
     # Cấu hình Liveness & Thử thách chống giả mạo (MediaPipe Face Landmarker - Chức năng 11 & 12)
     LIVENESS_MODEL_FILENAME: str = "face_landmarker.task"

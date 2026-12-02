@@ -21,6 +21,8 @@ interface Props {
   modeOut: LivenessMode;
   /** Chi Truong ban (BR-74). Nguoi khac chi thay trang thai — may chu cung chan. */
   canEdit: boolean;
+  /** Phien chi check-in (BR-79): khong co cua RA nen khong hien chon che do cua RA. */
+  showOut?: boolean;
 }
 
 /** Nhan che do: OFF dung mau canh bao (mau am chi danh cho canh bao, design.md), luon kem CHU + bieu tuong. */
@@ -39,7 +41,7 @@ export function LivenessModeTag({ mode }: { mode: LivenessMode }) {
  * Che do chong gia mao theo TUNG CUA (docs/09 muc 3.4-3.5, BR-74, BR-77): Thu dong (di qua la nhan, van chan anh in /
  * man hinh) · Co dong tac · Tat. Doi la ghi nhat ky.
  */
-export function LivenessControls({ sessionId, modeIn, modeOut, canEdit }: Props) {
+export function LivenessControls({ sessionId, modeIn, modeOut, canEdit, showOut = true }: Props) {
   const { message } = App.useApp();
   const doi = useSetLiveness(sessionId);
 
@@ -72,7 +74,7 @@ export function LivenessControls({ sessionId, modeIn, modeOut, canEdit }: Props)
         </Typography.Text>
       </Tooltip>
       {cua(MOVEMENT_DIRECTION.IN, modeIn)}
-      {cua(MOVEMENT_DIRECTION.OUT, modeOut)}
+      {showOut ? cua(MOVEMENT_DIRECTION.OUT, modeOut) : null}
     </Flex>
   );
 }

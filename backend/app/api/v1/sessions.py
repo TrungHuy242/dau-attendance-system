@@ -31,6 +31,7 @@ from app.schemas.session import (
     MovementAddRequest,
     MovementDeleteRequest,
     PatchAttendanceRequest,
+    SessionCheckoutRequest,
     SessionLivenessRequest,
     SessionResponse,
 )
@@ -232,6 +233,18 @@ def set_session_liveness_endpoint(
 ):
     """Tắt thì cửa đó nhận ra là ghi ngay, không thử thách (người đi qua không phải dừng). Mỗi lần đổi ghi nhật ký."""
     return session_service.set_session_liveness(db=db, user=user, session_id=id, data=data)
+
+
+# PUT /sessions/{id}/checkout - Trưởng ban bật / tắt theo dõi check-out của phiên (docs/09 BR-79)
+@router.put("/sessions/{id}/checkout", response_model=SessionResponse, status_code=status.HTTP_200_OK)
+def set_session_checkout_endpoint(
+    id: str,
+    data: SessionCheckoutRequest,
+    user: User = Depends(require_ban_to_chuc()),
+    db: Session = Depends(get_db),
+):
+    """Mặc định tắt (chỉ check-in). Bật thì có cửa RA, check-out thủ công, nhãn về sớm. Đã có lượt ra thì không tắt."""
+    return session_service.set_session_checkout(db=db, user=user, session_id=id, data=data)
 
 
 # 6. POST /sessions/{id}/confirm - ORGANIZER chủ sự kiện xác nhận danh sách

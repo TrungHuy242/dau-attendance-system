@@ -9,6 +9,7 @@ import { useXemLuongTram } from '@/shared/api/previewSocket';
 import { useStations } from '../../hooks/useStations';
 import { DoorLabel } from './DoorLabel';
 import { LiveRecognition } from './LiveRecognition';
+import { CheckoutToggle } from './CheckoutToggle';
 import { LivenessControls } from './LivenessControls';
 import { RecognitionBanner } from './RecognitionBanner';
 import type { BannerView } from './bannerView';
@@ -35,7 +36,7 @@ interface Props {
 
 /**
  * Khu camera cua MH-23 (docs/09 muc 3.4-3.6, N10-N11):
- * - Che do chong gia mao theo tung cua: Thu dong / Co dong tac / Tat (Truong ban doi).
+ * - Cong tac "Co check-out" (BR-79, mac dinh tat = chi check-in) + che do chong gia mao theo tung cua (Truong ban doi).
  * - O dien thoai: luong hinh truc tiep qua WebSocket, du phong hoi khung moi giay.
  * - "Camera laptop" bat / tat: tat thi laptop CHI GIAM SAT, chay duoc kieu 2 dien thoai lam 2 cua.
  * - Co tram dien thoai dang chay (hoac laptop chi giam sat) -> LUOI: moi camera mot o, ghi ro CUA VAO / CUA RA.
@@ -55,7 +56,16 @@ export function CameraCuaPanel({ sessionId, session, direction, canSetLiveness, 
   return (
     <Flex vertical gap={SPACE.sm} style={{ minWidth: 0 }}>
       <Flex align="center" justify="space-between" gap={SPACE.base} wrap>
-        <LivenessControls sessionId={sessionId} modeIn={session.livenessModeIn} modeOut={session.livenessModeOut} canEdit={canSetLiveness} />
+        <Flex align="center" gap={SPACE.lg} wrap>
+          <CheckoutToggle sessionId={sessionId} enabled={session.checkoutEnabled} canEdit={canSetLiveness} />
+          <LivenessControls
+            sessionId={sessionId}
+            modeIn={session.livenessModeIn}
+            modeOut={session.livenessModeOut}
+            canEdit={canSetLiveness}
+            showOut={session.checkoutEnabled}
+          />
+        </Flex>
         {doc ? null : (
           <Flex align="center" gap={SPACE.xs}>
             <Switch size="small" checked={camLaptop} onChange={setCamLaptop} aria-label={L.laptopCamera} />

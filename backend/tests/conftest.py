@@ -49,6 +49,8 @@ def fake_passive_engine(monkeypatch: pytest.MonkeyPatch) -> Generator[FakePassiv
     """Mọi test: không nạp mô hình MiniFASNet thật. Phiên mới mặc định ACTION (có động tác) như lúc các test cũ được
     viết — test của chế độ thụ động (N11) đặt chế độ tường minh."""
     monkeypatch.setattr(settings, "DEFAULT_LIVENESS_MODE", "ACTION")
+    # Phiên mới mặc định CHỈ check-in (BR-79); test ra / vào cũ viết khi luôn có cửa RA -> bật. Test BR-79 đặt tường minh.
+    monkeypatch.setattr(settings, "DEFAULT_CHECKOUT_ENABLED", True)
     khung_that.xoa_het()
     engine = FakePassiveLivenessEngine()
     ung_dung.dependency_overrides[get_passive_liveness_engine] = lambda: engine

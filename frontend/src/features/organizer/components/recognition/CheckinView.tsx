@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Flex, Skeleton, Typography } from 'antd';
 import { RightOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { CHECKOUT_GRACE_MINUTES, MOVEMENT_DIRECTION, SESSION_STATUS, type MovementDirection } from '@/shared/constants/attendance';
+import { MOVEMENT_DIRECTION, SESSION_STATUS, type MovementDirection } from '@/shared/constants/attendance';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { useRecognitionStore } from '@/shared/stores/recognitionStore';
 import { HEADER_HEIGHT } from '@/shared/theme/antdTheme';
@@ -13,6 +12,7 @@ import { PAUSE_REASON, PHASE } from '@/shared/utils/recognitionMachine';
 import { readSoundEnabled, writeSoundEnabled } from '@/shared/utils/sound';
 import { RECOGNITION_LABEL as L } from '../../constants/labels';
 import { useCheckinResponse } from '../../hooks/useCheckinResponse';
+import { useHuongTram } from '../../hooks/useHuongTram';
 import { usePhimTamDung } from '../../hooks/usePhimTamDung';
 import { useCloseSession, useSession, useSessionAttendance } from '../../hooks/useRecognitionSession';
 import { CameraCuaPanel } from './CameraCuaPanel';
@@ -63,21 +63,13 @@ export function CheckinView({ sessionId, eventId, endsAt, canSetLiveness }: Prop
   const denKetQua = () => navigate(`/organizer/events/${eventId}/results`);
 
   const trangThai = buoi.data?.status;
-  const hanRa = dayjs(endsAt).add(CHECKOUT_GRACE_MINUTES, 'minute');
-  // Phien da tu dong luc het gio nhung con trong gio gia han: tram chi con nhan check-out.
-  const chiConRa = trangThai === SESSION_STATUS.CLOSED && dayjs().isBefore(hanRa);
+  const coRa = buoi.data?.checkoutEnabled ?? false;
+  const { chiConRa, hanRa } = useHuongTram(trangThai, endsAt, coRa);
 
   useEffect(() => {
     start(sessionId);
     return stop;
   }, [sessionId, start, stop]);
-
-  // Phien khong con OPEN: con gia han thi chuyen sang cua RA, het thi LOCKED va KHONG bat camera (muc 11).
-  useEffect(() => {
-    if (!trangThai || trangThai === SESSION_STATUS.OPEN) return;
-    if (chiConRa) dispatch({ type: 'SET_DIRECTION', direction: MOVEMENT_DIRECTION.OUT, at: Date.now() });
-    else dispatch({ type: 'SESSION_CLOSED', at: Date.now() });
-  }, [trangThai, chiConRa, dispatch]);
 
   const { chenBanGhi, khiCoKetQua } = useCheckinResponse(sessionId, amThanh);
 
@@ -141,6 +133,7 @@ export function CheckinView({ sessionId, eventId, endsAt, canSetLiveness }: Prop
         records={bang.data}
         disabled={daKhoa}
         outOnlyUntil={chiConRa ? hanRa.format('HH:mm') : null}
+        checkoutEnabled={coRa}
         onChange={(d) => dispatch({ type: 'SET_DIRECTION', direction: d, at: Date.now() })}
         onOpenStations={doc ? undefined : () => (dungChoHopThoai(), setMoTram(true))}
       />
@@ -193,6 +186,7 @@ export function CheckinView({ sessionId, eventId, endsAt, canSetLiveness }: Prop
               records={bang.data}
               locked={daKhoa}
               direction={huong}
+              checkoutEnabled={coRa}
               onPickParticipant={moThuCong}
               onPickMovement={(pid) => moRaVao(huong, pid)}
             />
@@ -235,7 +229,7 @@ export function CheckinView({ sessionId, eventId, endsAt, canSetLiveness }: Prop
         }}
       />
 
-      {moTram ? <StationsModal sessionId={sessionId} onClose={() => (setMoTram(false), chayLaiSauHopThoai())} /> : null}
+      {moTram ? <StationsModal sessionId={sessionId} checkoutEnabled={coRa} onClose={() => (setMoTram(false), chayLaiSauHopThoai())} /> : null}
 
       <EndSessionDialog
         sessionId={sessionId}

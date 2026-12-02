@@ -63,7 +63,9 @@ export function ReportPage() {
   const xuatLuot = useExportMovements();
   // Nguoi dang xem dong thoi gian ra / vao (docs/09 muc 5); null = ngan keo dong.
   const [xemLuot, setXemLuot] = useState<EventReportRow | null>(null);
-  const columns = reportColumns(setXemLuot);
+  // BR-79: phien chi check-in -> khong co gio ra, an the va cot ra / vao (thieu truong = may chu cu = coi nhu co).
+  const coRa = bc.data?.summary.checkoutEnabled !== false;
+  const columns = reportColumns(setXemLuot, coRa);
   const suKienHienTai = (cacSuKien.data ?? []).find((e) => e.id === suKienId);
   const permissions = getEventPermissions(suKienHienTai?.myAccess ?? null);
 
@@ -88,7 +90,7 @@ export function ReportPage() {
     than = (
       <Flex vertical gap={SPACE.lg}>
         {bc.data ? <ReportSummary s={bc.data.summary} /> : null}
-        {bc.data ? <PresenceSummary s={bc.data.summary} /> : null}
+        {bc.data && coRa ? <PresenceSummary s={bc.data.summary} /> : null}
         <FlowCharts eventId={suKienId} />
         <Card title={L.rowsTitle} size="small">
           <DataTable<EventReportRow> rowKey="participantId" columns={columns} dataSource={bc.data?.rows} isLoading={bc.isPending} pageSize={20} />

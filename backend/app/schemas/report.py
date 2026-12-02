@@ -63,6 +63,8 @@ class EventReportSummary(ApiSchema):
     checked_out_count: int = 0
     early_leave_count: int = 0
     no_checkout_count: int = 0
+    # BR-79: phiên chỉ check-in -> màn báo cáo ẩn các thẻ / cột ra / vào
+    checkout_enabled: bool = True
     avg_presence_seconds: int = 0
     # BR-66: null khi sự kiện không đặt ngưỡng hoặc phiên còn mở (chưa kết luận)
     min_presence_percent: Optional[int] = None

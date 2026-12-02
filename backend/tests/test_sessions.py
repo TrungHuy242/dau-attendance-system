@@ -48,6 +48,8 @@ MUOI_MOT_TRUONG_SESSION = {
     # N10 (BR-74): chống giả mạo theo từng cửa — chỉ phản hồi cho ban tổ chức (người tham gia: test_me_attendance)
     "livenessModeIn",
     "livenessModeOut",
+    # BR-79: có theo dõi check-out không (mặc định false = chỉ check-in)
+    "checkoutEnabled",
 }
 
 NAM_TRUONG_STATS = {

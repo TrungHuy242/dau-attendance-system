@@ -20,6 +20,8 @@ const RONG_TOI_THIEU = 180;
 
 interface Props {
   sessionId: string;
+  /** Phien chi check-in (BR-79): chi tao duoc tram cua VAO, cua RA khoa kem ly do bang chu. */
+  checkoutEnabled: boolean;
   onClose: () => void;
 }
 
@@ -35,11 +37,11 @@ function NhanTrangThai({ t }: { t: Station }) {
  * Hop quan ly tram camera dien thoai cua MH-23 (docs/09 muc 3, BR-70..BR-73). Ma ghep chi nam trong state
  * cua hop (bo nho) va chi hien ngay sau khi tao — may chu chi giu ban bam, mo lai hop la khong con thay.
  */
-export function StationsModal({ sessionId, onClose }: Props) {
+export function StationsModal({ sessionId, checkoutEnabled, onClose }: Props) {
   const ds = useStations(sessionId, true);
   const tao = useCreateStation(sessionId);
   const go = useRevokeStation(sessionId);
-  const [huong, setHuong] = useState<MovementDirection>(MOVEMENT_DIRECTION.OUT);
+  const [huong, setHuong] = useState<MovementDirection>(checkoutEnabled ? MOVEMENT_DIRECTION.OUT : MOVEMENT_DIRECTION.IN);
   const [ten, setTen] = useState('');
   const [maMoi, setMaMoi] = useState<{ code: string; het: string } | null>(null);
   const [dangGo, setDangGo] = useState<Station | null>(null);
@@ -72,7 +74,7 @@ export function StationsModal({ sessionId, onClose }: Props) {
                 onChange={setHuong}
                 options={[
                   { value: MOVEMENT_DIRECTION.IN, label: RL.stationIn, icon: <LoginOutlined /> },
-                  { value: MOVEMENT_DIRECTION.OUT, label: RL.stationOut, icon: <LogoutOutlined /> },
+                  { value: MOVEMENT_DIRECTION.OUT, label: RL.stationOut, icon: <LogoutOutlined />, disabled: !checkoutEnabled },
                 ]}
               />
             </ConfigProvider>
@@ -85,6 +87,11 @@ export function StationsModal({ sessionId, onClose }: Props) {
             {L.create}
           </Button>
         </Flex>
+        {checkoutEnabled ? null : (
+          <Typography.Text type="secondary" style={{ fontSize: FONT_SIZE.sm }}>
+            {L.outLocked}
+          </Typography.Text>
+        )}
 
         {maMoi ? (
           <Flex

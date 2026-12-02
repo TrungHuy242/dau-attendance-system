@@ -79,6 +79,8 @@ export const eventReportSummarySchema = z.object({
   checkedOutCount: z.number().int().nonnegative().optional(),
   earlyLeaveCount: z.number().int().nonnegative().optional(),
   noCheckoutCount: z.number().int().nonnegative().optional(),
+  /** BR-79: false = phien chi check-in -> an the / cot ra-vao. Thieu (may chu cu) = coi nhu co, giu hien thi nhu truoc. */
+  checkoutEnabled: z.boolean().optional(),
   avgPresenceSeconds: z.number().int().nonnegative().optional(),
   /** BR-66: null = su kien khong xet du thoi luong. */
   minPresencePercent: z.number().int().min(1).max(100).nullable().optional(),

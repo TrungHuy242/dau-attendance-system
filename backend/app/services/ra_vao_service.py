@@ -37,7 +37,7 @@ from app.schemas.session import AttendanceMovementResponse, AttendanceRecordResp
 from app.services.attendance_writer import ep_diem
 from app.services.audit_service import log_action, nhan_tai_su_kien
 from app.services.event_service import lay_su_kien_trong_pham_vi
-from app.services.ra_vao import luot_cuoi
+from app.services.ra_vao import MSG_CHI_CHECK_IN, luot_cuoi
 from app.services.session_service import to_attendance_response, tu_dong_dong_phien
 
 MSG_CHUA_CHECK_IN = "Người này chưa check-in nên chưa có lượt ra / vào."
@@ -92,6 +92,8 @@ def manual_movement(
 
     if session.status == SESSION_STATUS_CONFIRMED:
         raise SessionClosedException(message="Phiên đã xác nhận. Dùng chức năng sửa kết quả kèm lý do.")
+    if not session.checkout_enabled:
+        raise BusinessRuleException(message=MSG_CHI_CHECK_IN)  # BR-79: phiên chỉ check-in thì không có ra / vào
     if data.participant_id == organizer.id:
         raise ForbiddenException(message="Không tự check-out / vào lại thủ công cho chính mình ở sự kiện mình quản lý.")
 

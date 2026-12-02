@@ -191,6 +191,24 @@ Chừa chỗ thay mô hình tự train (`BasePassiveLivenessEngine`).
 
 Ô camera điện thoại cùng cỡ với ô laptop, ảnh lấp kín khung (cover).
 
+### 3.7 Chỉ check-in hay có check-out — tùy phiên (02/12/2026)
+
+Anh yêu cầu (02/12): hai cửa phải **tùy chỉnh được** — một người quản lý một camera chỉ check-in cũng chạy được, cần thì
+thêm check-out; **mặc định chỉ check-in**. Anh chọn: công tắc ở **màn check-in** (đổi được khi phiên đang chạy), đã có
+lượt ra thì **chặn tắt, báo lý do**.
+
+| Mã | Quy tắc |
+|---|---|
+| **BR-79** | Phiên có cờ `checkout_enabled`, phiên mới mặc định **tắt** (`DEFAULT_CHECKOUT_ENABLED = False`). Chỉ **Trưởng ban** đổi (`PUT /sessions/{id}/checkout`, body `{enabled}`); Nhóm Check-in, Nhóm Mời khách, Admin: 403; phiên đã xác nhận: 409; mỗi lần đổi ghi nhật ký `SESSION_CHECKOUT_CHANGE`. **Tắt bị chặn (409, kèm lý do)** khi đã có lượt RA (*"Đã có N lượt ra — không tắt check-out được nữa"*) hoặc còn trạm cửa RA chưa gỡ. Đang tắt thì **máy chủ chặn (422)** mọi đường RA: nhận diện hướng RA (laptop và trạm), tạo trạm RA, check-out / vào lại thủ công, thêm lượt sau xác nhận (BR-67); không có giờ gia hạn check-out sau giờ kết thúc. Báo cáo của phiên chỉ check-in **không** gắn "Về sớm", "Không ghi giờ ra" và **không** xét "Đủ thời lượng" (BR-64..66); phản hồi báo cáo có `checkoutEnabled` để màn hình ẩn thẻ / cột ra-vào. Phiên cũ đã có lượt RA hoặc trạm RA được migration bật sẵn (giữ hành vi cũ). |
+
+**Màn hình:**
+- MH-23: hàng cài đặt có công tắc **"Check-out"** (Trưởng ban) hoặc chữ trạng thái (người khác): *"Chỉ check-in"* /
+  *"Có check-out (theo dõi ra / vào)"*. Tắt thì thanh trạm hiện nhãn cố định **CỬA VÀO** thay công tắc VÀO / RA, một con
+  số **"Đã check-in N"**, không có chọn chống giả mạo cửa RA; thẻ bên phải gọi là "Lượt check-in".
+- Hộp "Trạm điện thoại": cửa RA khóa, kèm dòng lý do *"Phiên đang chỉ check-in — muốn thêm trạm cửa RA thì bật 'Có
+  check-out' trên màn check-in."* Vẫn thêm được trạm cửa VÀO (điện thoại làm camera thứ hai ở cửa phụ).
+- MH-25: phiên chỉ check-in thì ẩn hàng thẻ ra / vào và các cột "Giờ ra", "Thời gian có mặt", "Ghi chú ra/vào".
+
 ---
 
 ## 4. Biểu mẫu đăng ký theo mẫu thật của trường

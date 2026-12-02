@@ -73,7 +73,7 @@ from app.schemas.recognition import (
 )
 from app.schemas.session import AttendanceRecordResponse
 from app.services.attendance_writer import ep_diem, ghi_nhan_khuon_mat
-from app.services.ra_vao import luot_cuoi, tram_ra_con_mo
+from app.services.ra_vao import MSG_CHI_CHECK_IN, luot_cuoi, tram_ra_con_mo
 from app.services.ra_vao_service import them_luot_khuon_mat
 from app.services.station_service import cham_tin_hieu, xac_thuc_tram
 from app.services.session_service import (
@@ -289,6 +289,9 @@ def _nhan_dien(
         huong = huong_luu or MOVEMENT_DIRECTION_IN
 
     if huong == MOVEMENT_DIRECTION_OUT:
+        # BR-79: phiên chỉ check-in thì không có cửa RA (máy chủ chặn, không dựa vào việc màn hình ẩn công tắc).
+        if not session.checkout_enabled:
+            raise BusinessRuleException(message=MSG_CHI_CHECK_IN)
         # Trạm RA còn chạy thêm CHECKOUT_GRACE_MINUTES sau giờ kết thúc, kể cả khi phiên đã tự đóng.
         if not tram_ra_con_mo(session.status, session.event, utcnow()):
             raise SessionClosedException(message="Phiên check-in đã đóng, không ghi nhận check-out được nữa.")

@@ -221,6 +221,8 @@ Mã quy tắc theo file 04 mục 6.
 - BR-53 (xung đột lợi ích, máy chủ chặn): người thuộc ban tổ chức không tự check-in thủ công, không tự xác nhận đúng người, không tự sửa kết quả, không tự đánh dấu quà cho mình.
 - BR-55 (quà tặng): chỉ người `PRESENT` mới nhận, mỗi người một phần; không dùng khuôn mặt để phát quà.
 - BR-58: màn hình check-in giữ nguyên BR-16: không email, không số điện thoại, không MSSV.
+- BR-79 (02/12/2026): phiên **mặc định chỉ check-in**; Trưởng ban bật "Có check-out" ở màn check-in khi cần ra / vào.
+  Tắt thì máy chủ chặn mọi đường RA; đã có lượt ra thì không tắt được (docs/09 mục 3.7).
 
 ---
 

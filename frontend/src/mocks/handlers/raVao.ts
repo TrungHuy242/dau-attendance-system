@@ -40,6 +40,10 @@ export function ghiLuotMock(banGhi: AttendanceRecord, direction: MovementDirecti
   recomputeSessionStats(banGhi.sessionId);
 }
 
+/** BR-79 — khop `MSG_CHI_CHECK_IN` cua backend (app/services/ra_vao.py). */
+export const MSG_CHI_CHECK_IN =
+  'Phiên này chỉ check-in. Trưởng ban bật "Có check-out" ở màn check-in trước khi ghi lượt ra.';
+
 /** Mot luot SAU luot vao dau (khop bang attendance_movements). Giu trong bo nho cua tab nhu `db`. */
 export interface LuotMock {
   recordId: string;
@@ -97,6 +101,9 @@ export const raVaoHandlers = [
     tuDongDongPhien(sessionId);
     if (findSession(sessionId)!.status === SESSION_STATUS.CONFIRMED) {
       return errorResponse(API_ERROR_CODE.SESSION_CLOSED, 'Phiên đã xác nhận. Dùng chức năng sửa kết quả kèm lý do.');
+    }
+    if (!findSession(sessionId)!.checkoutEnabled) {
+      return errorResponse(API_ERROR_CODE.BUSINESS_RULE_VIOLATION, MSG_CHI_CHECK_IN); // BR-79
     }
 
     const body = await readJson<{

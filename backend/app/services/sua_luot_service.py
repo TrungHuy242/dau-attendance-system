@@ -87,7 +87,9 @@ def _ghi_lich_su(db: Session, user: User, record: AttendanceRecord, cu, moi, ly_
 
 
 def them_luot(db: Session, user: User, record_id: str, data: MovementAddRequest) -> List[AttendanceMovementResponse]:
-    record, _ = _ban_ghi_duoc_sua(db, user, record_id)
+    record, session = _ban_ghi_duoc_sua(db, user, record_id)
+    if not session.checkout_enabled:
+        raise BusinessRuleException(message="Phiên này chỉ check-in — không thêm lượt ra / vào.")  # BR-79
     luc = data.at
     if luc <= record.recorded_at:
         raise BusinessRuleException(message="Thời điểm phải sau lượt check-in.")
