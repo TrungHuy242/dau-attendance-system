@@ -1391,3 +1391,37 @@ def test_ho_so_bi_vo_hieu_hoa_giua_thu_thach_khong_duoc_ghi_nhan(
             {"s": session_id, "u": part_a.id},
         ).scalar()
     assert nguon is None
+
+
+def test_m7_chi_so_ho_so_cung_mo_hinh(
+    client: TestClient,
+    session_test: sessionmaker[Session],
+    fake_face_engine: FakeFaceEngine,
+    fake_liveness_engine: FakeLivenessEngine,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """M7: hồ sơ do MobileFaceNet tạo không được so khi máy chủ chạy SFace (khác không gian vector) -> LOW_CONFIDENCE,
+    dù vector trùng khít. Máy chủ chuyển sang MobileFaceNet thì chính hồ sơ đó nhận ra được, với ngưỡng riêng."""
+    organizer, part_a, _, _, session_id = setup_event_va_session(session_test)
+    headers = {"Authorization": f"Bearer {dang_nhap_lay_token(client, email=organizer.email)}"}
+    emb_a = tao_vector(0)
+    gan_ho_so_khuon_mat(session_test, part_a.id, emb_a)
+    with session_test() as s:
+        s.query(FaceProfile).filter(FaceProfile.user_id == part_a.id).update({"embedding_model": "MOBILEFACENET"})
+        s.commit()
+    fake_face_engine.custom_embedding = emb_a
+    fake_liveness_engine.so_mat = 1
+    fake_liveness_engine.tam_mat = (0.5, 0.5)
+
+    def gui() -> dict:
+        res = client.post(f"/api/sessions/{session_id}/recognize", headers=headers, json={"imageBase64": sample_image_base64()})
+        assert res.status_code == 200
+        return res.json()
+
+    assert gui()["outcome"] == "LOW_CONFIDENCE"
+
+    fake_face_engine.ten_mo_hinh = "MOBILEFACENET"
+    monkeypatch.setattr(settings, "FACE_RECOGNIZER", "MOBILEFACENET")
+    # Độ giống 0,33: dưới ngưỡng SFace 0,363 nhưng trên ngưỡng MobileFaceNet 0,315 -> chỉ qua nếu dùng ngưỡng riêng.
+    fake_face_engine.custom_embedding = tao_vector_giong(emb_a, 0.33)
+    assert gui()["outcome"] == "CHALLENGE_PENDING"

@@ -1,7 +1,7 @@
 """Module quản lý cấu hình tập trung cho toàn ứng dụng."""
 
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -123,6 +123,15 @@ class Settings(BaseSettings):
     # Ngưỡng kiểm trùng hồ sơ (B8): so một người với toàn bộ hồ sơ trong trường, số phép so lớn hơn hẳn check-in
     # (chỉ so trong danh sách đăng ký của một sự kiện), nên tách khỏi FACE_MATCH_THRESHOLD. Mặc định giữ 0.363.
     FACE_DUPLICATE_THRESHOLD: float = 0.363
+    # M7 (04/12/2026): mô hình trích đặc trưng. "SFACE" (mặc định, OpenCV Zoo, 99,50 % LFW) hoặc "MOBILEFACENET" (tự
+    # train trên tập con CASIA-WebFace, 98,60 % LFW, tệp 4 MB). Hai mô hình cho vector KHÁC KHÔNG GIAN — hồ sơ ghi tên
+    # mô hình đã tạo ra nó, chỉ so với hồ sơ cùng mô hình; đổi mô hình thì mọi người phải gửi lại khuôn mặt.
+    FACE_RECOGNIZER: Literal["SFACE", "MOBILEFACENET"] = "SFACE"
+    MOBILEFACENET_FILENAME: str = "mobilefacenet_dau.onnx"
+    # Ngưỡng riêng của MobileFaceNet: ngưỡng tối ưu trên LFW 0,287 + cùng khoảng an toàn backend đang cộng cho SFace
+    # (0,363 - 0,335 tối ưu LFW của SFace = 0,028). Giá trị tạm, chốt lại bằng `do_nguong_trung` trên dữ liệu thật.
+    MOBILEFACENET_MATCH_THRESHOLD: float = 0.315
+    MOBILEFACENET_DUPLICATE_THRESHOLD: float = 0.315
     FACE_CONSENT_VERSION: str = "2026-10-v1"
     FACE_RETENTION_MONTHS: int = 12
     INVITATION_RETENTION_MONTHS: int = 12
@@ -137,7 +146,26 @@ class Settings(BaseSettings):
                 f"FACE_DUPLICATE_THRESHOLD ({self.FACE_DUPLICATE_THRESHOLD}) không được nhỏ hơn "
                 f"FACE_MATCH_THRESHOLD ({self.FACE_MATCH_THRESHOLD})."
             )
+        if self.MOBILEFACENET_DUPLICATE_THRESHOLD < self.MOBILEFACENET_MATCH_THRESHOLD:
+            raise ValueError(
+                f"MOBILEFACENET_DUPLICATE_THRESHOLD ({self.MOBILEFACENET_DUPLICATE_THRESHOLD}) không được nhỏ hơn "
+                f"MOBILEFACENET_MATCH_THRESHOLD ({self.MOBILEFACENET_MATCH_THRESHOLD})."
+            )
         return self
+
+    @property
+    def nguong_khop(self) -> float:
+        """Ngưỡng cosine "cùng một người" của mô hình đang dùng (check-in, thử thách, khóa đổi mặt)."""
+        if self.FACE_RECOGNIZER == "MOBILEFACENET":
+            return self.MOBILEFACENET_MATCH_THRESHOLD
+        return self.FACE_MATCH_THRESHOLD
+
+    @property
+    def nguong_trung(self) -> float:
+        """Ngưỡng kiểm trùng hồ sơ giữa hai tài khoản (BR-26) của mô hình đang dùng."""
+        if self.FACE_RECOGNIZER == "MOBILEFACENET":
+            return self.MOBILEFACENET_DUPLICATE_THRESHOLD
+        return self.FACE_DUPLICATE_THRESHOLD
 
     @field_validator("FACE_RETENTION_MONTHS")
     @classmethod

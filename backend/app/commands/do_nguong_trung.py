@@ -15,6 +15,7 @@ if hasattr(sys.stdout, "reconfigure"):
 import numpy as np
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.do_so_lieu import phan_vi
 from app.db.session import SessionLocal
 from app.models.face_profile import (
@@ -30,7 +31,8 @@ CAU_LUU_Y = "Lưu ý: số này chỉ có nghĩa khi mỗi người chỉ có m�
 def lay_embeddings(db: Session) -> list[bytes]:
     """Lấy danh sách embedding của các hồ sơ ACTIVE và PENDING_VERIFICATION có embedding khác rỗng.
 
-    Chỉ query cột FaceProfile.embedding, không lấy user_id.
+    Chỉ query cột FaceProfile.embedding, không lấy user_id. Chỉ lấy hồ sơ của mô hình đang chạy (FACE_RECOGNIZER, M7):
+    trộn vector hai mô hình thì phân bố vô nghĩa.
     """
     rows = (
         db.query(FaceProfile.embedding)
@@ -38,6 +40,7 @@ def lay_embeddings(db: Session) -> list[bytes]:
             FaceProfile.status.in_([FACE_PROFILE_ACTIVE, FACE_PROFILE_PENDING_VERIFICATION]),
             FaceProfile.embedding.isnot(None),
             FaceProfile.embedding != b"",
+            FaceProfile.embedding_model == settings.FACE_RECOGNIZER,
         )
         .all()
     )

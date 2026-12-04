@@ -412,6 +412,19 @@ Cho phép người quản lý sửa kết quả điểm danh (Có mặt $\leftri
   Mỗi file sau khi tải đều được kiểm tra mã SHA-256 đối chiếu với hằng số kiểm tra toàn vẹn định sẵn nhằm đảm bảo an toàn, không bị sửa đổi.
 - **Xử lý thiếu mô hình:** Nếu thư mục `backend/ai_models/` chưa có file mô hình, hệ thống trả về mã lỗi 500 (`INTERNAL_ERROR`) với thông báo: *"Chưa cài mô hình nhận diện. Chạy python -m app.commands.tai_mo_hinh."* kèm ghi log cảnh báo.
 
+- **Chọn mô hình trích đặc trưng (M7, 04/12/2026):** `FACE_RECOGNIZER=SFACE` (mặc định) hoặc `MOBILEFACENET` — mô hình
+  MobileFaceNet tự train trên tập con CASIA-WebFace (thư mục `training/`, 98,60 % LFW, tệp 4 MB). Tệp
+  `ai_models/mobilefacenet_dau.onnx` không tải bằng `tai_mo_hinh`, mà xuất từ checkpoint:
+  ```bash
+  python training/scripts/xuat_onnx_backend.py --mang training/runs/M5/mang_tot_nhat.pt --ra backend/ai_models/mobilefacenet_dau.onnx
+  ```
+  Bản ONNX đã gói sẵn bước chuẩn hóa ảnh và phép cộng ảnh lật, nên vẫn nạp bằng `cv2.FaceRecognizerSF` như SFace
+  (cùng `alignCrop`, `feature`). Vector hai mô hình khác không gian: cột `face_profiles.embedding_model` ghi mô hình
+  đã tạo hồ sơ; check-in, kiểm trùng, khóa đổi mặt chỉ so hồ sơ cùng mô hình đang chạy. Đổi mô hình thì hồ sơ cũ coi
+  như chưa gửi khuôn mặt (người quản lý check-in thủ công) cho tới khi người đó gửi lại. Ngưỡng riêng:
+  `MOBILEFACENET_MATCH_THRESHOLD` / `MOBILEFACENET_DUPLICATE_THRESHOLD` = 0.315 (tối ưu LFW 0,287 + khoảng an toàn
+  0,028 như SFace).
+
 ### 18.2. Ý nghĩa từng ngưỡng cấu hình (config.py)
 - `FACE_MODEL_DIR`: Đường dẫn thư mục lưu trữ 2 file ONNX (`backend/ai_models`).
 - `FACE_DETECT_SCORE = 0.9`: Ngưỡng tin cậy phát hiện khuôn mặt của YuNet. Nếu không có khuôn mặt nào đạt độ tin cậy $\ge 0.9$, trả về lỗi `NO_FACE`. Nếu có từ 2 khuôn mặt trở lên đạt ngưỡng này, trả về `MULTIPLE_FACES`.

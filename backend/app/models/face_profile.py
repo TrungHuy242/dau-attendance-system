@@ -63,6 +63,14 @@ class FaceProfile(Base):
     embedding: Mapped[Optional[bytes]] = deferred(
         mapped_column(LargeBinary, nullable=True)
     )
+    # Mô hình đã tạo ra `embedding` (M7: "SFACE" | "MOBILEFACENET"). Vector hai mô hình khác không gian — so khớp,
+    # kiểm trùng, khóa đổi mặt chỉ dùng hồ sơ cùng mô hình đang chạy. Hồ sơ có trước M7 đều là SFACE.
+    embedding_model: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="SFACE",
+        server_default="SFACE",
+    )
     version: Mapped[int] = mapped_column(
         Integer,
         default=0,

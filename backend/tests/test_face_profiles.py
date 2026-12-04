@@ -41,6 +41,7 @@ from app.models.face_profile import (
     LivenessToken,
 )
 from app.models.user import ROLE_ADMIN, ROLE_ORGANIZER, ROLE_PARTICIPANT, User
+from app.services.face_profile_service import _luu_ho_so
 
 TRUONG_FACE_PROFILE = {
     "userId",
@@ -1135,3 +1136,106 @@ def test_duplicate_threshold_validation_smaller_than_match_threshold() -> None:
     err_str = str(exc_info.value)
     assert "FACE_DUPLICATE_THRESHOLD" in err_str
     assert "FACE_MATCH_THRESHOLD" in err_str
+
+
+# =========================================================================
+# M7 (04/12/2026): chọn mô hình trích đặc trưng — SFACE | MOBILEFACENET
+# =========================================================================
+
+
+def test_m7_nguong_theo_mo_hinh(monkeypatch: pytest.MonkeyPatch) -> None:
+    """nguong_khop / nguong_trung đổi theo FACE_RECOGNIZER; mặc định vẫn là SFace 0.363."""
+    assert settings.FACE_RECOGNIZER == "SFACE"
+    assert settings.nguong_khop == settings.FACE_MATCH_THRESHOLD
+    assert settings.nguong_trung == settings.FACE_DUPLICATE_THRESHOLD
+    monkeypatch.setattr(settings, "FACE_RECOGNIZER", "MOBILEFACENET")
+    assert settings.nguong_khop == settings.MOBILEFACENET_MATCH_THRESHOLD == 0.315
+    assert settings.nguong_trung == settings.MOBILEFACENET_DUPLICATE_THRESHOLD
+
+
+def test_m7_cau_hinh_sai_bao_loi() -> None:
+    """Tên mô hình lạ hoặc ngưỡng trùng MobileFaceNet nhỏ hơn ngưỡng khớp -> Settings không khởi tạo được."""
+    goc = {
+        "DATABASE_URL": "postgresql+psycopg://u:p@localhost:5432/db",
+        "DATABASE_URL_TEST": "postgresql+psycopg://u:p@localhost:5432/db_test",
+        "JWT_SECRET": "12345678901234567890123456789012",
+    }
+    with pytest.raises(ValidationError):
+        Settings(**goc, FACE_RECOGNIZER="ARCFACE")  # type: ignore[arg-type]
+    with pytest.raises(ValidationError) as exc:
+        Settings(**goc, MOBILEFACENET_MATCH_THRESHOLD=0.4, MOBILEFACENET_DUPLICATE_THRESHOLD=0.3)
+    assert "MOBILEFACENET_DUPLICATE_THRESHOLD" in str(exc.value)
+
+
+def test_m7_kiem_trung_bo_qua_ho_so_khac_mo_hinh(
+    session_test: sessionmaker[Session], client: TestClient, fake_engine: FakeFaceEngine
+) -> None:
+    """Hồ sơ A do MobileFaceNet tạo, B gửi bằng SFace với vector trùng khít: KHÔNG coi là trùng (khác không gian vector,
+    độ giống vô nghĩa) -> B chụp trực tiếp thành ACTIVE, và hồ sơ B ghi đúng mô hình SFACE."""
+    user_a = tao_user(session_test, full_name="Người A", email="a.m7@dau.edu.vn")
+    user_b = tao_user(session_test, full_name="Người B", email="b.m7@dau.edu.vn")
+    with session_test() as s:
+        s.add(FaceProfile(
+            user_id=user_a.id, status=FACE_PROFILE_ACTIVE, method="LIVE", embedding=fake_engine.fixed_embedding.tobytes(),
+            embedding_model="MOBILEFACENET", version=1, has_consent=True, updated_at=utcnow(),
+        ))
+        s.commit()
+    with session_test() as s:
+        nguoi_b = s.get(User, user_b.id)
+        assert nguoi_b is not None
+        ket_qua = _luu_ho_so(s, nguoi_b, fake_engine.fixed_embedding, "LIVE", settings.FACE_CONSENT_VERSION, fake_engine)
+        s.commit()
+    assert ket_qua.status == FACE_PROFILE_ACTIVE
+    with session_test() as s:
+        assert s.get(FaceProfile, user_b.id).embedding_model == "SFACE"  # type: ignore[union-attr]
+        assert s.query(FaceVerification).filter(FaceVerification.user_id == user_b.id).first() is None
+
+
+def test_m7_doi_mo_hinh_gui_lai_khong_tinh_doi_mat(
+    session_test: sessionmaker[Session], fake_engine: FakeFaceEngine
+) -> None:
+    """Hồ sơ ACTIVE cũ do SFace tạo; máy chủ đã chuyển sang MobileFaceNet nên người đó gửi lại bằng mô hình mới. Vector mới
+    không so được với vector cũ -> KHÔNG gắn FACE_CHANGED (nếu không cả trường phải đối chiếu tại sự kiện); hồ sơ ghi
+    mô hình mới."""
+    p = tao_user(session_test, email="doi.mo.hinh@dau.edu.vn")
+    cu = np.zeros(128, dtype=np.float32)
+    cu[5] = 1.0
+    with session_test() as s:
+        s.add(FaceProfile(
+            user_id=p.id, status=FACE_PROFILE_ACTIVE, method="LIVE", embedding=cu.tobytes(),
+            version=1, has_consent=True, updated_at=utcnow(),
+        ))
+        s.commit()
+    fake_engine.ten_mo_hinh = "MOBILEFACENET"
+    with session_test() as s:
+        nguoi = s.get(User, p.id)
+        assert nguoi is not None
+        ket_qua = _luu_ho_so(s, nguoi, fake_engine.fixed_embedding, "LIVE", settings.FACE_CONSENT_VERSION, fake_engine)
+        s.commit()
+    assert ket_qua.status == FACE_PROFILE_ACTIVE
+    with session_test() as s:
+        assert s.get(FaceProfile, p.id).embedding_model == "MOBILEFACENET"  # type: ignore[union-attr]
+
+
+def test_m7_thieu_tep_mobilefacenet_bao_ro(tmp_path: Path) -> None:
+    """FACE_RECOGNIZER=MOBILEFACENET mà chưa có tệp ONNX -> lỗi nói rõ cách xuất tệp, không phải câu chung chung."""
+    from app.core.errors import InternalServerException
+
+    with pytest.raises(InternalServerException) as exc:
+        FaceEngine(model_dir=str(tmp_path), mo_hinh="MOBILEFACENET")
+    assert "xuat_onnx_backend" in str(exc.value.message)
+
+
+def test_m7_mobilefacenet_that_nap_duoc() -> None:
+    """Tệp mobilefacenet_dau.onnx thật (không vào git) nạp được bằng FaceRecognizerSF: ra 128 số, ảnh không có mặt ->
+    NO_FACE như SFace. Thiếu tệp thì bỏ qua."""
+    from app.ai.face_engine import YUNET_FILENAME
+
+    thu_muc = Path(settings.FACE_MODEL_DIR)
+    if not (thu_muc / YUNET_FILENAME).exists() or not (thu_muc / settings.MOBILEFACENET_FILENAME).exists():
+        pytest.skip("Chưa có mobilefacenet_dau.onnx trong ai_models.")
+    engine = FaceEngine(mo_hinh="MOBILEFACENET")
+    assert engine.ten_mo_hinh == "MOBILEFACENET"
+    anh = cv2.GaussianBlur(np.random.default_rng(1).integers(0, 256, (112, 112, 3), dtype=np.uint8), (5, 5), 0)
+    assert engine.recognizer.feature(anh).size == 128
+    assert engine.phan_tich(np.full((480, 640, 3), 120, np.uint8)).van_de == ISSUE_NO_FACE

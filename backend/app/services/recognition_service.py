@@ -366,6 +366,8 @@ def _pha_1_tim_nguoi(
             AttendanceRecord.session_id == session.id,
             FaceProfile.status.in_(_HO_SO_DUNG_DUOC),
             FaceProfile.embedding.isnot(None),
+            # M7: hồ sơ do mô hình khác tạo ra không so được (khác không gian vector) — coi như chưa có khuôn mặt.
+            FaceProfile.embedding_model == face_engine.ten_mo_hinh,
         )
         .all()
     )
@@ -381,7 +383,7 @@ def _pha_1_tim_nguoi(
         if len(thu_tu) > 1:
             nhi = float(do_giong[thu_tu[1]])
 
-    if nhat < settings.FACE_MATCH_THRESHOLD:
+    if nhat < settings.nguong_khop:
         # BR-12 / BR-15 (sửa 01/11/2026): CHỈ so trong danh sách đã đăng ký của đúng sự kiện này — không so với hồ sơ
         # ngoài danh sách. So cả CSDL làm người đã đăng ký đứng ngược sáng bị báo nhầm "chưa đăng ký" chỉ vì giống
         # một người khác; trường càng đông hồ sơ càng dễ "giống ai đó" ở ngưỡng 1:1.
@@ -393,7 +395,7 @@ def _pha_1_tim_nguoi(
         )
 
     # Hai người quá giống nhau: không đoán bừa — nhận nhầm người nặng hơn nhiều so với check-in thủ công.
-    if nhi >= settings.FACE_MATCH_THRESHOLD and (nhat - nhi) < settings.FACE_MATCH_MARGIN:
+    if nhi >= settings.nguong_khop and (nhat - nhi) < settings.FACE_MATCH_MARGIN:
         return _phan_hoi_nhan_dien(RECOGNIZE_LOW_CONFIDENCE, bat_dau, MSG_DO_TUONG_DONG_THAP, similarity_score=nhat)
 
     ban_ghi, nguoi, ho_so = ung_vien[chi_so]
@@ -507,13 +509,18 @@ def _pha_2_thu_thach(
         .first()
     )
     # Hồ sơ có thể bị admin vô hiệu hóa / xóa TRONG 5 giây thử thách: kiểm lại ở mỗi khung, không tin pha 1.
-    if not ho_so or ho_so.status not in _HO_SO_DUNG_DUOC or not ho_so.embedding:
+    if (
+        not ho_so
+        or ho_so.status not in _HO_SO_DUNG_DUOC
+        or not ho_so.embedding
+        or ho_so.embedding_model != face_engine.ten_mo_hinh
+    ):
         return _truot("Hồ sơ khuôn mặt không còn hiệu lực — gặp ban tổ chức.")
 
     # Kiểm lại danh tính ở MỌI khung so với hồ sơ: không có bước này, một người thật có thể chớp mắt THAY cho
     # tấm ảnh của người vừa được so khớp ở pha 1.
     diem = float(np.frombuffer(ho_so.embedding, dtype=np.float32) @ kq_mat.dac_trung)
-    if diem < settings.FACE_MATCH_THRESHOLD:
+    if diem < settings.nguong_khop:
         return _truot(MSG_DOI_NGUOI, diem)
 
     if cham_thu_thach(challenge.type, kq_do) == KQ_CHO:

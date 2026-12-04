@@ -1,4 +1,9 @@
-"""Module FaceEngine tích hợp YuNet (phát hiện) và SFace (nhận diện) bằng OpenCV (Chức năng 10)."""
+"""Module FaceEngine tích hợp YuNet (phát hiện) và SFace / MobileFaceNet (nhận diện) bằng OpenCV (Chức năng 10).
+
+M7 (04/12/2026): mô hình trích đặc trưng chọn bằng `FACE_RECOGNIZER`. MobileFaceNet tự train được xuất ONNX đúng dạng
+SFace nhận (`training/scripts/xuat_onnx_backend.py`: ảnh RGB 0..255, chuẩn hóa và cộng ảnh lật nằm SẴN trong ONNX), nên
+cả hai đi chung `cv2.FaceRecognizerSF` — căn chỉnh `alignCrop`, `feature`, chuẩn hóa L2 y hệt nhau.
+"""
 
 import logging
 import threading
@@ -17,6 +22,15 @@ logger = logging.getLogger(__name__)
 # Tên file mô hình chuẩn
 YUNET_FILENAME = "face_detection_yunet_2023mar.onnx"
 SFACE_FILENAME = "face_recognition_sface_2021dec.onnx"
+
+# Tên mô hình ghi vào face_profiles.embedding_model — khớp giá trị của FACE_RECOGNIZER.
+MO_HINH_SFACE = "SFACE"
+MO_HINH_MOBILEFACENET = "MOBILEFACENET"
+
+
+def ten_tep_nhan_dien(mo_hinh: str) -> str:
+    """Tệp ONNX trích đặc trưng của mô hình `mo_hinh` (trong FACE_MODEL_DIR)."""
+    return settings.MOBILEFACENET_FILENAME if mo_hinh == MO_HINH_MOBILEFACENET else SFACE_FILENAME
 
 # Các mã lỗi chất lượng khuôn mặt (khớp UPLOAD_QUALITY_ISSUE_LABEL)
 ISSUE_NO_FACE = "NO_FACE"
@@ -70,6 +84,9 @@ def chon_mat(mat: List[np.ndarray], lay_mat_lon_nhat: bool) -> Optional[np.ndarr
 class BaseFaceEngine:
     """Interface cơ sở cho FaceEngine để cho phép mock trong test."""
 
+    # Mô hình tạo ra đặc trưng — hồ sơ chỉ được so với hồ sơ CÙNG mô hình (vector hai mô hình khác không gian).
+    ten_mo_hinh: str = MO_HINH_SFACE
+
     def phan_tich(self, anh: np.ndarray) -> KetQuaPhanTich:
         raise NotImplementedError
 
@@ -83,19 +100,25 @@ class BaseFaceEngine:
 
 
 class FaceEngine(BaseFaceEngine):
-    """FaceEngine dùng OpenCV DNN: YuNet phát hiện + SFace trích xuất đặc trưng."""
+    """FaceEngine dùng OpenCV DNN: YuNet phát hiện + SFace hoặc MobileFaceNet trích xuất đặc trưng."""
 
-    def __init__(self, model_dir: Optional[str] = None) -> None:
+    def __init__(self, model_dir: Optional[str] = None, mo_hinh: Optional[str] = None) -> None:
         # YuNet / SFace của OpenCV KHÔNG an toàn khi nhiều luồng dùng chung: luồng này gọi setInputSize
         # chen vào giữa lúc luồng khác detect -> tiến trình chết hẳn (đã tái hiện: 8 luồng x 300 lần gọi).
         # FastAPI chạy endpoint đồng bộ trên nhiều luồng, nên mọi lần dùng mô hình phải đi qua khóa này.
         self._khoa = threading.Lock()
         m_dir = Path(model_dir or settings.FACE_MODEL_DIR)
         yunet_path = m_dir / YUNET_FILENAME
-        sface_path = m_dir / SFACE_FILENAME
+        self.ten_mo_hinh = mo_hinh or settings.FACE_RECOGNIZER
+        sface_path = m_dir / ten_tep_nhan_dien(self.ten_mo_hinh)
 
         if not yunet_path.exists() or not sface_path.exists():
             msg = "Chưa cài mô hình nhận diện. Chạy python -m app.commands.tai_mo_hinh."
+            if self.ten_mo_hinh == MO_HINH_MOBILEFACENET:
+                msg = (
+                    f"Chưa có tệp {settings.MOBILEFACENET_FILENAME} trong thư mục mô hình — xuất bằng "
+                    "training/scripts/xuat_onnx_backend.py, hoặc đặt FACE_RECOGNIZER=SFACE."
+                )
             logger.error("Thiếu file mô hình: %s hoặc %s", yunet_path, sface_path)
             raise InternalServerException(message=msg)
 
@@ -112,7 +135,7 @@ class FaceEngine(BaseFaceEngine):
                 model=str(sface_path),
                 config="",
             )
-            logger.info("Nạp thành công mô hình YuNet và SFace từ %s", m_dir)
+            logger.info("Nạp thành công YuNet và %s (%s) từ %s", self.ten_mo_hinh, sface_path.name, m_dir)
         except Exception as exc:
             logger.error("Không thể khởi tạo mô hình OpenCV Face: %s", exc)
             raise InternalServerException(

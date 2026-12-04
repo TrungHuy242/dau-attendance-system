@@ -29,7 +29,7 @@ if hasattr(sys.stdout, "reconfigure"):
 from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.engine import make_url
 
-from app.ai.face_engine import SFACE_FILENAME, YUNET_FILENAME
+from app.ai.face_engine import YUNET_FILENAME, ten_tep_nhan_dien
 from app.core.config import settings
 from app.models.face_profile import FaceProfile
 
@@ -145,7 +145,7 @@ def kiem_csdl_va_ho_so(database_url: str) -> List[Muc]:
 
 def kiem_mo_hinh() -> Muc:
     thu_muc = Path(settings.FACE_MODEL_DIR)
-    thieu = [f for f in (YUNET_FILENAME, SFACE_FILENAME, settings.LIVENESS_MODEL_FILENAME) if not (thu_muc / f).exists()]
+    thieu = [f for f in (YUNET_FILENAME, ten_tep_nhan_dien(settings.FACE_RECOGNIZER), settings.LIVENESS_MODEL_FILENAME) if not (thu_muc / f).exists()]
     if thieu:
         return Muc("Mô hình nhận diện", CHUA, f"thiếu {', '.join(thieu)} trong `{thu_muc}`. Chạy `python -m app.commands.tai_mo_hinh`")
     return Muc("Mô hình nhận diện", DAT, f"đủ 3 tệp trong `{thu_muc}`")

@@ -147,6 +147,7 @@ def _luu_ho_so(
             FaceProfile.status.in_([FACE_PROFILE_ACTIVE, FACE_PROFILE_PENDING_VERIFICATION]),
             FaceProfile.user_id != participant.id,
             FaceProfile.embedding.isnot(None),
+            FaceProfile.embedding_model == face_engine.ten_mo_hinh,
         )
         .all()
     )
@@ -162,7 +163,7 @@ def _luu_ho_so(
                 max_sim = sim
                 matched_profile = other_p
 
-    is_duplicate = max_sim >= settings.FACE_DUPLICATE_THRESHOLD and matched_profile is not None
+    is_duplicate = max_sim >= settings.nguong_trung and matched_profile is not None
 
     # Khóa đổi mặt: so với mặt CŨ của chính tài khoản này khi hồ sơ đang ACTIVE.
     ho_so_cu = (
@@ -175,8 +176,11 @@ def _luu_ho_so(
         ho_so_cu is not None
         and ho_so_cu.status == FACE_PROFILE_ACTIVE
         and ho_so_cu.embedding is not None
+        # Mặt cũ do mô hình khác tạo (vừa đổi FACE_RECOGNIZER): không so được, mọi người đều phải gửi lại — không
+        # coi là đổi mặt, nếu không cả trường phải đối chiếu tại sự kiện.
+        and ho_so_cu.embedding_model == face_engine.ten_mo_hinh
         and face_engine.do_giong(dac_trung, np.frombuffer(ho_so_cu.embedding, dtype=np.float32))
-        < settings.FACE_MATCH_THRESHOLD
+        < settings.nguong_khop
     )
 
     if is_duplicate:
@@ -223,6 +227,7 @@ def _luu_ho_so(
     profile.status = new_status
     profile.method = method
     profile.embedding = dac_trung.tobytes()
+    profile.embedding_model = face_engine.ten_mo_hinh
     profile.version = (profile.version or 0) + 1
     profile.has_consent = True
     profile.updated_at = now
@@ -455,7 +460,7 @@ def process_enroll_liveness(
         return _van_cho()
 
     mau = np.frombuffer(challenge.sample_embedding or b"", dtype=np.float32)
-    if mau.size == 0 or face_engine.do_giong(ket_qua_mat.dac_trung, mau) < settings.FACE_MATCH_THRESHOLD:
+    if mau.size == 0 or face_engine.do_giong(ket_qua_mat.dac_trung, mau) < settings.nguong_khop:
         # Kiểm danh tính ở MỌI khung: không có bước này, người thật có thể chớp mắt THAY cho tấm ảnh của người
         # khác vừa được chụp ở pha 1.
         return _truot("Khuôn mặt đã đổi giữa thử thách.")
@@ -568,7 +573,7 @@ def submit_live_face_profile(
 
     ticket_vec = np.frombuffer(token_record.sample_embedding, dtype=np.float32)
     sim = face_engine.do_giong(dac_trung, ticket_vec)
-    if sim < settings.FACE_MATCH_THRESHOLD:
+    if sim < settings.nguong_khop:
         raise BusinessRuleException(
             message="Ảnh chụp không khớp với người vừa làm thử thách. Làm lại thử thách.",
             details={"livenessToken": "Làm lại thử thách"},
