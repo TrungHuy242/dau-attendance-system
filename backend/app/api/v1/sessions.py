@@ -180,9 +180,10 @@ def recognize_participant_face_endpoint(
         session_id=id,
         challenge_type=res.challenge.type if res.challenge else None,
         client_rtt_prev_ms=parse_client_rtt(x_client_rtt_ms),
-        similarity_score=res.similarity_score,
+        similarity_score=res.diem_khung if res.diem_khung is not None else res.similarity_score,
         nguon="LAPTOP",
         huong=data.direction,
+        ly_do=recognition_service.ma_ly_do(res.outcome, res.message),
     )
     return res
 

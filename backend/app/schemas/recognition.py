@@ -2,6 +2,8 @@
 
 from typing import Literal, Optional
 
+from pydantic import Field
+
 from app.schemas.base import ApiSchema, UtcDateTime
 from app.schemas.face_profile import ChallengeResponse
 from app.schemas.session import AttendanceRecordResponse
@@ -47,6 +49,9 @@ class RecognizeResponse(ApiSchema):
     record: Optional[AttendanceRecordResponse] = None
     challenge: Optional[ChallengeResponse] = None
     verification_id: Optional[str] = None
+    # CHỈ cho tệp đo (không vào JSON): điểm của CHÍNH khung này. ALREADY_RECORDED trả `similarity_score` của lần check-in
+    # đầu; tệp đo cần điểm khung hiện tại để chốt ngưỡng (đo thực địa 04/12/2026).
+    diem_khung: Optional[float] = Field(default=None, exclude=True)
 
 
 class SessionVerificationResponse(ApiSchema):

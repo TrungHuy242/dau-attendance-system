@@ -31,9 +31,13 @@ COT_TIEU_DE = [
     # "TRAM:<tên trạm> (<6 ký tự đầu id>)"; `huong` = IN / OUT. Không phải danh tính người.
     "nguon",
     "huong",
+    # Đo thực địa 04/12/2026: vì sao khung không ra kết quả (NO_FACE / LIVENESS_FAILED) — KHONG_THAY_MAT, MAT_NHO, MO,
+    # CHO_DU_KHUNG_THAT, GIA_MAO_THU_DONG, THU_THACH_TRUOT... (recognition_service.ma_ly_do). Rỗng với kết quả khác.
+    "ly_do",
 ]
 CSV_HEADER = COT_TIEU_DE
-# Tiêu đề trước N7 (9 cột) — file đo cũ vẫn tổng hợp được.
+# Tiêu đề N7 (11 cột, trước cột ly_do) và trước N7 (9 cột) — file đo cũ vẫn tổng hợp được.
+CSV_HEADER_N7 = COT_TIEU_DE[:11]
 CSV_HEADER_CU = COT_TIEU_DE[:9]
 
 _ghi_lock = threading.Lock()
@@ -107,6 +111,7 @@ def ghi_luot(
     now: Optional[datetime] = None,
     nguon: Optional[str] = None,
     huong: Optional[str] = None,
+    ly_do: Optional[str] = None,
 ) -> None:
     """Ghi nhận một lượt gọi nhận diện hoặc liveness vào file CSV theo ngày.
 
@@ -138,6 +143,7 @@ def ghi_luot(
             str(similarity_score) if similarity_score is not None else "",
             nguon or "",
             huong or "",
+            ly_do or "",
         ]
 
         with _ghi_lock:

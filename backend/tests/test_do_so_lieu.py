@@ -328,12 +328,12 @@ def test_tinh_huong_2_va_3_bat_ghi_do_va_khong_chua_pii(
     with open(csv_path, "r", encoding="utf-8") as f:
         reader = list(csv.reader(f))
 
-    # Tình huống 2: Đúng 1 dòng header + 1 dòng data, đúng 11 cột (N7 thêm nguon, huong)
+    # Tình huống 2: Đúng 1 dòng header + 1 dòng data, đúng 12 cột (N7 thêm nguon, huong; 04/12 thêm ly_do)
     assert len(reader) == 2
     header = reader[0]
     data_row = reader[1]
     assert header == CSV_HEADER
-    assert len(data_row) == 11
+    assert len(data_row) == 12
     assert data_row[9] == "LAPTOP"
     assert data_row[10] == "IN"
 
@@ -645,7 +645,7 @@ def test_n7_file_trong_ngay_co_tieu_de_cu_thi_ghi_sang_v2(monkeypatch, tmp_path)
     ghi_luot(loai="RECOGNIZE", outcome="NO_FACE", latency_ms=10, server_ms=12, now=luc, nguon="LAPTOP", huong="OUT")
     with open(tmp_path / "do_2026-12-06_v2.csv", encoding="utf-8") as f:
         rows = list(csv.reader(f))
-    assert rows[0] == CSV_HEADER and rows[1][9:] == ["LAPTOP", "OUT"]
+    assert rows[0] == CSV_HEADER and rows[1][9:] == ["LAPTOP", "OUT", ""]
     with open(cu, encoding="utf-8") as f:
         assert len(list(csv.reader(f))) == 1  # file cũ không bị ghi thêm
 

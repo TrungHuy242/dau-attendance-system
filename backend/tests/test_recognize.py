@@ -1425,3 +1425,41 @@ def test_m7_chi_so_ho_so_cung_mo_hinh(
     # Độ giống 0,33: dưới ngưỡng SFace 0,363 nhưng trên ngưỡng MobileFaceNet 0,315 -> chỉ qua nếu dùng ngưỡng riêng.
     fake_face_engine.custom_embedding = tao_vector_giong(emb_a, 0.33)
     assert gui()["outcome"] == "CHALLENGE_PENDING"
+
+
+def test_tep_do_ghi_diem_cua_chinh_khung_khi_da_check_in(
+    client: TestClient,
+    session_test: sessionmaker[Session],
+    fake_face_engine: FakeFaceEngine,
+    fake_liveness_engine: FakeLivenessEngine,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path,
+):
+    """ALREADY_RECORDED: JSON vẫn trả điểm của lần check-in đầu (0,9) và KHÔNG có trường diemKhung; tệp đo ghi điểm của
+    chính khung này (0,5) để bảng ngưỡng không lặp lại một con số."""
+    import csv as _csv
+
+    monkeypatch.setattr(settings, "MEASURE_LOG_DIR", str(tmp_path))
+    organizer, part_a, _, _, session_id = setup_event_va_session(session_test)
+    emb_a = tao_vector(0)
+    gan_ho_so_khuon_mat(session_test, part_a.id, emb_a)
+    with session_test() as s:
+        rec = s.query(AttendanceRecord).filter(
+            AttendanceRecord.session_id == session_id, AttendanceRecord.participant_id == part_a.id
+        ).one()
+        rec.status = ATTENDANCE_STATUS_PRESENT
+        rec.source = ATTENDANCE_SOURCE_MANUAL
+        rec.recorded_at = utcnow()
+        rec.similarity_score = 0.9
+        s.commit()
+    fake_face_engine.custom_embedding = tao_vector_giong(emb_a, 0.5)
+    headers = {"Authorization": f"Bearer {dang_nhap_lay_token(client, email=organizer.email)}"}
+    data = client.post(f"/api/sessions/{session_id}/recognize", headers=headers,
+                       json={"imageBase64": sample_image_base64()}).json()
+    assert data["outcome"] == "ALREADY_RECORDED"
+    assert data["similarityScore"] == pytest.approx(0.9)
+    assert "diemKhung" not in data and "diem_khung" not in data
+    (tep,) = list(tmp_path.glob("do_*.csv"))
+    with open(tep, encoding="utf-8", newline="") as f:
+        dong = list(_csv.reader(f))
+    assert float(dong[1][8]) == pytest.approx(0.5, abs=1e-3)

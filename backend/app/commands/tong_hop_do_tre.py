@@ -22,7 +22,7 @@ for _luong in (sys.stdout, sys.stderr):
         except Exception:
             pass
 
-from app.core.do_so_lieu import CSV_HEADER, CSV_HEADER_CU, doc_bang_csv, doc_so, phan_vi
+from app.core.do_so_lieu import CSV_HEADER, CSV_HEADER_CU, CSV_HEADER_N7, doc_bang_csv, doc_so, phan_vi
 
 
 def _thong_ke_cot(vals: List[float]) -> Dict[str, Any]:
@@ -73,14 +73,15 @@ def tinh_tong_hop_do_tre(file_path: str, loai: Optional[str] = None) -> Dict[str
     if not cac_dong:
         raise ValueError("File CSV rỗng, không có dòng tiêu đề.")
     tieu_de = [c.strip() for c in cac_dong[0]]
-    if tieu_de not in (CSV_HEADER, CSV_HEADER_CU):
+    if tieu_de not in (CSV_HEADER, CSV_HEADER_N7, CSV_HEADER_CU):
         raise ValueError(
             f"Tiêu đề file CSV không đúng định dạng đo số liệu.\n"
             f"Kỳ vọng: {CSV_HEADER}\n"
             f"Thực tế: {cac_dong[0]}"
         )
-    co_nguon = tieu_de == CSV_HEADER
-    so_cot = len(tieu_de)
+    co_nguon = tieu_de in (CSV_HEADER, CSV_HEADER_N7)
+    # Dòng thiếu cột ly_do (cuối) vẫn đọc được: chỉ cần đủ đến cột huong.
+    so_cot = min(len(tieu_de), len(CSV_HEADER_N7))
 
     tong_so_luot = 0
     outcome_counts: Dict[str, int] = {}

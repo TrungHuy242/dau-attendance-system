@@ -21,7 +21,14 @@ from sqlalchemy.orm import Session, undefer
 
 from app.ai.anh import doc_anh_base64
 from app.ai.chong_gia_mao_thu_dong import BasePassiveLivenessEngine
-from app.ai.face_engine import ISSUE_MULTIPLE_FACES, UPLOAD_QUALITY_ISSUE_LABELS, BaseFaceEngine
+from app.ai.face_engine import (
+    ISSUE_BLURRY,
+    ISSUE_MULTIPLE_FACES,
+    ISSUE_NO_FACE,
+    ISSUE_TOO_SMALL,
+    UPLOAD_QUALITY_ISSUE_LABELS,
+    BaseFaceEngine,
+)
 from app.ai.liveness import (
     CAC_LOAI_THU_THACH,
     KQ_CHO,
@@ -121,6 +128,28 @@ MSG_GIU_YEN = "Đang xác nhận người thật…"
 # chỉ so trong danh sách đăng ký (đề cương), không so cả CSDL để báo "chưa đăng ký".
 MSG_DO_TUONG_DONG_THAP = "Chưa nhận ra — nếu chưa đăng ký sự kiện, mời gặp ban tổ chức."
 
+# Đo thực địa (04/12/2026): mã NGẮN cho biết vì sao một khung không ra kết quả, ghi vào cột `ly_do` của tệp đo. Không đổi
+# hợp đồng API — suy từ câu thông báo đã trả về, nên chỉ cần các câu ở đây giữ nguyên.
+_LY_DO_THEO_CAU = {
+    "Không tìm thấy khuôn mặt trong khung hình.": "KHONG_THAY_MAT",
+    UPLOAD_QUALITY_ISSUE_LABELS[ISSUE_NO_FACE]: "KHONG_THAY_MAT",
+    UPLOAD_QUALITY_ISSUE_LABELS[ISSUE_TOO_SMALL]: "MAT_NHO",
+    UPLOAD_QUALITY_ISSUE_LABELS[ISSUE_BLURRY]: "MO",
+    "Đứng vào giữa khung hình.": "LECH_KHUNG",
+    "Nhìn thẳng vào camera, mở mắt.": "CHUA_NHIN_THANG",
+    MSG_GIU_YEN: "CHO_DU_KHUNG_THAT",
+    MSG_KHONG_PHAI_NGUOI_THAT: "GIA_MAO_THU_DONG",
+}
+
+
+def ma_ly_do(outcome: str, message: str) -> str:
+    """Mã lý do cho tệp đo: chỉ với NO_FACE / LIVENESS_FAILED; các kết quả khác tự nói đủ -> chuỗi rỗng."""
+    if outcome == RECOGNIZE_NO_FACE:
+        return _LY_DO_THEO_CAU.get(message, "KHAC")
+    if outcome == RECOGNIZE_LIVENESS_FAILED:
+        return "GIA_MAO_THU_DONG" if message == MSG_KHONG_PHAI_NGUOI_THAT else "THU_THACH_TRUOT"
+    return ""
+
 
 def _ms(bat_dau: float) -> int:
     return max(0, int((time.perf_counter() - bat_dau) * 1000))
@@ -168,7 +197,7 @@ def _nguoi(user: User) -> RecognizedParticipantBrief:
 def _da_check_in(bat_dau: float, record: AttendanceRecord, user: User, diem_du_phong: float) -> RecognizeResponse:
     """BR-14 — đã có bản ghi: tông trung tính "Đã check-in lúc HH:mm", không mở thử thách, không ghi đè."""
     gio = record.recorded_at.astimezone(VN_TZ).strftime("%H:%M") if record.recorded_at else ""
-    return _phan_hoi_nhan_dien(
+    res = _phan_hoi_nhan_dien(
         RECOGNIZE_ALREADY_RECORDED,
         bat_dau,
         f"Đã check-in lúc {gio}" if gio else "Đã check-in trước đó",
@@ -177,6 +206,8 @@ def _da_check_in(bat_dau: float, record: AttendanceRecord, user: User, diem_du_p
         similarity_score=record.similarity_score if record.similarity_score is not None else diem_du_phong,
         liveness_passed=record.liveness_passed,
     )
+    res.diem_khung = ep_diem(diem_du_phong)
+    return res
 
 
 def _gio(luc: Optional[datetime]) -> str:
