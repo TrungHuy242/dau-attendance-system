@@ -1,0 +1,7 @@
+# Không ghi torch ở đây: Kaggle đã cài sẵn bản khớp GPU của máy chủ, còn máy GTX 1060
+# phải cài riêng bản cu126 (xem README.md). Ghi torch vào đây dễ làm pip nâng cấp sang
+# bản mới bỏ hỗ trợ kiến trúc Pascal (sm_61).
+numpy>=1.26,<3
+opencv-python-headless>=4.10,<5
+matplotlib>=3.8,<4
+pytest>=8,<10
